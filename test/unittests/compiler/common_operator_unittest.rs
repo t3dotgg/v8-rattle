@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_437e, unique_ptr_485a, unique_ptr_9302, unique_ptr_93be, unique_ptr_95b2, unique_ptr_afbf,
     unique_ptr_bde7, unique_ptr_ca71, unique_ptr_d006, unique_ptr_fdce,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_make_tuple_T_1148_2ec47, __Cr_tuple_39ed7};
 use crate::src::base::flags::Flags;
 use crate::src::base::hashing::{bit_equal_to_f32, bit_equal_to_f64};
@@ -73,7 +73,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 pub struct SharedOperator {
     pub constructor: rt::MemberFn,
     pub opcode: IrOpcode_Value,
-    pub properties: Flags<u8, u8>,
+    pub properties: Flags<u8>,
     pub value_input_count: i32,
     pub effect_input_count: i32,
     pub control_input_count: i32,
@@ -318,23 +318,23 @@ impl CommonSharedOperatorTest_InstancesAreGloballyShared_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_SharedOperato_c37cc(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_CommonSharedOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 68);
                 t_2.live()
             }), c"CommonSharedOperatorTest".as_ptr(), c"InstancesAreGloballyShared".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>()) as *mut TestMetaFactory<Self, SharedOperator>, TestMetaFactory::<Self, SharedOperator>::internal_new_7f1d3()) as *mut TestMetaFactoryBase<SharedOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 68);
                 t_5.live()
@@ -477,23 +477,23 @@ impl CommonSharedOperatorTest_NumberOfInputsAndOutputs_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_SharedOperato_c37cc(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_CommonSharedOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 76);
                 t_2.live()
             }), c"CommonSharedOperatorTest".as_ptr(), c"NumberOfInputsAndOutputs".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>()) as *mut TestMetaFactory<Self, SharedOperator>, TestMetaFactory::<Self, SharedOperator>::internal_new_98ede()) as *mut TestMetaFactoryBase<SharedOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 76);
                 t_5.live()
@@ -792,23 +792,23 @@ impl CommonSharedOperatorTest_OpcodeIsCorrect_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_SharedOperato_c37cc(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_CommonSharedOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 94);
                 t_2.live()
             }), c"CommonSharedOperatorTest".as_ptr(), c"OpcodeIsCorrect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>()) as *mut TestMetaFactory<Self, SharedOperator>, TestMetaFactory::<Self, SharedOperator>::internal_new_374a0()) as *mut TestMetaFactoryBase<SharedOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 94);
                 t_5.live()
@@ -942,23 +942,23 @@ impl CommonSharedOperatorTest_Properties_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::internal_AddTestPattern_i8_ptr_i8_ptr_TestMetaFactoryBase_SharedOperato_c37cc(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_CommonSharedOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 102);
                 t_2.live()
             }), c"CommonSharedOperatorTest".as_ptr(), c"Properties".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, SharedOperator>>()) as *mut TestMetaFactory<Self, SharedOperator>, TestMetaFactory::<Self, SharedOperator>::internal_new_5e369()) as *mut TestMetaFactoryBase<SharedOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 102);
                 t_5.live()
@@ -1032,7 +1032,7 @@ impl CommonSharedOperatorTest_Properties_Test {
 }
 
 pub unsafe fn gtest_CommonOperatorTestCommonSharedOperatorTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<SharedOperator>,
 ) {
     if AlwaysFalse() {
@@ -1057,22 +1057,26 @@ pub static gtest_CommonOperatorTestCommonSharedOperatorTest_dummy_: rt::Global<i
 
 pub unsafe fn start_gtest_CommonOperatorTestCommonSharedOperatorTest_dummy_() {
     *gtest_CommonOperatorTestCommonSharedOperatorTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<CommonSharedOperatorTest, SharedOperator>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_CommonSharedOperatorTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"CommonSharedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"CommonSharedOperatorTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1085,7 +1089,7 @@ pub unsafe fn start_gtest_CommonOperatorTestCommonSharedOperatorTest_dummy_() {
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_CommonOperatorTestCommonSharedOperatorTest_EvalGenerator_),
@@ -1614,11 +1618,11 @@ pub static CommonOperatorTest_End_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_CommonOperatorTest_End_Test_test_info_() {
     *CommonOperatorTest_End_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95b2);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"End".as_ptr(),
@@ -1628,7 +1632,7 @@ pub unsafe fn start_CommonOperatorTest_End_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1994,11 +1998,11 @@ pub static CommonOperatorTest_Return_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_CommonOperatorTest_Return_Test_test_info_() {
     *CommonOperatorTest_Return_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93be);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Return".as_ptr(),
@@ -2008,7 +2012,7 @@ pub unsafe fn start_CommonOperatorTest_Return_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2402,11 +2406,11 @@ pub static CommonOperatorTest_Branch_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_CommonOperatorTest_Branch_Test_test_info_() {
     *CommonOperatorTest_Branch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_afbf);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Branch".as_ptr(),
@@ -2416,7 +2420,7 @@ pub unsafe fn start_CommonOperatorTest_Branch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2782,11 +2786,11 @@ pub static CommonOperatorTest_Switch_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_CommonOperatorTest_Switch_Test_test_info_() {
     *CommonOperatorTest_Switch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_437e);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Switch".as_ptr(),
@@ -2796,7 +2800,7 @@ pub unsafe fn start_CommonOperatorTest_Switch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3259,11 +3263,11 @@ pub static CommonOperatorTest_IfValue_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CommonOperatorTest_IfValue_Test_test_info_() {
     *CommonOperatorTest_IfValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fa1a_1fa1a);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IfValue".as_ptr(),
@@ -3273,7 +3277,7 @@ pub unsafe fn start_CommonOperatorTest_IfValue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3739,11 +3743,11 @@ pub static CommonOperatorTest_Select_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_CommonOperatorTest_Select_Test_test_info_() {
     *CommonOperatorTest_Select_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_183d);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Select".as_ptr(),
@@ -3753,7 +3757,7 @@ pub unsafe fn start_CommonOperatorTest_Select_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4158,11 +4162,11 @@ pub static CommonOperatorTest_Float32Constant_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_CommonOperatorTest_Float32Constant_Test_test_info_() {
     *CommonOperatorTest_Float32Constant_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_f6ea_9f6ea);
-            string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Float32Constant".as_ptr(),
@@ -4172,7 +4176,7 @@ pub unsafe fn start_CommonOperatorTest_Float32Constant_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4571,11 +4575,11 @@ pub static CommonOperatorTest_Float64Constant_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_CommonOperatorTest_Float64Constant_Test_test_info_() {
     *CommonOperatorTest_Float64Constant_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_fdce);
-            string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Float64Constant".as_ptr(),
@@ -4585,7 +4589,7 @@ pub unsafe fn start_CommonOperatorTest_Float64Constant_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4980,11 +4984,11 @@ pub static CommonOperatorTest_NumberConstant_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CommonOperatorTest_NumberConstant_Test_test_info_() {
     *CommonOperatorTest_NumberConstant_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ca71);
-            string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NumberConstant".as_ptr(),
@@ -4994,7 +4998,7 @@ pub unsafe fn start_CommonOperatorTest_NumberConstant_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5358,11 +5362,11 @@ pub static CommonOperatorTest_BeginRegion_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_CommonOperatorTest_BeginRegion_Test_test_info_() {
     *CommonOperatorTest_BeginRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a88);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BeginRegion".as_ptr(),
@@ -5372,7 +5376,7 @@ pub unsafe fn start_CommonOperatorTest_BeginRegion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5623,11 +5627,11 @@ pub static CommonOperatorTest_FinishRegion_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_CommonOperatorTest_FinishRegion_Test_test_info_() {
     *CommonOperatorTest_FinishRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bde7);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinishRegion".as_ptr(),
@@ -5637,7 +5641,7 @@ pub unsafe fn start_CommonOperatorTest_FinishRegion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5956,11 +5960,11 @@ pub static CommonOperatorTest_Projection_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_CommonOperatorTest_Projection_Test_test_info_() {
     *CommonOperatorTest_Projection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d006);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Projection".as_ptr(),
@@ -5970,7 +5974,7 @@ pub unsafe fn start_CommonOperatorTest_Projection_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6212,11 +6216,11 @@ pub static CommonOperatorTest_DeoptimizeParameters_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_CommonOperatorTest_DeoptimizeParameters_Test_test_info_() {
     *CommonOperatorTest_DeoptimizeParameters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9302);
-        string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptimizeParameters".as_ptr(),
@@ -6226,7 +6230,7 @@ pub unsafe fn start_CommonOperatorTest_DeoptimizeParameters_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6507,11 +6511,11 @@ pub static CommonOperatorTest_FrameStateInfo_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CommonOperatorTest_FrameStateInfo_Test_test_info_() {
     *CommonOperatorTest_FrameStateInfo_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_485a);
-            string::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CommonOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FrameStateInfo".as_ptr(),
@@ -6521,7 +6525,7 @@ pub unsafe fn start_CommonOperatorTest_FrameStateInfo_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/common-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -57,6 +57,8 @@ pub struct FindByFirst_Lambda_34<T> {
     pub _of: std::marker::PhantomData<T>,
 }
 
+pub type FindByFirst_span_const_u8_Lambda = FindByFirst_Lambda_34<__Cr_span_af3c9<u8, *const u8>>;
+
 impl<T: Copy> FindByFirst_Lambda_34<T> {
     #[inline]
     pub unsafe fn call(

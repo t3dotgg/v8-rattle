@@ -62,8 +62,8 @@ use crate::src::runtime::runtime::{Runtime, Runtime_FunctionId};
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::ZoneVector;
 
-pub unsafe fn FrameStateFlagForCall(node: *mut Node) -> Flags<u32, u32> {
-    Flags::<u32, u32>::base_new_T_a7beb(if OperatorProperties::HasFrameStateInput(Node::op(node)) {
+pub unsafe fn FrameStateFlagForCall(node: *mut Node) -> Flags<u32> {
+    <Flags<u32>>::base_new_T_a7beb(if OperatorProperties::HasFrameStateInput(Node::op(node)) {
         CallDescriptor::kNeedsFrameState
     } else {
         CallDescriptor::kNoFlags
@@ -552,7 +552,7 @@ impl JSGenericLowering {
         this: *mut Self,
         node: *mut Node,
         callable: Callable,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) {
         Self::ReplaceWithBuiltinCall_Node_ptr_Callable_Flags_Flag_u32_Flags_Property(
             this,
@@ -567,8 +567,8 @@ impl JSGenericLowering {
         this: *mut Self,
         node: *mut Node,
         callable: Callable,
-        flags: Flags<u32, u32>,
-        properties: Flags<u8, u8>,
+        flags: Flags<u32>,
+        properties: Flags<u8>,
     ) {
         let descriptor = callable.descriptor();
         let call_descriptor = Linkage::GetStubCallDescriptor(
@@ -751,8 +751,8 @@ impl JSGenericLowering {
             this,
             node,
             callable,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kEliminatable),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kEliminatable),
         );
     }
 }
@@ -1523,7 +1523,7 @@ impl JSGenericLowering {
             Self::zone(this),
             &raw const interface_descriptor.base.base.base,
             arity.wrapping_add(1),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
             Operator::properties(Node::op(node)),
             stub_call_mode::kCallCodeObject,
         );
@@ -1939,7 +1939,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             arg_count.wrapping_add(1),
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -1966,8 +1966,8 @@ impl JSGenericLowering {
             Self::zone(this),
             &callable.descriptor(),
             0,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -1992,7 +1992,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -2030,7 +2030,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -2067,7 +2067,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -2106,7 +2106,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             arg_count.wrapping_add(1),
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -2133,7 +2133,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             arg_count.wrapping_add(1),
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -2159,7 +2159,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =
@@ -2201,7 +2201,7 @@ impl JSGenericLowering {
             &callable.descriptor(),
             stack_argument_count,
             flags,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         );
         let stub_code =

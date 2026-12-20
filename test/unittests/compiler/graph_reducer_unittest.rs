@@ -15,11 +15,11 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_c694, unique_ptr_d5d8, unique_ptr_d790, unique_ptr_e36c, unique_ptr_f004,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
-    __Cr_tuple_39ed7, tuple_Matcher_Node_ptr, tuple_Matcher_Node_ptr_829d, tuple_Matcher_Node_ptr_c7d4,
-    tuple_Node_ptr_Node_ptr, tuple_Node_ptr_Node_ptr_Node_ptr,
+    __Cr_tuple_39ed7, tuple_Matcher_Node_ptr_829d, tuple_Matcher_Node_ptr_c7d4, tuple_Node_ptr_Node_ptr,
+    tuple_Node_ptr_Node_ptr_Node_ptr,
 };
 use crate::src::base::flags::Flags;
 use crate::src::codegen::tick_counter::TickCounter;
@@ -45,7 +45,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::test_utils::{WithDefaultPlatformMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    DefaultValue, Return, ReturnAction, testing_OnceAction_fn_a9deb,
+    DefaultValue, OnceAction_fn, Return, ReturnAction,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     ElementsAre, ElementsAreMatcher, PredicateFormatterFromMatcher, PredicateFormatterFromMatcher_3f99,
@@ -53,7 +53,8 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_match
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_nice_strict::StrictMock;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    FunctionMocker, MockSpec, Sequence, UntypedFunctionMockerBase, internal_TypedExpectation_fn_e2b09,
+    FunctionMocker, MockSpec, Sequence, UntypedFunctionMockerBase, internal_MockSpec_fn_af0de,
+    internal_TypedExpectation_fn_e2b09,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::internal::gmock_internal_utils::WithoutMatchers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -110,7 +111,7 @@ impl TestOperator {
     pub unsafe fn ctor(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         op_name: *const i8,
         value_in: usize,
         value_out: usize,
@@ -144,7 +145,7 @@ pub unsafe fn start_kOpA0() {
     TestOperator::ctor(
         kOpA0.p(),
         kOpcodeA0 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opa1".as_ptr(),
         0,
         1,
@@ -157,7 +158,7 @@ pub unsafe fn start_kOpA1() {
     TestOperator::ctor(
         kOpA1.p(),
         kOpcodeA1 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"opa2".as_ptr(),
         1,
         1,
@@ -170,7 +171,7 @@ pub unsafe fn start_kOpA2() {
     TestOperator::ctor(
         kOpA2.p(),
         kOpcodeA2 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"opa3".as_ptr(),
         2,
         1,
@@ -183,7 +184,7 @@ pub unsafe fn start_kOpB0() {
     TestOperator::ctor(
         kOpB0.p(),
         kOpcodeB0 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opb0".as_ptr(),
         0,
         1,
@@ -196,7 +197,7 @@ pub unsafe fn start_kOpB1() {
     TestOperator::ctor(
         kOpB1.p(),
         kOpcodeB1 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opb1".as_ptr(),
         1,
         1,
@@ -209,7 +210,7 @@ pub unsafe fn start_kOpB2() {
     TestOperator::ctor(
         kOpB2.p(),
         kOpcodeB2 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opb2".as_ptr(),
         2,
         1,
@@ -222,7 +223,7 @@ pub unsafe fn start_kOpC0() {
     TestOperator::ctor(
         kOpC0.p(),
         kOpcodeC0 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opc0".as_ptr(),
         0,
         1,
@@ -235,7 +236,7 @@ pub unsafe fn start_kOpC1() {
     TestOperator::ctor(
         kOpC1.p(),
         kOpcodeC1 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opc1".as_ptr(),
         1,
         1,
@@ -248,7 +249,7 @@ pub unsafe fn start_kOpC2() {
     TestOperator::ctor(
         kOpC2.p(),
         kOpcodeC2 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"opc2".as_ptr(),
         2,
         1,
@@ -327,15 +328,15 @@ impl MockReducer {
 
     #[inline]
     pub unsafe fn gmock_Reduce(
-        ret: *mut MockSpec<tuple_Matcher_Node_ptr>,
+        ret: *mut internal_MockSpec_fn_af0de,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node, *mut Node>,
+        gmock_a0: *const Matcher<*mut Node>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock01_Reduce_60.base, this as *const rt::c_void);
         FunctionMocker::With_Matcher_Node_ptr(
             ret,
             &raw mut (*this).gmock01_Reduce_60,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
         );
     }
 }
@@ -1170,18 +1171,18 @@ impl AdvancedReducerTest_Replace_Test {
             node0,
         );
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_3, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_3, Matcher<*mut Node>);
             rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr_829d>);
             MockAdvancedReducerEditor::gmock_Replace(
                 t_1.p(),
                 e as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), node0);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), node0);
                     t_2.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_3.p(), node0);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_3.p(), node0);
                     t_3.live()
                 },
             );
@@ -1198,18 +1199,18 @@ impl AdvancedReducerTest_Replace_Test {
             );
         }
         {
-            rt::temp!(t_6, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
+            rt::temp!(t_6, Matcher<*mut Node>);
+            rt::temp!(t_7, Matcher<*mut Node>);
             rt::temp!(t_5, MockSpec<tuple_Matcher_Node_ptr_829d>);
             MockAdvancedReducerEditor::gmock_Replace(
                 t_5.p(),
                 e as *mut MockAdvancedReducerEditor,
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_6.p(), node1);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_6.p(), node1);
                     t_6.live()
                 },
                 {
-                    Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), node1);
+                    <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), node1);
                     t_7.live()
                 },
             );
@@ -1236,7 +1237,7 @@ impl AdvancedReducerTest_Replace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1249,7 +1250,7 @@ impl AdvancedReducerTest_Replace_Test {
                             _of: std::marker::PhantomData,
                         },
                         265,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1275,7 +1276,7 @@ impl AdvancedReducerTest_Replace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1288,7 +1289,7 @@ impl AdvancedReducerTest_Replace_Test {
                             _of: std::marker::PhantomData,
                         },
                         266,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1310,11 +1311,11 @@ pub static AdvancedReducerTest_Replace_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_AdvancedReducerTest_Replace_Test_test_info_() {
     *AdvancedReducerTest_Replace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9024);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Replace".as_ptr(),
@@ -1324,7 +1325,7 @@ pub unsafe fn start_AdvancedReducerTest_Replace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1472,14 +1473,14 @@ impl AdvancedReducerTest_Revisit_Test {
             node0,
         );
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_1, internal_MockSpec_fn_af0de);
             MockAdvancedReducerEditor::gmock_Revisit(t_1.p(), e as *mut MockAdvancedReducerEditor, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), node0);
                 t_2.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_97a2a(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_97a2a(
+                internal_MockSpec_fn_af0de::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1491,14 +1492,14 @@ impl AdvancedReducerTest_Revisit_Test {
             );
         }
         {
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_5, Matcher<*mut Node>);
+            rt::temp!(t_4, internal_MockSpec_fn_af0de);
             MockAdvancedReducerEditor::gmock_Revisit(t_4.p(), e as *mut MockAdvancedReducerEditor, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), node1);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_5.p(), node1);
                 t_5.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_97a2a(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_97a2a(
+                internal_MockSpec_fn_af0de::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -1520,7 +1521,7 @@ impl AdvancedReducerTest_Revisit_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1533,7 +1534,7 @@ impl AdvancedReducerTest_Revisit_Test {
                             _of: std::marker::PhantomData,
                         },
                         285,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1559,7 +1560,7 @@ impl AdvancedReducerTest_Revisit_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1572,7 +1573,7 @@ impl AdvancedReducerTest_Revisit_Test {
                             _of: std::marker::PhantomData,
                         },
                         286,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1594,11 +1595,11 @@ pub static AdvancedReducerTest_Revisit_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_AdvancedReducerTest_Revisit_Test_test_info_() {
     *AdvancedReducerTest_Revisit_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64b8);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Revisit".as_ptr(),
@@ -1608,7 +1609,7 @@ pub unsafe fn start_AdvancedReducerTest_Revisit_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1755,7 +1756,7 @@ pub unsafe fn start_kMockOperator() {
     Operator::ctor(
         kMockOperator.start(),
         IrOpcode::kDead as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockOperator".as_ptr(),
         0,
         0,
@@ -1772,7 +1773,7 @@ pub unsafe fn start_kMockOpEffect() {
     Operator::ctor(
         kMockOpEffect.start(),
         IrOpcode::kDead as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockOpEffect".as_ptr(),
         0,
         1,
@@ -1789,7 +1790,7 @@ pub unsafe fn start_kMockOpControl() {
     Operator::ctor(
         kMockOpControl.start(),
         IrOpcode::kDead as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockOpControl".as_ptr(),
         0,
         0,
@@ -2008,11 +2009,11 @@ pub static AdvancedReducerTest_ReplaceWithValue_ValueUse_Test_test_info_: rt::La
 
 pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ValueUse_Test_test_info_() {
     *AdvancedReducerTest_ReplaceWithValue_ValueUse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3464);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceWithValue_ValueUse".as_ptr(),
@@ -2022,7 +2023,7 @@ pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ValueUse_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2288,11 +2289,11 @@ pub static AdvancedReducerTest_ReplaceWithValue_EffectUse_Test_test_info_: rt::L
 
 pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_EffectUse_Test_test_info_() {
     *AdvancedReducerTest_ReplaceWithValue_EffectUse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_657d);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceWithValue_EffectUse".as_ptr(),
@@ -2302,7 +2303,7 @@ pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_EffectUse_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2569,11 +2570,11 @@ pub static AdvancedReducerTest_ReplaceWithValue_ControlUse1_Test_test_info_: rt:
 
 pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ControlUse1_Test_test_info_() {
     *AdvancedReducerTest_ReplaceWithValue_ControlUse1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b37);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceWithValue_ControlUse1".as_ptr(),
@@ -2583,7 +2584,7 @@ pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ControlUse1_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2940,11 +2941,11 @@ pub static AdvancedReducerTest_ReplaceWithValue_ControlUse2_Test_test_info_: rt:
 
 pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ControlUse2_Test_test_info_() {
     *AdvancedReducerTest_ReplaceWithValue_ControlUse2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e36c);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceWithValue_ControlUse2".as_ptr(),
@@ -2954,7 +2955,7 @@ pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ControlUse2_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3311,11 +3312,11 @@ pub static AdvancedReducerTest_ReplaceWithValue_ControlUse3_Test_test_info_: rt:
 
 pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ControlUse3_Test_test_info_() {
     *AdvancedReducerTest_ReplaceWithValue_ControlUse3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c694);
-        string::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AdvancedReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceWithValue_ControlUse3".as_ptr(),
@@ -3325,7 +3326,7 @@ pub unsafe fn start_AdvancedReducerTest_ReplaceWithValue_ControlUse3_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3627,17 +3628,17 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             node0,
         );
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_1, internal_MockSpec_fn_af0de);
             let mut t_5 = rt::room!(ReturnAction<Reduction>);
-            rt::temp!(t_4, testing_OnceAction_fn_a9deb);
+            rt::temp!(t_4, OnceAction_fn);
             MockReducer::gmock_Reduce(t_1.p(), r as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), node0);
                 t_2.live()
             });
             internal_TypedExpectation_fn_e2b09::internal_WillOnce_OnceAction_fn_6671d(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -3657,17 +3658,17 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             );
         }
         {
-            rt::temp!(t_7, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_6, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_7, Matcher<*mut Node>);
+            rt::temp!(t_6, internal_MockSpec_fn_af0de);
             let mut t_10 = rt::room!(ReturnAction<Reduction>);
-            rt::temp!(t_9, testing_OnceAction_fn_a9deb);
+            rt::temp!(t_9, OnceAction_fn);
             MockReducer::gmock_Reduce(t_6.p(), r as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_7.p(), node1);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_7.p(), node1);
                 t_7.live()
             });
             internal_TypedExpectation_fn_e2b09::internal_WillOnce_OnceAction_fn_6671d(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_6.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -3696,7 +3697,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -3709,7 +3710,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
                             _of: std::marker::PhantomData,
                         },
                         487,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3733,7 +3734,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -3746,7 +3747,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
                             _of: std::marker::PhantomData,
                         },
                         488,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3770,7 +3771,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -3783,7 +3784,7 @@ impl GraphReducerTest_NodeIsDeadAfterReplace_Test {
                             _of: std::marker::PhantomData,
                         },
                         489,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3805,11 +3806,11 @@ pub static GraphReducerTest_NodeIsDeadAfterReplace_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_GraphReducerTest_NodeIsDeadAfterReplace_Test_test_info_() {
     *GraphReducerTest_NodeIsDeadAfterReplace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3ac8_a3ac8);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeIsDeadAfterReplace".as_ptr(),
@@ -3819,7 +3820,7 @@ pub unsafe fn start_GraphReducerTest_NodeIsDeadAfterReplace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3908,14 +3909,14 @@ impl GraphReducerTest_ReduceOnceForEveryReducer_Test {
         let node0 =
             TFGraph::NewNode(GraphReducerTest::graph(this as *mut GraphReducerTest), kOpA0.p() as *const Operator);
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_1, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_1.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), node0);
                 t_2.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                internal_MockSpec_fn_af0de::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -3927,14 +3928,14 @@ impl GraphReducerTest_ReduceOnceForEveryReducer_Test {
             );
         }
         {
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_5, Matcher<*mut Node>);
+            rt::temp!(t_4, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_4.p(), r2 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_5.p(), node0);
                 t_5.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                internal_MockSpec_fn_af0de::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -3958,11 +3959,11 @@ pub static GraphReducerTest_ReduceOnceForEveryReducer_Test_test_info_: rt::Late<
 
 pub unsafe fn start_GraphReducerTest_ReduceOnceForEveryReducer_Test_test_info_() {
     *GraphReducerTest_ReduceOnceForEveryReducer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e8d8_ce8d8);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceOnceForEveryReducer".as_ptr(),
@@ -3972,7 +3973,7 @@ pub unsafe fn start_GraphReducerTest_ReduceOnceForEveryReducer_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4069,14 +4070,14 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
         let node0 =
             TFGraph::NewNode(GraphReducerTest::graph(this as *mut GraphReducerTest), kOpA0.p() as *const Operator);
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_1, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_1.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), node0);
                 t_2.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                internal_MockSpec_fn_af0de::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -4088,14 +4089,14 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
             );
         }
         {
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_5, Matcher<*mut Node>);
+            rt::temp!(t_4, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_4.p(), r2 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_5.p(), node0);
                 t_5.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                internal_MockSpec_fn_af0de::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -4107,18 +4108,18 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_8, Matcher<*mut Node>);
+            rt::temp!(t_7, internal_MockSpec_fn_af0de);
             let mut t_11 = rt::room!(ReturnAction<Reduction>);
-            rt::temp!(t_10, testing_OnceAction_fn_a9deb);
+            rt::temp!(t_10, OnceAction_fn);
             MockReducer::gmock_Reduce(t_7.p(), r3 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), node0);
                 t_8.live()
             });
             internal_TypedExpectation_fn_e2b09::internal_WillOnce_OnceAction_fn_6671d(
                 internal_TypedExpectation_fn_e2b09::InSequence_Sequence_ref_Sequence_ref_Sequence_ref(
-                    MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                        MockSpec::<tuple_Matcher_Node_ptr>::call(
+                    internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                        internal_MockSpec_fn_af0de::call(
                             t_7.live(),
                             WithoutMatchers::Get(),
                             std::ptr::null_mut::<rt::c_void>(),
@@ -4142,15 +4143,15 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
             );
         }
         {
-            rt::temp!(t_13, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_12, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_13, Matcher<*mut Node>);
+            rt::temp!(t_12, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_12.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_13.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_13.p(), node0);
                 t_13.live()
             });
             internal_TypedExpectation_fn_e2b09::InSequence(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_12.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -4164,15 +4165,15 @@ impl GraphReducerTest_ReduceAgainAfterChanged_Test {
             );
         }
         {
-            rt::temp!(t_16, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_15, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_16, Matcher<*mut Node>);
+            rt::temp!(t_15, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_15.p(), r2 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_16.p(), node0);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_16.p(), node0);
                 t_16.live()
             });
             internal_TypedExpectation_fn_e2b09::InSequence(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_15.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -4199,11 +4200,11 @@ pub static GraphReducerTest_ReduceAgainAfterChanged_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_GraphReducerTest_ReduceAgainAfterChanged_Test_test_info_() {
     *GraphReducerTest_ReduceAgainAfterChanged_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a730_1a730);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceAgainAfterChanged".as_ptr(),
@@ -4213,7 +4214,7 @@ pub unsafe fn start_GraphReducerTest_ReduceAgainAfterChanged_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4304,14 +4305,14 @@ impl GraphReducerTest_ReduceGraphFromEnd1_Test {
         TFGraph::SetEnd(GraphReducerTest::graph(this as *mut GraphReducerTest), end);
         let _s = rt::scoped(Sequence::new());
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_1, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_1.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), n);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), n);
                 t_2.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                internal_MockSpec_fn_af0de::call(
                     t_1.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -4323,14 +4324,14 @@ impl GraphReducerTest_ReduceGraphFromEnd1_Test {
             );
         }
         {
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_5, Matcher<*mut Node>);
+            rt::temp!(t_4, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_4.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), end);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_5.p(), end);
                 t_5.live()
             });
-            MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                MockSpec::<tuple_Matcher_Node_ptr>::call(
+            internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                internal_MockSpec_fn_af0de::call(
                     t_4.live(),
                     WithoutMatchers::Get(),
                     std::ptr::null_mut::<rt::c_void>(),
@@ -4350,11 +4351,11 @@ pub static GraphReducerTest_ReduceGraphFromEnd1_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_GraphReducerTest_ReduceGraphFromEnd1_Test_test_info_() {
     *GraphReducerTest_ReduceGraphFromEnd1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_873a);
-            string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReduceGraphFromEnd1".as_ptr(),
@@ -4364,7 +4365,7 @@ pub unsafe fn start_GraphReducerTest_ReduceGraphFromEnd1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4469,15 +4470,15 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
         let mut s2 = Sequence::new();
         let _s2 = rt::guard(&raw mut s2);
         {
-            rt::temp!(t_2, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_1, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_2, Matcher<*mut Node>);
+            rt::temp!(t_1, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_1.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_2.p(), n1);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_2.p(), n1);
                 t_2.live()
             });
             internal_TypedExpectation_fn_e2b09::InSequence_Sequence_ref_Sequence_ref(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_1.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -4492,15 +4493,15 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
             );
         }
         {
-            rt::temp!(t_5, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_4, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_5, Matcher<*mut Node>);
+            rt::temp!(t_4, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_4.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_5.p(), n2);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_5.p(), n2);
                 t_5.live()
             });
             internal_TypedExpectation_fn_e2b09::InSequence(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_4.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -4514,15 +4515,15 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
             );
         }
         {
-            rt::temp!(t_8, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_7, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_8, Matcher<*mut Node>);
+            rt::temp!(t_7, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_7.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_8.p(), n3);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_8.p(), n3);
                 t_8.live()
             });
             internal_TypedExpectation_fn_e2b09::InSequence(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_7.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -4536,15 +4537,15 @@ impl GraphReducerTest_ReduceGraphFromEnd2_Test {
             );
         }
         {
-            rt::temp!(t_11, Matcher<*mut Node, *mut Node>);
-            rt::temp!(t_10, MockSpec<tuple_Matcher_Node_ptr>);
+            rt::temp!(t_11, Matcher<*mut Node>);
+            rt::temp!(t_10, internal_MockSpec_fn_af0de);
             MockReducer::gmock_Reduce(t_10.p(), r1 as *mut MockReducer, {
-                Matcher::<*mut Node, *mut Node>::ctor_Node_ptr(t_11.p(), end);
+                <Matcher<*mut Node>>::ctor_Node_ptr(t_11.p(), end);
                 t_11.live()
             });
             internal_TypedExpectation_fn_e2b09::InSequence_Sequence_ref_Sequence_ref(
-                MockSpec::<tuple_Matcher_Node_ptr>::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
-                    MockSpec::<tuple_Matcher_Node_ptr>::call(
+                internal_MockSpec_fn_af0de::internal_InternalExpectedAt_i8_ptr_i32_i8_ptr_i8_ptr_f3770(
+                    internal_MockSpec_fn_af0de::call(
                         t_10.live(),
                         WithoutMatchers::Get(),
                         std::ptr::null_mut::<rt::c_void>(),
@@ -4567,11 +4568,11 @@ pub static GraphReducerTest_ReduceGraphFromEnd2_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_GraphReducerTest_ReduceGraphFromEnd2_Test_test_info_() {
     *GraphReducerTest_ReduceGraphFromEnd2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_a0a1_e9f3a2fc8a5ba0a1);
-            string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReduceGraphFromEnd2".as_ptr(),
@@ -4581,7 +4582,7 @@ pub unsafe fn start_GraphReducerTest_ReduceGraphFromEnd2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4788,11 +4789,11 @@ pub static GraphReducerTest_ReduceInPlace1_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_GraphReducerTest_ReduceInPlace1_Test_test_info_() {
     *GraphReducerTest_ReduceInPlace1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2606);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceInPlace1".as_ptr(),
@@ -4802,7 +4803,7 @@ pub unsafe fn start_GraphReducerTest_ReduceInPlace1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5157,11 +5158,11 @@ pub static GraphReducerTest_ReduceInPlace2_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_GraphReducerTest_ReduceInPlace2_Test_test_info_() {
     *GraphReducerTest_ReduceInPlace2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c457);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceInPlace2".as_ptr(),
@@ -5171,7 +5172,7 @@ pub unsafe fn start_GraphReducerTest_ReduceInPlace2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5505,11 +5506,11 @@ pub static GraphReducerTest_ReduceNew1_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_GraphReducerTest_ReduceNew1_Test_test_info_() {
     *GraphReducerTest_ReduceNew1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0712);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceNew1".as_ptr(),
@@ -5519,7 +5520,7 @@ pub unsafe fn start_GraphReducerTest_ReduceNew1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5773,11 +5774,11 @@ pub static GraphReducerTest_Wrapping1_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_GraphReducerTest_Wrapping1_Test_test_info_() {
     *GraphReducerTest_Wrapping1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6753);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Wrapping1".as_ptr(),
@@ -5787,7 +5788,7 @@ pub unsafe fn start_GraphReducerTest_Wrapping1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6123,11 +6124,11 @@ pub static GraphReducerTest_Wrapping2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_GraphReducerTest_Wrapping2_Test_test_info_() {
     *GraphReducerTest_Wrapping2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b617_1b617);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Wrapping2".as_ptr(),
@@ -6137,7 +6138,7 @@ pub unsafe fn start_GraphReducerTest_Wrapping2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6318,11 +6319,11 @@ pub static GraphReducerTest_Forwarding1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_GraphReducerTest_Forwarding1_Test_test_info_() {
     *GraphReducerTest_Forwarding1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c32);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Forwarding1".as_ptr(),
@@ -6332,7 +6333,7 @@ pub unsafe fn start_GraphReducerTest_Forwarding1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6632,11 +6633,11 @@ pub static GraphReducerTest_Forwarding2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_GraphReducerTest_Forwarding2_Test_test_info_() {
     *GraphReducerTest_Forwarding2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9edc);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Forwarding2".as_ptr(),
@@ -6646,7 +6647,7 @@ pub unsafe fn start_GraphReducerTest_Forwarding2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6833,11 +6834,11 @@ pub static GraphReducerTest_Forwarding3_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_GraphReducerTest_Forwarding3_Test_test_info_() {
     *GraphReducerTest_Forwarding3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f004);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Forwarding3".as_ptr(),
@@ -6847,7 +6848,7 @@ pub unsafe fn start_GraphReducerTest_Forwarding3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7018,7 +7019,7 @@ impl GraphReducerTest_ReduceForward1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -7031,7 +7032,7 @@ impl GraphReducerTest_ReduceForward1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             743,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7082,7 +7083,7 @@ impl GraphReducerTest_ReduceForward1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_14, Message);
-                        rt::temp!(t_17, string);
+                        rt::temp!(t_17, basic_string<i8>);
                         rt::temp!(t_16, AssertHelper);
                         Message::ctor(t_14.p());
                         let a_15 = t_14.live() as *const Message;
@@ -7095,7 +7096,7 @@ impl GraphReducerTest_ReduceForward1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             745,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_17.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7226,11 +7227,11 @@ pub static GraphReducerTest_ReduceForward1_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_GraphReducerTest_ReduceForward1_Test_test_info_() {
     *GraphReducerTest_ReduceForward1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d790);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReduceForward1".as_ptr(),
@@ -7240,7 +7241,7 @@ pub unsafe fn start_GraphReducerTest_ReduceForward1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7583,11 +7584,11 @@ pub static GraphReducerTest_Sorter1_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_GraphReducerTest_Sorter1_Test_test_info_() {
     *GraphReducerTest_Sorter1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_673c);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sorter1".as_ptr(),
@@ -7597,7 +7598,7 @@ pub unsafe fn start_GraphReducerTest_Sorter1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8026,11 +8027,11 @@ pub static GraphReducerTest_SortForwardReduce_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_GraphReducerTest_SortForwardReduce_Test_test_info_() {
     *GraphReducerTest_SortForwardReduce_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_d5d8);
-            string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SortForwardReduce".as_ptr(),
@@ -8040,7 +8041,7 @@ pub unsafe fn start_GraphReducerTest_SortForwardReduce_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8263,11 +8264,11 @@ pub static GraphReducerTest_Order_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_GraphReducerTest_Order_Test_test_info_() {
     *GraphReducerTest_Order_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5384);
-        string::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Order".as_ptr(),
@@ -8277,7 +8278,7 @@ pub unsafe fn start_GraphReducerTest_Order_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-reducer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8384,15 +8385,15 @@ impl MockAdvancedReducerEditor {
 
     #[inline]
     pub unsafe fn gmock_Revisit(
-        ret: *mut MockSpec<tuple_Matcher_Node_ptr>,
+        ret: *mut internal_MockSpec_fn_af0de,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node, *mut Node>,
+        gmock_a0: *const Matcher<*mut Node>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock01_Revisit_16.base, this as *const rt::c_void);
         FunctionMocker::With_Matcher_Node_ptr(
             ret,
             &raw mut (*this).gmock01_Revisit_16,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
         );
     }
 
@@ -8410,15 +8411,15 @@ impl MockAdvancedReducerEditor {
     pub unsafe fn gmock_Replace(
         ret: *mut MockSpec<tuple_Matcher_Node_ptr_829d>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node, *mut Node>,
-        gmock_a1: *const Matcher<*mut Node, *mut Node>,
+        gmock_a0: *const Matcher<*mut Node>,
+        gmock_a1: *const Matcher<*mut Node>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(&raw mut (*this).gmock02_Replace_17.base, this as *const rt::c_void);
         FunctionMocker::With_Matcher_Node_ptr_Matcher_Node_ptr(
             ret,
             &raw mut (*this).gmock02_Replace_17,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a1)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a1)).0,
         );
     }
 
@@ -8458,10 +8459,10 @@ impl MockAdvancedReducerEditor {
     pub unsafe fn gmock_ReplaceWithValue(
         ret: *mut MockSpec<tuple_Matcher_Node_ptr_c7d4>,
         this: *mut Self,
-        gmock_a0: *const Matcher<*mut Node, *mut Node>,
-        gmock_a1: *const Matcher<*mut Node, *mut Node>,
-        gmock_a2: *const Matcher<*mut Node, *mut Node>,
-        gmock_a3: *const Matcher<*mut Node, *mut Node>,
+        gmock_a0: *const Matcher<*mut Node>,
+        gmock_a1: *const Matcher<*mut Node>,
+        gmock_a2: *const Matcher<*mut Node>,
+        gmock_a3: *const Matcher<*mut Node>,
     ) {
         UntypedFunctionMockerBase::RegisterOwner(
             &raw mut (*this).gmock04_ReplaceWithValue_19.base,
@@ -8470,10 +8471,10 @@ impl MockAdvancedReducerEditor {
         FunctionMocker::With_Matcher_Node_ptr_Matcher_Node_ptr_Matcher_Node_(
             ret,
             &raw mut (*this).gmock04_ReplaceWithValue_19,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a1)).0,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a2)).0,
-            &mut rt::scoped(Matcher::<*mut Node, *mut Node>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a3)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a0)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a1)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a2)).0,
+            &mut rt::scoped(<Matcher<*mut Node>>::testing_new_Matcher_Node_ptr_ref_ed5f4(gmock_a3)).0,
         );
     }
 }

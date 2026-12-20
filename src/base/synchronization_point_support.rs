@@ -4,16 +4,18 @@
 //
 // From src/base/synchronization-point-support.cc, src/base/synchronization-point-support.h
 
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_le_strong_ordering__CmpUnspecifiedParam_20143};
 use crate::lib::__memory::unique_ptr::{make_unique_SyncPointState_0, unique_ptr_SyncPointState};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_iterator_f3e2, __tree_node_6122};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_f3e2};
 use crate::lib::__tuple::ignore::{__ignore_type, ignore_};
+use crate::lib::__utility::pair::pair_const_string_4bbf;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_string_222b};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
+use crate::opaque::__value_type_string_unique_ptr_SyncPointState;
 use crate::src::base::platform::condition_variable::ConditionVariable;
 use crate::src::base::platform::mutex::{LockGuard, Mutex};
 use crate::src::base::platform::platform::OS;
@@ -35,8 +37,8 @@ impl SynchronizationPointSupport {
 
     /// Requests a block at the given synchronization point. When a thread reaches
     /// it, it will block for the specified timeout (or less, if it is resumed).
-    pub unsafe fn RequestBlockAt(this: *mut Self, synchronization_point: *mut string, timeout: TimeDelta) {
-        __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::op_assign(&raw mut (*this).any_requested_, true);
+    pub unsafe fn RequestBlockAt(this: *mut Self, synchronization_point: *mut basic_string<i8>, timeout: TimeDelta) {
+        <__Cr_atomic_d82f7<bool>>::op_assign(&raw mut (*this).any_requested_, true);
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let state = map_string_222b::__Cr_op_index_string_ref_b0bf4(&raw mut (*this).states_, synchronization_point);
         if !(*state).to_bool() {
@@ -55,9 +57,15 @@ impl SynchronizationPointSupport {
     pub unsafe fn Resume(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) -> bool {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
-        if __Cr_op_ne_T_T_c0603::<string, unique_ptr_SyncPointState, __tree_node_6122>(
+        if __Cr_op_ne_T_T_c0603::<
+            basic_string<i8>,
+            unique_ptr_SyncPointState,
+            __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+        >(
             it,
-            map_string_222b::end::<__tree_node_6122>(&raw mut (*this).states_),
+            map_string_222b::end::<
+                __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+            >(&raw mut (*this).states_),
         ) {
             let state =
                 (*__map_iterator::<__tree_iterator_f3e2>::__Cr_op_arrow_const_f7497(&raw const it)).second.get();
@@ -81,9 +89,15 @@ impl SynchronizationPointSupport {
     ) -> bool {
         let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
-        if __Cr_op_eq_T_T_414b9::<string, unique_ptr_SyncPointState, __tree_node_6122>(
+        if __Cr_op_eq_T_T_414b9::<
+            basic_string<i8>,
+            unique_ptr_SyncPointState,
+            __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+        >(
             it,
-            map_string_222b::end::<__tree_node_6122>(&raw mut (*this).states_),
+            map_string_222b::end::<
+                __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+            >(&raw mut (*this).states_),
         ) {
             OS::PrintError(c"Synchronization point not armed\n".as_ptr(), rt::va!());
             return false;
@@ -120,9 +134,15 @@ impl SynchronizationPointSupport {
             let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
             let it =
                 map_string_222b::find_string_view_ref_1398(&raw mut (*this).states_, &raw const synchronization_point);
-            if __Cr_op_eq_T_T_414b9::<string, unique_ptr_SyncPointState, __tree_node_6122>(
+            if __Cr_op_eq_T_T_414b9::<
+                basic_string<i8>,
+                unique_ptr_SyncPointState,
+                __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+            >(
                 it,
-                map_string_222b::end::<__tree_node_6122>(&raw mut (*this).states_),
+                map_string_222b::end::<
+                    __Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>,
+                >(&raw mut (*this).states_),
             ) {
                 return;
             }
@@ -184,7 +204,7 @@ impl SynchronizationPointSupport {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SynchronizationPointSupport {
-    pub any_requested_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub any_requested_: __Cr_atomic_d82f7<bool>,
     pub mutex_: Mutex,
     pub states_: map_string_222b,
 }
@@ -192,7 +212,7 @@ pub struct SynchronizationPointSupport {
 impl SynchronizationPointSupport {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        (*this).any_requested_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).any_requested_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         Mutex::ctor(&raw mut (*this).mutex_);
         map_string_222b::ctor(&raw mut (*this).states_);
     }
@@ -203,7 +223,7 @@ impl SynchronizationPointSupport {
     /// Called when the synchronization point is reached; blocks if requested.
     #[inline(always)]
     pub unsafe fn BlockIfRequested(this: *mut Self, synchronization_point: basic_string_view<i8, char_traits_i8>) {
-        if !__atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        if !<__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).any_requested_.base,
             memory_order_relaxed,
         ) {

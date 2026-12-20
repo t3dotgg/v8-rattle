@@ -16,7 +16,7 @@ use crate::lib::__optional::optional::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_BigO, vector_ElementOfImplCorpusType, vector_f32, vector_f64};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::container_utils::{sort_vector_f32, sort_vector_f64, sort_vector_u32, sort_vector_usize};
 use crate::src::base::logging::V8_Fatal;
@@ -976,8 +976,8 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        rt::local!(s, string);
-        string::ctor___wrap_iter_const_i8_ptr_0(
+        rt::local!(s, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_const_i8_ptr_0(
             s,
             (*this).str_.cbegin().__Cr_op_add_isize_const_3e81d((*this).pos_ as isize),
             (*this).str_.cend(),
@@ -997,8 +997,8 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        rt::local!(s, string);
-        string::ctor___wrap_iter_const_i8_ptr_0(
+        rt::local!(s, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_const_i8_ptr_0(
             s,
             (*this).str_.cbegin().__Cr_op_add_isize_const_3e81d((*this).pos_ as isize),
             (*this).str_.cend(),
@@ -1018,8 +1018,8 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        rt::local!(s, string);
-        string::ctor___wrap_iter_const_i8_ptr_0(
+        rt::local!(s, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_const_i8_ptr_0(
             s,
             (*this).str_.cbegin().__Cr_op_add_isize_const_3e81d((*this).pos_ as isize),
             (*this).str_.cend(),
@@ -1039,8 +1039,8 @@ impl TypeParser {
         let mut read: usize = 0;
         // TODO(nicohartmann@): Ideally we want to avoid this string construction
         // (e.g. using std::from_chars).
-        rt::local!(s, string);
-        string::ctor___wrap_iter_const_i8_ptr_0(
+        rt::local!(s, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_const_i8_ptr_0(
             s,
             (*this).str_.cbegin().__Cr_op_add_isize_const_3e81d((*this).pos_ as isize),
             (*this).str_.cend(),

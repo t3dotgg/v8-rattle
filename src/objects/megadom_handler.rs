@@ -8,12 +8,13 @@ use crate::src::common::globals::{AcquireLoadTag, ReleaseStoreTag};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::objects::WriteBarrierMode;
 use crate::src::objects::tagged::Tagged_MaybeObject;
-use crate::src::objects::tagged_field::TaggedMember_MaybeObject;
+use crate::src::objects::tagged_field::TaggedMember;
+use crate::src::objects::union::MaybeObject;
 
 impl MegaDomHandler {
     #[inline]
     pub unsafe fn accessor(this: *const Self, p1: AcquireLoadTag) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::internal_Acquire_Load_const_fb74b(&raw const (*this).accessor_)
+        <TaggedMember<MaybeObject>>::internal_Acquire_Load_const_fb74b(&raw const (*this).accessor_)
     }
 
     #[inline]
@@ -23,7 +24,7 @@ impl MegaDomHandler {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_MaybeObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
+        <TaggedMember<MaybeObject>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
             &raw mut (*this).accessor_,
             this as *mut HeapObject,
             value,
@@ -36,7 +37,7 @@ impl MegaDomHandler {
 
     #[inline]
     pub unsafe fn set_context(this: *mut Self, value: Tagged_MaybeObject, mode: WriteBarrierMode) {
-        TaggedMember_MaybeObject::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
+        <TaggedMember<MaybeObject>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             &raw mut (*this).context_,
             this as *mut HeapObject,
             value,
@@ -49,6 +50,6 @@ impl MegaDomHandler {
 #[derive(Clone, Copy)]
 pub struct MegaDomHandler {
     pub base: HeapObject,
-    pub accessor_: TaggedMember_MaybeObject,
-    pub context_: TaggedMember_MaybeObject,
+    pub accessor_: TaggedMember<MaybeObject>,
+    pub context_: TaggedMember<MaybeObject>,
 }

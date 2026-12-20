@@ -16,7 +16,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
-use crate::lib::string::{string, strstr_i8_ptr_i8_ptr_f5909};
+use crate::lib::string::{basic_string, strstr_i8_ptr_i8_ptr_f5909};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::emulated_virtual_address_subspace::EmulatedVirtualAddressSubspace;
 use crate::src::base::macros::IsAligned_usize_usize;
@@ -312,7 +312,7 @@ pub unsafe fn TestPageAllocationAlignment(space: *mut VirtualAddressSpace) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -325,7 +325,7 @@ pub unsafe fn TestPageAllocationAlignment(space: *mut VirtualAddressSpace) {
                             _of: std::marker::PhantomData,
                         },
                         78,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -460,7 +460,7 @@ pub unsafe fn TestParentSpaceCannotAllocateInChildSpace(
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -473,7 +473,7 @@ pub unsafe fn TestParentSpaceCannotAllocateInChildSpace(
                             _of: std::marker::PhantomData,
                         },
                         100,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -712,7 +712,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -725,7 +725,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -749,7 +749,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -762,7 +762,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         142,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -786,7 +786,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -799,7 +799,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         143,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -823,7 +823,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -836,7 +836,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         144,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -860,7 +860,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -873,7 +873,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         145,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -897,7 +897,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -910,7 +910,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         147,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -934,7 +934,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -947,7 +947,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -971,7 +971,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -984,7 +984,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         149,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1008,7 +1008,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1021,7 +1021,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         150,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1045,7 +1045,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -1058,7 +1058,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1082,7 +1082,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -1095,7 +1095,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1119,7 +1119,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1132,7 +1132,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1156,7 +1156,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -1169,7 +1169,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         155,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1193,7 +1193,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -1206,7 +1206,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1230,7 +1230,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -1243,7 +1243,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         157,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1267,7 +1267,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -1280,7 +1280,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1304,7 +1304,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -1317,7 +1317,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1341,7 +1341,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_69, Message);
-                    rt::temp!(t_72, string);
+                    rt::temp!(t_72, basic_string<i8>);
                     rt::temp!(t_71, AssertHelper);
                     Message::ctor(t_69.p());
                     let a_70 = t_69.live() as *const Message;
@@ -1354,7 +1354,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_72.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1378,7 +1378,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_73, Message);
-                    rt::temp!(t_76, string);
+                    rt::temp!(t_76, basic_string<i8>);
                     rt::temp!(t_75, AssertHelper);
                     Message::ctor(t_73.p());
                     let a_74 = t_73.live() as *const Message;
@@ -1391,7 +1391,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_76.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1415,7 +1415,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_77, Message);
-                    rt::temp!(t_80, string);
+                    rt::temp!(t_80, basic_string<i8>);
                     rt::temp!(t_79, AssertHelper);
                     Message::ctor(t_77.p());
                     let a_78 = t_77.live() as *const Message;
@@ -1428,7 +1428,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_80.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1452,7 +1452,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_81, Message);
-                    rt::temp!(t_84, string);
+                    rt::temp!(t_84, basic_string<i8>);
                     rt::temp!(t_83, AssertHelper);
                     Message::ctor(t_81.p());
                     let a_82 = t_81.live() as *const Message;
@@ -1465,7 +1465,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_84.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1489,7 +1489,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_85, Message);
-                    rt::temp!(t_88, string);
+                    rt::temp!(t_88, basic_string<i8>);
                     rt::temp!(t_87, AssertHelper);
                     Message::ctor(t_85.p());
                     let a_86 = t_85.live() as *const Message;
@@ -1502,7 +1502,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_88.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1526,7 +1526,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_89, Message);
-                    rt::temp!(t_92, string);
+                    rt::temp!(t_92, basic_string<i8>);
                     rt::temp!(t_91, AssertHelper);
                     Message::ctor(t_89.p());
                     let a_90 = t_89.live() as *const Message;
@@ -1539,7 +1539,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_92.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1563,7 +1563,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_93, Message);
-                    rt::temp!(t_96, string);
+                    rt::temp!(t_96, basic_string<i8>);
                     rt::temp!(t_95, AssertHelper);
                     Message::ctor(t_93.p());
                     let a_94 = t_93.live() as *const Message;
@@ -1576,7 +1576,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         168,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_96.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1600,7 +1600,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_97, Message);
-                    rt::temp!(t_100, string);
+                    rt::temp!(t_100, basic_string<i8>);
                     rt::temp!(t_99, AssertHelper);
                     Message::ctor(t_97.p());
                     let a_98 = t_97.live() as *const Message;
@@ -1613,7 +1613,7 @@ impl VirtualAddressSpaceTest_TestPagePermissionSubsets_Test {
                             _of: std::marker::PhantomData,
                         },
                         169,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_100.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1643,11 +1643,11 @@ pub static VirtualAddressSpaceTest_TestPagePermissionSubsets_Test_test_info_: rt
 
 pub unsafe fn start_VirtualAddressSpaceTest_TestPagePermissionSubsets_Test_test_info_() {
     *VirtualAddressSpaceTest_TestPagePermissionSubsets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d059);
-        string::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestPagePermissionSubsets".as_ptr(),
@@ -1657,7 +1657,7 @@ pub unsafe fn start_VirtualAddressSpaceTest_TestPagePermissionSubsets_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1748,11 +1748,11 @@ pub static VirtualAddressSpaceTest_TestRootSpace_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_VirtualAddressSpaceTest_TestRootSpace_Test_test_info_() {
     *VirtualAddressSpaceTest_TestRootSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b54b_6b54b);
-        string::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestRootSpace".as_ptr(),
@@ -1762,7 +1762,7 @@ pub unsafe fn start_VirtualAddressSpaceTest_TestRootSpace_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1861,7 +1861,7 @@ impl VirtualAddressSpaceTest_TestSubspace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1874,7 +1874,7 @@ impl VirtualAddressSpaceTest_TestSubspace_Test {
                             _of: std::marker::PhantomData,
                         },
                         192,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2003,7 +2003,7 @@ impl VirtualAddressSpaceTest_TestSubspace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2016,7 +2016,7 @@ impl VirtualAddressSpaceTest_TestSubspace_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2132,11 +2132,11 @@ pub static VirtualAddressSpaceTest_TestSubspace_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_VirtualAddressSpaceTest_TestSubspace_Test_test_info_() {
     *VirtualAddressSpaceTest_TestSubspace_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3fd9);
-            string::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestSubspace".as_ptr(),
@@ -2146,7 +2146,7 @@ pub unsafe fn start_VirtualAddressSpaceTest_TestSubspace_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2238,7 +2238,7 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2251,7 +2251,7 @@ impl VirtualAddressSpaceTest_TestEmulatedSubspace_Test {
                             _of: std::marker::PhantomData,
                         },
                         231,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2469,11 +2469,11 @@ pub static VirtualAddressSpaceTest_TestEmulatedSubspace_Test_test_info_: rt::Lat
 
 pub unsafe fn start_VirtualAddressSpaceTest_TestEmulatedSubspace_Test_test_info_() {
     *VirtualAddressSpaceTest_TestEmulatedSubspace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_98e5_f98e5);
-        string::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestEmulatedSubspace".as_ptr(),
@@ -2483,7 +2483,7 @@ pub unsafe fn start_VirtualAddressSpaceTest_TestEmulatedSubspace_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2597,7 +2597,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2610,7 +2610,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                             _of: std::marker::PhantomData,
                         },
                         281,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2626,8 +2626,8 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                 return;
             }
         }
-        rt::local!(kName, string);
-        string::ctor_0(kName, c"v8-test-subspace".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(kName, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(kName, c"v8-test-subspace".as_ptr(), rt::zeroed!(allocator<i8>));
         let _kName = rt::guard(kName);
         let this_8 = subspace.op_arrow();
         if !((**(this_8 as *const *const VirtualAddressSpace_vtable)).SetName)(this_8, kName) {
@@ -2667,7 +2667,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -2680,7 +2680,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                             _of: std::marker::PhantomData,
                         },
                         301,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2712,7 +2712,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2725,7 +2725,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                             _of: std::marker::PhantomData,
                         },
                         302,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2792,7 +2792,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -2805,7 +2805,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                             _of: std::marker::PhantomData,
                         },
                         309,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2838,7 +2838,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2851,7 +2851,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                             _of: std::marker::PhantomData,
                         },
                         313,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2918,7 +2918,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -2931,7 +2931,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test {
                             _of: std::marker::PhantomData,
                         },
                         319,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2961,11 +2961,11 @@ pub static VirtualAddressSpaceTest_TestSubspaceNaming_Test_test_info_: rt::Late<
 
 pub unsafe fn start_VirtualAddressSpaceTest_TestSubspaceNaming_Test_test_info_() {
     *VirtualAddressSpaceTest_TestSubspaceNaming_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_833c_a833c);
-        string::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"VirtualAddressSpaceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestSubspaceNaming".as_ptr(),
@@ -2975,7 +2975,7 @@ pub unsafe fn start_VirtualAddressSpaceTest_TestSubspaceNaming_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/virtual-address-space-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3018,7 +3018,7 @@ pub struct VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
 
 impl VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, addr: usize, expected_name: *const string) -> bool {
+    pub unsafe fn call(this: *const Self, addr: usize, expected_name: *const basic_string<i8>) -> bool {
         rt::local!(parser, SignalSafeMapsParser);
         SignalSafeMapsParser::ctor(parser, -1, true);
         let _parser = rt::guard(parser);
@@ -3031,7 +3031,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3044,7 +3044,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         292,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3070,7 +3070,7 @@ impl VirtualAddressSpaceTest_TestSubspaceNaming_Test_TestBody_Lambda {
                 return !strstr_i8_ptr_i8_ptr_f5909(
                     &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut entry)).pathname
                         as *mut i8,
-                    string::__Cr_c_str_const_e0295(expected_name),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(expected_name),
                 )
                 .is_null();
             }

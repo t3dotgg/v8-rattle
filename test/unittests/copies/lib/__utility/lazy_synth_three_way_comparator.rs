@@ -11,19 +11,18 @@
 use crate::lib::__functional::operations::__Cr_less_8c751;
 use crate::lib::__utility::default_three_way_comparator::__Cr___default_three_way_comparator_51a15;
 use crate::lib::__utility::lazy_synth_three_way_comparator::{
-    __eager_compare_result, __lazy_compare_result, __lazy_synth_three_way_comparator_less_f32_f32,
-    __lazy_synth_three_way_comparator_less_i16_i16, __lazy_synth_three_way_comparator_less_i64_i64,
-    __lazy_synth_three_way_comparator_less_i8_i8, __lazy_synth_three_way_comparator_less_u64_u64,
+    __eager_compare_result, __lazy_compare_result, __lazy_compare_result_LengthThenLex_string_string,
+    __lazy_synth_three_way_comparator_less_f32_f32, __lazy_synth_three_way_comparator_less_i16_i16,
+    __lazy_synth_three_way_comparator_less_i64_i64, __lazy_synth_three_way_comparator_less_i8_i8,
+    __lazy_synth_three_way_comparator_less_u64_u64,
 };
-use crate::lib::string::string;
 use crate::src::codegen::source_position_table::PositionTableEntry;
 use crate::src::compiler::backend::instruction::{CompareOperandModuloType, InstructionOperand};
 use crate::test_::unittests::compiler::gap_resolver_unittest::InterpreterState_Key;
 use crate::test_::unittests::interpreter::source_position_matcher::PositionTableEntryComparer;
-use crate::third_party::re2::src::re2::prefilter::Prefilter_LengthThenLex;
 use crate::third_party::re2::src::re2::regexp::{RuneRange, RuneRangeLess};
 
-impl __lazy_compare_result<Prefilter_LengthThenLex, string> {
+impl __lazy_compare_result_LengthThenLex_string_string {
     #[inline]
     pub unsafe fn __Cr___less_const_55cad(this: *const Self) -> bool {
         let result = (*(*this).__comp_).call((*this).__lhs_, (*this).__rhs_);

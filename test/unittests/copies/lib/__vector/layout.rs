@@ -14,38 +14,37 @@ use crate::include::cppgc::persistent::BasicPersistent_GCed_240_StrongPersistent
 use crate::include::v8_object::Object;
 use crate::include::v8_traced_handle::TracedReference;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_ASTNode_0};
 use crate::lib::__split_buffer::{
     __Cr___split_buffer_03b59, __Cr___split_buffer_size_layout_4213_34213, __Cr___split_buffer_size_layout_7fc1_47fc1,
-    __split_buffer_21ff, __split_buffer_2e03, __split_buffer_5b4d, __split_buffer_7d83, __split_buffer_8334,
-    __split_buffer_AnyInvocable_fn_7b9a, __split_buffer_Matcher_Node_ptr_22a5, __split_buffer_Matcher_u16_ref_0fb9,
-    __split_buffer_Matcher_u32_ref_1a64, __split_buffer_Matcher_u8_ref_4f84, __split_buffer_cea7, __split_buffer_e277,
-    __split_buffer_fe6c, __split_buffer_size_layout_00ca, __split_buffer_size_layout_04d8,
-    __split_buffer_size_layout_04e4, __split_buffer_size_layout_0956, __split_buffer_size_layout_09b0,
-    __split_buffer_size_layout_0b0b, __split_buffer_size_layout_0d47, __split_buffer_size_layout_0e77,
-    __split_buffer_size_layout_0fa5, __split_buffer_size_layout_1403, __split_buffer_size_layout_150c,
-    __split_buffer_size_layout_18e9, __split_buffer_size_layout_19de, __split_buffer_size_layout_1a1e,
-    __split_buffer_size_layout_1d76, __split_buffer_size_layout_1e35, __split_buffer_size_layout_1e9b,
-    __split_buffer_size_layout_2271, __split_buffer_size_layout_2beb, __split_buffer_size_layout_358c,
-    __split_buffer_size_layout_35f7, __split_buffer_size_layout_37cc, __split_buffer_size_layout_39e2,
-    __split_buffer_size_layout_3a03, __split_buffer_size_layout_3c82, __split_buffer_size_layout_3f8c,
-    __split_buffer_size_layout_43cb, __split_buffer_size_layout_4445, __split_buffer_size_layout_4496,
-    __split_buffer_size_layout_5240, __split_buffer_size_layout_5663, __split_buffer_size_layout_5781,
-    __split_buffer_size_layout_59b6, __split_buffer_size_layout_64df, __split_buffer_size_layout_659c,
-    __split_buffer_size_layout_6846, __split_buffer_size_layout_6c02, __split_buffer_size_layout_6d1e,
-    __split_buffer_size_layout_6fe3, __split_buffer_size_layout_7163, __split_buffer_size_layout_7195,
-    __split_buffer_size_layout_7243, __split_buffer_size_layout_745d, __split_buffer_size_layout_76c1,
-    __split_buffer_size_layout_7942, __split_buffer_size_layout_79ff, __split_buffer_size_layout_7c22,
-    __split_buffer_size_layout_7f58, __split_buffer_size_layout_833f, __split_buffer_size_layout_859b,
-    __split_buffer_size_layout_8913, __split_buffer_size_layout_a065, __split_buffer_size_layout_a643,
-    __split_buffer_size_layout_ae08, __split_buffer_size_layout_aec3, __split_buffer_size_layout_b6c5,
-    __split_buffer_size_layout_bcc0, __split_buffer_size_layout_bdf2, __split_buffer_size_layout_c786,
-    __split_buffer_size_layout_c930, __split_buffer_size_layout_cb77, __split_buffer_size_layout_cc22,
-    __split_buffer_size_layout_cd98, __split_buffer_size_layout_cf28, __split_buffer_size_layout_d011,
-    __split_buffer_size_layout_d05d, __split_buffer_size_layout_d37c, __split_buffer_size_layout_e6d6,
-    __split_buffer_size_layout_e71c, __split_buffer_size_layout_e911, __split_buffer_size_layout_ebae,
-    __split_buffer_size_layout_ee0d, __split_buffer_size_layout_f398, __split_buffer_size_layout_f8b9,
-    __split_buffer_size_layout_fa19,
+    __split_buffer_21ff, __split_buffer_5b4d, __split_buffer_7d83, __split_buffer_8334,
+    __split_buffer_AnyInvocable_fn_7b9a, __split_buffer_Matcher_u16_ref_0fb9, __split_buffer_Matcher_u32_ref_1a64,
+    __split_buffer_Matcher_u8_ref_4f84, __split_buffer_b19e, __split_buffer_cea7, __split_buffer_e277,
+    __split_buffer_e7e6, __split_buffer_fe6c, __split_buffer_optional_ASTNode_dbb1, __split_buffer_size_layout_00ca,
+    __split_buffer_size_layout_04d8, __split_buffer_size_layout_04e4, __split_buffer_size_layout_0956,
+    __split_buffer_size_layout_09b0, __split_buffer_size_layout_0b0b, __split_buffer_size_layout_0d47,
+    __split_buffer_size_layout_0e77, __split_buffer_size_layout_0fa5, __split_buffer_size_layout_1403,
+    __split_buffer_size_layout_150c, __split_buffer_size_layout_18e9, __split_buffer_size_layout_19de,
+    __split_buffer_size_layout_1a1e, __split_buffer_size_layout_1d76, __split_buffer_size_layout_1e35,
+    __split_buffer_size_layout_1e9b, __split_buffer_size_layout_2271, __split_buffer_size_layout_2beb,
+    __split_buffer_size_layout_358c, __split_buffer_size_layout_35f7, __split_buffer_size_layout_37cc,
+    __split_buffer_size_layout_39e2, __split_buffer_size_layout_3a03, __split_buffer_size_layout_3c82,
+    __split_buffer_size_layout_3f8c, __split_buffer_size_layout_43cb, __split_buffer_size_layout_4445,
+    __split_buffer_size_layout_4496, __split_buffer_size_layout_5240, __split_buffer_size_layout_5663,
+    __split_buffer_size_layout_5781, __split_buffer_size_layout_59b6, __split_buffer_size_layout_64df,
+    __split_buffer_size_layout_659c, __split_buffer_size_layout_6846, __split_buffer_size_layout_6c02,
+    __split_buffer_size_layout_6d1e, __split_buffer_size_layout_6fe3, __split_buffer_size_layout_7163,
+    __split_buffer_size_layout_7195, __split_buffer_size_layout_7243, __split_buffer_size_layout_745d,
+    __split_buffer_size_layout_76c1, __split_buffer_size_layout_7942, __split_buffer_size_layout_79ff,
+    __split_buffer_size_layout_7c22, __split_buffer_size_layout_7f58, __split_buffer_size_layout_833f,
+    __split_buffer_size_layout_859b, __split_buffer_size_layout_8913, __split_buffer_size_layout_a065,
+    __split_buffer_size_layout_a643, __split_buffer_size_layout_ae08, __split_buffer_size_layout_aec3,
+    __split_buffer_size_layout_b6c5, __split_buffer_size_layout_bcc0, __split_buffer_size_layout_bdf2,
+    __split_buffer_size_layout_c786, __split_buffer_size_layout_c930, __split_buffer_size_layout_cb77,
+    __split_buffer_size_layout_cc22, __split_buffer_size_layout_cd98, __split_buffer_size_layout_cf28,
+    __split_buffer_size_layout_d011, __split_buffer_size_layout_d05d, __split_buffer_size_layout_d37c,
+    __split_buffer_size_layout_e6d6, __split_buffer_size_layout_e71c, __split_buffer_size_layout_e911,
+    __split_buffer_size_layout_ebae, __split_buffer_size_layout_ee0d, __split_buffer_size_layout_f398,
+    __split_buffer_size_layout_f8b9, __split_buffer_size_layout_fa19,
 };
 use crate::lib::__utility::exchange::{__Cr___exchange_T_mutrtcvoid_ref_32_ca139, __exchange_usize_ref};
 use crate::lib::__vector::layout::{
@@ -73,11 +72,12 @@ use crate::lib::__vector::layout::{
 use crate::lib::json::value::Value;
 use crate::lib::list::{list_6dd3, list_CopyableAny, list_c7b7, list_c801, list_tuple_string_CopyableAny};
 use crate::lib::map::map_i32_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018, tuple_8356, tuple_8723,
-    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe, tuple_b38f, tuple_c20e,
-    tuple_d73d, tuple_fff1, tuple_list_i32_list_i32, tuple_string_CopyableAny,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_list_i32_list_i32,
+    tuple_string_CopyableAny,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0,
@@ -441,10 +441,7 @@ impl __vector_layout_CopyableAny_ef50 {
 
 impl __vector_layout_6c29 {
     #[inline]
-    pub unsafe fn __relocate___split_buffer_e7e6_ref(
-        this: *mut Self,
-        __buffer: *mut __Cr___split_buffer_03b59<DictionaryEntry<string>>,
-    ) {
+    pub unsafe fn __relocate___split_buffer_e7e6_ref(this: *mut Self, __buffer: *mut __split_buffer_e7e6) {
         __split_buffer_size_layout_150c::__relocate_DictionaryEntry_string_ptr_ref(
             __buffer as *mut __split_buffer_size_layout_150c,
             &raw mut (*this).__begin_,
@@ -456,9 +453,9 @@ impl __vector_layout_6c29 {
     #[inline]
     pub unsafe fn __relocate_with_pivot___split_buffer_e7e6_ref(
         this: *mut Self,
-        __buffer: *mut __Cr___split_buffer_03b59<DictionaryEntry<string>>,
-        __pivot: *mut DictionaryEntry<string>,
-    ) -> *mut DictionaryEntry<string> {
+        __buffer: *mut __split_buffer_e7e6,
+        __pivot: *mut DictionaryEntry<basic_string<i8>>,
+    ) -> *mut DictionaryEntry<basic_string<i8>> {
         let result = __split_buffer_size_layout_150c::__relocate_with_pivot_DictionaryEntry_string_ptr(
             __buffer as *mut __split_buffer_size_layout_150c,
             __pivot,
@@ -684,7 +681,7 @@ impl __vector_layout_optional_ASTNode_bbc6 {
     #[inline]
     pub unsafe fn __relocate___split_buffer_optional_ASTNode_dbb1_ref(
         this: *mut Self,
-        __buffer: *mut __Cr___split_buffer_03b59<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
+        __buffer: *mut __split_buffer_optional_ASTNode_dbb1,
     ) {
         __split_buffer_size_layout_aec3::__relocate_optional_ASTNode_ptr_ref(
             __buffer as *mut __split_buffer_size_layout_aec3,
@@ -727,7 +724,10 @@ impl __vector_layout_ba69 {
 
 impl __vector_layout_49ae {
     #[inline]
-    pub unsafe fn __relocate___split_buffer_2e03_ref(this: *mut Self, __buffer: *mut __split_buffer_2e03) {
+    pub unsafe fn __relocate___split_buffer_2e03_ref(
+        this: *mut Self,
+        __buffer: *mut __Cr___split_buffer_03b59<tuple_CopyableAny_CopyableAny>,
+    ) {
         __split_buffer_size_layout_35f7::__relocate_tuple_CopyableAny_CopyableAny_ptr_ref(
             __buffer as *mut __split_buffer_size_layout_35f7,
             &raw mut (*this).__begin_,
@@ -1260,7 +1260,7 @@ impl __vector_layout_Matcher_Node_ptr_18a0 {
     #[inline]
     pub unsafe fn __relocate___split_buffer_Matcher_Node_ptr_22a5_ref(
         this: *mut Self,
-        __buffer: *mut __split_buffer_Matcher_Node_ptr_22a5,
+        __buffer: *mut __Cr___split_buffer_03b59<Matcher<*mut Node>>,
     ) {
         __split_buffer_size_layout_39e2::__relocate_Matcher_Node_ptr_ptr_ref(
             __buffer as *mut __split_buffer_size_layout_39e2,
@@ -1273,10 +1273,7 @@ impl __vector_layout_Matcher_Node_ptr_18a0 {
 
 impl __vector_layout_fa22 {
     #[inline]
-    pub unsafe fn __relocate___split_buffer_b19e_ref(
-        this: *mut Self,
-        __buffer: *mut __Cr___split_buffer_03b59<Matcher<*const *mut Node, *mut Node>>,
-    ) {
+    pub unsafe fn __relocate___split_buffer_b19e_ref(this: *mut Self, __buffer: *mut __split_buffer_b19e) {
         __split_buffer_size_layout_64df::__relocate_Matcher_Node_ptr_ref_ptr_ref(
             __buffer as *mut __split_buffer_size_layout_64df,
             &raw mut (*this).__begin_,

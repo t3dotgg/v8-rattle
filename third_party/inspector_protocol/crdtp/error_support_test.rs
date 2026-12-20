@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_255d, unique_ptr_5456};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -79,7 +79,7 @@ impl ErrorSupportTest_Empty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -92,7 +92,7 @@ impl ErrorSupportTest_Empty_Test {
                             _of: std::marker::PhantomData,
                         },
                         15,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -114,11 +114,11 @@ pub static ErrorSupportTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_ErrorSupportTest_Empty_Test_test_info_() {
     *ErrorSupportTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_255d);
-        string::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -128,7 +128,7 @@ pub unsafe fn start_ErrorSupportTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -231,8 +231,8 @@ impl ErrorSupportTest_Nesting_Test {
         ErrorSupport::AddError(errors, c"one last error".as_ptr());
         ErrorSupport::Pop(errors); // bang
         ErrorSupport::Pop(errors); // foo
-        rt::local!(out, string);
-        string::ctor___wrap_iter_const_u8_ptr_0(
+        rt::local!(out, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
             out,
             ErrorSupport::Errors(errors).begin(),
             ErrorSupport::Errors(errors).__Cr_end_const_2c54d(),
@@ -273,11 +273,11 @@ pub static ErrorSupportTest_Nesting_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_ErrorSupportTest_Nesting_Test_test_info_() {
     *ErrorSupportTest_Nesting_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5456);
-        string::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ErrorSupportTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Nesting".as_ptr(),
@@ -287,7 +287,7 @@ pub unsafe fn start_ErrorSupportTest_Nesting_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/error_support_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

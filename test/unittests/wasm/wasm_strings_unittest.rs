@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_19bf_319bf, make_unique_T_712};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
 use crate::src::strings::unicode::Utf16;
 use crate::test_::common::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_Test;
@@ -310,11 +310,11 @@ pub static WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_() {
     *WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_19bf_319bf);
-        string::ctor_0(t_1.p(), c"WasmStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmStringsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GeneralizedUTF8Decode".as_ptr(),
@@ -324,7 +324,7 @@ pub unsafe fn start_WasmStringsTest_GeneralizedUTF8Decode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-strings-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

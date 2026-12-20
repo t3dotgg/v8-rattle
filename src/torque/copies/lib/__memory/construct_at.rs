@@ -9,15 +9,15 @@
 //
 // From third_party/libc++/src/include/__memory/construct_at.h
 
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::function::__Cr_function_703b7;
 use crate::lib::__hash_table::{
-    __hash_node, __hash_node_0906, __hash_node_0dda, __hash_node_2dd3, __hash_node_459f, __hash_node_57fd,
-    __hash_node_5ff8, __hash_node_d4ca, __hash_node_f7c6,
+    __hash_node, __hash_node_0906, __hash_node_2dd3, __hash_node_57fd, __hash_node_f7c6, __hash_node_string_void_ptr,
 };
 use crate::lib::__memory::allocator::{
-    allocator, allocator_3a15, allocator_574c, allocator_9202, allocator_9929,
-    allocator___hash_node_UnionType_void_ptr, allocator___hash_node_string_void_ptr,
-    allocator___tree_node_CppInclude_void_ptr, allocator___tree_node_string_void_ptr,
+    allocator, allocator_0e5e, allocator_143e, allocator_200e, allocator_28b7, allocator_37d1, allocator_3a15,
+    allocator_4e6e, allocator_574c, allocator_8968, allocator_9202, allocator_9476, allocator_9929,
+    allocator___hash_node_UnionType_void_ptr, allocator___tree_node_CppInclude_void_ptr, allocator_a10f,
+    allocator_b8d9, allocator_cbf4, allocator_d05e, allocator_e28e, allocator_f9d7,
 };
 use crate::lib::__memory::unique_ptr::{
     unique_ptr_AggregateType, unique_ptr_AstNode, unique_ptr_Binding_LocalLabel, unique_ptr_Binding_LocalValue,
@@ -26,31 +26,39 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_Stack_const_Type_ptr};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_node_0a9b, __tree_node_154f, __tree_node_1f21, __tree_node_2ade, __tree_node_327a,
-    __tree_node_626b, __tree_node_a8af, __tree_node_c194, __tree_node_c7d7, __tree_node_d861, __tree_node_e12c,
-    __tree_node_ebfa,
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_327a, __tree_node_ebfa, __tree_node_string_void_ptr};
+use crate::lib::__utility::pair::{
+    pair, pair_61bd, pair_GenericCallable_ptr_string, pair_const_DefinitionLocation_string,
+    pair_const_ExternMacro_ptr_string, pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_2a2a,
+    pair_const_string_7ce9, pair_const_string_JsonValue, pair_const_string_LocalValue, pair_const_string_Symbol,
+    pair_const_string_VisitResult, pair_const_string_ab2a, pair_const_string_b4f6, pair_const_string_bool,
+    pair_const_string_const_string, pair_const_string_usize,
 };
-use crate::lib::__utility::pair::{pair, pair_61bd, pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_ab2a};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__vector::vector::{vector_Declaration_ptr, vector_const_Type_ptr, vector_string};
 use crate::lib::list::{__list_node, __list_node_base};
-use crate::lib::map::map_string_SourcePosition;
 use crate::lib::set::set_SourceId;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_tuple_39ed7, __Cr_tuple_ae173, tuple_pair_usize_Symbol_ptr_ref};
-use crate::opaque::{__value_type_SourceId_e699, __value_type_fn_Symbol, __value_type_string_5731};
+use crate::opaque::{
+    __hash_value_type_string_bool, __hash_value_type_string_string, __hash_value_type_string_usize,
+    __hash_value_type_string_vector_Declarable_ptr, __value_type_DefinitionLocation_string, __value_type_SourceId_e699,
+    __value_type_const_ExternMacro_ptr_string, __value_type_const_string_const_string, __value_type_fn_Symbol,
+    __value_type_string_3e33, __value_type_string_5731, __value_type_string_JsonValue, __value_type_string_LocalValue,
+    __value_type_string_Symbol, __value_type_string_VisitResult, __value_type_string_map_string_SourcePosition,
+    __value_type_string_usize,
+};
 use crate::src::torque::ast::{
     Annotation, AnnotationParameter, ClassFieldExpression, ConditionalAnnotation, EnumDescription,
     EnumDescription_Entry, Expression, Identifier, ImplicitParameters, LabelAndTypes,
 };
 use crate::src::torque::cfg::{Block, CfgAssembler, ControlFlowGraph};
 use crate::src::torque::cpp_builder::{File, Function_Parameter, IncludeGuardScope, TemplateParameter};
-use crate::src::torque::declarable::{Callable, ExternMacro, GenericCallable, GenericType};
-use crate::src::torque::earley_parser::{ParseResult, Symbol};
+use crate::src::torque::declarable::{Callable, ExternMacro, GenericType};
+use crate::src::torque::earley_parser::ParseResult;
 use crate::src::torque::global_context::{CppInclude, GlobalContext_KytheInlineMetadata, GlobalContext_PerFileStreams};
-use crate::src::torque::implementation_visitor::{Binding, BindingsManager, LocalLabel, LocalValue, LocationReference};
+use crate::src::torque::implementation_visitor::{Binding, BindingsManager, LocalLabel, LocationReference};
 use crate::src::torque::instance_type_generator::InstanceTypeTree;
 use crate::src::torque::instructions::{DefinitionLocation, Instruction};
 use crate::src::torque::ls::json::JsonValue;
@@ -115,51 +123,59 @@ pub unsafe fn construct_at_d308(
 
 #[inline]
 pub unsafe fn construct_at_3ab2(
-    __location: *mut __hash_node_0dda,
+    __location: *mut __hash_node<__hash_value_type_string_bool, pair_const_string_bool>,
     __args: usize,
-    __args_3: allocator<__hash_node_0dda>,
+    __args_3: allocator_a10f,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*mut string>,
+    __args_5: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_0dda {
-    __hash_node_0dda::ctor_dfaa(__location, __args, __args_3, __args_4, __args_5, __args_6);
+) -> *mut __hash_node<__hash_value_type_string_bool, pair_const_string_bool> {
+    __hash_node::<__hash_value_type_string_bool, pair_const_string_bool>::ctor_dfaa(
+        __location, __args, __args_3, __args_4, __args_5, __args_6,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_f5ee(
-    __location: *mut __hash_node_459f,
+    __location: *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string>,
     __args: usize,
-    __args_3: allocator<__hash_node_459f>,
-    __args_4: *const pair<string, string>,
-) -> *mut __hash_node_459f {
-    __hash_node_459f::ctor_2b40(__location, __args, __args_3, __args_4);
+    __args_3: allocator_0e5e,
+    __args_4: *const pair_const_string_const_string,
+) -> *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string> {
+    __hash_node::<__hash_value_type_string_string, pair_const_string_const_string>::ctor_2b40(
+        __location, __args, __args_3, __args_4,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_3fad(
-    __location: *mut __hash_node_d4ca,
+    __location: *mut __hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>,
     __args: usize,
-    __args_3: allocator<__hash_node_d4ca>,
+    __args_3: allocator_d05e,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_d4ca {
-    __hash_node_d4ca::ctor_e0a7(__location, __args, __args_3, __args_4, __args_5, __args_6);
+) -> *mut __hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6> {
+    __hash_node::<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>::ctor_e0a7(
+        __location, __args, __args_3, __args_4, __args_5, __args_6,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_f3d8(
-    __location: *mut __hash_node_5ff8,
+    __location: *mut __hash_node<__hash_value_type_string_usize, pair_const_string_usize>,
     __args: usize,
-    __args_3: allocator<__hash_node_5ff8>,
+    __args_3: allocator_9476,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_5ff8 {
-    __hash_node_5ff8::ctor_45ff(__location, __args, __args_3, __args_4, __args_5, __args_6);
+) -> *mut __hash_node<__hash_value_type_string_usize, pair_const_string_usize> {
+    __hash_node::<__hash_value_type_string_usize, pair_const_string_usize>::ctor_45ff(
+        __location, __args, __args_3, __args_4, __args_5, __args_6,
+    );
     __location
 }
 
@@ -191,12 +207,12 @@ pub unsafe fn construct_at_d588(
 
 #[inline]
 pub unsafe fn construct_at_10df(
-    __location: *mut __hash_node<string, string>,
+    __location: *mut __hash_node_string_void_ptr,
     __args: usize,
-    __args_3: allocator___hash_node_string_void_ptr,
-    __args_4: *const string,
-) -> *mut __hash_node<string, string> {
-    __hash_node::<string, string>::ctor_3b70(__location, __args, __args_3, __args_4);
+    __args_3: allocator<__hash_node_string_void_ptr>,
+    __args_4: *const basic_string<i8>,
+) -> *mut __hash_node_string_void_ptr {
+    __hash_node_string_void_ptr::ctor_3b70(__location, __args, __args_3, __args_4);
     __location
 }
 
@@ -247,25 +263,32 @@ pub unsafe fn construct_at_8776(
 
 #[inline]
 pub unsafe fn construct_at_1a58(
-    __location: *mut __tree_node_626b,
-    __args: allocator<__tree_node_626b>,
+    __location: *mut __Cr___tree_node_c55ed<
+        __value_type_const_ExternMacro_ptr_string,
+        pair_const_ExternMacro_ptr_string,
+    >,
+    __args: allocator_143e,
     __args_3: piecewise_construct_t,
     __args_4: __Cr_tuple_39ed7<*const *const ExternMacro>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_626b {
-    __tree_node_626b::ctor_ddf5(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>::ctor_ddf5(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_92aa(
-    __location: *mut __tree_node_e12c,
-    __args: allocator<__tree_node_e12c>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>,
+    __args: allocator_200e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_e12c {
-    __tree_node_e12c::ctor_1c48(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a> {
+    __Cr___tree_node_c55ed::<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>::ctor_1c48(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
@@ -281,158 +304,189 @@ pub unsafe fn construct_at_abc9(
 
 #[inline]
 pub unsafe fn construct_at_f7a9(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *const pair<string, string>,
-) -> *mut __tree_node_1f21 {
-    __tree_node_1f21::ctor_f8c0(__location, __args, __args_3);
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *const pair_const_string_const_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_string_const_string, pair_const_string_const_string>::ctor_f8c0(
+        __location, __args, __args_3,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_f25a(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_1f21 {
-    __tree_node_1f21::ctor_c5d9(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_string_const_string, pair_const_string_const_string>::ctor_c5d9(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_9454(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*mut string>,
+    __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_1f21 {
-    __tree_node_1f21::ctor_d4f9(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_string_const_string, pair_const_string_const_string>::ctor_d4f9(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_cd1b(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *mut pair<string, string>,
-) -> *mut __tree_node_1f21 {
-    __tree_node_1f21::ctor_61af(__location, __args, __args_3);
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *mut pair_const_string_const_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_string_const_string, pair_const_string_const_string>::ctor_61af(
+        __location, __args, __args_3,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_1855(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *mut string,
-    __args_4: *const string,
-) -> *mut __tree_node_1f21 {
-    __tree_node_1f21::ctor_96d4(__location, __args, __args_3, __args_4);
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *mut basic_string<i8>,
+    __args_4: *const basic_string<i8>,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
+    __Cr___tree_node_c55ed::<__value_type_const_string_const_string, pair_const_string_const_string>::ctor_96d4(
+        __location, __args, __args_3, __args_4,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_6f19(
-    __location: *mut __tree_node_0a9b,
-    __args: allocator<__tree_node_0a9b>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9>,
+    __args: allocator_8968,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_0a9b {
-    __tree_node_0a9b::ctor_1272(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9> {
+    __Cr___tree_node_c55ed::<__value_type_string_3e33, pair_const_string_7ce9>::ctor_1272(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_8d8a(
-    __location: *mut __tree_node_2ade,
-    __args: allocator<__tree_node_2ade>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>,
+    __args: allocator_28b7,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_2ade {
-    __tree_node_2ade::ctor_d490(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize> {
+    __Cr___tree_node_c55ed::<__value_type_string_usize, pair_const_string_usize>::ctor_d490(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_999d(
-    __location: *mut __tree_node_c194,
-    __args: allocator<__tree_node_c194>,
-    __args_3: *mut pair<string, LocalValue>,
-) -> *mut __tree_node_c194 {
-    __tree_node_c194::ctor_10d7(__location, __args, __args_3);
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue>,
+    __args: allocator_f9d7,
+    __args_3: *mut pair_const_string_LocalValue,
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue> {
+    __Cr___tree_node_c55ed::<__value_type_string_LocalValue, pair_const_string_LocalValue>::ctor_10d7(
+        __location, __args, __args_3,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_ac38(
-    __location: *mut __tree_node_a8af,
-    __args: allocator<__tree_node_a8af>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>,
+    __args: allocator_e28e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_a8af {
-    __tree_node_a8af::ctor_b97d(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol> {
+    __Cr___tree_node_c55ed::<__value_type_string_Symbol, pair_const_string_Symbol>::ctor_b97d(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_cb05(
-    __location: *mut __tree_node_d861,
-    __args: allocator<__tree_node_d861>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>,
+    __args: allocator_b8d9,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_d861 {
-    __tree_node_d861::ctor_d66f(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult> {
+    __Cr___tree_node_c55ed::<__value_type_string_VisitResult, pair_const_string_VisitResult>::ctor_d66f(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_1312(
-    __location: *mut __tree_node_c7d7,
-    __args: allocator<__tree_node_c7d7>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __args: allocator_4e6e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_c7d7 {
-    __tree_node_c7d7::ctor_b171(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue> {
+    __Cr___tree_node_c55ed::<__value_type_string_JsonValue, pair_const_string_JsonValue>::ctor_b171(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_55a4(
-    __location: *mut __tree_node_c7d7,
-    __args: allocator<__tree_node_c7d7>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __args: allocator_4e6e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*mut string>,
+    __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_c7d7 {
-    __tree_node_c7d7::ctor_99c3(__location, __args, __args_3, __args_4, __args_5);
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue> {
+    __Cr___tree_node_c55ed::<__value_type_string_JsonValue, pair_const_string_JsonValue>::ctor_99c3(
+        __location, __args, __args_3, __args_4, __args_5,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_d43c(
-    __location: *mut __tree_node_c7d7,
-    __args: allocator<__tree_node_c7d7>,
-    __args_3: *mut pair<string, JsonValue>,
-) -> *mut __tree_node_c7d7 {
-    __tree_node_c7d7::ctor_2c56(__location, __args, __args_3);
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __args: allocator_4e6e,
+    __args_3: *mut pair_const_string_JsonValue,
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue> {
+    __Cr___tree_node_c55ed::<__value_type_string_JsonValue, pair_const_string_JsonValue>::ctor_2c56(
+        __location, __args, __args_3,
+    );
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_f6e7(
-    __location: *mut __tree_node_154f,
-    __args: allocator<__tree_node_154f>,
-    __args_3: *mut pair<DefinitionLocation, string>,
-) -> *mut __tree_node_154f {
-    __tree_node_154f::ctor_399b(__location, __args, __args_3);
+    __location: *mut __Cr___tree_node_c55ed<
+        __value_type_DefinitionLocation_string,
+        pair_const_DefinitionLocation_string,
+    >,
+    __args: allocator_cbf4,
+    __args_3: *mut pair_const_DefinitionLocation_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_DefinitionLocation_string, pair_const_DefinitionLocation_string> {
+    __Cr___tree_node_c55ed::<__value_type_DefinitionLocation_string, pair_const_DefinitionLocation_string>::ctor_399b(
+        __location, __args, __args_3,
+    );
     __location
 }
 
@@ -476,21 +530,21 @@ pub unsafe fn construct_at_077a(
 
 #[inline]
 pub unsafe fn construct_at_3db5(
-    __location: *mut __Cr___tree_node_c55ed<string, string>,
-    __args: allocator___tree_node_string_void_ptr,
-    __args_3: *const string,
-) -> *mut __Cr___tree_node_c55ed<string, string> {
-    __Cr___tree_node_c55ed::<string, string>::ctor_e0a2(__location, __args, __args_3);
+    __location: *mut __tree_node_string_void_ptr,
+    __args: allocator<__tree_node_string_void_ptr>,
+    __args_3: *const basic_string<i8>,
+) -> *mut __tree_node_string_void_ptr {
+    __tree_node_string_void_ptr::ctor_e0a2(__location, __args, __args_3);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_841a(
-    __location: *mut __Cr___tree_node_c55ed<string, string>,
-    __args: allocator___tree_node_string_void_ptr,
-    __args_3: *mut string,
-) -> *mut __Cr___tree_node_c55ed<string, string> {
-    __Cr___tree_node_c55ed::<string, string>::ctor_76ab(__location, __args, __args_3);
+    __location: *mut __tree_node_string_void_ptr,
+    __args: allocator<__tree_node_string_void_ptr>,
+    __args_3: *mut basic_string<i8>,
+) -> *mut __tree_node_string_void_ptr {
+    __tree_node_string_void_ptr::ctor_76ab(__location, __args, __args_3);
     __location
 }
 
@@ -506,24 +560,18 @@ pub unsafe fn construct_at_bb0f(
 
 #[inline]
 pub unsafe fn construct_at_function_fn_c4c5(
-    __location: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __args: *const __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-) -> *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
-    rt::new_at(
-        __location,
-        __Cr_function_703b7::<*mut LocationReference, *const __policy_storage>::__Cr_new_function_fn_ref_842cc(__args),
-    )
+    __location: *mut __Cr_function_703b7<*mut LocationReference>,
+    __args: *const __Cr_function_703b7<*mut LocationReference>,
+) -> *mut __Cr_function_703b7<*mut LocationReference> {
+    rt::new_at(__location, <__Cr_function_703b7<*mut LocationReference>>::__Cr_new_function_fn_ref_842cc(__args))
 }
 
 #[inline]
 pub unsafe fn construct_at_function_fn_ec36(
-    __location: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __args: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-) -> *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
-    rt::new_at(
-        __location,
-        __Cr_function_703b7::<*mut LocationReference, *const __policy_storage>::__Cr_new_function_fn_ref_dcadf(__args),
-    )
+    __location: *mut __Cr_function_703b7<*mut LocationReference>,
+    __args: *mut __Cr_function_703b7<*mut LocationReference>,
+) -> *mut __Cr_function_703b7<*mut LocationReference> {
+    rt::new_at(__location, <__Cr_function_703b7<*mut LocationReference>>::__Cr_new_function_fn_ref_dcadf(__args))
 }
 
 #[inline]
@@ -556,12 +604,12 @@ pub unsafe fn construct_at_047c(
 
 #[inline]
 pub unsafe fn construct_at_7474(
-    __location: *mut pair<string, bool>,
+    __location: *mut pair_const_string_bool,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, bool> {
-    pair::<string, bool>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1063e(
+) -> *mut pair_const_string_bool {
+    pair_const_string_bool::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1063e(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -569,12 +617,14 @@ pub unsafe fn construct_at_7474(
 
 #[inline]
 pub unsafe fn construct_at_51ad(
-    __location: *mut pair<string, map_string_SourcePosition>,
+    __location: *mut pair_const_string_2a2a,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, map_string_SourcePosition> {
-    pair::<string, map_string_SourcePosition>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_3299a(__location, __args, __args_3, __args_4);
+) -> *mut pair_const_string_2a2a {
+    pair_const_string_2a2a::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_3299a(
+        __location, __args, __args_3, __args_4,
+    );
     __location
 }
 
@@ -589,12 +639,12 @@ pub unsafe fn construct_at_a715(
 
 #[inline]
 pub unsafe fn construct_at_b8ad(
-    __location: *mut pair<string, string>,
+    __location: *mut pair_const_string_const_string,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_83de5(
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_83de5(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -602,12 +652,12 @@ pub unsafe fn construct_at_b8ad(
 
 #[inline]
 pub unsafe fn construct_at_f5b4(
-    __location: *mut pair<string, string>,
+    __location: *mut pair_const_string_const_string,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_90e46(
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_90e46(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -615,20 +665,20 @@ pub unsafe fn construct_at_f5b4(
 
 #[inline]
 pub unsafe fn construct_at_e0c6(
-    __location: *mut pair<string, string>,
-    __args: *mut pair<string, string>,
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_pair_const_string_string_ref_4f9d5(__location, __args);
+    __location: *mut pair_const_string_const_string,
+    __args: *mut pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_pair_const_string_string_ref_4f9d5(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_8709(
-    __location: *mut pair<string, string>,
-    __args: *mut string,
-    __args_3: *const string,
-) -> *mut pair<string, string> {
-    pair::<string, string>::__Cr_ctor_string_ref_string_ref_0_string_ref_string_ref_155_7bc95(
+    __location: *mut pair_const_string_const_string,
+    __args: *mut basic_string<i8>,
+    __args_3: *const basic_string<i8>,
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::__Cr_ctor_string_ref_string_ref_0_string_ref_string_ref_155_7bc95(
         __location, __args, __args_3,
     );
     __location
@@ -636,12 +686,12 @@ pub unsafe fn construct_at_8709(
 
 #[inline]
 pub unsafe fn construct_at_6ecb(
-    __location: *mut pair<string, usize>,
+    __location: *mut pair_const_string_usize,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, usize> {
-    pair::<string, usize>::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_730ed(
+) -> *mut pair_const_string_usize {
+    pair_const_string_usize::__Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_730ed(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -649,21 +699,21 @@ pub unsafe fn construct_at_6ecb(
 
 #[inline]
 pub unsafe fn construct_at_8bb7(
-    __location: *mut pair<string, LocalValue>,
-    __args: *mut pair<string, LocalValue>,
-) -> *mut pair<string, LocalValue> {
-    pair::<string, LocalValue>::ctor_pair_const_string_LocalValue_ref(__location, __args);
+    __location: *mut pair_const_string_LocalValue,
+    __args: *mut pair_const_string_LocalValue,
+) -> *mut pair_const_string_LocalValue {
+    pair_const_string_LocalValue::ctor_pair_const_string_LocalValue_ref(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_f666(
-    __location: *mut pair<string, Symbol>,
+    __location: *mut pair_const_string_Symbol,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, Symbol> {
-    pair::<string, Symbol>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_bdd5d(
+) -> *mut pair_const_string_Symbol {
+    pair_const_string_Symbol::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_bdd5d(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -671,12 +721,12 @@ pub unsafe fn construct_at_f666(
 
 #[inline]
 pub unsafe fn construct_at_0bf8(
-    __location: *mut pair<string, VisitResult>,
+    __location: *mut pair_const_string_VisitResult,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, VisitResult> {
-    pair::<string, VisitResult>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1bf94(
+) -> *mut pair_const_string_VisitResult {
+    pair_const_string_VisitResult::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_1bf94(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -684,12 +734,12 @@ pub unsafe fn construct_at_0bf8(
 
 #[inline]
 pub unsafe fn construct_at_7c55(
-    __location: *mut pair<string, JsonValue>,
+    __location: *mut pair_const_string_JsonValue,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, JsonValue> {
-    pair::<string, JsonValue>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_be8e2(
+) -> *mut pair_const_string_JsonValue {
+    pair_const_string_JsonValue::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_be8e2(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -697,12 +747,12 @@ pub unsafe fn construct_at_7c55(
 
 #[inline]
 pub unsafe fn construct_at_918e(
-    __location: *mut pair<string, JsonValue>,
+    __location: *mut pair_const_string_JsonValue,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, JsonValue> {
-    pair::<string, JsonValue>::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_7b13a(
+) -> *mut pair_const_string_JsonValue {
+    pair_const_string_JsonValue::__Cr_ctor_string_ref_piecewise_construct_t_tuple_string_ref_tuple_21_7b13a(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -710,10 +760,10 @@ pub unsafe fn construct_at_918e(
 
 #[inline]
 pub unsafe fn construct_at_eb48(
-    __location: *mut pair<string, JsonValue>,
-    __args: *mut pair<string, JsonValue>,
-) -> *mut pair<string, JsonValue> {
-    pair::<string, JsonValue>::ctor_string_JsonValue_0(__location, __args);
+    __location: *mut pair_const_string_JsonValue,
+    __args: *mut pair_const_string_JsonValue,
+) -> *mut pair_const_string_JsonValue {
+    pair_const_string_JsonValue::ctor_string_JsonValue_0(__location, __args);
     __location
 }
 
@@ -756,10 +806,10 @@ pub unsafe fn construct_at_61a0(
 
 #[inline]
 pub unsafe fn construct_at_f787(
-    __location: *mut pair<DefinitionLocation, string>,
-    __args: *mut pair<DefinitionLocation, string>,
-) -> *mut pair<DefinitionLocation, string> {
-    pair::<DefinitionLocation, string>::ctor_DefinitionLocation_string_0(__location, __args);
+    __location: *mut pair_const_DefinitionLocation_string,
+    __args: *mut pair_const_DefinitionLocation_string,
+) -> *mut pair_const_DefinitionLocation_string {
+    pair_const_DefinitionLocation_string::ctor_DefinitionLocation_string_0(__location, __args);
     __location
 }
 
@@ -795,12 +845,12 @@ pub unsafe fn construct_at_6e5b(
 
 #[inline]
 pub unsafe fn construct_at_9e67(
-    __location: *mut pair<*const ExternMacro, string>,
+    __location: *mut pair_const_ExternMacro_ptr_string,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*const *const ExternMacro>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<*const ExternMacro, string> {
-    pair::<*const ExternMacro, string>::__Cr_ctor_piecewise_construct_t_T_tuple_213_a79d1(
+) -> *mut pair_const_ExternMacro_ptr_string {
+    pair_const_ExternMacro_ptr_string::__Cr_ctor_piecewise_construct_t_T_tuple_213_a79d1(
         __location, __args, __args_3, __args_4,
     );
     __location
@@ -845,37 +895,37 @@ pub unsafe fn construct_at_b27e(
 
 #[inline]
 pub unsafe fn construct_at_070e(
-    __location: *mut pair<string, string>,
-    __args: *mut pair<string, string>,
-) -> *mut pair<string, string> {
-    pair::<string, string>::ctor_pair_string_string_ref(__location, __args);
+    __location: *mut pair_const_string_const_string,
+    __args: *mut pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
+    pair_const_string_const_string::ctor_pair_string_string_ref(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_71e7(
-    __location: *mut pair<string, JsonValue>,
-    __args: *mut pair<string, JsonValue>,
-) -> *mut pair<string, JsonValue> {
-    pair::<string, JsonValue>::__Cr_ctor_pair_string_JsonValue_ref_eccc6(__location, __args);
+    __location: *mut pair_const_string_JsonValue,
+    __args: *mut pair_const_string_JsonValue,
+) -> *mut pair_const_string_JsonValue {
+    pair_const_string_JsonValue::__Cr_ctor_pair_string_JsonValue_ref_eccc6(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_e0f1(
-    __location: *mut pair<*mut GenericCallable, string>,
-    __args: *const pair<*mut GenericCallable, string>,
-) -> *mut pair<*mut GenericCallable, string> {
-    pair::<*mut GenericCallable, string>::__Cr_ctor_T_3c9b1(__location, __args);
+    __location: *mut pair_GenericCallable_ptr_string,
+    __args: *const pair_GenericCallable_ptr_string,
+) -> *mut pair_GenericCallable_ptr_string {
+    pair_GenericCallable_ptr_string::__Cr_ctor_T_3c9b1(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_b876(
-    __location: *mut pair<*mut GenericCallable, string>,
-    __args: *mut pair<*mut GenericCallable, string>,
-) -> *mut pair<*mut GenericCallable, string> {
-    pair::<*mut GenericCallable, string>::__Cr_ctor_T_cb681(__location, __args);
+    __location: *mut pair_GenericCallable_ptr_string,
+    __args: *mut pair_GenericCallable_ptr_string,
+) -> *mut pair_GenericCallable_ptr_string {
+    pair_GenericCallable_ptr_string::__Cr_ctor_T_cb681(__location, __args);
     __location
 }
 
@@ -890,40 +940,43 @@ pub unsafe fn construct_at_16d7(
 
 #[inline]
 pub unsafe fn __Cr_construct_at_string_string_ref_string_ptr_string_ptr_string_ref_35_d53eb(
-    __location: *mut string,
-    __args: *const string,
-) -> *mut string {
-    string::__Cr_ctor_string_ref_366d5(__location, __args);
+    __location: *mut basic_string<i8>,
+    __args: *const basic_string<i8>,
+) -> *mut basic_string<i8> {
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn __Cr_construct_at_string_string_ref_string_ptr_string_ptr_string_ref_35_802d5(
-    __location: *mut string,
-    __args: *mut string,
-) -> *mut string {
-    string::__Cr_ctor_string_ref_366d5(__location, __args);
+    __location: *mut basic_string<i8>,
+    __args: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(__location, __args);
     __location
 }
 
 #[inline]
-pub unsafe fn construct_at_string_string_ptr(__location: *mut string) -> *mut string {
-    string::ctor(__location);
+pub unsafe fn construct_at_string_string_ptr(__location: *mut basic_string<i8>) -> *mut basic_string<i8> {
+    <basic_string<i8>>::ctor(__location);
     __location
 }
 
 #[inline]
-pub unsafe fn construct_at_string_string_string_ptr(__location: *mut string, __args: *mut string) -> *mut string {
-    string::__Cr_ctor_string_ref_c350e(__location, __args);
+pub unsafe fn construct_at_string_string_string_ptr(
+    __location: *mut basic_string<i8>,
+    __args: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(__location, __args);
     __location
 }
 
 #[inline]
 pub unsafe fn construct_at_string_string_view_string_ptr(
-    __location: *mut string,
+    __location: *mut basic_string<i8>,
     __args: basic_string_view<i8, char_traits_i8>,
-) -> *mut string {
-    string::ctor_string_view_0(__location, __args, rt::zeroed!(allocator<i8>));
+) -> *mut basic_string<i8> {
+    <basic_string<i8>>::ctor_string_view_0(__location, __args, rt::zeroed!(allocator<i8>));
     __location
 }
 
@@ -958,12 +1011,12 @@ pub unsafe fn construct_at_6e3c(
     __args_3: *const i8,
     __args_4: *mut LocalLabel,
 ) -> *mut Binding<LocalLabel> {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     Binding::<LocalLabel>::ctor_LocalLabel(
         __location,
         __args,
         {
-            string::ctor_0(t_2.p(), __args_3, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), __args_3, rt::zeroed!(allocator<i8>));
             t_2.live()
         },
         __args_4,
@@ -1084,19 +1137,19 @@ pub unsafe fn construct_at_EnumDescription_11f4(
 #[inline]
 pub unsafe fn construct_at_Entry_string_a40c(
     __location: *mut EnumDescription_Entry,
-    __args: *mut string,
-    __args_3: *mut string,
+    __args: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
 ) -> *mut EnumDescription_Entry {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
     EnumDescription_Entry::ctor_string(
         __location,
         {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args);
             t_2.live()
         },
         {
-            string::__Cr_ctor_string_ref_366d5(t_3.p(), __args_3);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), __args_3);
             t_3.live()
         },
     );
@@ -1336,25 +1389,25 @@ pub unsafe fn construct_at_VisitResult_f08f(
 #[inline]
 pub unsafe fn construct_at_Parameter_string_e7cf(
     __location: *mut Function_Parameter,
-    __args: *mut string,
-    __args_3: *mut string,
-    __args_4: *mut string,
+    __args: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
+    __args_4: *mut basic_string<i8>,
 ) -> *mut Function_Parameter {
-    rt::temp!(t_2, string);
-    rt::temp!(t_3, string);
-    rt::temp!(t_4, string);
+    rt::temp!(t_2, basic_string<i8>);
+    rt::temp!(t_3, basic_string<i8>);
+    rt::temp!(t_4, basic_string<i8>);
     Function_Parameter::ctor_string(
         __location,
         {
-            string::__Cr_ctor_string_ref_c350e(t_2.p(), __args);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args);
             t_2.live()
         },
         {
-            string::__Cr_ctor_string_ref_c350e(t_3.p(), __args_3);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_3.p(), __args_3);
             t_3.live()
         },
         {
-            string::__Cr_ctor_string_ref_c350e(t_4.p(), __args_4);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_4.p(), __args_4);
             t_4.live()
         },
     );
@@ -1374,11 +1427,11 @@ pub unsafe fn construct_at_Parameter_73a4(
 pub unsafe fn construct_at_2b2b(
     __location: *mut IncludeGuardScope,
     __args: *mut File,
-    __args_3: *mut string,
+    __args_3: *mut basic_string<i8>,
 ) -> *mut IncludeGuardScope {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     IncludeGuardScope::ctor(__location, __args, {
-        string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_3);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_3);
         t_2.live()
     });
     __location
@@ -1447,47 +1500,47 @@ pub unsafe fn __construct_at_ed4a(
 
 #[inline]
 pub unsafe fn __construct_at_a2c0(
-    __location: *mut __hash_node_0dda,
+    __location: *mut __hash_node<__hash_value_type_string_bool, pair_const_string_bool>,
     __args: usize,
-    __args_3: allocator<__hash_node_0dda>,
+    __args_3: allocator_a10f,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*mut string>,
+    __args_5: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_0dda {
+) -> *mut __hash_node<__hash_value_type_string_bool, pair_const_string_bool> {
     construct_at_3ab2(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
 #[inline]
 pub unsafe fn __construct_at_72a6(
-    __location: *mut __hash_node_459f,
+    __location: *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string>,
     __args: usize,
-    __args_3: allocator<__hash_node_459f>,
-    __args_4: *const pair<string, string>,
-) -> *mut __hash_node_459f {
+    __args_3: allocator_0e5e,
+    __args_4: *const pair_const_string_const_string,
+) -> *mut __hash_node<__hash_value_type_string_string, pair_const_string_const_string> {
     construct_at_f5ee(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_e317(
-    __location: *mut __hash_node_d4ca,
+    __location: *mut __hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>,
     __args: usize,
-    __args_3: allocator<__hash_node_d4ca>,
+    __args_3: allocator_d05e,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_d4ca {
+) -> *mut __hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6> {
     construct_at_3fad(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
 #[inline]
 pub unsafe fn __construct_at_8e43(
-    __location: *mut __hash_node_5ff8,
+    __location: *mut __hash_node<__hash_value_type_string_usize, pair_const_string_usize>,
     __args: usize,
-    __args_3: allocator<__hash_node_5ff8>,
+    __args_3: allocator_9476,
     __args_4: piecewise_construct_t,
-    __args_5: __Cr_tuple_39ed7<*const string>,
+    __args_5: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_6: __Cr_tuple_ae173,
-) -> *mut __hash_node_5ff8 {
+) -> *mut __hash_node<__hash_value_type_string_usize, pair_const_string_usize> {
     construct_at_f3d8(__location, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
@@ -1517,11 +1570,11 @@ pub unsafe fn __construct_at_d9c1(
 
 #[inline]
 pub unsafe fn __construct_at_096d(
-    __location: *mut __hash_node<string, string>,
+    __location: *mut __hash_node_string_void_ptr,
     __args: usize,
-    __args_3: allocator___hash_node_string_void_ptr,
-    __args_4: *const string,
-) -> *mut __hash_node<string, string> {
+    __args_3: allocator<__hash_node_string_void_ptr>,
+    __args_4: *const basic_string<i8>,
+) -> *mut __hash_node_string_void_ptr {
     construct_at_10df(__location, __args, __args_3, __args_4)
 }
 
@@ -1567,23 +1620,26 @@ pub unsafe fn __construct_at_7dfd(
 
 #[inline]
 pub unsafe fn __construct_at_c798(
-    __location: *mut __tree_node_626b,
-    __args: allocator<__tree_node_626b>,
+    __location: *mut __Cr___tree_node_c55ed<
+        __value_type_const_ExternMacro_ptr_string,
+        pair_const_ExternMacro_ptr_string,
+    >,
+    __args: allocator_143e,
     __args_3: piecewise_construct_t,
     __args_4: __Cr_tuple_39ed7<*const *const ExternMacro>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_626b {
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string> {
     construct_at_1a58(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_c9df(
-    __location: *mut __tree_node_e12c,
-    __args: allocator<__tree_node_e12c>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>,
+    __args: allocator_200e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_e12c {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a> {
     construct_at_92aa(__location, __args, __args_3, __args_4, __args_5)
 }
 
@@ -1598,144 +1654,147 @@ pub unsafe fn __construct_at_9101(
 
 #[inline]
 pub unsafe fn __construct_at_e0cf(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *const pair<string, string>,
-) -> *mut __tree_node_1f21 {
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *const pair_const_string_const_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
     construct_at_f7a9(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_9d58(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_1f21 {
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
     construct_at_f25a(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_c2a4(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*mut string>,
+    __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_1f21 {
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
     construct_at_9454(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_acb3(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *mut pair<string, string>,
-) -> *mut __tree_node_1f21 {
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *mut pair_const_string_const_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
     construct_at_cd1b(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_621c(
-    __location: *mut __tree_node_1f21,
-    __args: allocator<__tree_node_1f21>,
-    __args_3: *mut string,
-    __args_4: *const string,
-) -> *mut __tree_node_1f21 {
+    __location: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    __args: allocator_37d1,
+    __args_3: *mut basic_string<i8>,
+    __args_4: *const basic_string<i8>,
+) -> *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string> {
     construct_at_1855(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_1fd5(
-    __location: *mut __tree_node_0a9b,
-    __args: allocator<__tree_node_0a9b>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9>,
+    __args: allocator_8968,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_0a9b {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9> {
     construct_at_6f19(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_95d3(
-    __location: *mut __tree_node_2ade,
-    __args: allocator<__tree_node_2ade>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>,
+    __args: allocator_28b7,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_2ade {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize> {
     construct_at_8d8a(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_0001(
-    __location: *mut __tree_node_c194,
-    __args: allocator<__tree_node_c194>,
-    __args_3: *mut pair<string, LocalValue>,
-) -> *mut __tree_node_c194 {
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue>,
+    __args: allocator_f9d7,
+    __args_3: *mut pair_const_string_LocalValue,
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue> {
     construct_at_999d(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_38cf(
-    __location: *mut __tree_node_a8af,
-    __args: allocator<__tree_node_a8af>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>,
+    __args: allocator_e28e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_a8af {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol> {
     construct_at_ac38(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_cbb0(
-    __location: *mut __tree_node_d861,
-    __args: allocator<__tree_node_d861>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>,
+    __args: allocator_b8d9,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_d861 {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult> {
     construct_at_cb05(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_f716(
-    __location: *mut __tree_node_c7d7,
-    __args: allocator<__tree_node_c7d7>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __args: allocator_4e6e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*const string>,
+    __args_4: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_c7d7 {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue> {
     construct_at_1312(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_9b74(
-    __location: *mut __tree_node_c7d7,
-    __args: allocator<__tree_node_c7d7>,
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __args: allocator_4e6e,
     __args_3: piecewise_construct_t,
-    __args_4: __Cr_tuple_39ed7<*mut string>,
+    __args_4: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_5: __Cr_tuple_ae173,
-) -> *mut __tree_node_c7d7 {
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue> {
     construct_at_55a4(__location, __args, __args_3, __args_4, __args_5)
 }
 
 #[inline]
 pub unsafe fn __construct_at_6829(
-    __location: *mut __tree_node_c7d7,
-    __args: allocator<__tree_node_c7d7>,
-    __args_3: *mut pair<string, JsonValue>,
-) -> *mut __tree_node_c7d7 {
+    __location: *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+    __args: allocator_4e6e,
+    __args_3: *mut pair_const_string_JsonValue,
+) -> *mut __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue> {
     construct_at_d43c(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_2452(
-    __location: *mut __tree_node_154f,
-    __args: allocator<__tree_node_154f>,
-    __args_3: *mut pair<DefinitionLocation, string>,
-) -> *mut __tree_node_154f {
+    __location: *mut __Cr___tree_node_c55ed<
+        __value_type_DefinitionLocation_string,
+        pair_const_DefinitionLocation_string,
+    >,
+    __args: allocator_cbf4,
+    __args_3: *mut pair_const_DefinitionLocation_string,
+) -> *mut __Cr___tree_node_c55ed<__value_type_DefinitionLocation_string, pair_const_DefinitionLocation_string> {
     construct_at_f6e7(__location, __args, __args_3)
 }
 
@@ -1774,19 +1833,19 @@ pub unsafe fn __construct_at_2f8b(
 
 #[inline]
 pub unsafe fn __construct_at_536e(
-    __location: *mut __Cr___tree_node_c55ed<string, string>,
-    __args: allocator___tree_node_string_void_ptr,
-    __args_3: *const string,
-) -> *mut __Cr___tree_node_c55ed<string, string> {
+    __location: *mut __tree_node_string_void_ptr,
+    __args: allocator<__tree_node_string_void_ptr>,
+    __args_3: *const basic_string<i8>,
+) -> *mut __tree_node_string_void_ptr {
     construct_at_3db5(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_dcb5(
-    __location: *mut __Cr___tree_node_c55ed<string, string>,
-    __args: allocator___tree_node_string_void_ptr,
-    __args_3: *mut string,
-) -> *mut __Cr___tree_node_c55ed<string, string> {
+    __location: *mut __tree_node_string_void_ptr,
+    __args: allocator<__tree_node_string_void_ptr>,
+    __args_3: *mut basic_string<i8>,
+) -> *mut __tree_node_string_void_ptr {
     construct_at_841a(__location, __args, __args_3)
 }
 
@@ -1801,17 +1860,17 @@ pub unsafe fn __construct_at_ce24(
 
 #[inline]
 pub unsafe fn __construct_at_function_fn_127a(
-    __location: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __args: *const __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-) -> *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
+    __location: *mut __Cr_function_703b7<*mut LocationReference>,
+    __args: *const __Cr_function_703b7<*mut LocationReference>,
+) -> *mut __Cr_function_703b7<*mut LocationReference> {
     construct_at_function_fn_c4c5(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_function_fn_6fe1(
-    __location: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-    __args: *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage>,
-) -> *mut __Cr_function_703b7<*mut LocationReference, *const __policy_storage> {
+    __location: *mut __Cr_function_703b7<*mut LocationReference>,
+    __args: *mut __Cr_function_703b7<*mut LocationReference>,
+) -> *mut __Cr_function_703b7<*mut LocationReference> {
     construct_at_function_fn_ec36(__location, __args)
 }
 
@@ -1844,21 +1903,21 @@ pub unsafe fn __construct_at_5e50(
 
 #[inline]
 pub unsafe fn __construct_at_1b06(
-    __location: *mut pair<string, bool>,
+    __location: *mut pair_const_string_bool,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, bool> {
+) -> *mut pair_const_string_bool {
     construct_at_7474(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_14c4(
-    __location: *mut pair<string, map_string_SourcePosition>,
+    __location: *mut pair_const_string_2a2a,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, map_string_SourcePosition> {
+) -> *mut pair_const_string_2a2a {
     construct_at_51ad(__location, __args, __args_3, __args_4)
 }
 
@@ -1872,104 +1931,104 @@ pub unsafe fn __construct_at_0a1e(
 
 #[inline]
 pub unsafe fn __construct_at_e325(
-    __location: *mut pair<string, string>,
+    __location: *mut pair_const_string_const_string,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, string> {
+) -> *mut pair_const_string_const_string {
     construct_at_b8ad(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_7fc7(
-    __location: *mut pair<string, string>,
+    __location: *mut pair_const_string_const_string,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, string> {
+) -> *mut pair_const_string_const_string {
     construct_at_f5b4(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_8712(
-    __location: *mut pair<string, string>,
-    __args: *mut pair<string, string>,
-) -> *mut pair<string, string> {
+    __location: *mut pair_const_string_const_string,
+    __args: *mut pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
     construct_at_e0c6(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_85a9(
-    __location: *mut pair<string, string>,
-    __args: *mut string,
-    __args_3: *const string,
-) -> *mut pair<string, string> {
+    __location: *mut pair_const_string_const_string,
+    __args: *mut basic_string<i8>,
+    __args_3: *const basic_string<i8>,
+) -> *mut pair_const_string_const_string {
     construct_at_8709(__location, __args, __args_3)
 }
 
 #[inline]
 pub unsafe fn __construct_at_1e20(
-    __location: *mut pair<string, usize>,
+    __location: *mut pair_const_string_usize,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, usize> {
+) -> *mut pair_const_string_usize {
     construct_at_6ecb(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_1778(
-    __location: *mut pair<string, LocalValue>,
-    __args: *mut pair<string, LocalValue>,
-) -> *mut pair<string, LocalValue> {
+    __location: *mut pair_const_string_LocalValue,
+    __args: *mut pair_const_string_LocalValue,
+) -> *mut pair_const_string_LocalValue {
     construct_at_8bb7(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_c515(
-    __location: *mut pair<string, Symbol>,
+    __location: *mut pair_const_string_Symbol,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, Symbol> {
+) -> *mut pair_const_string_Symbol {
     construct_at_f666(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_1c18(
-    __location: *mut pair<string, VisitResult>,
+    __location: *mut pair_const_string_VisitResult,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, VisitResult> {
+) -> *mut pair_const_string_VisitResult {
     construct_at_0bf8(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_9a46(
-    __location: *mut pair<string, JsonValue>,
+    __location: *mut pair_const_string_JsonValue,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*const string>,
+    __args_3: __Cr_tuple_39ed7<*const basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, JsonValue> {
+) -> *mut pair_const_string_JsonValue {
     construct_at_7c55(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_c487(
-    __location: *mut pair<string, JsonValue>,
+    __location: *mut pair_const_string_JsonValue,
     __args: piecewise_construct_t,
-    __args_3: __Cr_tuple_39ed7<*mut string>,
+    __args_3: __Cr_tuple_39ed7<*mut basic_string<i8>>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<string, JsonValue> {
+) -> *mut pair_const_string_JsonValue {
     construct_at_918e(__location, __args, __args_3, __args_4)
 }
 
 #[inline]
 pub unsafe fn __construct_at_5722(
-    __location: *mut pair<string, JsonValue>,
-    __args: *mut pair<string, JsonValue>,
-) -> *mut pair<string, JsonValue> {
+    __location: *mut pair_const_string_JsonValue,
+    __args: *mut pair_const_string_JsonValue,
+) -> *mut pair_const_string_JsonValue {
     construct_at_eb48(__location, __args)
 }
 
@@ -2005,9 +2064,9 @@ pub unsafe fn __construct_at_228d(
 
 #[inline]
 pub unsafe fn __construct_at_83cd(
-    __location: *mut pair<DefinitionLocation, string>,
-    __args: *mut pair<DefinitionLocation, string>,
-) -> *mut pair<DefinitionLocation, string> {
+    __location: *mut pair_const_DefinitionLocation_string,
+    __args: *mut pair_const_DefinitionLocation_string,
+) -> *mut pair_const_DefinitionLocation_string {
     construct_at_f787(__location, __args)
 }
 
@@ -2033,11 +2092,11 @@ pub unsafe fn __construct_at_fe07(
 
 #[inline]
 pub unsafe fn __construct_at_a293(
-    __location: *mut pair<*const ExternMacro, string>,
+    __location: *mut pair_const_ExternMacro_ptr_string,
     __args: piecewise_construct_t,
     __args_3: __Cr_tuple_39ed7<*const *const ExternMacro>,
     __args_4: __Cr_tuple_ae173,
-) -> *mut pair<*const ExternMacro, string> {
+) -> *mut pair_const_ExternMacro_ptr_string {
     construct_at_9e67(__location, __args, __args_3, __args_4)
 }
 
@@ -2073,33 +2132,33 @@ pub unsafe fn __construct_at_0c21(
 
 #[inline]
 pub unsafe fn __construct_at_0c57(
-    __location: *mut pair<string, string>,
-    __args: *mut pair<string, string>,
-) -> *mut pair<string, string> {
+    __location: *mut pair_const_string_const_string,
+    __args: *mut pair_const_string_const_string,
+) -> *mut pair_const_string_const_string {
     construct_at_070e(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_a181(
-    __location: *mut pair<string, JsonValue>,
-    __args: *mut pair<string, JsonValue>,
-) -> *mut pair<string, JsonValue> {
+    __location: *mut pair_const_string_JsonValue,
+    __args: *mut pair_const_string_JsonValue,
+) -> *mut pair_const_string_JsonValue {
     construct_at_71e7(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_bdde(
-    __location: *mut pair<*mut GenericCallable, string>,
-    __args: *const pair<*mut GenericCallable, string>,
-) -> *mut pair<*mut GenericCallable, string> {
+    __location: *mut pair_GenericCallable_ptr_string,
+    __args: *const pair_GenericCallable_ptr_string,
+) -> *mut pair_GenericCallable_ptr_string {
     construct_at_e0f1(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_62f6(
-    __location: *mut pair<*mut GenericCallable, string>,
-    __args: *mut pair<*mut GenericCallable, string>,
-) -> *mut pair<*mut GenericCallable, string> {
+    __location: *mut pair_GenericCallable_ptr_string,
+    __args: *mut pair_GenericCallable_ptr_string,
+) -> *mut pair_GenericCallable_ptr_string {
     construct_at_b876(__location, __args)
 }
 
@@ -2114,35 +2173,38 @@ pub unsafe fn __construct_at_8621(
 
 #[inline]
 pub unsafe fn __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_4d227(
-    __location: *mut string,
-    __args: *const string,
-) -> *mut string {
+    __location: *mut basic_string<i8>,
+    __args: *const basic_string<i8>,
+) -> *mut basic_string<i8> {
     __Cr_construct_at_string_string_ref_string_ptr_string_ptr_string_ref_35_d53eb(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __Cr___construct_at_string_string_ref_string_ptr_string_ptr_string_ref_43_d2ad1(
-    __location: *mut string,
-    __args: *mut string,
-) -> *mut string {
+    __location: *mut basic_string<i8>,
+    __args: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     __Cr_construct_at_string_string_ref_string_ptr_string_ptr_string_ref_35_802d5(__location, __args)
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_string_ptr(__location: *mut string) -> *mut string {
+pub unsafe fn __construct_at_string_string_ptr(__location: *mut basic_string<i8>) -> *mut basic_string<i8> {
     construct_at_string_string_ptr(__location)
 }
 
 #[inline]
-pub unsafe fn __construct_at_string_string_string_ptr(__location: *mut string, __args: *mut string) -> *mut string {
+pub unsafe fn __construct_at_string_string_string_ptr(
+    __location: *mut basic_string<i8>,
+    __args: *mut basic_string<i8>,
+) -> *mut basic_string<i8> {
     construct_at_string_string_string_ptr(__location, __args)
 }
 
 #[inline]
 pub unsafe fn __construct_at_string_string_view_string_ptr(
-    __location: *mut string,
+    __location: *mut basic_string<i8>,
     __args: basic_string_view<i8, char_traits_i8>,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     construct_at_string_string_view_string_ptr(__location, __args)
 }
 
@@ -2270,8 +2332,8 @@ pub unsafe fn __construct_at_EnumDescription_be31(
 #[inline]
 pub unsafe fn __construct_at_Entry_string_f6a9(
     __location: *mut EnumDescription_Entry,
-    __args: *mut string,
-    __args_3: *mut string,
+    __args: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
 ) -> *mut EnumDescription_Entry {
     construct_at_Entry_string_a40c(__location, __args, __args_3)
 }
@@ -2485,9 +2547,9 @@ pub unsafe fn __construct_at_VisitResult_12c1(
 #[inline]
 pub unsafe fn __construct_at_Parameter_string_c65b(
     __location: *mut Function_Parameter,
-    __args: *mut string,
-    __args_3: *mut string,
-    __args_4: *mut string,
+    __args: *mut basic_string<i8>,
+    __args_3: *mut basic_string<i8>,
+    __args_4: *mut basic_string<i8>,
 ) -> *mut Function_Parameter {
     construct_at_Parameter_string_e7cf(__location, __args, __args_3, __args_4)
 }
@@ -2504,7 +2566,7 @@ pub unsafe fn __construct_at_Parameter_bf25(
 pub unsafe fn __construct_at_1b74(
     __location: *mut IncludeGuardScope,
     __args: *mut File,
-    __args_3: *mut string,
+    __args_3: *mut basic_string<i8>,
 ) -> *mut IncludeGuardScope {
     construct_at_2b2b(__location, __args, __args_3)
 }
@@ -2536,26 +2598,24 @@ pub unsafe fn __destroy_at_pair_const_fn_Symbol(__loc: *mut pair_const_fn_Symbol
 pub unsafe fn __destroy_at_d5ca(__loc: *mut pair_61bd) { pair_61bd::__Cr_dtor_67692(__loc); }
 
 #[inline]
-pub unsafe fn __destroy_at_08d9(__loc: *mut pair<string, map_string_SourcePosition>) {
-    pair::<string, map_string_SourcePosition>::__Cr_dtor_0d716(__loc);
-}
+pub unsafe fn __destroy_at_08d9(__loc: *mut pair_const_string_2a2a) { pair_const_string_2a2a::__Cr_dtor_0d716(__loc); }
 
 #[inline]
 pub unsafe fn __destroy_at_ec1d(__loc: *mut pair_const_string_ab2a) { pair_const_string_ab2a::__Cr_dtor_22d62(__loc); }
 
 #[inline]
-pub unsafe fn __destroy_at_pair_const_string_LocalValue(__loc: *mut pair<string, LocalValue>) {
-    pair::<string, LocalValue>::__Cr_dtor_0ffc1(__loc);
+pub unsafe fn __destroy_at_pair_const_string_LocalValue(__loc: *mut pair_const_string_LocalValue) {
+    pair_const_string_LocalValue::__Cr_dtor_0ffc1(__loc);
 }
 
 #[inline]
-pub unsafe fn __destroy_at_pair_const_string_Symbol(__loc: *mut pair<string, Symbol>) {
-    pair::<string, Symbol>::__Cr_dtor_1489a(__loc);
+pub unsafe fn __destroy_at_pair_const_string_Symbol(__loc: *mut pair_const_string_Symbol) {
+    pair_const_string_Symbol::__Cr_dtor_1489a(__loc);
 }
 
 #[inline]
-pub unsafe fn __destroy_at_pair_const_string_VisitResult(__loc: *mut pair<string, VisitResult>) {
-    pair::<string, VisitResult>::__Cr_dtor_232fb(__loc);
+pub unsafe fn __destroy_at_pair_const_string_VisitResult(__loc: *mut pair_const_string_VisitResult) {
+    pair_const_string_VisitResult::__Cr_dtor_232fb(__loc);
 }
 
 #[inline]

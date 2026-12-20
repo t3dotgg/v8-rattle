@@ -326,6 +326,7 @@ pub struct Instruction {
     pub opcode: Instruction_Opcode,
     pub payload: Instruction_Union,
 }
+const _: () = assert!(size_of::<Instruction_Union>() == 4);
 
 pub type Instruction_Opcode = i32;
 impl Instruction {

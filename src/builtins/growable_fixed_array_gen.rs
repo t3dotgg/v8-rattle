@@ -14,8 +14,8 @@ use crate::src::codegen::code_stub_assembler::{CodeStubAssembler, code_stub_asse
 use crate::src::codegen::tnode::{BoolT, Int32T, IntPtrT, IntegralT, TNode, WordT};
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_FixedArrayBase_1, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    TypedCodeAssemblerVariable,
 };
 use crate::src::objects::allocation_site::AllocationSite;
 use crate::src::objects::contexts::Context;
@@ -218,27 +218,28 @@ impl GrowableFixedArray {
         new_capacity: TNode<IntPtrT>,
     ) -> TNode<FixedArray> {
         let from_array = TypedCodeAssemblerVariable::<FixedArray>::value(&raw const (*this).var_array_);
-        let mut flags = Flags::<i32, i32>::base_new_c6769();
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(
+        let mut flags = <Flags<i32>>::base_new_c6769();
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(
             &raw mut flags,
             code_stub_assembler_extract_fixed_array_flag::kFixedArrays,
         );
-        let to_array = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
-            FixedArrayBase,
-        >(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeStubAssembler::ExtractFixedArray_IntPtrT(
-                this as *mut CodeStubAssembler,
-                TNode::<FixedArrayBase>::new_T::<FixedArray>(from_array),
-                __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-                __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(element_count),
-                __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(new_capacity),
-                flags,
-                std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
-                __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let to_array =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
+                &raw mut (*this).base.base_CodeAssembler,
+                CodeStubAssembler::ExtractFixedArray_IntPtrT(
+                    this as *mut CodeStubAssembler,
+                    TNode::<FixedArrayBase>::new_T::<FixedArray>(from_array),
+                    __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                    __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(element_count),
+                    __Cr_optional_15d95::<TNode<IntPtrT>>::__Cr_new_T_389_124fd(new_capacity),
+                    flags,
+                    std::ptr::null_mut::<TypedCodeAssemblerVariable<BoolT>>(),
+                    __Cr_optional_15d95::<TNode<Int32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         to_array
     }
 }

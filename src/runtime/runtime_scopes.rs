@@ -51,7 +51,7 @@ use crate::src::objects::dependent_code::DependentCode;
 use crate::src::objects::elements_kind::PACKED_ELEMENTS;
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackVector};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_ebc1, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::IsDerivedConstructor;
 use crate::src::objects::heap_object::{
@@ -80,9 +80,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::source_text_module::SourceTextModule;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_Object_Hole, Tagged_Union_Smi_Hole, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Object_Hole, Tagged_Union_Smi_Hole, internal_Tagged_c3d49};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::runtime::runtime_utils::{MakePair, ObjectPair};
@@ -95,11 +93,10 @@ pub unsafe fn Runtime_ThrowConstAssignError(args_length: i32, args_object: *mut 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowConstAssignError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kConstAssign)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kConstAssign)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -117,11 +114,10 @@ pub unsafe fn Runtime_ThrowUsingAssignError(args_length: i32, args_object: *mut 
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowUsingAssignError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kUsingAssign)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kUsingAssign)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -143,11 +139,10 @@ pub unsafe fn Runtime_ThrowAwaitUsingAssignError(
 #[inline(always)]
 pub unsafe fn __RT_impl_Runtime_ThrowAwaitUsingAssignError(args: Arguments<0>, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kAwaitUsingAssign)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kAwaitUsingAssign)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -170,12 +165,11 @@ pub unsafe fn ThrowRedeclarationError(
 ) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
     if redeclaration_type == redeclaration_type::kSyntaxError {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewSyntaxError_Handle_String_(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kVarRedeclaration,
                     name,
                 )
@@ -187,12 +181,11 @@ pub unsafe fn ThrowRedeclarationError(
             false,
         )
     } else {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kVarRedeclaration,
                     name,
                 )
@@ -299,7 +292,6 @@ pub unsafe fn DeclareGlobal(
         LookupIterator::Restart(it);
     }
     // Define or redefine own property.
-    let isolate_2 = isolate;
     if JSObject::DefineOwnPropertyIgnoreAttributes_Object_Handle(
         it,
         value,
@@ -310,7 +302,7 @@ pub unsafe fn DeclareGlobal(
     .IsEmpty()
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -350,7 +342,6 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: Arguments<0>, isolate
     let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
         declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
     ));
-    let for_with_handle_isolate = isolate;
     let mut i: u32 = 0;
     let mut should_exit = i >= length;
     let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -359,16 +350,16 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: Arguments<0>, isolate
         true
     } {
         {
-            let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+            let _loop_scope = rt::scoped(HandleScope::new(isolate));
             while i < length
                 && (i < for_with_handle_limit || {
                     should_exit = false;
                     false
                 })
             {
-                let decl = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                let decl = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let mut value = Tagged_Object::new();
@@ -382,9 +373,9 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: Arguments<0>, isolate
                 } else {
                     let sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_Isolate_ptr_439a9(
                         internal_Cast_Tagged_Object_SourceLocation_520_19179::<SharedFunctionInfo>(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                             SourceLocation::CurrentIfDebug(),
@@ -392,21 +383,22 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: Arguments<0>, isolate
                         isolate,
                     );
                     i = i.wrapping_add(1);
-                    let feedback_index = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
-                        i,
-                    ));
+                    let feedback_index =
+                        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                                as *const TaggedArrayBase<FixedArray, Object>,
+                            i,
+                        ));
                     i = i.wrapping_add(1);
-                    index = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    index = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ));
                     let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                        TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                             closure_feedback_cell_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_ebc1,
+                                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                             feedback_index as u32,
                         ),
                         isolate,
@@ -428,9 +420,9 @@ pub unsafe fn __RT_impl_Runtime_DeclareModuleExports(args: Arguments<0>, isolate
                 }
                 Cell::set_value(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<Cell>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             index.wrapping_sub(1) as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -473,7 +465,6 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: Arguments<0>, isolate: *mut
     let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
         declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
     ));
-    let for_with_handle_isolate = isolate;
     let mut i: u32 = 0;
     let mut should_exit = i >= length;
     let mut for_with_handle_limit = i.wrapping_add(1024);
@@ -482,7 +473,7 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: Arguments<0>, isolate: *mut
         true
     } {
         {
-            let _loop_scope = rt::scoped(HandleScope::new(for_with_handle_isolate));
+            let _loop_scope = rt::scoped(HandleScope::new(isolate));
             while i < length
                 && (i < for_with_handle_limit || {
                     should_exit = false;
@@ -490,9 +481,9 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: Arguments<0>, isolate: *mut
                 })
             {
                 let decl = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -522,15 +513,15 @@ pub unsafe fn __RT_impl_Runtime_DeclareGlobals(args: Arguments<0>, isolate: *mut
                         isolate,
                     );
                     i = i.wrapping_add(1);
-                    let index = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    let index = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         declarations.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ));
                     let feedback_cell = DirectHandle::<FeedbackCell>::internal_new_T_Isolate_ptr_439a9(
-                        TaggedArrayBase_ebc1::internal_get_u32_const_9340b(
+                        <TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>>::internal_get_u32_const_9340b(
                             closure_feedback_cell_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_ebc1,
+                                as *const TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell>,
                             index as u32,
                         ),
                         isolate,
@@ -724,7 +715,6 @@ pub unsafe fn __RT_impl_Runtime_DisposeDisposableStack(args: Arguments<0>, isola
         disposable_stack_state::kDisposed,
     );
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !JSDisposableStackBase::DisposeResources(
         isolate,
         disposable_stack,
@@ -733,7 +723,7 @@ pub unsafe fn __RT_impl_Runtime_DisposeDisposableStack(args: Arguments<0>, isola
     .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -784,12 +774,11 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
     // extended (their extension slot holds the SourceTextModule), so disallow
     // hoisting var/function declarations into them altogether.
     if Context::IsModuleContext(context.internal_op_arrow_const_e867b().op_arrow()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewEvalError_Handle_String_(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kVarNotAllowedInEvalScope,
                     name,
                 )
@@ -924,16 +913,15 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
             DependentCode::DeoptimizeDependencyGroups_ScopeInfo(
                 isolate,
                 scope_info,
-                Flags::<u32, u32>::base_new_T_a7beb(DependentCode::kEmptyContextExtensionGroup),
+                <Flags<u32>>::base_new_T_a7beb(DependentCode::kEmptyContextExtensionGroup),
             );
         }
     } else {
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewEvalError_Handle_String_(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kVarNotAllowedInEvalScope,
                     name,
                 )
@@ -945,7 +933,6 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
             false,
         );
     }
-    let isolate_4 = isolate;
     if JSObject::SetOwnPropertyIgnoreAttributes(
         object,
         DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name),
@@ -955,7 +942,7 @@ pub unsafe fn DeclareEvalHelper(isolate: *mut Isolate, name: Handle<String_>, va
     .IsEmpty()
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base)
@@ -1118,9 +1105,9 @@ pub unsafe fn NewSloppyArguments_HandleArguments(
             );
             JSObject::set_elements(
                 result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    SloppyArgumentsElements,
-                >(parameter_map.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                    parameter_map.internal_op_deref_const_6bcd5(),
+                ),
                 UPDATE_WRITE_BARRIER,
             );
             // Loop over the actual parameters backwards.
@@ -1128,9 +1115,9 @@ pub unsafe fn NewSloppyArguments_HandleArguments(
             while index >= mapped_count {
                 // These go directly in the arguments array and have no
                 // corresponding slot in the parameter map.
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index,
                     HandleArguments::op_index(&raw mut parameters, index as i32),
                     kDefaultMode,
@@ -1146,9 +1133,9 @@ pub unsafe fn NewSloppyArguments_HandleArguments(
             // First mark all mappable slots as unmapped and copy the values into the
             // arguments object.
             for i in 0..mapped_count {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     arguments.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     HandleArguments::op_index(&raw mut parameters, i as i32),
                     kDefaultMode,
@@ -1215,15 +1202,15 @@ pub unsafe fn NewSloppyArguments_HandleArguments(
             );
             JSObject::set_elements(
                 result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                     elements.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
             for i in 0..argument_count {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     HandleArguments::op_index(&raw mut parameters, i as i32),
                     kDefaultMode,
@@ -1322,8 +1309,8 @@ pub unsafe fn __RT_impl_Runtime_NewStrictArguments(args: Arguments<0>, isolate: 
         );
         let _mode = rt::guard(&raw mut mode);
         for i in 0..argument_count {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 (*DirectHandleVector::<Object>::op_index(arguments, i as usize)).internal_op_deref_const_1a7e3(),
                 WriteBarrierModeScope::op_deref(&raw mut mode),
@@ -1331,7 +1318,7 @@ pub unsafe fn __RT_impl_Runtime_NewStrictArguments(args: Arguments<0>, isolate: 
         }
         JSObject::set_elements(
             result.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 array.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -1380,8 +1367,8 @@ pub unsafe fn __RT_impl_Runtime_NewRestParameter(args: Arguments<0>, isolate: *m
         HeapObject::GetWriteBarrierMode(&raw mut mode, elements.op_arrow() as *mut HeapObject, no_gc);
         let _mode = rt::guard(&raw mut mode);
         for i in 0..num_elements {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                elements.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                elements.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 (*DirectHandleVector::<Object>::op_index(arguments, i.wrapping_add(start_index) as usize))
                     .internal_op_deref_const_1a7e3(),
@@ -1609,12 +1596,11 @@ pub unsafe fn LoadLookupSlot(
         // at {flag}, so that it also covers imports, whose cell belongs to the
         // exporting module. The hole must never escape as a value.
         if IsTdzHole(value.internal_op_deref_const_2e33d()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1648,12 +1634,11 @@ pub unsafe fn LoadLookupSlot(
         if flag == kNeedsInitialization
             && Context::IsElementTdzHole(holder_context.op_arrow().internal_op_arrow_const_e867b().op_arrow(), index)
         {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate_3),
+                        Isolate::factory(isolate),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1709,12 +1694,11 @@ pub unsafe fn LoadLookupSlot(
     }
     if should_throw == kThrowOnError {
         // The property doesn't exist - throw exception.
-        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate_4),
+                    Isolate::factory(isolate),
                     message_template::kNotDefined,
                     name,
                 )
@@ -1749,12 +1733,11 @@ pub unsafe fn __RT_impl_Runtime_LoadLookupSlot(args: Arguments<0>, isolate: *mut
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String_>(0);
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !LoadLookupSlot(isolate, name, kThrowOnError, std::ptr::null_mut::<Handle<Object>>())
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -1774,12 +1757,11 @@ pub unsafe fn __RT_impl_Runtime_LoadLookupSlotInsideTypeof(args: Arguments<0>, i
     let _scope = rt::scoped(HandleScope::new(isolate));
     let name = args.at::<String_>(0);
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !LoadLookupSlot(isolate, name, kDontThrow, std::ptr::null_mut::<Handle<Object>>())
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -1884,12 +1866,11 @@ pub unsafe fn StoreLookupSlot(
             ));
         // Check for uninitialized bindings, see LoadLookupSlot.
         if IsTdzHole(SourceTextModule::LoadVariable(isolate, module, index).internal_op_deref_const_2e33d()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1905,11 +1886,10 @@ pub unsafe fn StoreLookupSlot(
         if (attributes & READ_ONLY) == 0 {
             SourceTextModule::StoreVariable(module, index, value);
         } else {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kConstAssign)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kConstAssign)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1928,12 +1908,11 @@ pub unsafe fn StoreLookupSlot(
         if flag == kNeedsInitialization
             && Context::IsElementTdzHole(holder_context.internal_op_arrow_const_e867b().op_arrow(), index)
         {
-            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate_4,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                        Isolate::factory(isolate_4),
+                        Isolate::factory(isolate),
                         message_template::kNotDefined,
                         name,
                     )
@@ -1956,11 +1935,10 @@ pub unsafe fn StoreLookupSlot(
                 Isolate::MarkContextSlotNotAssignedIsUnreliable(isolate);
             }
         } else if !is_sloppy_function_name || is_strict(language_mode) {
-            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate_5,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_5), message_template::kConstAssign)
+                    Factory::NewTypeError(Isolate::factory(isolate), message_template::kConstAssign)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1983,12 +1961,11 @@ pub unsafe fn StoreLookupSlot(
         >(holder, SourceLocation::CurrentIfDebug()))
     } else if is_strict(language_mode) {
         // If absent in strict mode: throw.
-        let isolate_6 = isolate;
         Isolate::Throw(
-            isolate_6,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewReferenceError_MessageTemplate_T_1091_dac85::<String_>(
-                    Isolate::factory(isolate_6),
+                    Isolate::factory(isolate),
                     message_template::kNotDefined,
                     name,
                 )
@@ -2040,12 +2017,11 @@ pub unsafe fn __RT_impl_Runtime_StoreLookupSlot_Sloppy(args: Arguments<0>, isola
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let context = Handle::<Context>::internal_new_T_Isolate_ptr_8d6f3(Isolate::context(isolate), isolate);
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !StoreLookupSlot(isolate, context, name, value, language_mode::kSloppy, FOLLOW_CHAINS)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -2067,12 +2043,11 @@ pub unsafe fn __RT_impl_Runtime_StoreLookupSlot_Strict(args: Arguments<0>, isola
     let value = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let context = Handle::<Context>::internal_new_T_Isolate_ptr_8d6f3(Isolate::context(isolate), isolate);
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !StoreLookupSlot(isolate, context, name, value, language_mode::kStrict, FOLLOW_CHAINS)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -2105,12 +2080,11 @@ pub unsafe fn __RT_impl_Runtime_StoreLookupSlot_SloppyHoisting(
         isolate,
     );
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !StoreLookupSlot(isolate, declaration_context, name, value, language_mode::kSloppy, lookup_flags)
         .internal_To_T_const_289_0bbc7(&raw mut result)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()

@@ -38,7 +38,7 @@ use crate::lib::ios::{dec, hex, ios_base};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::{ostringstream, stringstream};
 use crate::lib::stack::stack_Node_ptr_ZoneDeque_Node_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::unordered_map_u32_u32;
 use crate::src::base::atomicops::{Acquire_Load_isize, Relaxed_Load_i8, Release_Store_isize};
@@ -852,10 +852,13 @@ pub unsafe fn CreatePipelineStatistics_WasmCompilationData_ref(
             &raw mut source_positions,
         );
         {
-            let mut range_1 = rt::room!(string);
+            let mut range_1 = rt::room!(basic_string<i8>);
             ostringstream::str__const(&raw mut range_1, disassembly);
             let _range_1 = rt::guard(&raw mut range_1);
-            for c in rt::each(string::__Cr_begin_97e26(&raw mut range_1).__i_, string::end(&raw mut range_1).__i_) {
+            for c in rt::each(
+                <basic_string<i8>>::__Cr_begin_97e26(&raw mut range_1).__i_,
+                <basic_string<i8>>::end(&raw mut range_1).__i_,
+            ) {
                 op_shl_AsEscapedUC16ForJSON_ref(json_of as *mut ostream, &AsEscapedUC16ForJSON::new(*c as u16));
             }
         }
@@ -882,13 +885,13 @@ pub unsafe fn GenerateCodeFromTurboshaftGraph(
     linkage: *mut Linkage,
     turboshaft_pipeline: *mut crate::src::compiler::turboshaft::pipelines::Pipeline,
     turbofan_pipeline: *mut PipelineImpl,
-    mut osr_helper: shared_ptr<OsrHelper, *mut OsrHelper>,
+    mut osr_helper: shared_ptr<OsrHelper>,
 ) -> bool {
     let _osr_helper = rt::guard(&raw mut osr_helper);
     let turboshaft_data = crate::src::compiler::turboshaft::pipelines::Pipeline::data(turboshaft_pipeline);
     PipelineData::InitializeCodegenComponent(
         turboshaft_data,
-        shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_T_d58d3(osr_helper),
+        <shared_ptr<OsrHelper>>::__Cr_new_T_d58d3(osr_helper),
         std::ptr::null_mut::<JumpOptimizationInfo>(),
     );
     let mut clear_on_failure = Pipeline_ClearComponentsOnFailureScope::new(turboshaft_data);
@@ -1089,12 +1092,12 @@ pub unsafe fn TraceSchedule(
         stringstream::ctor(schedule_stream);
         let _schedule_stream = rt::guard(schedule_stream);
         op_shl_Schedule_ref((schedule_stream as *mut u8).add(16) as *mut ostream, schedule);
-        let mut schedule_string = rt::room!(string);
+        let mut schedule_string = rt::room!(basic_string<i8>);
         stringstream::str__const(&raw mut schedule_string, schedule_stream);
         let _schedule_string = rt::guard(&raw mut schedule_string);
         for c in rt::each(
-            string::__Cr_begin_97e26(&raw mut schedule_string).__i_,
-            string::end(&raw mut schedule_string).__i_,
+            <basic_string<i8>>::__Cr_begin_97e26(&raw mut schedule_string).__i_,
+            <basic_string<i8>>::end(&raw mut schedule_string).__i_,
         ) {
             op_shl_AsEscapedUC16ForJSON_ref(json_of as *mut ostream, &AsEscapedUC16ForJSON::new(*c as u16));
         }
@@ -1222,11 +1225,11 @@ impl PipelineCompilationJob {
             ));
         {
             rt::temp!(t_2, unique_ptr_i8_array);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             OptimizedCompilationInfo::set_debug_name(
                 TurbofanCompilationJob::compilation_info(this as *const TurbofanCompilationJob),
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_1.p(),
                         (*{
                             *t_2.p() = OptimizedCompilationInfo::GetDebugName(
@@ -1901,15 +1904,15 @@ impl GraphBuilderPhase {
 
     #[inline]
     pub unsafe fn Run(this: *mut Self, data: *mut TFPipelineData, temp_zone: *mut Zone, linkage: *mut Linkage) {
-        let mut flags = Flags::<u8, u8>::base_new_c7c33();
+        let mut flags = <Flags<u8>>::base_new_c7c33();
         if OptimizedCompilationInfo::analyze_environment_liveness(TFPipelineData::info(data)) {
-            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+            <Flags<u8>>::base_op_or_assign_T_c7051(
                 &raw mut flags,
                 bytecode_graph_builder_flag::kAnalyzeEnvironmentLiveness,
             );
         }
         if OptimizedCompilationInfo::bailout_on_uninitialized(TFPipelineData::info(data)) {
-            Flags::<u8, u8>::base_op_or_assign_T_c7051(
+            <Flags<u8>>::base_op_or_assign_T_c7051(
                 &raw mut flags,
                 bytecode_graph_builder_flag::kBailoutOnUninitialized,
             );
@@ -2018,9 +2021,9 @@ impl InliningPhase {
             temp_zone,
             branch_semantics::kJS,
         );
-        let mut call_reducer_flags = Flags::<u32, u32>::base_new_T_a7beb(JSCallReducer::kNoFlags);
+        let mut call_reducer_flags = <Flags<u32>>::base_new_T_a7beb(JSCallReducer::kNoFlags);
         if OptimizedCompilationInfo::bailout_on_uninitialized(TFPipelineData::info(data)) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(
+            <Flags<u32>>::base_op_or_assign_T_1775b(
                 &raw mut call_reducer_flags,
                 JSCallReducer::kBailoutOnUninitialized,
             );
@@ -2028,10 +2031,7 @@ impl InliningPhase {
         if OptimizedCompilationInfo::inline_js_wasm_calls(TFPipelineData::info(data))
             && OptimizedCompilationInfo::inlining(TFPipelineData::info(data))
         {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(
-                &raw mut call_reducer_flags,
-                JSCallReducer::kInlineJSToWasmCalls,
-            );
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut call_reducer_flags, JSCallReducer::kInlineJSToWasmCalls);
         }
         rt::local!(call_reducer, JSCallReducer);
         JSCallReducer::ctor(
@@ -2056,9 +2056,9 @@ impl InliningPhase {
                 MaybeHandle::<JSFunction>::new()
             },
         );
-        let mut flags = Flags::<u32, u32>::base_new_T_a7beb(JSNativeContextSpecialization::kNoFlags);
+        let mut flags = <Flags<u32>>::base_new_T_a7beb(JSNativeContextSpecialization::kNoFlags);
         if OptimizedCompilationInfo::bailout_on_uninitialized(TFPipelineData::info(data)) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(
+            <Flags<u32>>::base_op_or_assign_T_1775b(
                 &raw mut flags,
                 JSNativeContextSpecialization::kBailoutOnUninitialized,
             );
@@ -2575,7 +2575,7 @@ impl TypeAssertionsPhase {
         let schedule = Scheduler::ComputeSchedule(
             temp_zone,
             TFPipelineData::graph(data),
-            Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kTempSchedule),
+            <Flags<u32>>::base_new_T_a7beb(Scheduler::kTempSchedule),
             OptimizedCompilationInfo::tick_counter(TFPipelineData::info(data)),
             TFPipelineData::profile_data(data),
         );
@@ -3263,7 +3263,7 @@ impl ComputeSchedulePhase {
         let schedule = Scheduler::ComputeSchedule(
             temp_zone,
             TFPipelineData::graph(data),
-            Flags::<u32, u32>::base_new_T_a7beb(if OptimizedCompilationInfo::splitting(TFPipelineData::info(data)) {
+            <Flags<u32>>::base_new_T_a7beb(if OptimizedCompilationInfo::splitting(TFPipelineData::info(data)) {
                 Scheduler::kSplitNodes
             } else {
                 Scheduler::kNoFlags
@@ -3330,7 +3330,7 @@ impl PrintGraphPhase {
                 schedule = Scheduler::ComputeSchedule(
                     temp_zone,
                     TFPipelineData::graph(data),
-                    Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kNoFlags),
+                    <Flags<u32>>::base_new_T_a7beb(Scheduler::kNoFlags),
                     OptimizedCompilationInfo::tick_counter(info),
                     TFPipelineData::profile_data(data),
                 );
@@ -3578,17 +3578,17 @@ impl WasmTurboshaftWrapperCompilationJob {
                 false,
                 (Signature::<CanonicalValueType>::parameter_count(sig as *const Signature<CanonicalValueType>) as i32)
                     .wrapping_add(1),
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             );
         }
         if code_kind == code_kind::C_WASM_ENTRY {
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister);
+            let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kInitializeRootRegister);
             return Linkage::GetSimplifiedCDescriptor(
                 zone,
                 CWasmEntrySignature(),
                 flags,
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoThrow),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoThrow),
             );
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
@@ -3829,7 +3829,7 @@ impl WasmTurboshaftWrapperCompilationJob {
             &raw mut linkage,
             &raw mut turboshaft_pipeline,
             &raw mut (*this).pipeline_,
-            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
+            <shared_ptr<OsrHelper>>::__Cr_new_2f63b(),
         );
         if success { CompilationJob::SUCCEEDED } else { CompilationJob::FAILED }
     }
@@ -6134,7 +6134,7 @@ pub unsafe fn ValidateProfileData(
             || (*v8_flags.p()).warn_about_builtin_profile_data.to_bool()
         {
             rt::local!(msg, __Cr_array_b7f31<i8, 256>);
-            SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(msg), c"Rejected profile data for %s due to function change. Please use tools/builtins-pgo/generate.py to refresh it, you can also try adding `'checkout_pgo_profiles': True` to your .gclient file and run `gclient sync` to download the latest PGO profiles.".as_ptr(), rt::va!(debug_name));
+            SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(msg), c"Rejected profile data for %s due to function change. Please use tools/builtins-pgo/generate.py to refresh it, you can also try adding `'checkout_pgo_profiles': True` to your .gclient file and run `gclient sync` to download the latest PGO profiles.".as_ptr(), rt::va!(debug_name));
             if (*v8_flags.p()).abort_on_bad_builtin_profile_data.to_bool() {
                 // mksnapshot might fail here because of the following reasons:
                 // * builtins were changed since the builtins profile generation,
@@ -6634,13 +6634,13 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
                 );
                 op_shl_char_traits_i8_i8_ptr(json_of as *mut ostream, c",\n\"phases\":[".as_ptr());
             }
-            rt::local!(name_buffer, string);
-            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(name_buffer, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator<i8>));
             let _name_buffer = rt::guard(name_buffer);
-            string::op_add_assign_i8_ptr(name_buffer, (*this).name_);
+            <basic_string<i8>>::op_add_assign_i8_ptr(name_buffer, (*this).name_);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::__Cr_c_str_const_e0295(name_buffer),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(name_buffer),
             );
         }
         // Validate pgo profile.
@@ -6669,7 +6669,7 @@ impl TurboshaftAssemblerBuiltinCompilationJob {
             crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(
                 &raw mut pipeline.base,
                 &raw mut linkage,
-                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+                <shared_ptr<OsrHelper>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
                 (*this).jump_opt_.get(),
                 (*this).profile_data_,
                 (*this).initial_graph_hash_
@@ -6989,8 +6989,8 @@ impl Pipeline_NewCSLinkageCodeStubBuiltinCompilationJob_Lambda {
             zone,
             &raw const descriptor,
             descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -7040,8 +7040,8 @@ impl Pipeline_NewJSLinkageCodeStubBuiltinCompilationJob_Lambda {
             zone,
             false,
             (*this).argc,
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         )
     }
 }
@@ -7090,8 +7090,8 @@ impl Pipeline_NewBytecodeHandlerCompilationJob_Lambda {
             zone,
             &raw const descriptor.base.base,
             StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::internal_GetStackParameterCount_7f5a3(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -7143,8 +7143,8 @@ impl Pipeline_NewBytecodeHandlerCompilationJobTSA_Lambda {
             zone,
             &raw const descriptor.base.base,
             StaticCallInterfaceDescriptor::<InterpreterDispatchDescriptor>::internal_GetStackParameterCount_7f5a3(),
-            Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             stub_call_mode::kCallCodeObject,
         )
     }
@@ -7214,13 +7214,13 @@ impl Pipeline {
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         let info = PipelineData::info(turboshaft_data);
         if OptimizedCompilationInfo::trace_turbo_graph(info) || OptimizedCompilationInfo::trace_turbo_json(info) {
-            rt::local!(name_buffer, string);
-            string::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(name_buffer, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(name_buffer, c"TSA: ".as_ptr(), rt::zeroed!(allocator<i8>));
             let _name_buffer = rt::guard(name_buffer);
-            string::op_add_assign_i8_ptr(name_buffer, debug_name);
+            <basic_string<i8>>::op_add_assign_i8_ptr(name_buffer, debug_name);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::__Cr_c_str_const_e0295(name_buffer),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(name_buffer),
             );
         }
         // Validate pgo profile.
@@ -7232,7 +7232,7 @@ impl Pipeline {
             crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(
                 &raw mut turboshaft_pipeline.base,
                 &raw mut linkage,
-                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
+                <shared_ptr<OsrHelper>>::__Cr_new_2f63b(),
                 jump_optimization_info,
                 profile_data,
                 initial_graph_hash
@@ -7265,13 +7265,13 @@ impl Pipeline {
         let _turboshaft_pipeline = rt::guard(&raw mut turboshaft_pipeline);
         let info = PipelineData::info(turboshaft_data);
         if OptimizedCompilationInfo::trace_turbo_graph(info) || OptimizedCompilationInfo::trace_turbo_json(info) {
-            rt::local!(name_buffer, string);
-            string::ctor_0(name_buffer, c"Testing: ".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(name_buffer, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(name_buffer, c"Testing: ".as_ptr(), rt::zeroed!(allocator<i8>));
             let _name_buffer = rt::guard(name_buffer);
-            string::op_add_assign_i8_ptr(name_buffer, debug_name);
+            <basic_string<i8>>::op_add_assign_i8_ptr(name_buffer, debug_name);
             crate::src::compiler::turboshaft::pipelines::Pipeline::PrintGraph(
                 &raw mut turboshaft_pipeline.base,
-                string::__Cr_c_str_const_e0295(name_buffer),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(name_buffer),
             );
         }
         BuiltinPipeline::OptimizeBuiltin(&raw mut turboshaft_pipeline);
@@ -7279,7 +7279,7 @@ impl Pipeline {
             crate::src::compiler::turboshaft::pipelines::Pipeline::GenerateCode_Linkage_ptr(
                 &raw mut turboshaft_pipeline.base,
                 &raw mut linkage,
-                shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_2f63b(),
+                <shared_ptr<OsrHelper>>::__Cr_new_2f63b(),
                 std::ptr::null_mut::<JumpOptimizationInfo>(),
                 std::ptr::null::<ProfileDataFromFile>(),
                 0
@@ -7311,14 +7311,14 @@ pub unsafe fn WrapperCompilationResult(
         &mut rt::scoped(AssemblerBase::ReleaseBuffer(CodeGenerator::masm(code_generator) as *mut AssemblerBase)).0,
     );
     {
-        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_1, UniqueArray<u8>);
         CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
     }
     {
-        rt::temp!(t_2, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_2, UniqueArray<u8>);
         CodeGenerator::GetTrappingInstructionsData(t_2.p(), code_generator);
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_2.live());
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_2.live());
     }
     (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
     (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots(call_descriptor);
@@ -7546,16 +7546,16 @@ impl Pipeline {
 }
 
 pub unsafe fn SerializeInliningPositions(
-    ret: *mut UniqueArray<u8, *mut u8>,
+    ret: *mut UniqueArray<u8>,
     positions: *const ZoneVector<WasmInliningPosition>,
 ) {
     let entry_size: usize = size_of::<i32>() + size_of::<bool>() + size_of::<SourcePosition>();
-    UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(
+    <UniqueArray<u8>>::base_New_usize_ecb4d(
         ret,
         ZoneVector::<WasmInliningPosition>::size(positions).wrapping_mul(entry_size),
     );
     let _result = rt::guard(ret);
-    let mut iter = UniqueArray::<u8, *mut u8>::begin(ret);
+    let mut iter = <UniqueArray<u8>>::begin(ret);
     for at_1 in rt::each(
         ZoneVector::<WasmInliningPosition>::begin_const(positions),
         ZoneVector::<WasmInliningPosition>::end_const(positions),
@@ -7924,33 +7924,30 @@ impl Pipeline {
         (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
         (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots(call_descriptor);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
         }
         {
-            rt::temp!(t_2, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_2, UniqueArray<u8>);
             SerializeInliningPositions(t_2.p(), &raw const inlining_positions);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).inlining_positions, t_2.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).inlining_positions, t_2.live());
         }
         {
-            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_3, UniqueArray<u8>);
             CodeGenerator::GetTrappingInstructionsData(t_3.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
-                &raw mut (*ret).trapping_instructions_data,
-                t_3.live(),
-            );
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_3.live());
         }
         {
-            rt::temp!(t_4, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_4, UniqueArray<u8>);
             CodeGenerator::GenerateWasmDeoptimizationData(t_4.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).deopt_data, t_4.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).deopt_data, t_4.live());
         }
         (*ret).result_tier = execution_tier::kTurbofan;
         {
-            rt::temp!(t_5, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_5, UniqueArray<u8>);
             CodeGenerator::GenerateWasmEffectHandlers(t_5.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).effect_handlers, t_5.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).effect_handlers, t_5.live());
         }
         if OptimizedCompilationInfo::trace_turbo_json(TFPipelineData::info(data)) {
             rt::local!(json_of, TurboJsonFile);
@@ -8081,7 +8078,7 @@ impl Pipeline {
         // any deopt data. This indicates a baseline of how many functions can
         // potentially deopt, so that the statistics of having x functions that
         // deopted at least once becomes more meaningful.
-        if !UniqueArray::<u8, *mut u8>::empty(&raw const (*ret).deopt_data) {
+        if !<UniqueArray<u8>>::empty(&raw const (*ret).deopt_data) {
             let is_first_tierup: bool = {
                 let feedback = &raw const (*(module as *mut WasmModule)).type_feedback;
                 let _mutex_guard =
@@ -8514,28 +8511,25 @@ impl Pipeline_GenerateWasmCodeForTesting_Lambda {
         (*ret).frame_slot_count = Frame::GetTotalFrameSlotCount(CodeGenerator::frame(code_generator)) as u32;
         (*ret).tagged_parameter_slots = CallDescriptor::GetTaggedParameterSlots((*this).call_descriptor);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             CodeGenerator::GetSourcePositionTable(t_1.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).source_positions, t_1.live());
         }
         {
-            rt::temp!(t_2, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_2, UniqueArray<u8>);
             CodeGenerator::GetTrappingInstructionsData(t_2.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
-                &raw mut (*ret).trapping_instructions_data,
-                t_2.live(),
-            );
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).trapping_instructions_data, t_2.live());
         }
         {
-            rt::temp!(t_3, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_3, UniqueArray<u8>);
             CodeGenerator::GenerateWasmDeoptimizationData(t_3.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).deopt_data, t_3.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).deopt_data, t_3.live());
         }
         (*ret).result_tier = execution_tier::kTurbofan;
         {
-            rt::temp!(t_4, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_4, UniqueArray<u8>);
             CodeGenerator::GenerateWasmEffectHandlers(t_4.p(), code_generator);
-            UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*ret).effect_handlers, t_4.live());
+            <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*ret).effect_handlers, t_4.live());
         }
         core::mem::forget(_result);
     }
@@ -8601,7 +8595,7 @@ impl Pipeline {
         TickCounter::TickAndMaybeEnterSafepoint(OptimizedCompilationInfo::tick_counter(info));
         PipelineData::InitializeCodegenComponent(
             data,
-            shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+            <shared_ptr<OsrHelper>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
             std::ptr::null_mut::<JumpOptimizationInfo>(),
         );
         let mut code = Handle::<Code>::new();

@@ -9,15 +9,15 @@
 // From third_party/libc++/src/include/__vector/layout.h
 
 use crate::lib::__split_buffer::{
-    __Cr___split_buffer_03b59, __Cr___split_buffer_size_layout_7fc1_07fc1, __split_buffer_c98e,
-    __split_buffer_size_layout_0254, __split_buffer_size_layout_05c1, __split_buffer_size_layout_1150,
-    __split_buffer_size_layout_2232, __split_buffer_size_layout_2ffe, __split_buffer_size_layout_3f83,
-    __split_buffer_size_layout_56bd, __split_buffer_size_layout_5929, __split_buffer_size_layout_5ad0,
-    __split_buffer_size_layout_5f2e, __split_buffer_size_layout_6238, __split_buffer_size_layout_662f,
-    __split_buffer_size_layout_7aaa, __split_buffer_size_layout_97b6, __split_buffer_size_layout_a00d,
-    __split_buffer_size_layout_b980, __split_buffer_size_layout_ce14, __split_buffer_size_layout_d14c,
-    __split_buffer_size_layout_f3d5,
+    __Cr___split_buffer_03b59, __Cr___split_buffer_size_layout_7fc1_07fc1, __split_buffer_size_layout_0254,
+    __split_buffer_size_layout_05c1, __split_buffer_size_layout_1150, __split_buffer_size_layout_2232,
+    __split_buffer_size_layout_2ffe, __split_buffer_size_layout_3f83, __split_buffer_size_layout_56bd,
+    __split_buffer_size_layout_5929, __split_buffer_size_layout_5ad0, __split_buffer_size_layout_5f2e,
+    __split_buffer_size_layout_6238, __split_buffer_size_layout_662f, __split_buffer_size_layout_7aaa,
+    __split_buffer_size_layout_97b6, __split_buffer_size_layout_a00d, __split_buffer_size_layout_b980,
+    __split_buffer_size_layout_ce14, __split_buffer_size_layout_d14c, __split_buffer_size_layout_f3d5,
 };
+use crate::lib::__utility::pair::pair_const_string_JsonValue;
 use crate::lib::__vector::layout::{
     __Cr___vector_layout_Entry_allocator_Entry_db9b2, __Cr___vector_layout_JsonValue_allocator_JsonValue_4297e,
     __vector_layout_52c1, __vector_layout_Annotation_allocator_Annotation, __vector_layout_BitField_allocator_BitField,
@@ -42,7 +42,10 @@ use crate::src::torque::utils::TorqueMessage;
 
 impl __vector_layout_e20e {
     #[inline]
-    pub unsafe fn __relocate___split_buffer_c98e_ref(this: *mut Self, __buffer: *mut __split_buffer_c98e) {
+    pub unsafe fn __relocate___split_buffer_c98e_ref(
+        this: *mut Self,
+        __buffer: *mut __Cr___split_buffer_03b59<pair_const_string_JsonValue>,
+    ) {
         __split_buffer_size_layout_2232::__Cr___relocate_pair_string_JsonValue_ptr_ref_usize_ref_usize_r_2a792(
             __buffer as *mut __split_buffer_size_layout_2232,
             &raw mut (*this).__begin_,

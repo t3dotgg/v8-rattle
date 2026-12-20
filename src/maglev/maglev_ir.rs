@@ -37,7 +37,7 @@ use crate::lib::source_location::{
 };
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     __Cr_get_T_1094_2d401, __Cr_op_eq_T_T_1165_0fe1b, __Cr_op_eq_T_T_1165_5e769, __Cr_op_eq_T_T_1165_bb629,
@@ -75,7 +75,7 @@ use crate::src::base::strong_alias::StrongAlias;
 use crate::src::base::template_utils::{
     base_index_of_type_v_60a18, base_index_of_type_v_6f184, base_index_of_type_v_9d5de, index_of_type_v_e662,
 };
-use crate::src::base::threaded_list::ThreadedListBase_InlinedAllocation_EmptyBase;
+use crate::src::base::threaded_list::ThreadedListBase;
 use crate::src::base::vector::{
     Vector_pair_ValueNode_ptr_InputLocation, base_VectorOf_T_256_de741, base_Vector_02473, base_Vector_d161b,
 };
@@ -203,9 +203,7 @@ use crate::src::maglev::maglev_code_generator::{
 };
 use crate::src::maglev::maglev_compilation_info::MaglevCompilationInfo;
 use crate::src::maglev::maglev_compilation_unit::{ContextScopeInfo, MaglevCompilationUnit};
-use crate::src::maglev::maglev_graph_builder::{
-    MaglevGraphBuilder, MaglevGraphBuilder_StringLengthStaticLowerBound_Lambda, Subgraph_MaglevGraphBuilder,
-};
+use crate::src::maglev::maglev_graph_builder::{MaglevGraphBuilder, MaglevGraphBuilder_StringLengthStaticLowerBound_Lambda};
 use crate::src::maglev::maglev_graph_labeller::{GetCurrentGraphLabeller, MaglevGraphLabeller};
 use crate::src::maglev::maglev_graph_optimizer::{MaglevGraphOptimizer, Subgraph_MaglevGraphOptimizer};
 use crate::src::maglev::maglev_graph_printer::PrintVirtualObject_Lambda;
@@ -250,15 +248,17 @@ use crate::src::objects::elements_kind::{
 use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::FeedbackVector;
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, WeakHomomorphicFixedArray};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakHomomorphicFixedArray};
+use crate::src::objects::fixed_primitive_array::FixedDoubleArray;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
-    InstanceType, kIsNotInternalizedMask, kIsNotStringMask, kStringMapEncodingMask, kThinStringTagBit,
+    InstanceType, kInternalizedTag, kIsNotInternalizedMask, kIsNotStringMask, kOneByteStringMapBit,
+    kStringMapEncodingMask, kStringTag, kThinStringTagBit, kTwoByteStringMapBit,
 };
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_array_buffer::{JSArrayBufferView, JSDataViewOrRabGsabDataView, JSTypedArray};
-use crate::src::objects::js_generator::JSGeneratorObject;
+use crate::src::objects::js_generator::{JSAsyncGeneratorObject, JSGeneratorObject};
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject, JSPrimitiveWrapper};
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
@@ -13339,10 +13339,10 @@ impl NodeBase {
                 expected,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -13394,10 +13394,10 @@ impl NodeBase {
                 expected,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 V8_Fatal(
                     c"%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), str_);
                         t_1.live()
                     })),
@@ -18249,30 +18249,29 @@ impl AllocateElementsArray {
             MaglevAssembler::GetDeoptLabel::<Self>(masm, this, deoptimize_reason::kGreaterThanMaxFastElementArray),
             Label::kFar,
         );
-        {
-            let element_size_log2: i32;
-            let map_index: RootIndex;
-            if IsDoubleElementsKind((*this).elements_kind_) {
-                element_size_log2 = kDoubleSizeLog2;
-                map_index = root_index::kFixedDoubleArrayMap;
-            } else {
-                element_size_log2 = kTaggedSizeLog2;
-                map_index = root_index::kFixedArrayMap;
-            }
-            let size_in_bytes = scratch;
-            MaglevAssembler::Move_Register(masm, size_in_bytes, length);
-            MaglevAssembler::ShiftLeft(masm, size_in_bytes, element_size_log2);
-            MaglevAssembler::AddInt32(masm, size_in_bytes, AllocateElementsArray_GenerateCode_kDataStartOffset);
-            MaglevAssembler::Allocate_Register(
-                masm,
-                snapshot,
-                elements,
-                size_in_bytes,
-                Self::allocation_type(this),
-                kTaggedAligned,
-            );
-            MaglevAssembler::SetMapAsRoot(masm, elements, map_index);
+        let element_size_log2: i32;
+        let map_index: RootIndex;
+        if IsDoubleElementsKind((*this).elements_kind_) {
+            element_size_log2 = kDoubleSizeLog2;
+            map_index = root_index::kFixedDoubleArrayMap;
+        } else {
+            element_size_log2 = kTaggedSizeLog2;
+            map_index = root_index::kFixedArrayMap;
         }
+        let size_in_bytes = scratch;
+        MaglevAssembler::Move_Register(masm, size_in_bytes, length);
+        MaglevAssembler::ShiftLeft(masm, size_in_bytes, element_size_log2);
+        MaglevAssembler::AddInt32(masm, size_in_bytes, AllocateElementsArray_GenerateCode_kDataStartOffset);
+        MaglevAssembler::Allocate_Register(
+            masm,
+            snapshot,
+            elements,
+            size_in_bytes,
+            Self::allocation_type(this),
+            kTaggedAligned,
+        );
+        MaglevAssembler::SetMapAsRoot(masm, elements, map_index);
+        const { assert!(offset_of!(FixedArray, base.base.length_) == offset_of!(FixedDoubleArray, base.base.length_)) };
         MaglevAssembler::StoreInt32(
             masm,
             FieldMemOperand(elements, offset_of!(FixedArray, base.base.length_) as i32),
@@ -19580,6 +19579,7 @@ pub unsafe fn JumpToFailIfNotHeapNumberOrOddball(
     if fail.is_null() && !FlagValues::debug_code.to_bool() {
         return;
     }
+    const { assert!(instance_types::HEAP_NUMBER_TYPE as i32 + 1 == instance_types::ODDBALL_TYPE as i32) };
     if NodeTypeIs(assumed_input_type, node_type::kNumber, node_type_is_variant::kAllowNone) {
         // Check if HeapNumber, jump to fail otherwise.
         if !fail.is_null() {
@@ -19598,6 +19598,7 @@ pub unsafe fn JumpToFailIfNotHeapNumberOrOddball(
         MaglevAssembler_TemporaryRegisterScope::ctor(temps, masm);
         let _temps = rt::guard(temps);
         let map = MaglevAssembler_TemporaryRegisterScope::AcquireScratch(temps);
+        const { assert!(crate::static_roots::BooleanMap + Map::kSize as u32 == crate::static_roots::HeapNumberMap) };
         MaglevAssembler::LoadMapForCompare(masm, map, value);
         if !fail.is_null() {
             MaglevAssembler::JumpIfObjectNotInRange(
@@ -21407,6 +21408,8 @@ impl LoadContextSlot_GenerateCode_Lambda {
         let mut allocate = Label::new();
         let mut is_untagged = Label::new();
         MaglevAssembler::LoadContextCellState(masm, scratch, value);
+        const { assert!(ContextCell::kConst == 0) };
+        const { assert!(ContextCell::kSmi == 1) };
         MaglevAssembler::CompareInt32AndJumpIf(
             masm,
             scratch,
@@ -23151,6 +23154,7 @@ impl CheckStringOrStringWrapper {
             { MacroAssembler_DecodeField_BitField_ElementsKind_2_6_u8_shift },
             { MacroAssembler_DecodeField_BitField_ElementsKind_2_6_u8_mask },
         >(masm, scratch, FieldMemOperand(scratch, offset_of!(Map, bit_field2_) as i32));
+        const { assert!(FAST_STRING_WRAPPER_ELEMENTS as i32 + 1 == SLOW_STRING_WRAPPER_ELEMENTS as i32) };
         MaglevAssembler::CompareInt32AndJumpIf(
             masm,
             scratch,
@@ -24785,13 +24789,13 @@ impl GeneratorRestoreRegister {
             masm,
             value,
             array,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::index(this)),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(Self::index(this)),
         );
         // And trashs it with StaleRegisterConstant.
         MaglevAssembler::StoreTaggedFieldNoWriteBarrier(
             masm,
             array,
-            TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(Self::index(this)),
+            <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(Self::index(this)),
             stale,
         );
         if value.base.op_ne(result_reg.base) {
@@ -24861,7 +24865,7 @@ impl GeneratorStore {
                 MaglevAssembler::StoreTaggedFieldWithWriteBarrier(
                     masm,
                     array,
-                    TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(i),
+                    <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(i),
                     value,
                     register_snapshot_during_store,
                     if ValueNode::decompresses_tagged_result(ValueInput.node()) {
@@ -26028,6 +26032,7 @@ impl ConsStringMap {
                 && RootConstant::index(NodeBase::Cast::<RootConstant>(
                     &raw mut (*Self::LeftInput(this).node()).base.base,
                 )) == root_index::kConsOneByteStringMap;
+        const { assert!(kOneByteStringMapBit == 0 || kTwoByteStringMapBit == 0) };
         let TestForTwoByte = ConsStringMap_GenerateCode_Lambda { masm: &raw mut masm, two_byte: &raw mut two_byte };
         if left_contains_one_byte_res_map {
             ConsStringMap_GenerateCode_Lambda::call(&raw const TestForTwoByte, right, no_reg);
@@ -27338,6 +27343,7 @@ impl CheckedInternalizedString {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_5d33a.p() }),
         );
         // Go to the slow path if this is a non-string, or a non-internalised string.
+        const { assert!((kStringTag | kInternalizedTag) == 0) };
         let mut done = ZoneLabelRef::new_MaglevAssembler_ptr(masm);
         MaglevAssembler::TestInt32AndJumpIfAnySet_Register(
             masm,
@@ -30572,7 +30578,7 @@ impl InitialValue {
     pub unsafe fn PrintParams(this: *const Self, os: *mut ostream) {
         {
             let mut t_2 = rt::room!(crate::src::interpreter::bytecode_register::Register);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr()), {
                     crate::src::interpreter::bytecode_register::Register::ToString(t_1.p(), {
@@ -31731,7 +31737,7 @@ impl Phi {
     pub unsafe fn PrintParams(this: *const Self, os: *mut ostream) {
         {
             let mut t_2 = rt::room!(crate::src::interpreter::bytecode_register::Register);
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"(".as_ptr()), {
                     if Self::owner(this).is_valid() {
@@ -31740,7 +31746,7 @@ impl Phi {
                             &raw const t_2
                         });
                     } else {
-                        string::ctor_0(t_1.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_1.p(), c"VO".as_ptr(), rt::zeroed!(allocator<i8>));
                     }
                     t_1.live()
                 }),
@@ -33662,6 +33668,9 @@ pub struct LazyDeoptInfo {
     pub result_location_: crate::src::interpreter::bytecode_register::Register,
     pub bitfield_: u32,
 }
+// Lazy deopts can have at most two result registers -- temporarily three for
+// ForInPrepare.
+const _: () = assert!(BitField_u32_30_2::base_kMax_253fe >= 3);
 
 impl LazyDeoptInfo {
     #[inline]
@@ -56934,6 +56943,7 @@ impl NodeBase {
 
     #[inline]
     pub unsafe fn input_count(this: *const Self) -> i32 {
+        const { assert!(BitField_usize_16_16_usize::base_kMax_c2d23 <= kMaxInt as usize) };
         BitField_usize_16_16_usize::base_decode_usize_f7343::<
             { BitField_usize_16_16_usize::base_kMask_992f2 },
             { base_kShift_21828 },
@@ -81955,6 +81965,8 @@ pub struct GeneratorStore {
     pub suspend_id_: i32,
     pub bytecode_offset_: i32,
 }
+const _: () = assert!(0 <= maglev_kFixedInputCount_b0dac);
+const _: () = assert!(1 <= maglev_kFixedInputCount_b0dac);
 
 impl GeneratorStore {
     /// This ctor is used when for variable input counts.
@@ -83022,9 +83034,9 @@ impl VirtualHeapObjectShape {
 pub type VirtualHeapObjectShape_HeaderSlots = i32;
 impl VirtualHeapObjectShape {
     pub const last_base_header_slot: VirtualHeapObjectShape_HeaderSlots = VirtualHeapObjectShapeBase::last_header_slot;
-    pub const map_slot: VirtualHeapObjectShape_HeaderSlots = 0;
-    pub const header_slot_count: VirtualHeapObjectShape_HeaderSlots = 1;
-    pub const last_header_slot: VirtualHeapObjectShape_HeaderSlots = VirtualHeapObjectShape::header_slot_count - 1;
+    pub const map_slot: VirtualHeapObjectShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualHeapObjectShape_HeaderSlots = Self::map_slot + 1;
+    pub const last_header_slot: VirtualHeapObjectShape_HeaderSlots = Self::header_slot_count - 1;
 }
 
 /// To avoid infinite recursion when iterating recursive VirtualObjects, we use
@@ -84360,7 +84372,7 @@ impl VirtualObject {
     #[inline]
     pub unsafe fn maglev_ForEachSlot_Lambda_ref_Lambda_ref_ForEachSlotIterationMode_const_5862_15f2f(
         this: *const Self,
-        callback: *mut MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        callback: *mut MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder>,
         mode: VirtualObject_ForEachSlotIterationMode,
     ) -> bool {
         if mode == virtual_object_for_each_slot_iteration_mode::kForDeopt {
@@ -84368,11 +84380,11 @@ impl VirtualObject {
                 // ConsString materialization uses a custom opcode that only cares about
                 // these two fields.
                 let fst = Self::FieldForOffset(this, offset_of!(ConsString, first_) as i32);
-                if !MaglevReducer_BuildInlinedAllocation_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(fst.slot_index as usize), fst) {
+                if !<MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(fst.slot_index as usize), fst) {
                     return false;
                 }
                 let snd = Self::FieldForOffset(this, offset_of!(ConsString, second_) as i32);
-                return MaglevReducer_BuildInlinedAllocation_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(snd.slot_index as usize), snd);
+                return <MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(snd.slot_index as usize), snd);
             }
             // TODO(victorgomes): Constrain which objects may contain mutable
             // HeapNumbers. Immutable HeapNumbers can be stored as a literal object
@@ -84381,7 +84393,7 @@ impl VirtualObject {
         let mut i: i32 = 0;
         while i < Self::slot_count(this) {
             let field = Self::FieldForSlot(this, i);
-            if !MaglevReducer_BuildInlinedAllocation_Lambda::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(i as usize), field) {
+            if !<MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder>>::maglev_call_ValueNode_ptr_Field_const_b3237(callback, *(*this).slots_.op_index(i as usize), field) {
                 return false;
             }
             i = i.wrapping_add(1);
@@ -84496,7 +84508,7 @@ impl VirtualObject {
     #[inline]
     pub unsafe fn maglev_ForEachSlot_Lambda_Lambda_ref_ForEachSlotIterationMode_5899_f0944(
         this: *mut Self,
-        callback: *mut MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+        callback: *mut MaglevReducer_BuildInlinedAllocation_Lambda<MaglevGraphBuilder>,
         mode: VirtualObject_ForEachSlotIterationMode,
     ) -> bool {
         Self::maglev_ForEachSlot_Lambda_ref_Lambda_ref_ForEachSlotIterationMode_const_5862_15f2f(this, callback, mode)
@@ -84583,10 +84595,9 @@ pub type VirtualJSReceiverShape_HeaderSlots = u32;
 impl VirtualJSReceiverShape {
     pub const last_base_header_slot: VirtualJSReceiverShape_HeaderSlots =
         VirtualHeapObjectShape::last_header_slot as u32;
-    pub const properties_or_hash_slot: VirtualJSReceiverShape_HeaderSlots = 1;
-    pub const header_slot_count: VirtualJSReceiverShape_HeaderSlots = 2;
-    pub const last_header_slot: VirtualJSReceiverShape_HeaderSlots =
-        (VirtualJSReceiverShape::header_slot_count as i32 - 1) as u32;
+    pub const properties_or_hash_slot: VirtualJSReceiverShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualJSReceiverShape_HeaderSlots = Self::properties_or_hash_slot + 1;
+    pub const last_header_slot: VirtualJSReceiverShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 #[repr(C)]
@@ -84602,10 +84613,9 @@ impl VirtualJSObjectShape {
 pub type VirtualJSObjectShape_HeaderSlots = u32;
 impl VirtualJSObjectShape {
     pub const last_base_header_slot: VirtualJSObjectShape_HeaderSlots = VirtualJSReceiverShape::last_header_slot;
-    pub const elements_slot: VirtualJSObjectShape_HeaderSlots = 2;
-    pub const header_slot_count: VirtualJSObjectShape_HeaderSlots = 3;
-    pub const last_header_slot: VirtualJSObjectShape_HeaderSlots =
-        (VirtualJSObjectShape::header_slot_count as i32 - 1) as u32;
+    pub const elements_slot: VirtualJSObjectShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualJSObjectShape_HeaderSlots = Self::elements_slot + 1;
+    pub const last_header_slot: VirtualJSObjectShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSObjectShape_kFields: rt::Const<__Cr_array_b7f31<Field, 3>> =
@@ -84702,12 +84712,11 @@ pub struct VirtualJSArrayIteratorShape {
 pub type VirtualJSArrayIteratorShape_HeaderSlots = u32;
 impl VirtualJSArrayIteratorShape {
     pub const last_base_header_slot: VirtualJSArrayIteratorShape_HeaderSlots = VirtualJSObjectShape::last_header_slot;
-    pub const iterated_object_slot: VirtualJSArrayIteratorShape_HeaderSlots = 3;
-    pub const next_index_slot: VirtualJSArrayIteratorShape_HeaderSlots = 4;
-    pub const kind_slot: VirtualJSArrayIteratorShape_HeaderSlots = 5;
-    pub const header_slot_count: VirtualJSArrayIteratorShape_HeaderSlots = 6;
-    pub const last_header_slot: VirtualJSArrayIteratorShape_HeaderSlots =
-        (VirtualJSArrayIteratorShape::header_slot_count as i32 - 1) as u32;
+    pub const iterated_object_slot: VirtualJSArrayIteratorShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const next_index_slot: VirtualJSArrayIteratorShape_HeaderSlots = Self::iterated_object_slot + 1;
+    pub const kind_slot: VirtualJSArrayIteratorShape_HeaderSlots = Self::next_index_slot + 1;
+    pub const header_slot_count: VirtualJSArrayIteratorShape_HeaderSlots = Self::kind_slot + 1;
+    pub const last_header_slot: VirtualJSArrayIteratorShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSArrayIteratorShape_kFields: rt::Const<__Cr_array_b7f31<Field, 6>> =
@@ -84768,11 +84777,10 @@ pub struct VirtualJSStringIteratorShape {
 pub type VirtualJSStringIteratorShape_HeaderSlots = u32;
 impl VirtualJSStringIteratorShape {
     pub const last_base_header_slot: VirtualJSStringIteratorShape_HeaderSlots = VirtualJSObjectShape::last_header_slot;
-    pub const string_slot: VirtualJSStringIteratorShape_HeaderSlots = 3;
-    pub const index_slot: VirtualJSStringIteratorShape_HeaderSlots = 4;
-    pub const header_slot_count: VirtualJSStringIteratorShape_HeaderSlots = 5;
-    pub const last_header_slot: VirtualJSStringIteratorShape_HeaderSlots =
-        (VirtualJSStringIteratorShape::header_slot_count as i32 - 1) as u32;
+    pub const string_slot: VirtualJSStringIteratorShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const index_slot: VirtualJSStringIteratorShape_HeaderSlots = Self::string_slot + 1;
+    pub const header_slot_count: VirtualJSStringIteratorShape_HeaderSlots = Self::index_slot + 1;
+    pub const last_header_slot: VirtualJSStringIteratorShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSStringIteratorShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -84822,11 +84830,10 @@ pub struct VirtualJSMapIteratorShape {
 pub type VirtualJSMapIteratorShape_HeaderSlots = u32;
 impl VirtualJSMapIteratorShape {
     pub const last_base_header_slot: VirtualJSMapIteratorShape_HeaderSlots = VirtualJSObjectShape::last_header_slot;
-    pub const table_slot: VirtualJSMapIteratorShape_HeaderSlots = 3;
-    pub const index_slot: VirtualJSMapIteratorShape_HeaderSlots = 4;
-    pub const header_slot_count: VirtualJSMapIteratorShape_HeaderSlots = 5;
-    pub const last_header_slot: VirtualJSMapIteratorShape_HeaderSlots =
-        (VirtualJSMapIteratorShape::header_slot_count as i32 - 1) as u32;
+    pub const table_slot: VirtualJSMapIteratorShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const index_slot: VirtualJSMapIteratorShape_HeaderSlots = Self::table_slot + 1;
+    pub const header_slot_count: VirtualJSMapIteratorShape_HeaderSlots = Self::index_slot + 1;
+    pub const last_header_slot: VirtualJSMapIteratorShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSMapIteratorShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -84876,11 +84883,10 @@ pub struct VirtualJSIteratorResultShape {
 pub type VirtualJSIteratorResultShape_HeaderSlots = u32;
 impl VirtualJSIteratorResultShape {
     pub const last_base_header_slot: VirtualJSIteratorResultShape_HeaderSlots = VirtualJSObjectShape::last_header_slot;
-    pub const value_slot: VirtualJSIteratorResultShape_HeaderSlots = 3;
-    pub const index_slot: VirtualJSIteratorResultShape_HeaderSlots = 4;
-    pub const header_slot_count: VirtualJSIteratorResultShape_HeaderSlots = 5;
-    pub const last_header_slot: VirtualJSIteratorResultShape_HeaderSlots =
-        (VirtualJSIteratorResultShape::header_slot_count as i32 - 1) as u32;
+    pub const value_slot: VirtualJSIteratorResultShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const index_slot: VirtualJSIteratorResultShape_HeaderSlots = Self::value_slot + 1;
+    pub const header_slot_count: VirtualJSIteratorResultShape_HeaderSlots = Self::index_slot + 1;
+    pub const last_header_slot: VirtualJSIteratorResultShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSIteratorResultShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -84931,10 +84937,10 @@ pub type VirtualJSPrimitiveWrapperShape_HeaderSlots = u32;
 impl VirtualJSPrimitiveWrapperShape {
     pub const last_base_header_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots =
         VirtualJSObjectShape::last_header_slot;
-    pub const value_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots = 3;
-    pub const header_slot_count: VirtualJSPrimitiveWrapperShape_HeaderSlots = 4;
+    pub const value_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualJSPrimitiveWrapperShape_HeaderSlots = Self::value_slot + 1;
     pub const last_header_slot: VirtualJSPrimitiveWrapperShape_HeaderSlots =
-        (VirtualJSPrimitiveWrapperShape::header_slot_count as i32 - 1) as u32;
+        (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSPrimitiveWrapperShape_kFields: rt::Const<__Cr_array_b7f31<Field, 4>> =
@@ -84983,11 +84989,10 @@ pub struct VirtualJSRegExpShape {
 pub type VirtualJSRegExpShape_HeaderSlots = u32;
 impl VirtualJSRegExpShape {
     pub const last_base_header_slot: VirtualJSRegExpShape_HeaderSlots = VirtualJSObjectShape::last_header_slot;
-    pub const data_slot: VirtualJSRegExpShape_HeaderSlots = 3;
-    pub const flags_slot: VirtualJSRegExpShape_HeaderSlots = 4;
-    pub const header_slot_count: VirtualJSRegExpShape_HeaderSlots = 5;
-    pub const last_header_slot: VirtualJSRegExpShape_HeaderSlots =
-        (VirtualJSRegExpShape::header_slot_count as i32 - 1) as u32;
+    pub const data_slot: VirtualJSRegExpShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const flags_slot: VirtualJSRegExpShape_HeaderSlots = Self::data_slot + 1;
+    pub const header_slot_count: VirtualJSRegExpShape_HeaderSlots = Self::flags_slot + 1;
+    pub const last_header_slot: VirtualJSRegExpShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualJSRegExpShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> = rt::Const::new(__Cr_array_b7f31::<
@@ -85084,6 +85089,7 @@ pub static VirtualJSGeneratorObjectShape_kOffsetToSlotMap: rt::Const<__Cr_array_
 pub struct VirtualJSAsyncGeneratorObjectShape {
     pub _empty: u8,
 }
+const _: () = assert!(VirtualJSAsyncGeneratorObjectShape::kHeaderSize as usize == size_of::<JSAsyncGeneratorObject>());
 
 pub static VirtualJSAsyncGeneratorObjectShape_kFields: rt::Const<__Cr_array_b7f31<Field, 12>> =
     rt::Const::new(__Cr_array_b7f31::<Field, 12> {
@@ -85242,10 +85248,9 @@ pub type VirtualFixedArrayShape_HeaderSlots = u32;
 impl VirtualFixedArrayShape {
     pub const last_base_header_slot: VirtualFixedArrayShape_HeaderSlots =
         VirtualHeapObjectShape::last_header_slot as u32;
-    pub const length_slot: VirtualFixedArrayShape_HeaderSlots = 1;
-    pub const header_slot_count: VirtualFixedArrayShape_HeaderSlots = 2;
-    pub const last_header_slot: VirtualFixedArrayShape_HeaderSlots =
-        (VirtualFixedArrayShape::header_slot_count as i32 - 1) as u32;
+    pub const length_slot: VirtualFixedArrayShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualFixedArrayShape_HeaderSlots = Self::length_slot + 1;
+    pub const last_header_slot: VirtualFixedArrayShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualFixedArrayShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> =
@@ -85296,9 +85301,9 @@ impl ContextShape {
 pub type ContextShape_HeaderSlots = u32;
 impl ContextShape {
     pub const last_base_header_slot: ContextShape_HeaderSlots = VirtualHeapObjectShape::last_header_slot as u32;
-    pub const length_slot: ContextShape_HeaderSlots = 1;
-    pub const header_slot_count: ContextShape_HeaderSlots = 2;
-    pub const last_header_slot: ContextShape_HeaderSlots = (ContextShape::header_slot_count as i32 - 1) as u32;
+    pub const length_slot: ContextShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: ContextShape_HeaderSlots = Self::length_slot + 1;
+    pub const last_header_slot: ContextShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static ContextShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> = rt::Const::new(__Cr_array_b7f31::<Field, 2> {
@@ -85349,11 +85354,11 @@ pub type VirtualSloppyArgumentsElementsShape_HeaderSlots = u32;
 impl VirtualSloppyArgumentsElementsShape {
     pub const last_base_header_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots =
         VirtualFixedArrayShape::last_header_slot;
-    pub const context_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots = 2;
-    pub const arguments_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots = 3;
-    pub const header_slot_count: VirtualSloppyArgumentsElementsShape_HeaderSlots = 4;
+    pub const context_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const arguments_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots = Self::context_slot + 1;
+    pub const header_slot_count: VirtualSloppyArgumentsElementsShape_HeaderSlots = Self::arguments_slot + 1;
     pub const last_header_slot: VirtualSloppyArgumentsElementsShape_HeaderSlots =
-        (VirtualSloppyArgumentsElementsShape::header_slot_count as i32 - 1) as u32;
+        (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualSloppyArgumentsElementsShape_kFields: rt::Const<__Cr_array_b7f31<Field, 4>> =
@@ -85409,10 +85414,9 @@ pub type VirtualHeapNumberShape_HeaderSlots = u32;
 impl VirtualHeapNumberShape {
     pub const last_base_header_slot: VirtualHeapNumberShape_HeaderSlots =
         VirtualHeapObjectShape::last_header_slot as u32;
-    pub const value_slot: VirtualHeapNumberShape_HeaderSlots = 1;
-    pub const header_slot_count: VirtualHeapNumberShape_HeaderSlots = 2;
-    pub const last_header_slot: VirtualHeapNumberShape_HeaderSlots =
-        (VirtualHeapNumberShape::header_slot_count as i32 - 1) as u32;
+    pub const value_slot: VirtualHeapNumberShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualHeapNumberShape_HeaderSlots = Self::value_slot + 1;
+    pub const last_header_slot: VirtualHeapNumberShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualHeapNumberShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> =
@@ -85459,9 +85463,9 @@ pub struct VirtualNameShape {
 pub type VirtualNameShape_HeaderSlots = u32;
 impl VirtualNameShape {
     pub const last_base_header_slot: VirtualNameShape_HeaderSlots = VirtualHeapObjectShape::last_header_slot as u32;
-    pub const raw_hash_field_slot: VirtualNameShape_HeaderSlots = 1;
-    pub const header_slot_count: VirtualNameShape_HeaderSlots = 2;
-    pub const last_header_slot: VirtualNameShape_HeaderSlots = (VirtualNameShape::header_slot_count as i32 - 1) as u32;
+    pub const raw_hash_field_slot: VirtualNameShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualNameShape_HeaderSlots = Self::raw_hash_field_slot + 1;
+    pub const last_header_slot: VirtualNameShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 #[repr(C)]
@@ -85473,10 +85477,9 @@ pub struct VirtualStringShape {
 pub type VirtualStringShape_HeaderSlots = u32;
 impl VirtualStringShape {
     pub const last_base_header_slot: VirtualStringShape_HeaderSlots = VirtualNameShape::last_header_slot;
-    pub const length_slot: VirtualStringShape_HeaderSlots = 2;
-    pub const header_slot_count: VirtualStringShape_HeaderSlots = 3;
-    pub const last_header_slot: VirtualStringShape_HeaderSlots =
-        (VirtualStringShape::header_slot_count as i32 - 1) as u32;
+    pub const length_slot: VirtualStringShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualStringShape_HeaderSlots = Self::length_slot + 1;
+    pub const last_header_slot: VirtualStringShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 #[repr(C)]
@@ -85494,11 +85497,10 @@ impl VirtualConsStringShape {
 pub type VirtualConsStringShape_HeaderSlots = u32;
 impl VirtualConsStringShape {
     pub const last_base_header_slot: VirtualConsStringShape_HeaderSlots = VirtualStringShape::last_header_slot;
-    pub const first_slot: VirtualConsStringShape_HeaderSlots = 3;
-    pub const second_slot: VirtualConsStringShape_HeaderSlots = 4;
-    pub const header_slot_count: VirtualConsStringShape_HeaderSlots = 5;
-    pub const last_header_slot: VirtualConsStringShape_HeaderSlots =
-        (VirtualConsStringShape::header_slot_count as i32 - 1) as u32;
+    pub const first_slot: VirtualConsStringShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const second_slot: VirtualConsStringShape_HeaderSlots = Self::first_slot + 1;
+    pub const header_slot_count: VirtualConsStringShape_HeaderSlots = Self::second_slot + 1;
+    pub const last_header_slot: VirtualConsStringShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualConsStringShape_kFields: rt::Const<__Cr_array_b7f31<Field, 5>> =
@@ -85555,10 +85557,9 @@ pub type VirtualFixedDoubleArrayShape_HeaderSlots = u32;
 impl VirtualFixedDoubleArrayShape {
     pub const last_base_header_slot: VirtualFixedDoubleArrayShape_HeaderSlots =
         VirtualHeapObjectShape::last_header_slot as u32;
-    pub const length_slot: VirtualFixedDoubleArrayShape_HeaderSlots = 1;
-    pub const header_slot_count: VirtualFixedDoubleArrayShape_HeaderSlots = 2;
-    pub const last_header_slot: VirtualFixedDoubleArrayShape_HeaderSlots =
-        (VirtualFixedDoubleArrayShape::header_slot_count as i32 - 1) as u32;
+    pub const length_slot: VirtualFixedDoubleArrayShape_HeaderSlots = Self::last_base_header_slot + 1;
+    pub const header_slot_count: VirtualFixedDoubleArrayShape_HeaderSlots = Self::length_slot + 1;
+    pub const last_header_slot: VirtualFixedDoubleArrayShape_HeaderSlots = (Self::header_slot_count as i32 - 1) as u32;
 }
 
 pub static VirtualFixedDoubleArrayShape_kFields: rt::Const<__Cr_array_b7f31<Field, 2>> =
@@ -86822,7 +86823,7 @@ pub struct AllocationBlock {
     pub base: Node,
     pub use_count_: i32,
     pub size_: i32,
-    pub allocation_list_: ThreadedListBase_InlinedAllocation_EmptyBase,
+    pub allocation_list_: ThreadedListBase<InlinedAllocation>,
 }
 
 impl AllocationBlock {
@@ -86835,7 +86836,7 @@ impl AllocationBlock {
             >(bitfield, allocation_type),
         );
         (*this).size_ = 0;
-        ThreadedListBase_InlinedAllocation_EmptyBase::ctor(&raw mut (*this).allocation_list_);
+        <ThreadedListBase<InlinedAllocation>>::ctor(&raw mut (*this).allocation_list_);
     }
 
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16768 };
@@ -86862,16 +86863,13 @@ impl AllocationBlock {
     pub unsafe fn set_size(this: *mut Self, size: i32) { (*this).size_ = size; }
 
     #[inline]
-    pub unsafe fn allocation_list(this: *mut Self) -> *mut ThreadedListBase_InlinedAllocation_EmptyBase {
+    pub unsafe fn allocation_list(this: *mut Self) -> *mut ThreadedListBase<InlinedAllocation> {
         &raw mut (*this).allocation_list_
     }
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, alloc_: *mut InlinedAllocation) {
-        ThreadedListBase_InlinedAllocation_EmptyBase::Add_InlinedAllocation_ptr(
-            &raw mut (*this).allocation_list_,
-            alloc_,
-        );
+        <ThreadedListBase<InlinedAllocation>>::Add_InlinedAllocation_ptr(&raw mut (*this).allocation_list_, alloc_);
         (*this).size_ = (*this).size_.wrapping_add(InlinedAllocation::size(alloc_) as i32);
     }
 }
@@ -89856,6 +89854,14 @@ pub unsafe fn NodeTypeFromLoadType(type_: LoadType) -> NodeType {
 pub struct PropertyKey {
     pub data_: usize,
 }
+const _: () = assert!((PropertyKey::kName as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kDoubleField as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kElements as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kTypedArrayLength as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kStringLength as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kArrayBufferViewByteLength as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kArrayBufferViewDataPointer as i32 & !PropertyKey::kTypeMask) == 0);
+const _: () = assert!((PropertyKey::kNone as i32 & !PropertyKey::kTypeMask) == 0);
 
 pub type PropertyKey_Type = u32;
 impl PropertyKey {
@@ -92996,6 +93002,7 @@ pub static StringLocaleCompareIntl_kInputRepresentations: rt::Const<ArrayWrapper
 pub struct StringConcat {
     pub base: FixedInputNodeTMixin_2_ff33,
 }
+const _: () = assert!(StringConcat::kNoMinLength > ConsString::kMinLength);
 
 impl StringConcat {
     pub const kNoMinLength: u32 = BitField_u32_53_8_usize::base_kMax_4ac3b as u32;
@@ -93656,6 +93663,9 @@ pub struct Construct {
     pub base: VarargsNodeTMixin_3_35b0,
     pub feedback_: FeedbackSource,
 }
+const _: () = assert!(0 <= maglev_kFixedInputCount_a3f83);
+const _: () = assert!(1 <= maglev_kFixedInputCount_a3f83);
+const _: () = assert!(2 <= maglev_kFixedInputCount_a3f83);
 
 impl Construct {
     /// This ctor is used when for variable input counts.
@@ -94510,6 +94520,10 @@ pub struct CallKnownBuiltin {
     pub expected_parameter_count_: i32,
     pub feedback_source_: FeedbackSource,
 }
+const _: () = assert!(0 <= maglev_kFixedInputCount_8db4f);
+const _: () = assert!(1 <= maglev_kFixedInputCount_8db4f);
+const _: () = assert!(2 <= maglev_kFixedInputCount_8db4f);
+const _: () = assert!(3 <= maglev_kFixedInputCount_8db4f);
 
 impl CallKnownBuiltin {
     pub const kProperties: OpProperties = OpProperties { bitfield_: 16631 };
@@ -94563,6 +94577,7 @@ pub struct CallKnownApiFunction {
     pub function_template_info_: FunctionTemplateInfoRef,
     pub api_holder_: OptionalRef<JSObjectRef>,
 }
+const _: () = assert!(0 <= maglev_kFixedInputCount_da004);
 
 pub type CallKnownApiFunction_Mode = u32;
 impl CallKnownApiFunction {

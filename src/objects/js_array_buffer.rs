@@ -11,9 +11,10 @@ use crate::include::v8_internal::{
 use crate::include::v8_maybe::{Maybe, kNullMaybe, v8_Just_T_148_b0ff5, v8_Nothing_135_9b137};
 use crate::include::v8_sandbox::kAnyCppHeapPointer;
 use crate::include::v8_source_location::SourceLocation;
+use crate::include::v8_typed_array::TypedArray;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_Bits_0_0f223, __Cr___atomic_base_Bits_0_6f306, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7,
-    __atomic_base_WaitState_0, __atomic_base_usize_0,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_Bits_0_0f223, __Cr___atomic_base_Bits_0_6f306,
+    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{
     memory_order_acquire, memory_order_relaxed, memory_order_release, memory_order_seq_cst,
@@ -99,9 +100,7 @@ use crate::src::objects::tagged::{
     MakeWeak, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Smi_ByteArray,
     Tagged_ac1b, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_JSArrayBuffer, TaggedMember_Union_Smi_ByteArray, TaggedMember_f77a, UnalignedValueMember,
-};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_Union_Smi_ByteArray, UnalignedValueMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{JSAny, MaybeObject, Union_Smi_Cell_Weak_JSArrayBufferView, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -130,7 +129,7 @@ impl JSArrayBuffer {
 
     #[inline]
     pub unsafe fn set_views_or_detach_key(this: *mut Self, value: Tagged_ac1b, mode: WriteBarrierMode) {
-        TaggedMember_f77a::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
+        <TaggedMember<Union_Smi_Cell_Weak_JSArrayBufferView>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_2bccf(
             &raw mut (*this).views_or_detach_key_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -211,10 +210,10 @@ impl JSArrayBuffer {
     /// backing store. Returns nullptr if there is no backing store (e.g. detached
     /// or a zero-length array buffer).
     #[inline]
-    pub unsafe fn GetBackingStore(this: *const Self) -> shared_ptr<BackingStore, *mut BackingStore> {
+    pub unsafe fn GetBackingStore(this: *const Self) -> shared_ptr<BackingStore> {
         let ext = Self::extension(this);
         if ext.is_null() {
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
+            <shared_ptr<BackingStore>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
         } else {
             ArrayBufferExtension::backing_store(ext)
         }
@@ -285,11 +284,7 @@ impl JSArrayBuffer {
             extension as usize,
             UPDATE_WRITE_BARRIER,
         );
-        WriteBarrier::ForArrayBufferExtension_Isolate(
-            isolate,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            extension,
-        );
+        WriteBarrier::ForArrayBufferExtension_Isolate(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), extension);
     }
 
     /// Returns the current extension and resets it to nullptr. Expects a witness
@@ -346,7 +341,7 @@ impl JSArrayBuffer {
     }
 
     #[inline]
-    pub unsafe fn detach_key(this: *const Self) -> internal_Tagged_c3d49<Cell, Tagged_HeapObject> {
+    pub unsafe fn detach_key(this: *const Self) -> internal_Tagged_c3d49<Cell> {
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Cell>(
             Self::views_or_detach_key(this).base.GetHeapObjectAssumeStrong(),
             SourceLocation::CurrentIfDebug(),
@@ -354,11 +349,7 @@ impl JSArrayBuffer {
     }
 
     #[inline]
-    pub unsafe fn set_detach_key(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Cell, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_detach_key(this: *mut Self, value: internal_Tagged_c3d49<Cell>, mode: WriteBarrierMode) {
         Self::set_views_or_detach_key(this, Tagged_ac1b::internal_new_T_674_e6ea9::<Cell>(value), mode);
     }
 
@@ -382,7 +373,7 @@ impl JSArrayBuffer {
     }
 
     #[inline]
-    pub unsafe fn AttachView(this: *mut Self, new_view: internal_Tagged_c3d49<JSArrayBufferView, Tagged_HeapObject>) {
+    pub unsafe fn AttachView(this: *mut Self, new_view: internal_Tagged_c3d49<JSArrayBufferView>) {
         if !(*v8_flags.p()).track_array_buffer_views.to_bool() {
             return;
         }
@@ -525,17 +516,13 @@ impl JSArrayBufferView {
 
     /// [buffer]: the underlying ArrayBuffer.
     #[inline]
-    pub unsafe fn buffer(this: *const Self) -> internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject> {
+    pub unsafe fn buffer(this: *const Self) -> internal_Tagged_c3d49<JSArrayBuffer> {
         (*this).buffer_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_buffer(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_JSArrayBuffer::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_buffer(this: *mut Self, value: internal_Tagged_c3d49<JSArrayBuffer>, mode: WriteBarrierMode) {
+        <TaggedMember<JSArrayBuffer>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).buffer_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -985,14 +972,10 @@ impl JSTypedArray {
     ) -> MaybeDirectHandle<Self> {
         if !IsJSTypedArray(receiver.internal_op_deref_const_1a7e3()) {
             let message = message_template::kNotTypedArray;
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewTypeError(Isolate::factory(isolate_2), message)
-                        .internal_op_deref_const_a21ff()
-                        .base
-                        .base,
+                    Factory::NewTypeError(Isolate::factory(isolate), message).internal_op_deref_const_a21ff().base.base,
                 ),
                 std::ptr::null_mut::<MessageLocation>(),
                 false,
@@ -1019,12 +1002,11 @@ impl JSTypedArray {
                     allocation_type::kYoung,
                 ),
             );
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate_3),
+                        Isolate::factory(isolate),
                         message,
                         operation,
                     )
@@ -1048,12 +1030,11 @@ impl JSTypedArray {
                 .op_arrow(),
             )
         {
-            let isolate_4 = isolate;
             Isolate::Throw(
-                isolate_4,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate_4),
+                        Isolate::factory(isolate),
                         message,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1081,12 +1062,11 @@ impl JSTypedArray {
                     allocation_type::kYoung,
                 ),
             );
-            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate_5,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                        Isolate::factory(isolate_5),
+                        Isolate::factory(isolate),
                         message,
                         operation,
                     )
@@ -1176,7 +1156,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn Mark(this: *mut Self) {
         let state = ArrayBufferExtension_AccountingState {
-            value: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            value: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).accounting_state_.base.base,
                 memory_order_relaxed,
             ),
@@ -1276,7 +1256,7 @@ impl JSArrayBuffer {
         this: *mut Self,
         shared: StrongAlias<SharedFlagTag, bool>,
         resizable: StrongAlias<ResizableFlagTag, bool>,
-        mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
+        mut backing_store: shared_ptr<BackingStore>,
         isolate: *mut Isolate,
         views: Tagged_MaybeObject,
     ) {
@@ -1345,11 +1325,7 @@ impl JSArrayBuffer {
         if BackingStore::is_wasm_memory(backing_store.op_arrow()) {
             Self::set_is_detachable(this, false);
         }
-        Self::CreateExtension(
-            this,
-            isolate,
-            shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut backing_store),
-        );
+        Self::CreateExtension(this, isolate, <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut backing_store));
         JSArrayBuffer_Setup_Lambda::call(&raw const finish_setup);
     }
 }
@@ -1389,12 +1365,11 @@ impl JSArrayBuffer {
             !maybe_key.is_null() && !IsUndefined(maybe_key.internal_op_deref_const_1a7e3())
         };
         if key_mismatch {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kArrayBufferDetachKeyDoesntMatch,
                     )
                     .internal_op_deref_const_a21ff()
@@ -1407,12 +1382,11 @@ impl JSArrayBuffer {
             return Maybe::<bool>::v8_new_NullMaybeType_ee4c0(kNullMaybe);
         }
         if Self::is_immutable(buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()) {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                        Isolate::factory(isolate_3),
+                        Isolate::factory(isolate),
                         message_template::kTypedArrayImmutableBufferErrorOperation,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -1566,11 +1540,9 @@ impl JSArrayBuffer {
         );
         Self::set_byte_length(array_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 0);
         if !Isolate::array_buffer_detach_callback(isolate).is_none() {
-            if !CppHeapObjectWrapper::new(
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<Self>(
-                    array_buffer.internal_op_deref_const_6bcd5(),
-                ),
-            )
+            if !CppHeapObjectWrapper::new(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<Self>(
+                array_buffer.internal_op_deref_const_6bcd5(),
+            ))
             .GetCppHeapWrappable(IsolateForPointerCompression::new_Isolate(isolate), kAnyCppHeapPointer)
             .is_null()
             {
@@ -1640,11 +1612,10 @@ impl JSArrayBuffer {
             if should_throw == kDontThrow {
                 return v8_Nothing_135_9b137();
             }
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayBufferLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayBufferLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1658,11 +1629,10 @@ impl JSArrayBuffer {
             if should_throw == kDontThrow {
                 return v8_Nothing_135_9b137();
             }
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayBufferMaxLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayBufferMaxLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -1696,7 +1666,7 @@ impl JSArrayBuffer {
     pub unsafe fn CreateExtension(
         this: *mut Self,
         isolate: *mut Isolate,
-        mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
+        mut backing_store: shared_ptr<BackingStore>,
     ) -> *mut ArrayBufferExtension {
         let _backing_store = rt::guard(&raw mut backing_store);
         // `Heap::InYoungGeneration` during full GC with sticky markbits is generally
@@ -1704,8 +1674,7 @@ impl JSArrayBuffer {
         // old, so it doesn't matter which list initially holds the extension in this
         // case.
         let age: ArrayBufferExtension_Age =
-            if TrustedHeapLayout::InYoungGeneration(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base)
-            {
+            if TrustedHeapLayout::InYoungGeneration(<internal_Tagged_c3d49<Self>>::new_T(this).base) {
                 array_buffer_extension_age::kYoung
             } else {
                 array_buffer_extension_age::kOld
@@ -1714,7 +1683,7 @@ impl JSArrayBuffer {
             Malloced::op_new(size_of::<ArrayBufferExtension>()) as *mut ArrayBufferExtension,
             ArrayBufferExtension::new(
                 Isolate::heap(isolate),
-                shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut backing_store),
+                <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut backing_store),
                 age,
                 Self::is_shared(this),
                 Self::is_resizable_by_js(this),
@@ -1736,10 +1705,8 @@ impl JSArrayBuffer {
 
 impl JSTypedArray {
     pub unsafe fn GetBuffer(this: *mut Self, isolate: *mut Isolate) -> Handle<JSArrayBuffer> {
-        let self_ = DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            isolate,
-        );
+        let self_ =
+            DirectHandle::<Self>::internal_new_T_Isolate_ptr_439a9(<internal_Tagged_c3d49<Self>>::new_T(this), isolate);
         let array_buffer = Handle::<JSArrayBuffer>::internal_new_T_Isolate_ptr_8d6f3(
             internal_Cast_T_SourceLocation_520_d1ea1::<JSArrayBuffer, JSArrayBuffer>(
                 JSArrayBufferView::buffer(
@@ -1783,14 +1750,14 @@ impl JSTypedArray {
             array_buffer.internal_op_arrow_const_e867b().op_arrow(),
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
             StrongAlias::<ResizableFlagTag, bool>::base_new_T_68e01(false),
-            shared_ptr::<BackingStore, *mut BackingStore>::new_BackingStore_f7ca(&raw mut backing_store),
+            <shared_ptr<BackingStore>>::new_BackingStore_f7ca(&raw mut backing_store),
             isolate,
             JSArrayBuffer::views(array_buffer.internal_op_arrow_const_e867b().op_arrow()),
         );
         // Clear the elements of the typed array.
         JSObject::set_elements(
             self_.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_ad19d::<ByteArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_ad19d::<ByteArray>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_byte_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -2150,10 +2117,10 @@ impl JSTypedArray {
 #[derive(Clone, Copy)]
 pub struct JSArrayBuffer {
     pub base: JSAPIObjectWithEmbedderSlots,
-    pub views_or_detach_key_: TaggedMember_f77a,
-    pub raw_byte_length_: UnalignedValueMember<usize, 8>,
-    pub raw_max_byte_length_: UnalignedValueMember<usize, 8>,
-    pub backing_store_: UnalignedValueMember<usize, 8>,
+    pub views_or_detach_key_: TaggedMember<Union_Smi_Cell_Weak_JSArrayBufferView>,
+    pub raw_byte_length_: UnalignedValueMember<usize>,
+    pub raw_max_byte_length_: UnalignedValueMember<usize>,
+    pub backing_store_: UnalignedValueMember<usize>,
     pub extension_: internal_ExternalPointerMember_b9afb,
     pub bit_field_: __Cr_atomic_d82f7<JSArrayBuffer_Bits, __Cr___atomic_base_Bits_0_0f223>,
 }
@@ -2256,10 +2223,10 @@ impl JSArrayBuffer {
 pub struct ArrayBufferExtension {
     pub base: ExternalPointerTable_ManagedResource,
     pub heap_: *mut Heap,
-    pub backing_store_: shared_ptr<BackingStore, *mut BackingStore>,
+    pub backing_store_: shared_ptr<BackingStore>,
     pub next_: *mut ArrayBufferExtension,
-    pub accounting_state_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub young_gc_state_: __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>,
+    pub accounting_state_: atomic_usize,
+    pub young_gc_state_: __Cr_atomic_d82f7<u8>,
     /// Trusted copies of the in-sandbox JSArrayBuffer flags. We verify that the
     /// in-sandbox flags match these trusted copies during critical operations.
     pub is_shared_: StrongAlias<SharedFlagTag, bool>,
@@ -2268,9 +2235,7 @@ pub struct ArrayBufferExtension {
 
 impl ArrayBufferExtension {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<BackingStore, *mut BackingStore>::dtor(&raw mut (*this).backing_store_);
-    }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<BackingStore>>::dtor(&raw mut (*this).backing_store_); }
 }
 
 pub type ArrayBufferExtension_Age = u8;
@@ -2324,7 +2289,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn new(
         heap: *mut Heap,
-        mut backing_store: shared_ptr<BackingStore, *mut BackingStore>,
+        mut backing_store: shared_ptr<BackingStore>,
         age: ArrayBufferExtension_Age,
         is_shared: StrongAlias<SharedFlagTag, bool>,
         is_resizable_by_js: StrongAlias<ResizableFlagTag, bool>,
@@ -2333,14 +2298,14 @@ impl ArrayBufferExtension {
         let mut this = Self {
             base: ExternalPointerTable_ManagedResource::new(),
             heap_: heap,
-            backing_store_: shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut backing_store),
+            backing_store_: <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut backing_store),
             next_: std::ptr::null_mut::<Self>(),
-            accounting_state_: rt::room!(__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>),
-            young_gc_state_: rt::room!(__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>),
+            accounting_state_: rt::room!(atomic_usize),
+            young_gc_state_: rt::room!(__Cr_atomic_d82f7<u8>),
             is_shared_: rt::room!(StrongAlias<SharedFlagTag, bool>),
             is_resizable_by_js_: rt::room!(StrongAlias<ResizableFlagTag, bool>),
         };
-        this.accounting_state_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(
+        this.accounting_state_ = atomic_usize::__Cr_new_T_c444d(
             BitField_usize_2_62_usize::base_encode_usize_51b63::<
                 { BitField_usize_2_62_usize::base_kMax_528cd },
                 { base_kShift_e82a8 },
@@ -2350,8 +2315,7 @@ impl ArrayBufferExtension {
                     { base_kShift_185f4 },
                 >(age),
         );
-        this.young_gc_state_ =
-            __Cr_atomic_d82f7::<u8, __atomic_base_WaitState_0>::__Cr_new_T_e4ee5(array_buffer_extension_gc_state::Dead);
+        this.young_gc_state_ = <__Cr_atomic_d82f7<u8>>::__Cr_new_T_e4ee5(array_buffer_extension_gc_state::Dead);
         this.is_shared_ = is_shared;
         this.is_resizable_by_js_ = is_resizable_by_js;
         this
@@ -2369,7 +2333,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn IsMarked(this: *const Self) -> bool {
         ArrayBufferExtension_AccountingState {
-            value: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            value: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).accounting_state_.base.base,
                 memory_order_relaxed,
             ),
@@ -2394,19 +2358,19 @@ impl ArrayBufferExtension {
     }
 
     #[inline]
-    pub unsafe fn backing_store(this: *mut Self) -> shared_ptr<BackingStore, *mut BackingStore> {
-        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_d58d3((*this).backing_store_)
+    pub unsafe fn backing_store(this: *mut Self) -> shared_ptr<BackingStore> {
+        <shared_ptr<BackingStore>>::__Cr_new_T_d58d3((*this).backing_store_)
     }
 
     #[inline]
-    pub unsafe fn RemoveBackingStore(this: *mut Self) -> shared_ptr<BackingStore, *mut BackingStore> {
-        shared_ptr::<BackingStore, *mut BackingStore>::__Cr_new_T_8c1f9(&raw mut (*this).backing_store_)
+    pub unsafe fn RemoveBackingStore(this: *mut Self) -> shared_ptr<BackingStore> {
+        <shared_ptr<BackingStore>>::__Cr_new_T_8c1f9(&raw mut (*this).backing_store_)
     }
 
     #[inline]
     pub unsafe fn accounting_length(this: *const Self) -> usize {
         ArrayBufferExtension_AccountingState {
-            value: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            value: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).accounting_state_.base.base,
                 memory_order_relaxed,
             ),
@@ -2477,7 +2441,7 @@ impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn age(this: *const Self) -> ArrayBufferExtension_Age {
         ArrayBufferExtension_AccountingState {
-            value: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            value: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).accounting_state_.base.base,
                 memory_order_relaxed,
             ),
@@ -2519,7 +2483,7 @@ pub mod array_buffer_extension_gc_state {
 impl ArrayBufferExtension {
     #[inline]
     pub unsafe fn young_gc_state(this: *const Self) -> ArrayBufferExtension_GcState {
-        __atomic_base_WaitState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u8>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).young_gc_state_.base,
             memory_order_relaxed,
         )
@@ -2530,7 +2494,7 @@ impl ArrayBufferExtension {
         this: *mut Self,
         value: ArrayBufferExtension_GcState,
     ) -> ArrayBufferExtension_GcState {
-        __atomic_base_WaitState_0::exchange(&raw mut (*this).young_gc_state_.base, value, memory_order_relaxed)
+        <__Cr___atomic_base_65f19<u8>>::exchange(&raw mut (*this).young_gc_state_.base, value, memory_order_relaxed)
     }
 }
 
@@ -2538,10 +2502,10 @@ impl ArrayBufferExtension {
 #[derive(Clone, Copy)]
 pub struct JSArrayBufferView {
     pub base: JSAPIObjectWithEmbedderSlots,
-    pub buffer_: TaggedMember_JSArrayBuffer,
+    pub buffer_: TaggedMember<JSArrayBuffer>,
     pub bit_field_: __Cr_atomic_d82f7<JSArrayBufferView_Bits, __Cr___atomic_base_Bits_0_6f306>,
-    pub raw_byte_offset_: UnalignedValueMember<usize, 8>,
-    pub raw_byte_length_: UnalignedValueMember<usize, 8>,
+    pub raw_byte_offset_: UnalignedValueMember<usize>,
+    pub raw_byte_length_: UnalignedValueMember<usize>,
 }
 
 /// Bit positions for [bit_field].
@@ -2567,10 +2531,11 @@ impl JSArrayBufferView {
 #[derive(Clone, Copy)]
 pub struct JSTypedArray {
     pub base: JSArrayBufferView,
-    pub raw_length_: UnalignedValueMember<usize, 8>,
-    pub external_pointer_: UnalignedValueMember<usize, 8>,
+    pub raw_length_: UnalignedValueMember<usize>,
+    pub external_pointer_: UnalignedValueMember<usize>,
     pub base_pointer_: TaggedMember_Union_Smi_ByteArray,
 }
+const _: () = assert!(JSTypedArray::kMaxByteLength == TypedArray::kMaxByteLength);
 
 impl JSTypedArray {
     pub const kMaxByteLength: usize = JSArrayBuffer::kMaxByteLength;
@@ -2599,7 +2564,7 @@ pub struct Uint8JSTypedArray {
 #[derive(Clone, Copy)]
 pub struct JSDataViewOrRabGsabDataView {
     pub base: JSArrayBufferView,
-    pub data_pointer_: UnalignedValueMember<usize, 8>,
+    pub data_pointer_: UnalignedValueMember<usize>,
 }
 
 impl JSDataViewOrRabGsabDataView {

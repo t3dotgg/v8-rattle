@@ -34,7 +34,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_00e3, vector_2e1d, vector_9c23, vector_f5f1, vector_pair_fn_const_void_ptr};
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{IncompleteType, StrongMemberTag, UntracedMemberTag, WeakMemberTag};
 use crate::src::base::logging::V8_Fatal;
@@ -2285,11 +2285,11 @@ pub static PersistentTest_NullStateCtor_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_PersistentTest_NullStateCtor_Test_test_info_() {
     *PersistentTest_NullStateCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a0e);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullStateCtor".as_ptr(),
@@ -2299,7 +2299,7 @@ pub unsafe fn start_PersistentTest_NullStateCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3569,11 +3569,11 @@ pub static PersistentTest_RawCtor_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_PersistentTest_RawCtor_Test_test_info_() {
     *PersistentTest_RawCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_059b);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RawCtor".as_ptr(),
@@ -3583,7 +3583,7 @@ pub unsafe fn start_PersistentTest_RawCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6059,11 +6059,11 @@ pub static PersistentTest_CopyCtor_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_PersistentTest_CopyCtor_Test_test_info_() {
     *PersistentTest_CopyCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_22de);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyCtor".as_ptr(),
@@ -6073,7 +6073,7 @@ pub unsafe fn start_PersistentTest_CopyCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8071,11 +8071,11 @@ pub static PersistentTest_MoveCtor_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_PersistentTest_MoveCtor_Test_test_info_() {
     *PersistentTest_MoveCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f51e);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveCtor".as_ptr(),
@@ -8085,7 +8085,7 @@ pub unsafe fn start_PersistentTest_MoveCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10032,11 +10032,11 @@ pub static PersistentTest_MemberCtor_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_PersistentTest_MemberCtor_Test_test_info_() {
     *PersistentTest_MemberCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13cd);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberCtor".as_ptr(),
@@ -10046,7 +10046,7 @@ pub unsafe fn start_PersistentTest_MemberCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11461,11 +11461,11 @@ pub static PersistentTest_NullStateAssignment_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_PersistentTest_NullStateAssignment_Test_test_info_() {
     *PersistentTest_NullStateAssignment_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e57a);
-            string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NullStateAssignment".as_ptr(),
@@ -11475,7 +11475,7 @@ pub unsafe fn start_PersistentTest_NullStateAssignment_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -12646,11 +12646,11 @@ pub static PersistentTest_RawAssignment_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_PersistentTest_RawAssignment_Test_test_info_() {
     *PersistentTest_RawAssignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6144);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RawAssignment".as_ptr(),
@@ -12660,7 +12660,7 @@ pub unsafe fn start_PersistentTest_RawAssignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15178,11 +15178,11 @@ pub static PersistentTest_CopyAssignment_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_PersistentTest_CopyAssignment_Test_test_info_() {
     *PersistentTest_CopyAssignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_145e_8145e);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyAssignment".as_ptr(),
@@ -15192,7 +15192,7 @@ pub unsafe fn start_PersistentTest_CopyAssignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17704,11 +17704,11 @@ pub static PersistentTest_MoveAssignment_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_PersistentTest_MoveAssignment_Test_test_info_() {
     *PersistentTest_MoveAssignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_255e);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MoveAssignment".as_ptr(),
@@ -17718,7 +17718,7 @@ pub unsafe fn start_PersistentTest_MoveAssignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19666,11 +19666,11 @@ pub static PersistentTest_MemberAssignment_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_PersistentTest_MemberAssignment_Test_test_info_() {
     *PersistentTest_MemberAssignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_719d);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MemberAssignment".as_ptr(),
@@ -19680,7 +19680,7 @@ pub unsafe fn start_PersistentTest_MemberAssignment_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20355,11 +20355,11 @@ pub static PersistentTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_PersistentTest_Clear_Test_test_info_() {
     *PersistentTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c99);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -20369,7 +20369,7 @@ pub unsafe fn start_PersistentTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21155,11 +21155,11 @@ pub static PersistentTest_Release_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_PersistentTest_Release_Test_test_info_() {
     *PersistentTest_Release_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bdd);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Release".as_ptr(),
@@ -21169,7 +21169,7 @@ pub unsafe fn start_PersistentTest_Release_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22583,11 +22583,11 @@ pub static PersistentTest_HeterogeneousConversion_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PersistentTest_HeterogeneousConversion_Test_test_info_() {
     *PersistentTest_HeterogeneousConversion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82ed);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HeterogeneousConversion".as_ptr(),
@@ -22597,7 +22597,7 @@ pub unsafe fn start_PersistentTest_HeterogeneousConversion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22841,11 +22841,11 @@ pub static PersistentTest_ImplicitUpcast_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_PersistentTest_ImplicitUpcast_Test_test_info_() {
     *PersistentTest_ImplicitUpcast_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c27a);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ImplicitUpcast".as_ptr(),
@@ -22855,7 +22855,7 @@ pub unsafe fn start_PersistentTest_ImplicitUpcast_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22947,11 +22947,11 @@ pub static PersistentTest_ExplicitDowncast_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_PersistentTest_ExplicitDowncast_Test_test_info_() {
     *PersistentTest_ExplicitDowncast_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a169_5a169);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExplicitDowncast".as_ptr(),
@@ -22961,7 +22961,7 @@ pub unsafe fn start_PersistentTest_ExplicitDowncast_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23027,7 +23027,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -23040,7 +23040,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23067,7 +23067,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -23080,7 +23080,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23111,7 +23111,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -23124,7 +23124,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23151,7 +23151,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -23164,7 +23164,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23207,7 +23207,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -23220,7 +23220,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23247,7 +23247,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -23260,7 +23260,7 @@ pub unsafe fn EqualityTest_Persistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23307,7 +23307,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -23320,7 +23320,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23347,7 +23347,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -23360,7 +23360,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23388,7 +23388,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -23401,7 +23401,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23428,7 +23428,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -23441,7 +23441,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23484,7 +23484,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -23497,7 +23497,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23524,7 +23524,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -23537,7 +23537,7 @@ pub unsafe fn EqualityTest_Persistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23582,7 +23582,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -23595,7 +23595,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23624,7 +23624,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -23637,7 +23637,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23670,7 +23670,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -23683,7 +23683,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23712,7 +23712,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -23725,7 +23725,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23766,7 +23766,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -23779,7 +23779,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23808,7 +23808,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -23821,7 +23821,7 @@ pub unsafe fn EqualityTest_Persistent_CrossThreadPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23866,7 +23866,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -23879,7 +23879,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23908,7 +23908,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -23921,7 +23921,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23954,7 +23954,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -23967,7 +23967,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -23996,7 +23996,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -24009,7 +24009,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24050,7 +24050,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -24063,7 +24063,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24092,7 +24092,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -24105,7 +24105,7 @@ pub unsafe fn EqualityTest_Persistent_363a(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24152,7 +24152,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -24165,7 +24165,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24192,7 +24192,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -24205,7 +24205,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24233,7 +24233,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -24246,7 +24246,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24273,7 +24273,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -24286,7 +24286,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24329,7 +24329,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -24342,7 +24342,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24369,7 +24369,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -24382,7 +24382,7 @@ pub unsafe fn EqualityTest_WeakPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24429,7 +24429,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -24442,7 +24442,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24469,7 +24469,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -24482,7 +24482,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24513,7 +24513,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -24526,7 +24526,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24553,7 +24553,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -24566,7 +24566,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24609,7 +24609,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -24622,7 +24622,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24649,7 +24649,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -24662,7 +24662,7 @@ pub unsafe fn EqualityTest_WeakPersistent_WeakPersistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24707,7 +24707,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -24720,7 +24720,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24749,7 +24749,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -24762,7 +24762,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24795,7 +24795,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -24808,7 +24808,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24837,7 +24837,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -24850,7 +24850,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24891,7 +24891,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -24904,7 +24904,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24933,7 +24933,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -24946,7 +24946,7 @@ pub unsafe fn EqualityTest_WeakPersistent_b72d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -24991,7 +24991,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -25004,7 +25004,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25033,7 +25033,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -25046,7 +25046,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25079,7 +25079,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -25092,7 +25092,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25121,7 +25121,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -25134,7 +25134,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25175,7 +25175,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -25188,7 +25188,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25217,7 +25217,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -25230,7 +25230,7 @@ pub unsafe fn EqualityTest_WeakPersistent_99bd(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25273,7 +25273,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -25286,7 +25286,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25313,7 +25313,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -25326,7 +25326,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25357,7 +25357,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -25370,7 +25370,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25397,7 +25397,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -25410,7 +25410,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25449,7 +25449,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -25462,7 +25462,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25489,7 +25489,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -25502,7 +25502,7 @@ pub unsafe fn EqualityTest_CrossThreadPersistent_Persistent(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25545,7 +25545,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -25558,7 +25558,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25585,7 +25585,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -25598,7 +25598,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25629,7 +25629,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -25642,7 +25642,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25669,7 +25669,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -25682,7 +25682,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25721,7 +25721,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -25734,7 +25734,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25761,7 +25761,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -25774,7 +25774,7 @@ pub unsafe fn EqualityTest_f8d9(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25815,7 +25815,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -25828,7 +25828,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25857,7 +25857,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -25870,7 +25870,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25900,7 +25900,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -25913,7 +25913,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25942,7 +25942,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -25955,7 +25955,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -25992,7 +25992,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -26005,7 +26005,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26034,7 +26034,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -26047,7 +26047,7 @@ pub unsafe fn EqualityTest_1dc7(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26088,7 +26088,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -26101,7 +26101,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26130,7 +26130,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -26143,7 +26143,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26176,7 +26176,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -26189,7 +26189,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26218,7 +26218,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -26231,7 +26231,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26268,7 +26268,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -26281,7 +26281,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26310,7 +26310,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -26323,7 +26323,7 @@ pub unsafe fn EqualityTest_9fca(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26366,7 +26366,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -26379,7 +26379,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26406,7 +26406,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -26419,7 +26419,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26450,7 +26450,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -26463,7 +26463,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26490,7 +26490,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -26503,7 +26503,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26542,7 +26542,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -26555,7 +26555,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26582,7 +26582,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -26595,7 +26595,7 @@ pub unsafe fn EqualityTest_b84d(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26638,7 +26638,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -26651,7 +26651,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26678,7 +26678,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -26691,7 +26691,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26722,7 +26722,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -26735,7 +26735,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26762,7 +26762,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -26775,7 +26775,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26814,7 +26814,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -26827,7 +26827,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26854,7 +26854,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -26867,7 +26867,7 @@ pub unsafe fn EqualityTest_41ab(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26908,7 +26908,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -26921,7 +26921,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26950,7 +26950,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -26963,7 +26963,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -26996,7 +26996,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -27009,7 +27009,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27038,7 +27038,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -27051,7 +27051,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27088,7 +27088,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -27101,7 +27101,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27130,7 +27130,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -27143,7 +27143,7 @@ pub unsafe fn EqualityTest_2863(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27184,7 +27184,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -27197,7 +27197,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         698,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27226,7 +27226,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -27239,7 +27239,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         699,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27269,7 +27269,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -27282,7 +27282,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         701,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27311,7 +27311,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -27324,7 +27324,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         702,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27361,7 +27361,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -27374,7 +27374,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         709,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27403,7 +27403,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -27416,7 +27416,7 @@ pub unsafe fn EqualityTest_5a77(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         710,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -27501,11 +27501,11 @@ pub static PersistentTest_EqualityTest_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_PersistentTest_EqualityTest_Test_test_info_() {
     *PersistentTest_EqualityTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d09);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EqualityTest".as_ptr(),
@@ -27515,7 +27515,7 @@ pub unsafe fn start_PersistentTest_EqualityTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27807,11 +27807,11 @@ pub static PersistentTest_TraceStrong_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_PersistentTest_TraceStrong_Test_test_info_() {
     *PersistentTest_TraceStrong_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3962);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceStrong".as_ptr(),
@@ -27821,7 +27821,7 @@ pub unsafe fn start_PersistentTest_TraceStrong_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28043,11 +28043,11 @@ pub static PersistentTest_TraceWeak_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_PersistentTest_TraceWeak_Test_test_info_() {
     *PersistentTest_TraceWeak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6057);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceWeak".as_ptr(),
@@ -28057,7 +28057,7 @@ pub unsafe fn start_PersistentTest_TraceWeak_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -28154,10 +28154,10 @@ impl PersistentTest_ClearOnHeapDestruction_Test {
         let _weak_persistent = rt::guard(&raw mut weak_persistent);
         // Create another heap that can be destroyed during the test.
         let mut heap: __Cr_unique_ptr_Heap_f7447 = {
-            rt::temp!(t_2, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_2, shared_ptr<TestPlatform>);
             rt::temp!(t_1, Heap_HeapOptions);
             *t_2.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base.base);
-            Heap::Create(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(t_2.live()), {
+            Heap::Create(<shared_ptr<Platform>>::new_TestPlatform_0_418(t_2.live()), {
                 Heap_HeapOptions::Default_(t_1.p());
                 t_1.live()
             })
@@ -28308,11 +28308,11 @@ pub static PersistentTest_ClearOnHeapDestruction_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_PersistentTest_ClearOnHeapDestruction_Test_test_info_() {
     *PersistentTest_ClearOnHeapDestruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_153a);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClearOnHeapDestruction".as_ptr(),
@@ -28322,7 +28322,7 @@ pub unsafe fn start_PersistentTest_ClearOnHeapDestruction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29541,11 +29541,11 @@ pub static PersistentTest_LocalizedPersistent_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_PersistentTest_LocalizedPersistent_Test_test_info_() {
     *PersistentTest_LocalizedPersistent_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8996);
-            string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LocalizedPersistent".as_ptr(),
@@ -29555,7 +29555,7 @@ pub unsafe fn start_PersistentTest_LocalizedPersistent_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -29799,11 +29799,11 @@ pub static PersistentTest_PersistentTraceLocation_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PersistentTest_PersistentTraceLocation_Test_test_info_() {
     *PersistentTest_PersistentTraceLocation_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f275);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PersistentTraceLocation".as_ptr(),
@@ -29813,7 +29813,7 @@ pub unsafe fn start_PersistentTest_PersistentTraceLocation_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -29917,11 +29917,11 @@ pub static PersistentTest_EmptyPersistentConstructDestructWithoutCompleteType_Te
 
 pub unsafe fn start_PersistentTest_EmptyPersistentConstructDestructWithoutCompleteType_Test_test_info_() {
     *PersistentTest_EmptyPersistentConstructDestructWithoutCompleteType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52ba);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyPersistentConstructDestructWithoutCompleteType".as_ptr(),
@@ -29931,7 +29931,7 @@ pub unsafe fn start_PersistentTest_EmptyPersistentConstructDestructWithoutComple
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30027,11 +30027,11 @@ pub static PersistentTest_Lock_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_PersistentTest_Lock_Test_test_info_() {
     *PersistentTest_Lock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34bf);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Lock".as_ptr(),
@@ -30041,7 +30041,7 @@ pub unsafe fn start_PersistentTest_Lock_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30269,7 +30269,7 @@ impl PersistentTest_PersistentRetainsObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -30282,7 +30282,7 @@ impl PersistentTest_PersistentRetainsObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         1013,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30304,11 +30304,11 @@ pub static PersistentTest_PersistentRetainsObject_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PersistentTest_PersistentRetainsObject_Test_test_info_() {
     *PersistentTest_PersistentRetainsObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6dcd);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PersistentRetainsObject".as_ptr(),
@@ -30318,7 +30318,7 @@ pub unsafe fn start_PersistentTest_PersistentRetainsObject_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30418,7 +30418,7 @@ impl PersistentTest_WeakPersistentDoesNotRetainObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -30431,7 +30431,7 @@ impl PersistentTest_WeakPersistentDoesNotRetainObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         1020,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30454,11 +30454,11 @@ pub static PersistentTest_WeakPersistentDoesNotRetainObject_Test_test_info_: rt:
 
 pub unsafe fn start_PersistentTest_WeakPersistentDoesNotRetainObject_Test_test_info_() {
     *PersistentTest_WeakPersistentDoesNotRetainObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0975);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakPersistentDoesNotRetainObject".as_ptr(),
@@ -30468,7 +30468,7 @@ pub unsafe fn start_PersistentTest_WeakPersistentDoesNotRetainObject_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30635,7 +30635,7 @@ impl PersistentTest_ObjectReclaimedAfterClearedPersistent_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_7, Message);
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         rt::temp!(t_9, AssertHelper);
                         Message::ctor(t_7.p());
                         let a_8 = t_7.live() as *const Message;
@@ -30648,7 +30648,7 @@ impl PersistentTest_ObjectReclaimedAfterClearedPersistent_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1034,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_10.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -30703,7 +30703,7 @@ impl PersistentTest_ObjectReclaimedAfterClearedPersistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -30716,7 +30716,7 @@ impl PersistentTest_ObjectReclaimedAfterClearedPersistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         1038,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -30739,11 +30739,11 @@ pub static PersistentTest_ObjectReclaimedAfterClearedPersistent_Test_test_info_:
 
 pub unsafe fn start_PersistentTest_ObjectReclaimedAfterClearedPersistent_Test_test_info_() {
     *PersistentTest_ObjectReclaimedAfterClearedPersistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1a0c_e1a0c);
-        string::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectReclaimedAfterClearedPersistent".as_ptr(),
@@ -30753,7 +30753,7 @@ pub unsafe fn start_PersistentTest_ObjectReclaimedAfterClearedPersistent_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -30972,11 +30972,11 @@ pub static PersistentDeathTest_CheckCreationThread_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_PersistentDeathTest_CheckCreationThread_Test_test_info_() {
     *PersistentDeathTest_CheckCreationThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_abd1);
-        string::ctor_0(t_1.p(), c"PersistentDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PersistentDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckCreationThread".as_ptr(),
@@ -30986,7 +30986,7 @@ pub unsafe fn start_PersistentDeathTest_CheckCreationThread_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/persistent-family-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

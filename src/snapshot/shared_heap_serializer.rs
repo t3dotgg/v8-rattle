@@ -66,7 +66,7 @@ impl SharedHeapSerializer {
         false
     }
 
-    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32, u32>) {
+    pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, flags: Flags<u32>) {
         RootsSerializer::ctor(this as *mut RootsSerializer, isolate, flags, root_index::kFirstStrongRoot);
         *(this as *mut *const rt::Table) = &raw const SharedHeapSerializer_VTABLE.0.0.slots as *const rt::Table;
         TrustedSectionSerializer::ctor(&raw mut (*this).trusted_serializer_, isolate, this as *mut Serializer);

@@ -96,7 +96,7 @@ use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteA
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::oddball_predicates::IsExceptionHole;
 use crate::src::objects::string::{String_, String__FlatContent};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::regexp::{RegExp, RegExp_CallOrigin};
 use crate::src::regexp::regexp_ast::{StandardCharacterSet, standard_character_set};
@@ -354,10 +354,10 @@ pub unsafe fn UpdateCodeAndSubjectReferences_u8(
     isolate: *mut Isolate,
     code_array: DirectHandle<TrustedByteArray>,
     subject_string: DirectHandle<String_>,
-    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray>,
     code_base_out: *mut *const u8,
     pc_out: *mut *const u8,
-    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    subject_string_out: *mut internal_Tagged_c3d49<String_>,
     subject_string_vector_out: *mut base_Vector_d161b<u8>,
 ) {
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -386,10 +386,10 @@ pub unsafe fn UpdateCodeAndSubjectReferences_u16(
     isolate: *mut Isolate,
     code_array: DirectHandle<TrustedByteArray>,
     subject_string: DirectHandle<String_>,
-    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray>,
     code_base_out: *mut *const u8,
     pc_out: *mut *const u8,
-    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    subject_string_out: *mut internal_Tagged_c3d49<String_>,
     subject_string_vector_out: *mut base_Vector_d161b<u16>,
 ) {
     let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -419,8 +419,8 @@ pub unsafe fn UpdateCodeAndSubjectReferences_u16(
 pub unsafe fn HandleInterrupts_u8(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
-    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray>,
+    subject_string_out: *mut internal_Tagged_c3d49<String_>,
     code_base_out: *mut *const u8,
     subject_string_vector_out: *mut base_Vector_d161b<u8>,
     pc_out: *mut *const u8,
@@ -478,8 +478,8 @@ pub unsafe fn HandleInterrupts_u8(
 pub unsafe fn HandleInterrupts_u16(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
-    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    subject_string_out: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    code_array_out: *mut internal_Tagged_c3d49<TrustedByteArray>,
+    subject_string_out: *mut internal_Tagged_c3d49<String_>,
     code_base_out: *mut *const u8,
     subject_string_vector_out: *mut base_Vector_d161b<u16>,
     pc_out: *mut *const u8,
@@ -655,8 +655,8 @@ pub unsafe fn CheckSpecialClassRanges_u16(current_char: u32, character_set: Stan
 
 pub unsafe fn RawMatch_u8(
     isolate: *mut Isolate,
-    code_array: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    subject_string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    code_array: *mut internal_Tagged_c3d49<TrustedByteArray>,
+    subject_string: *mut internal_Tagged_c3d49<String_>,
     mut subject: base_Vector_d161b<u8>,
     output_registers: *mut i32,
     output_register_count: i32,
@@ -2174,8 +2174,8 @@ pub unsafe fn RawMatch_u8(
 
 pub unsafe fn RawMatch_u16(
     isolate: *mut Isolate,
-    code_array: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    subject_string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    code_array: *mut internal_Tagged_c3d49<TrustedByteArray>,
+    subject_string: *mut internal_Tagged_c3d49<String_>,
     mut subject: base_Vector_d161b<u16>,
     output_registers: *mut i32,
     output_register_count: i32,
@@ -4935,8 +4935,8 @@ impl<Char: Copy> RawMatch_Lambda_1111<Char> {
 impl IrregexpInterpreter {
     pub unsafe fn Match(
         isolate: *mut Isolate,
-        regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
-        mut subject_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        regexp_data: internal_Tagged_c3d49<IrRegExpData>,
+        mut subject_string: internal_Tagged_c3d49<String_>,
         output_registers: *mut i32,
         output_register_count: i32,
         mut start_position: i32,
@@ -5004,8 +5004,8 @@ impl IrregexpInterpreter {
 
     pub unsafe fn MatchInternal(
         isolate: *mut Isolate,
-        code_array: *mut internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-        subject_string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        code_array: *mut internal_Tagged_c3d49<TrustedByteArray>,
+        subject_string: *mut internal_Tagged_c3d49<String_>,
         output_registers: *mut i32,
         output_register_count: i32,
         total_register_count: i32,

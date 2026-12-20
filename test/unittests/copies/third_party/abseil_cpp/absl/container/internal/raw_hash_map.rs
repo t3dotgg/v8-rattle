@@ -16,10 +16,12 @@
 
 use crate::lib::__memory::unique_ptr::unique_ptr_MoveOnlyAny;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_pair_iterator_bool_073cb, __Cr_pair_iterator_bool_68a6c, pair};
+use crate::lib::__utility::pair::{
+    __Cr_pair_iterator_bool_073cb, __Cr_pair_iterator_bool_68a6c, __Cr_pair_iterator_bool_d3967, pair,
+};
 use crate::lib::__utility::piecewise_construct::piecewise_construct_;
 use crate::lib::__vector::vector::vector_ASTNode_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
@@ -27,23 +29,24 @@ use crate::test_::unittests::copies::lib::tuple::forward_as_tuple_fn_ref_fn_ref;
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
     FlatHashMapPolicyBase, FlatHashMapPolicy_FastTypeIdType_fn, FlatHashMapPolicy_string_pair_fn_fn,
+    FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     map_slot_type, map_slot_type_FastTypeIdType_fn, map_slot_type_string_pair_fn_fn,
+    map_slot_type_string_unique_ptr_MoveOnlyAny,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_map::{
     container_internal_raw_hash_map_b3e01, raw_hash_map_5172, raw_hash_map_9595,
     raw_hash_map_FlatHashMapPolicy_Regexp_ptr_i32, raw_hash_map_FlatHashMapPolicy_State_ptr_i32,
     raw_hash_map_FlatHashMapPolicy_i32_i32, raw_hash_map_FlatHashMapPolicy_usize_i32, raw_hash_map_a222,
-    raw_hash_map_bef9,
 };
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_raw_hash_set_60269, raw_hash_set_026a, raw_hash_set_4579, raw_hash_set_4579_iterator,
-    raw_hash_set_5a1e, raw_hash_set_5a1e_iterator, raw_hash_set_79d1, raw_hash_set_79d1_iterator,
-    raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32, raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32_iterator,
-    raw_hash_set_FlatHashMapPolicy_State_ptr_i32, raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator,
-    raw_hash_set_FlatHashMapPolicy_i32_i32, raw_hash_set_FlatHashMapPolicy_i32_i32_iterator,
-    raw_hash_set_FlatHashMapPolicy_usize_i32, raw_hash_set_FlatHashMapPolicy_usize_i32_iterator,
+    raw_hash_set_5a1e, raw_hash_set_5a1e_iterator, raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32,
+    raw_hash_set_FlatHashMapPolicy_Regexp_ptr_i32_iterator, raw_hash_set_FlatHashMapPolicy_State_ptr_i32,
+    raw_hash_set_FlatHashMapPolicy_State_ptr_i32_iterator, raw_hash_set_FlatHashMapPolicy_i32_i32,
+    raw_hash_set_FlatHashMapPolicy_i32_i32_iterator, raw_hash_set_FlatHashMapPolicy_usize_i32,
+    raw_hash_set_FlatHashMapPolicy_usize_i32_iterator,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::fuzzing_mock_stream::FuzzingMockStream;
 use crate::third_party::re2::src::re2::dfa::DFA_State;
@@ -114,10 +117,10 @@ impl raw_hash_map_a222 {
     }
 }
 
-impl raw_hash_map_bef9 {
+impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny> {
     #[inline]
     pub unsafe fn container_internal_dtor_a79fe(this: *mut Self) {
-        raw_hash_set_79d1::container_internal_dtor_62138(this as *mut raw_hash_set_79d1);
+        container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::container_internal_dtor_62138(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>);
     }
 
     /// All `try_emplace()` overloads make the same guarantees regarding rvalue
@@ -127,7 +130,7 @@ impl raw_hash_map_bef9 {
     pub unsafe fn try_emplace_string_view_0_0(
         this: *mut Self,
         k: *mut basic_string_view<i8, char_traits_i8>,
-    ) -> pair<raw_hash_set_79d1_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_d3967 {
         Self::try_emplace_impl_string_view(this, k)
     }
 
@@ -139,20 +142,19 @@ impl raw_hash_map_bef9 {
         // It is safe to use unchecked_deref here because try_emplace
         // will always return an iterator pointing to a valid item in the table,
         // since it inserts if nothing is found for the given key.
-        FlatHashMapPolicyBase::value::<string, unique_ptr_MoveOnlyAny>(raw_hash_set_79d1::unchecked_deref(
-            Self::try_emplace_string_view_0_0(this, key).first,
-        ))
+        FlatHashMapPolicyBase::value::<basic_string<i8>, unique_ptr_MoveOnlyAny>(
+            container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::unchecked_deref(
+                Self::try_emplace_string_view_0_0(this, key).first,
+            ),
+        )
     }
 
     #[inline]
     pub unsafe fn try_emplace_impl_string_view(
         this: *mut Self,
         k: *mut basic_string_view<i8, char_traits_i8>,
-    ) -> pair<raw_hash_set_79d1_iterator, bool> {
-        let res = raw_hash_set_79d1::container_internal_find_or_prepare_insert_string_view_string_view_ref_4048_f85bd(
-            this as *mut raw_hash_set_79d1,
-            k,
-        );
+    ) -> __Cr_pair_iterator_bool_d3967 {
+        let res = container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::container_internal_find_or_prepare_insert_string_view_string_view_ref_4048_f85bd(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>, k);
         if res.second {
             // Try to avoid using std::tuple since that slows compilation.
             // (example: https://godbolt.org/z/nefW93T6K)
@@ -160,21 +162,15 @@ impl raw_hash_map_bef9 {
             // Trick to avoid unnecessary
             // template instantiations.
             // This is expensive to compile, so only use it as a last resort.
-            raw_hash_set_79d1::emplace_at_2132(
-                this as *mut raw_hash_set_79d1,
+            container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::emplace_at_2132(
+                this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>,
                 res.first,
                 piecewise_construct_.p(),
                 &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string_view<i8, char_traits_i8>>(k),
                 &mut forward_as_tuple(),
             );
         }
-        pair::<raw_hash_set_79d1_iterator, bool>::__Cr_new_T_T_155_a811d(
-            raw_hash_set_79d1::non_iterable_iterator_at_slot::<map_slot_type<string, unique_ptr_MoveOnlyAny>>(
-                this as *mut raw_hash_set_79d1,
-                res.first,
-            ),
-            res.second,
-        )
+        __Cr_pair_iterator_bool_d3967::__Cr_new_T_T_155_a811d(container_internal_raw_hash_set_60269::<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>::non_iterable_iterator_at_slot::<map_slot_type_string_unique_ptr_MoveOnlyAny>(this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny>, res.first), res.second)
     }
 }
 
@@ -239,7 +235,7 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline]
     pub unsafe fn try_emplace_string_0_fn_ref_fn_ref_0(
         this: *mut Self,
-        k: *mut string,
+        k: *mut basic_string<i8>,
         args: *mut Option<unsafe fn()>,
         args_3: *mut Option<unsafe fn()>,
     ) -> __Cr_pair_iterator_bool_073cb {
@@ -249,7 +245,7 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_pair_fn_fn> 
     #[inline]
     pub unsafe fn try_emplace_impl_string_fn_ref_fn_ref(
         this: *mut Self,
-        k: *mut string,
+        k: *mut basic_string<i8>,
         args: *mut Option<unsafe fn()>,
         args_3: *mut Option<unsafe fn()>,
     ) -> __Cr_pair_iterator_bool_073cb {
@@ -265,7 +261,7 @@ impl container_internal_raw_hash_map_b3e01<FlatHashMapPolicy_string_pair_fn_fn> 
                 this as *mut container_internal_raw_hash_set_60269<FlatHashMapPolicy_string_pair_fn_fn>,
                 res.first,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(k),
                 &mut forward_as_tuple_fn_ref_fn_ref(args, args_3),
             );
         }

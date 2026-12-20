@@ -6,15 +6,13 @@
 
 use crate::experimental::redline::base::log::StringPrintf;
 use crate::experimental::redline::copies::lib::__memory::unique_ptr::make_unique_atomic_usize_array_0;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_usize_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_u32, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_relaxed};
 use crate::lib::__memory::unique_ptr::unique_ptr_atomic_usize_array;
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__vector::vector::vector_BigO;
 use crate::lib::mutex::scoped_lock_mutex;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::unordered_map_u32_i32;
 
 impl SharedCoverage {
@@ -29,7 +27,7 @@ impl SharedCoverage {
         this: *mut Self,
         num_edges: u32,
         bitmap_size: u32,
-        error: *mut string,
+        error: *mut basic_string<i8>,
         mut counted_edges: u32,
         mut real_edges: u32,
     ) -> bool {
@@ -45,16 +43,16 @@ impl SharedCoverage {
         if (*this).words_ != 0 {
             if num_edges != (*this).num_edges_ || bitmap_size != (*this).words_.wrapping_mul(8) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringPrintf(t_1.p(), c"target reports %u edges but the session was started with %u; are all workers running the same d8?".as_ptr(), rt::va!(num_edges, (*this).num_edges_));
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
             return true;
         }
         if num_edges == 0 || bitmap_size == 0 || bitmap_size % 8 != 0 {
-            string::op_assign_i8_ptr(error, c"invalid coverage bitmap geometry".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"invalid coverage bitmap geometry".as_ptr());
             return false;
         }
         (*this).num_edges_ = num_edges;
@@ -71,13 +69,14 @@ impl SharedCoverage {
             &mut rt::scoped(make_unique_atomic_usize_array_0(words as usize)).0,
         );
         for i in 0..words {
-            __atomic_base_usize_0::store(
-                (*this).virgin_.__Cr_op_index_usize_const_49957(i as usize) as *mut __atomic_base_usize_0,
+            <__Cr___atomic_base_65f19<usize>>::store(
+                (*this).virgin_.__Cr_op_index_usize_const_49957(i as usize) as *mut __Cr___atomic_base_65f19<usize>,
                 !0,
                 memory_order_relaxed,
             );
-            __atomic_base_usize_0::store(
-                (*this).crash_virgin_.__Cr_op_index_usize_const_49957(i as usize) as *mut __atomic_base_usize_0,
+            <__Cr___atomic_base_65f19<usize>>::store(
+                (*this).crash_virgin_.__Cr_op_index_usize_const_49957(i as usize)
+                    as *mut __Cr___atomic_base_65f19<usize>,
                 !0,
                 memory_order_relaxed,
             );
@@ -153,8 +152,9 @@ impl SharedCoverage {
                     break 'next;
                 }
                 let fresh = current
-                    & __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
-                        (*this).virgin_.__Cr_op_index_usize_const_49957(w as usize) as *const __atomic_base_usize_0,
+                    & <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
+                        (*this).virgin_.__Cr_op_index_usize_const_49957(w as usize)
+                            as *const __Cr___atomic_base_65f19<usize>,
                         memory_order_relaxed,
                     );
                 if fresh == 0 {
@@ -199,8 +199,9 @@ impl SharedCoverage {
                     break 'next;
                 }
                 if (current
-                    & __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
-                        (*this).virgin_.__Cr_op_index_usize_const_49957(w as usize) as *const __atomic_base_usize_0,
+                    & <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
+                        (*this).virgin_.__Cr_op_index_usize_const_49957(w as usize)
+                            as *const __Cr___atomic_base_65f19<usize>,
                         memory_order_relaxed,
                     ))
                     != 0
@@ -273,8 +274,9 @@ impl SharedCoverage {
             return true;
         }
         let bit: usize = 1usize.wrapping_shl(edge % 64);
-        (__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
-            (*this).virgin_.__Cr_op_index_usize_const_49957((edge / 64) as usize) as *const __atomic_base_usize_0,
+        (<__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
+            (*this).virgin_.__Cr_op_index_usize_const_49957((edge / 64) as usize)
+                as *const __Cr___atomic_base_65f19<usize>,
             memory_order_relaxed,
         ) & bit)
             == 0
@@ -293,8 +295,8 @@ impl SharedCoverage {
         let mut index = first;
         while index <= last {
             let w = index / 64;
-            let seen = !__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
-                (*this).virgin_.__Cr_op_index_usize_const_49957(w as usize) as *const __atomic_base_usize_0,
+            let seen = !<__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
+                (*this).virgin_.__Cr_op_index_usize_const_49957(w as usize) as *const __Cr___atomic_base_65f19<usize>,
                 memory_order_relaxed,
             );
             if index % 64 == 0 && last.wrapping_sub(index) >= 63 {
@@ -322,9 +324,9 @@ impl SharedCoverage {
                     break 'next;
                 }
                 let fresh = current
-                    & __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                    & <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                         (*this).crash_virgin_.__Cr_op_index_usize_const_49957(w as usize)
-                            as *const __atomic_base_usize_0,
+                            as *const __Cr___atomic_base_65f19<usize>,
                         memory_order_relaxed,
                     );
                 if fresh == 0 {
@@ -387,10 +389,10 @@ pub struct SharedCoverage {
     pub edge_words_: u32,
     pub virgin_: unique_ptr_atomic_usize_array,
     pub crash_virgin_: unique_ptr_atomic_usize_array,
-    pub found_edges_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub found_edges_: atomic_u32,
     pub flaky_mutex_: mutex,
     pub flaky_counts_: unordered_map_u32_i32,
-    pub suppressed_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub suppressed_: atomic_usize,
 }
 
 impl rt::Destroy for SharedCoverage {
@@ -415,10 +417,10 @@ impl SharedCoverage {
             edge_words_: 0,
             virgin_: unique_ptr_atomic_usize_array::__Cr_new_435_2f58f(),
             crash_virgin_: unique_ptr_atomic_usize_array::__Cr_new_435_2f58f(),
-            found_edges_: __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0),
+            found_edges_: atomic_u32::__Cr_new_T_c444d(0),
             flaky_mutex_: mutex::new(),
             flaky_counts_: unordered_map_u32_i32::new(),
-            suppressed_: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
+            suppressed_: atomic_usize::__Cr_new_T_c444d(0),
         }
     }
 
@@ -427,7 +429,7 @@ impl SharedCoverage {
 
     #[inline]
     pub unsafe fn found_edges(this: *const Self) -> u32 {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).found_edges_.base.base,
             memory_order_relaxed,
         )
@@ -437,7 +439,7 @@ impl SharedCoverage {
     /// threshold. Like found_edges(), it does not include the other features.
     #[inline]
     pub unsafe fn suppressed_flaky_edges(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).suppressed_.base.base,
             memory_order_relaxed,
         )

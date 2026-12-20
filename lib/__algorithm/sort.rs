@@ -56,10 +56,10 @@ use crate::lib::__utility::pair::{
     pair_UnalignedSlot_f64_bool, pair_UnalignedSlot_i16_bool, pair_UnalignedSlot_i32_bool, pair_UnalignedSlot_i8_bool,
     pair_UnalignedSlot_isize_bool, pair_UnalignedSlot_u16_bool, pair_UnalignedSlot_u32_bool,
     pair_UnalignedSlot_u8_bool, pair_UnalignedSlot_usize_bool, pair_b704, pair_ef44, pair_pair_usize_u32_ptr_bool,
-    pair_pair_usize_usize_ptr_bool,
+    pair_pair_usize_usize_ptr_bool, pair_string_ptr_bool,
 };
 use crate::lib::deque::{__Cr_op_eq_T_T_4611b, __Cr_op_sub_T_T_f510f, __deque_iterator_31f5, __deque_iterator_933d, op_cmp};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -98,11 +98,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
-    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
-    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
-    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
-    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
+    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
+    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
+    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
+    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
+    internal_kSlotDataSize_e5c4a, internal_op_sub_T_T_030b3, internal_op_sub_T_T_db621,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference, op_sub};
 use crate::src::objects::string::String_;
@@ -1827,7 +1827,12 @@ pub unsafe fn __sort3_4474(
 }
 
 #[inline]
-pub unsafe fn __sort3_3cd4(__x: *mut string, __y: *mut string, __z: *mut string, __c: *mut __Cr___less_9257e) -> bool {
+pub unsafe fn __sort3_3cd4(
+    __x: *mut basic_string<i8>,
+    __y: *mut basic_string<i8>,
+    __z: *mut basic_string<i8>,
+    __c: *mut __Cr___less_9257e,
+) -> bool {
     // if x <= y
     if !(*__c).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(__y, __x) {
         // if y <= z
@@ -3545,10 +3550,10 @@ pub unsafe fn __sort4_4c9a(
 
 #[inline]
 pub unsafe fn __sort4_1270(
-    __x1: *mut string,
-    __x2: *mut string,
-    __x3: *mut string,
-    __x4: *mut string,
+    __x1: *mut basic_string<i8>,
+    __x2: *mut basic_string<i8>,
+    __x3: *mut basic_string<i8>,
+    __x4: *mut basic_string<i8>,
     __c: *mut __Cr___less_9257e,
 ) {
     __sort3_3cd4(__x1, __x2, __x3, __c);
@@ -5136,11 +5141,11 @@ pub unsafe fn __sort5_0773(
 
 #[inline]
 pub unsafe fn __sort5_2c9b(
-    __x1: *mut string,
-    __x2: *mut string,
-    __x3: *mut string,
-    __x4: *mut string,
-    __x5: *mut string,
+    __x1: *mut basic_string<i8>,
+    __x2: *mut basic_string<i8>,
+    __x3: *mut basic_string<i8>,
+    __x4: *mut basic_string<i8>,
+    __x5: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
 ) {
     __sort4_1270(__x1, __x2, __x3, __x4, __comp);
@@ -6230,11 +6235,13 @@ pub unsafe fn __insertion_sort_8524(__first: AtomicSlot, __last: AtomicSlot, __c
         return;
     }
     let mut i = __first;
-    SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut i as *mut SlotBase_AtomicSlot_u32_4);
+    <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+        &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+    );
     while i.base.op_ne(__last.base) {
         let mut j = i;
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut j as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut j as *mut SlotBase<AtomicSlot, u32>,
         );
         if SortIndices_Lambda::call(__comp, i.op_deref().to_u32(), j.op_deref().to_u32()) {
             let t = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(i).to_u32();
@@ -6250,8 +6257,8 @@ pub unsafe fn __insertion_sort_8524(__first: AtomicSlot, __last: AtomicSlot, __c
                     && SortIndices_Lambda::call(
                         __comp,
                         t,
-                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -6262,8 +6269,8 @@ pub unsafe fn __insertion_sort_8524(__first: AtomicSlot, __last: AtomicSlot, __c
             }
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -7673,7 +7680,11 @@ pub unsafe fn __insertion_sort_4e8f(
     }
 }
 
-pub unsafe fn __insertion_sort_b3b6(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __insertion_sort_b3b6(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     if __first == __last {
         return;
     }
@@ -7683,29 +7694,29 @@ pub unsafe fn __insertion_sort_b3b6(__first: *mut string, __last: *mut string, _
         let mut j = i;
         j = j.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(i, j) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(k),
                 );
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a_1 = k as *const string;
+                    let a_1 = k as *const basic_string<i8>;
                     (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_1)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -8296,11 +8307,13 @@ pub unsafe fn __insertion_sort_b6ad(
         return;
     }
     let mut i = __first;
-    SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut i as *mut SlotBase_AtomicSlot_u32_4);
+    <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+        &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+    );
     while i.base.op_ne(__last.base) {
         let mut j = i;
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut j as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut j as *mut SlotBase<AtomicSlot, u32>,
         );
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
@@ -8320,8 +8333,8 @@ pub unsafe fn __insertion_sort_b6ad(
                     && EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                         __comp,
                         t,
-                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -8332,8 +8345,8 @@ pub unsafe fn __insertion_sort_b6ad(
             }
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -8347,11 +8360,13 @@ pub unsafe fn __insertion_sort_1963(
         return;
     }
     let mut i = __first;
-    SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut i as *mut SlotBase_AtomicSlot_u32_4);
+    <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+        &raw mut i as *mut SlotBase<AtomicSlot, u32>,
+    );
     while i.base.op_ne(__last.base) {
         let mut j = i;
-        SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut j as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut j as *mut SlotBase<AtomicSlot, u32>,
         );
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
@@ -8371,8 +8386,8 @@ pub unsafe fn __insertion_sort_1963(
                     && EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                         __comp,
                         t,
-                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -8383,8 +8398,8 @@ pub unsafe fn __insertion_sort_1963(
             }
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -8919,7 +8934,7 @@ pub unsafe fn __insertion_sort_unguarded_9312(
     let mut i = __first.base.internal_op_add_u32_const_32ef9(1);
     while i.base.op_ne(__last.base) {
         let mut j =
-            SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase_AtomicSlot_u32_4, 1);
+            <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase<AtomicSlot, u32>, 1);
         if SortIndices_Lambda::call(__comp, i.op_deref().to_u32(), j.op_deref().to_u32()) {
             let t = _IterOps__ClassicAlgPolicy::__iter_move_AtomicSlot_ref(i).to_u32();
             let mut k = j;
@@ -8934,8 +8949,8 @@ pub unsafe fn __insertion_sort_unguarded_9312(
                 if !SortIndices_Lambda::call(
                     __comp,
                     t,
-                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -8945,8 +8960,8 @@ pub unsafe fn __insertion_sort_unguarded_9312(
             } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -10204,8 +10219,8 @@ pub unsafe fn __insertion_sort_unguarded_af82(
 }
 
 pub unsafe fn __insertion_sort_unguarded_d976(
-    __first: *mut string,
-    __last: *mut string,
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
 ) {
     if __first == __last {
@@ -10216,28 +10231,28 @@ pub unsafe fn __insertion_sort_unguarded_d976(
     while i != __last {
         let mut j = i.sub(1);
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(i, j) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(k),
                 );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
                 k = k.sub(1);
-                let a_1 = k as *const string;
+                let a_1 = k as *const basic_string<i8>;
                 if !(*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_1) {
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            string::__Cr_op_assign_string_ref_7549b(j, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(j, t);
         }
         i = i.add(1);
     }
@@ -10819,7 +10834,7 @@ pub unsafe fn __insertion_sort_unguarded_1484(
     let mut i = __first.base.internal_op_add_u32_const_32ef9(1);
     while i.base.op_ne(__last.base) {
         let mut j =
-            SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase_AtomicSlot_u32_4, 1);
+            <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase<AtomicSlot, u32>, 1);
         if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
             __comp,
             i.op_deref().to_u32(),
@@ -10838,8 +10853,8 @@ pub unsafe fn __insertion_sort_unguarded_1484(
                 if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                     __comp,
                     t,
-                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -10849,8 +10864,8 @@ pub unsafe fn __insertion_sort_unguarded_1484(
             } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -10867,7 +10882,7 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
     let mut i = __first.base.internal_op_add_u32_const_32ef9(1);
     while i.base.op_ne(__last.base) {
         let mut j =
-            SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase_AtomicSlot_u32_4, 1);
+            <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut i as *mut SlotBase<AtomicSlot, u32>, 1);
         if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
             __comp,
             i.op_deref().to_u32(),
@@ -10886,8 +10901,8 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
                 if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                     __comp,
                     t,
-                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -10897,8 +10912,8 @@ pub unsafe fn __insertion_sort_unguarded_cf7f(
             } // No need for bounds check due to the assumption stated above.
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
         }
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -12050,8 +12065,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
         2 => {
             if SortIndices_Lambda::call(
                 __comp,
-                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -12065,8 +12080,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
             __sort3_8c78(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -12077,8 +12092,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -12090,8 +12105,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(3),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -12119,8 +12134,8 @@ pub unsafe fn __insertion_sort_incomplete_f553(
                     && SortIndices_Lambda::call(
                         __comp,
                         t,
-                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -12132,16 +12147,16 @@ pub unsafe fn __insertion_sort_incomplete_f553(
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
             count = count.wrapping_add(1);
             if count == limit {
-                return (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+                return (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .base
                 .op_eq(__last.base);
             }
         }
         j = i;
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
     true
@@ -15260,15 +15275,15 @@ pub unsafe fn __insertion_sort_incomplete_9ce8(
 }
 
 pub unsafe fn __insertion_sort_incomplete_1073(
-    __first: *mut string,
-    mut __last: *mut string,
+    __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
         0 | 1 => return true,
         2 => {
             __last = __last.sub(1);
-            let a_1 = __last as *const string;
+            let a_1 = __last as *const basic_string<i8>;
             if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, __first) {
                 _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
             }
@@ -15322,29 +15337,29 @@ pub unsafe fn __insertion_sort_incomplete_1073(
     let mut i = j.add(1);
     while i != __last {
         if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(i, j) {
-            rt::local!(t, string);
-            string::__Cr_ctor_string_ref_c350e(
+            rt::local!(t, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                string::__Cr_op_assign_string_ref_7549b(
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(k),
                 );
                 j = k;
                 if !(j != __first && {
                     k = k.sub(1);
-                    let a_2 = k as *const string;
+                    let a_2 = k as *const basic_string<i8>;
                     (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(t, a_2)
                 }) {
                     break;
                 }
             }
-            string::__Cr_op_assign_string_ref_7549b(j, t);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -16573,8 +16588,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
         2 => {
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
-                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -16588,8 +16603,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
             __sort3_090b(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -16600,8 +16615,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -16613,8 +16628,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(3),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -16646,8 +16661,8 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
                     && EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                         __comp,
                         t,
-                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -16659,16 +16674,16 @@ pub unsafe fn __insertion_sort_incomplete_5aa4(
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
             count = count.wrapping_add(1);
             if count == limit {
-                return (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+                return (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .base
                 .op_eq(__last.base);
             }
         }
         j = i;
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
     true
@@ -16684,8 +16699,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
         2 => {
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
-                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -16699,8 +16714,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
             __sort3_1729(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -16711,8 +16726,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -16724,8 +16739,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(3),
-                *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ),
                 __comp,
             );
@@ -16757,8 +16772,8 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
                     && EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                         __comp,
                         t,
-                        (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                            &raw mut k as *mut SlotBase_AtomicSlot_u32_4,
+                        (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                            &raw mut k as *mut SlotBase<AtomicSlot, u32>,
                         ))
                         .op_deref()
                         .to_u32(),
@@ -16770,16 +16785,16 @@ pub unsafe fn __insertion_sort_incomplete_3c88(
             AtomicSlot_Reference::op_assign(&mut j.op_deref(), t);
             count = count.wrapping_add(1);
             if count == limit {
-                return (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+                return (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .base
                 .op_eq(__last.base);
             }
         }
         j = i;
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
     true
@@ -18796,16 +18811,16 @@ pub unsafe fn __partition_with_equals_on_right_18fe(
 }
 
 pub unsafe fn __partition_with_equals_on_right_2f31(
-    mut __first: *mut string,
-    mut __last: *mut string,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> pair<*mut string, bool> {
+) -> pair_string_ptr_bool {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, string);
-    string::__Cr_ctor_string_ref_c350e(
+    rt::local!(pivot, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first),
     );
     let _pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -18823,7 +18838,7 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
         while __first < __last
             && !{
                 __last = __last.sub(1);
-                let a_1 = __last as *const string;
+                let a_1 = __last as *const basic_string<i8>;
                 (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, pivot)
             }
         {}
@@ -18864,13 +18879,13 @@ pub unsafe fn __partition_with_equals_on_right_2f31(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
-    __Cr_make_pair_T_T_525_9be21::<*mut string, bool>(pivot_pos, already_partitioned)
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut basic_string<i8>, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_5558(
@@ -19322,8 +19337,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
         );
         rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !SortIndices_Lambda::call(__comp, __first.op_deref().to_u32(), pivot) {
@@ -19332,14 +19347,14 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     }
     // Find the last element less than the pivot.
     if begin.base.op_eq(
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1)
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1)
             .base,
     ) {
         while __first.base.op_lt(__last.base)
             && !SortIndices_Lambda::call(
                 __comp,
-                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -19350,8 +19365,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
         // Guarded.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if SortIndices_Lambda::call(__comp, __last.op_deref().to_u32(), pivot) {
                 break;
@@ -19368,8 +19383,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !SortIndices_Lambda::call(__comp, __first.op_deref().to_u32(), pivot) {
@@ -19378,8 +19393,8 @@ pub unsafe fn __partition_with_equals_on_right_601d(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if SortIndices_Lambda::call(__comp, __last.op_deref().to_u32(), pivot) {
                 break;
@@ -19388,7 +19403,7 @@ pub unsafe fn __partition_with_equals_on_right_601d(
     }
     // Move the pivot to its correct position.
     let pivot_pos =
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -19411,8 +19426,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
         );
         rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -19425,14 +19440,14 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     }
     // Find the last element less than the pivot.
     if begin.base.op_eq(
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1)
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1)
             .base,
     ) {
         while __first.base.op_lt(__last.base)
             && !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
-                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -19443,8 +19458,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
         // Guarded.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -19465,8 +19480,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -19479,8 +19494,8 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -19493,7 +19508,7 @@ pub unsafe fn __partition_with_equals_on_right_1d61(
     }
     // Move the pivot to its correct position.
     let pivot_pos =
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -19516,8 +19531,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     // guarded because __introsort will do the median-of-three before calling
     // this.
     loop {
-        SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
         );
         rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:603: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
         if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -19530,14 +19545,14 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     }
     // Find the last element less than the pivot.
     if begin.base.op_eq(
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1)
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1)
             .base,
     ) {
         while __first.base.op_lt(__last.base)
             && !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
-                (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                 ))
                 .op_deref()
                 .to_u32(),
@@ -19548,8 +19563,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
         // Guarded.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:615: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -19570,8 +19585,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:633: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -19584,8 +19599,8 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:638: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -19598,7 +19613,7 @@ pub unsafe fn __partition_with_equals_on_right_c9ab(
     }
     // Move the pivot to its correct position.
     let pivot_pos =
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -23707,16 +23722,16 @@ pub unsafe fn __partition_with_equals_on_left_41b6(
 }
 
 pub unsafe fn __partition_with_equals_on_left_fc1c(
-    mut __first: *mut string,
-    mut __last: *mut string,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, string);
-    string::__Cr_ctor_string_ref_c350e(
+    rt::local!(pivot, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first),
     );
     let _pivot = rt::guard(pivot);
     if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(pivot, __last.sub(1)) {
@@ -23766,12 +23781,12 @@ pub unsafe fn __partition_with_equals_on_left_fc1c(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(pivot_pos),
         );
     }
-    string::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(pivot_pos, pivot);
     __first
 }
 
@@ -24161,14 +24176,14 @@ pub unsafe fn __partition_with_equals_on_left_1840(
     if SortIndices_Lambda::call(
         __comp,
         pivot,
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase_AtomicSlot_u32_4, 1)
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase<AtomicSlot, u32>, 1)
             .op_deref()
             .to_u32(),
     ) {
         // Guarded.
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if SortIndices_Lambda::call(__comp, pivot, __first.op_deref().to_u32()) {
@@ -24176,8 +24191,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
             }
         }
     } else {
-        while (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+        while (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
         ))
         .base
         .op_lt(__last.base)
@@ -24189,8 +24204,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
         // median-of-three before calling this.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if !SortIndices_Lambda::call(__comp, pivot, __last.op_deref().to_u32()) {
                 break;
@@ -24200,8 +24215,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if SortIndices_Lambda::call(__comp, pivot, __first.op_deref().to_u32()) {
@@ -24210,8 +24225,8 @@ pub unsafe fn __partition_with_equals_on_left_1840(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if !SortIndices_Lambda::call(__comp, pivot, __last.op_deref().to_u32()) {
                 break;
@@ -24219,7 +24234,7 @@ pub unsafe fn __partition_with_equals_on_left_1840(
         }
     }
     let pivot_pos =
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -24241,14 +24256,14 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
     if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
         __comp,
         pivot,
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase_AtomicSlot_u32_4, 1)
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase<AtomicSlot, u32>, 1)
             .op_deref()
             .to_u32(),
     ) {
         // Guarded.
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -24260,8 +24275,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
             }
         }
     } else {
-        while (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+        while (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
         ))
         .base
         .op_lt(__last.base)
@@ -24277,8 +24292,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
         // median-of-three before calling this.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -24292,8 +24307,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
@@ -24306,8 +24321,8 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
@@ -24319,7 +24334,7 @@ pub unsafe fn __partition_with_equals_on_left_1a0c(
         }
     }
     let pivot_pos =
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -24341,14 +24356,14 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
     if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
         __comp,
         pivot,
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase_AtomicSlot_u32_4, 1)
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __last as *mut SlotBase<AtomicSlot, u32>, 1)
             .op_deref()
             .to_u32(),
     ) {
         // Guarded.
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:669: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -24360,8 +24375,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
             }
         }
     } else {
-        while (*SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+        while (*<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
         ))
         .base
         .op_lt(__last.base)
@@ -24377,8 +24392,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
         // median-of-three before calling this.
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:682: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -24392,8 +24407,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
     while __first.base.op_lt(__last.base) {
         _IterOps__ClassicAlgPolicy::iter_swap_AtomicSlot_ref(__first, __last);
         loop {
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
             );
             rt::check!(__first.base.op_ne(end.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:692: libc++ Hardening assertion __first != __end failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
             if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
@@ -24406,8 +24421,8 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
         }
         loop {
             rt::check!(__last.base.op_ne(begin.base), __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:697: libc++ Hardening assertion __last != __begin failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
-            SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
             );
             if !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
@@ -24419,7 +24434,7 @@ pub unsafe fn __partition_with_equals_on_left_8c72(
         }
     }
     let pivot_pos =
-        SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase_AtomicSlot_u32_4, 1);
+        <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(&raw mut __first as *mut SlotBase<AtomicSlot, u32>, 1);
     if begin.base.op_ne(pivot_pos.base) {
         AtomicSlot_Reference::op_assign_Reference_ref(
             &mut begin.op_deref(),
@@ -28607,8 +28622,8 @@ pub unsafe fn __introsort_bbaf(
             2 => {
                 if SortIndices_Lambda::call(
                     __comp,
-                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -28622,8 +28637,8 @@ pub unsafe fn __introsort_bbaf(
                 __sort3_8c78(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -28634,8 +28649,8 @@ pub unsafe fn __introsort_bbaf(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -28647,8 +28662,8 @@ pub unsafe fn __introsort_bbaf(
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
                     __first.base.internal_op_add_u32_const_32ef9(3),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -28678,8 +28693,8 @@ pub unsafe fn __introsort_bbaf(
             __sort3_8c78(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 ),
                 __comp,
@@ -28687,8 +28702,8 @@ pub unsafe fn __introsort_bbaf(
             __sort3_8c78(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     2,
                 ),
                 __comp,
@@ -28696,8 +28711,8 @@ pub unsafe fn __introsort_bbaf(
             __sort3_8c78(
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     3,
                 ),
                 __comp,
@@ -28716,8 +28731,8 @@ pub unsafe fn __introsort_bbaf(
             __sort3_8c78(
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
                 __first,
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 ),
                 __comp,
@@ -28734,8 +28749,8 @@ pub unsafe fn __introsort_bbaf(
         if !__leftmost
             && !SortIndices_Lambda::call(
                 __comp,
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 )
                 .op_deref()
@@ -28760,8 +28775,8 @@ pub unsafe fn __introsort_bbaf(
                 __last = i;
                 continue;
             } else if fs {
-                __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+                __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
                 );
                 continue;
             }
@@ -28769,8 +28784,8 @@ pub unsafe fn __introsort_bbaf(
         // Sort the left partiton recursively and the right partition with tail recursion elimination.
         __introsort_bbaf(__first, i, __comp, __depth, __leftmost);
         __leftmost = false;
-        __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -33321,8 +33336,8 @@ pub unsafe fn __introsort_ccbc(
 }
 
 pub unsafe fn __introsort_5e10(
-    mut __first: *mut string,
-    mut __last: *mut string,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -33337,7 +33352,7 @@ pub unsafe fn __introsort_5e10(
             0 | 1 => return,
             2 => {
                 __last = __last.sub(1);
-                let a_1 = __last as *const string;
+                let a_1 = __last as *const basic_string<i8>;
                 if (*__comp).__Cr_call_string_string_string_ref_string_ref_const_42_8f4cd(a_1, __first) {
                     _IterOps__ClassicAlgPolicy::iter_swap_string_ptr_ref(__first, __last);
                 }
@@ -35192,8 +35207,8 @@ pub unsafe fn __introsort_c76d(
             2 => {
                 if EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                     __comp,
-                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -35207,8 +35222,8 @@ pub unsafe fn __introsort_c76d(
                 __sort3_090b(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -35219,8 +35234,8 @@ pub unsafe fn __introsort_c76d(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -35232,8 +35247,8 @@ pub unsafe fn __introsort_c76d(
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
                     __first.base.internal_op_add_u32_const_32ef9(3),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -35263,8 +35278,8 @@ pub unsafe fn __introsort_c76d(
             __sort3_090b(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 ),
                 __comp,
@@ -35272,8 +35287,8 @@ pub unsafe fn __introsort_c76d(
             __sort3_090b(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     2,
                 ),
                 __comp,
@@ -35281,8 +35296,8 @@ pub unsafe fn __introsort_c76d(
             __sort3_090b(
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     3,
                 ),
                 __comp,
@@ -35301,8 +35316,8 @@ pub unsafe fn __introsort_c76d(
             __sort3_090b(
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
                 __first,
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 ),
                 __comp,
@@ -35319,8 +35334,8 @@ pub unsafe fn __introsort_c76d(
         if !__leftmost
             && !EnumIndexComparator::<GlobalDictionary>::internal_call_u32_u32_6691e(
                 __comp,
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 )
                 .op_deref()
@@ -35345,8 +35360,8 @@ pub unsafe fn __introsort_c76d(
                 __last = i;
                 continue;
             } else if fs {
-                __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+                __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
                 );
                 continue;
             }
@@ -35354,8 +35369,8 @@ pub unsafe fn __introsort_c76d(
         // Sort the left partiton recursively and the right partition with tail recursion elimination.
         __introsort_c76d(__first, i, __comp, __depth, __leftmost);
         __leftmost = false;
-        __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -35378,8 +35393,8 @@ pub unsafe fn __introsort_8fc1(
             2 => {
                 if EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                     __comp,
-                    (*SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    (*<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ))
                     .op_deref()
                     .to_u32(),
@@ -35393,8 +35408,8 @@ pub unsafe fn __introsort_8fc1(
                 __sort3_1729(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -35405,8 +35420,8 @@ pub unsafe fn __introsort_8fc1(
                     __first,
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -35418,8 +35433,8 @@ pub unsafe fn __introsort_8fc1(
                     __first.base.internal_op_add_u32_const_32ef9(1),
                     __first.base.internal_op_add_u32_const_32ef9(2),
                     __first.base.internal_op_add_u32_const_32ef9(3),
-                    *SlotBase_AtomicSlot_u32_4::op_dec::<{ internal_kSlotDataSize_4d82c }>(
-                        &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                    *<SlotBase<AtomicSlot, u32>>::op_dec::<{ internal_kSlotDataSize_4d82c }>(
+                        &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     ),
                     __comp,
                 );
@@ -35449,8 +35464,8 @@ pub unsafe fn __introsort_8fc1(
             __sort3_1729(
                 __first,
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 ),
                 __comp,
@@ -35458,8 +35473,8 @@ pub unsafe fn __introsort_8fc1(
             __sort3_1729(
                 __first.base.internal_op_add_u32_const_32ef9(1),
                 __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_sub(1) as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     2,
                 ),
                 __comp,
@@ -35467,8 +35482,8 @@ pub unsafe fn __introsort_8fc1(
             __sort3_1729(
                 __first.base.internal_op_add_u32_const_32ef9(2),
                 __first.base.internal_op_add_u32_const_32ef9(half_len.wrapping_add(1) as u32),
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     3,
                 ),
                 __comp,
@@ -35487,8 +35502,8 @@ pub unsafe fn __introsort_8fc1(
             __sort3_1729(
                 __first.base.internal_op_add_u32_const_32ef9(half_len as u32),
                 __first,
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __last as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __last as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 ),
                 __comp,
@@ -35505,8 +35520,8 @@ pub unsafe fn __introsort_8fc1(
         if !__leftmost
             && !EnumIndexComparator::<NameDictionary>::internal_call_u32_u32_9a3f6(
                 __comp,
-                SlotBase_AtomicSlot_u32_4::internal_op_sub_u32_9d0a4(
-                    &raw mut __first as *mut SlotBase_AtomicSlot_u32_4,
+                <SlotBase<AtomicSlot, u32>>::internal_op_sub_u32_9d0a4(
+                    &raw mut __first as *mut SlotBase<AtomicSlot, u32>,
                     1,
                 )
                 .op_deref()
@@ -35531,8 +35546,8 @@ pub unsafe fn __introsort_8fc1(
                 __last = i;
                 continue;
             } else if fs {
-                __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                    &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+                __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                    &raw mut i as *mut SlotBase<AtomicSlot, u32>,
                 );
                 continue;
             }
@@ -35540,8 +35555,8 @@ pub unsafe fn __introsort_8fc1(
         // Sort the left partiton recursively and the right partition with tail recursion elimination.
         __introsort_8fc1(__first, i, __comp, __depth, __leftmost);
         __leftmost = false;
-        __first = *SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut i as *mut SlotBase_AtomicSlot_u32_4,
+        __first = *<SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut i as *mut SlotBase<AtomicSlot, u32>,
         );
     }
 }
@@ -36442,7 +36457,11 @@ pub unsafe fn __sort_dispatch_03c1(
 }
 
 #[inline]
-pub unsafe fn __sort_dispatch_9fa8(__first: *mut string, __last: *mut string, __comp: *mut __Cr___less_9257e) {
+pub unsafe fn __sort_dispatch_9fa8(
+    __first: *mut basic_string<i8>,
+    __last: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+) {
     // log(0) is undefined, so don't try computing the depth
     if __first == __last {
         return;
@@ -37642,13 +37661,13 @@ pub unsafe fn __sort_impl_53d7(
 
 #[inline]
 pub unsafe fn __sort_impl_4bfe(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __comp: *mut __Cr___less_9257e,
 ) {
     __sort_dispatch_9fa8(
-        __Cr___unwrap_iter_T_62_94129::<*mut string>(__first),
-        __Cr___unwrap_iter_T_62_94129::<*mut string>(__last),
+        __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut basic_string<i8>>(__last),
         __comp,
     );
 }
@@ -38515,8 +38534,8 @@ pub unsafe fn sort_49a0(
 
 #[inline]
 pub unsafe fn sort___wrap_iter_string_ptr___less(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __comp: __Cr___less_9257e,
 ) {
     __sort_impl_4bfe(__first, __last, &raw mut __comp);
@@ -39011,7 +39030,10 @@ pub unsafe fn sort___wrap_iter_pair_usize_usize_ptr(
 }
 
 #[inline]
-pub unsafe fn sort___wrap_iter_string_ptr(__first: __wrap_iter<*mut string>, __last: __wrap_iter<*mut string>) {
+pub unsafe fn sort___wrap_iter_string_ptr(
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
+) {
     sort___wrap_iter_string_ptr___less(__first, __last, rt::zeroed!(__Cr___less_9257e));
 }
 

@@ -5,7 +5,7 @@
 // From src/zone/zone.cc, src/zone/zone.h
 
 use crate::include::v8_internal::{KB, TagRange};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__memory::uninitialized_algorithms::{
     __Cr_uninitialized_copy_T_T_T_71_3a0d7, __Cr_uninitialized_copy_T_T_T_71_e50c7,
@@ -126,33 +126,7 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::node_observer::{NodeObservation, NodeObserver, ObserveNodeManager};
 use crate::src::compiler::node_origin_table::NodeOriginTable;
 use crate::src::compiler::operator::{
-    Operator, Operator1_304b, Operator1_4b7a, Operator1_5b53, Operator1_6b58, Operator1_AllocateParameters,
-    Operator1_AssertParameters, Operator1_AtomicLoadParameters, Operator1_AtomicMemoryOrder,
-    Operator1_AtomicStoreParameters, Operator1_BigIntOperationParameters, Operator1_CallForwardVarargsParameters,
-    Operator1_CallParameters, Operator1_CallRuntimeParameters, Operator1_CheckFloat64HoleParameters,
-    Operator1_CheckHomomorphicParameters, Operator1_CheckIfParameters, Operator1_CheckMapsParameters,
-    Operator1_CheckMinusZeroParameters, Operator1_CheckParameters, Operator1_CheckTaggedInputParameters,
-    Operator1_CloneObjectParameters, Operator1_ConstructParameters, Operator1_ContextAccess,
-    Operator1_CreateArrayIteratorParameters, Operator1_CreateArrayParameters, Operator1_CreateBoundFunctionParameters,
-    Operator1_CreateFunctionContextParameters, Operator1_CreateGeneratorObjectParameters,
-    Operator1_CreateLiteralParameters, Operator1_DefineNamedOwnPropertyParameters, Operator1_DeoptimizeParameters,
-    Operator1_ElementAccess, Operator1_ElementsTransition, Operator1_EmbeddedHintParameter,
-    Operator1_ExitMachineGraphParameters, Operator1_ExternalReference, Operator1_FastApiCallParameters,
-    Operator1_FeedbackParameter, Operator1_FeedbackSource, Operator1_FieldAccess, Operator1_Float64,
-    Operator1_ForInParameters, Operator1_ForOfNextParameters, Operator1_FrameStateInfo,
-    Operator1_GetIteratorParameters, Operator1_GetTemplateObjectParameters, Operator1_GrowFastElementsParameters,
-    Operator1_Handle_FeedbackCell, Operator1_Handle_HeapObject, Operator1_IfValueParameters,
-    Operator1_JSWasmCallParameters, Operator1_LoadDictionaryFieldParameters, Operator1_LoadGlobalParameters,
-    Operator1_LoadLaneParameters, Operator1_NamedAccess, Operator1_NewArgumentsElementsParameters,
-    Operator1_NumberOperationParameters, Operator1_ObjectAccess, Operator1_ObjectStateInfo, Operator1_ParameterInfo,
-    Operator1_PropertyAccess, Operator1_RelocatablePtrConstantInfo, Operator1_S128ImmediateParameter,
-    Operator1_SLVerifierHintParameters, Operator1_ScopeInfoRef, Operator1_SelectParameters,
-    Operator1_SetPrototypePropertiesParameters, Operator1_SharedFunctionInfoRef, Operator1_SparseInputMask,
-    Operator1_SpeculativeBigIntAsNParameters, Operator1_StoreGlobalParameters, Operator1_StoreLaneParameters,
-    Operator1_Type, Operator1_TypedObjectStateInfo, Operator1_TypedStateValueInfo, Operator1_UseInfo,
-    Operator1_WasmElementInfo, Operator1_WasmFieldInfo, Operator1_WasmTypeCheckConfig, Operator1_ZoneCompactSet_MapRef,
-    Operator1_const_ArrayType_ptr, Operator1_const_i8_ptr, Operator1_f043, Operator1_f154, Operator1_f32,
-    Operator1_f64, Operator1_i32, Operator1_isize, Operator1_u32, Operator1_usize,
+    Operator, Operator1, Operator1_Handle_FeedbackCell, Operator1_Handle_HeapObject, Operator1_f32, Operator1_f64,
 };
 use crate::src::compiler::processed_feedback::{
     BinaryOperationFeedback, CallFeedback, CompareOperationFeedback, ElementAccessFeedback, ForInFeedback,
@@ -263,7 +237,7 @@ use crate::src::regexp::regexp_nodes::{
     ActionNode, ActionNode_ActionType, EndNode, EndNode_Action, GuardedAlternative, NegativeLookaroundChoiceNode,
     TextNode,
 };
-use crate::src::regexp::regexp_parser::{Builder_0, Builder_1, ParserState, SubexpressionType};
+use crate::src::regexp::regexp_parser::{Builder_1, ParserState, SubexpressionType};
 use crate::src::sandbox::code_entrypoint_tag::CodeEntrypointTag;
 use crate::src::sandbox::trusted_pointer_tag::TrustedPointerTag;
 use crate::src::utils::bit_vector::BitVector;
@@ -293,9 +267,8 @@ pub const kASanRedzoneBytes: usize = 0;
 
 impl Zone {
     pub unsafe fn ctor(this: *mut Self, allocator: *mut AccountingAllocator, name: *const i8) {
-        (*this).allocation_size_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
-        (*this).segment_bytes_allocated_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).allocation_size_ = atomic_usize::__Cr_new_T_c444d(0);
+        (*this).segment_bytes_allocated_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).position_ = 0;
         (*this).limit_ = 0;
         (*this).allocator_ = allocator;
@@ -363,10 +336,7 @@ impl Zone {
             // Commit the allocation_size_ of segment_head_ and disconnect the segments
             // list from the zone in order to ensure that tracing accounting allocator
             // will observe value including memory from the head segment.
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-                &raw mut (*this).allocation_size_,
-                Self::allocation_size(this),
-            );
+            atomic_usize::op_assign(&raw mut (*this).allocation_size_, Self::allocation_size(this));
             (*this).segment_head_ = std::ptr::null_mut::<Segment>();
         }
         AccountingAllocator::TraceZoneDestruction((*this).allocator_, this);
@@ -382,7 +352,7 @@ impl Zone {
         }
         (*this).limit_ = 0;
         (*this).position_ = 0;
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*this).allocation_size_, 0);
+        atomic_usize::op_assign(&raw mut (*this).allocation_size_, 0);
     }
 
     /// Releases the current segment without performing any local bookkeeping
@@ -439,10 +409,7 @@ impl Zone {
         // Commit the allocation_size_ of segment_head_ if any, in order to ensure
         // that tracing accounting allocator will observe value including memory
         // from the previous head segment.
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*this).allocation_size_,
-            Self::allocation_size(this),
-        );
+        atomic_usize::op_assign(&raw mut (*this).allocation_size_, Self::allocation_size(this));
         (*this).segment_head_ = segment;
         AccountingAllocator::TraceAllocateSegment((*this).allocator_, segment);
         // Recompute 'top' and 'limit' based on the new segment.
@@ -463,9 +430,10 @@ impl Zone {
 
 impl ZoneSnapshot {
     pub unsafe fn ctor(this: *mut Self, zone: *const Zone) {
-        (*this).allocation_size_ = __atomic_base_usize_0::to_usize(&raw const (*zone).allocation_size_.base.base);
+        (*this).allocation_size_ =
+            <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*zone).allocation_size_.base.base);
         (*this).segment_bytes_allocated_ =
-            __atomic_base_usize_0::to_usize(&raw const (*zone).segment_bytes_allocated_.base.base);
+            <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*zone).segment_bytes_allocated_.base.base);
         (*this).position_ = (*zone).position_;
         (*this).limit_ = (*zone).limit_;
         (*this).segment_head_ = (*zone).segment_head_;
@@ -490,14 +458,8 @@ impl ZoneSnapshot {
             Segment::end(current).wrapping_sub(start as usize);
         }
         // Reset the Zone to the stored state.
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*zone).allocation_size_,
-            (*this).allocation_size_,
-        );
-        __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(
-            &raw mut (*zone).segment_bytes_allocated_,
-            (*this).segment_bytes_allocated_,
-        );
+        atomic_usize::op_assign(&raw mut (*zone).allocation_size_, (*this).allocation_size_);
+        atomic_usize::op_assign(&raw mut (*zone).segment_bytes_allocated_, (*this).segment_bytes_allocated_);
         (*zone).position_ = (*this).position_;
         (*zone).limit_ = (*this).limit_;
         (*zone).segment_head_ = (*this).segment_head_;
@@ -508,11 +470,11 @@ impl ZoneSnapshot {
 #[derive(Clone, Copy)]
 pub struct Zone {
     /// The number of bytes allocated in this zone so far.
-    pub allocation_size_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub allocation_size_: atomic_usize,
     /// The number of bytes allocated in segments.  Note that this number
     /// includes memory allocated from the OS but not yet allocated from
     /// the zone.
-    pub segment_bytes_allocated_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub segment_bytes_allocated_: atomic_usize,
     /// The free region in the current (front) segment is represented as
     /// the half-open interval [position, limit). The 'position' variable
     /// is guaranteed to be aligned as dictated by kAlignment.
@@ -730,7 +692,7 @@ impl Zone {
     pub unsafe fn New_ArrayLiteral(
         this: *mut Self,
         zone: *mut Self,
-        values: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        values: *const ScopedList<*mut Expression>,
         first_spread_index: i32,
         pos: i32,
     ) -> *mut ArrayLiteral {
@@ -768,7 +730,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
         eval_scope_info_index: i32,
@@ -785,7 +747,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         tag: Call_TaggedTemplateTag,
     ) -> *mut Call {
@@ -800,7 +762,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         expression: *mut Expression,
-        arguments: *const ScopedList<*mut Expression, *mut rt::c_void>,
+        arguments: *const ScopedList<*mut Expression>,
         pos: i32,
         has_spread: bool,
     ) -> *mut CallNew {
@@ -815,7 +777,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         label: *mut Expression,
-        statements: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        statements: *const ScopedList<*mut Statement>,
     ) -> *mut CaseClause {
         let memory = Self::Allocate(this, size_of::<CaseClause>());
         let p_1 = memory as *mut CaseClause;
@@ -1013,7 +975,7 @@ impl Zone {
         name: *const AstConsString,
         ast_value_factory: *mut AstValueFactory,
         scope: *mut DeclarationScope,
-        body: *const ScopedList<*mut Statement, *mut rt::c_void>,
+        body: *const ScopedList<*mut Statement>,
         expected_property_count: i32,
         parameter_count: i32,
         function_length: i32,
@@ -1084,7 +1046,7 @@ impl Zone {
     pub unsafe fn New_ObjectLiteral(
         this: *mut Self,
         zone: *mut Self,
-        properties: *const ScopedList<*mut ObjectLiteralProperty, *mut rt::c_void>,
+        properties: *const ScopedList<*mut ObjectLiteralProperty>,
         boilerplate_properties: u32,
         pos: i32,
         has_rest_property: bool,
@@ -1474,10 +1436,10 @@ impl Zone {
         target_loc: LinkageLocation,
         location_sig: *mut Signature<LinkageLocation>,
         param_slot_count: usize,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         callee_saved_registers: RegListBase<Register>,
         callee_saved_fp_registers: RegListBase<XMMRegister>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         debug_name: *const i8,
         allocatable_registers: RegListBase<Register>,
         return_slot_count: usize,
@@ -2479,7 +2441,7 @@ impl Zone {
     pub unsafe fn New_Operator(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2509,7 +2471,7 @@ impl Zone {
     pub unsafe fn New_Operator1_const_i8_ptr(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2518,10 +2480,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: *const i8,
-    ) -> *mut Operator1_const_i8_ptr {
-        let memory = Self::Allocate(this, size_of::<Operator1_const_i8_ptr>());
-        let p_1 = memory as *mut Operator1_const_i8_ptr;
-        Operator1_const_i8_ptr::ctor_i8_ptr(
+    ) -> *mut Operator1<*const i8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<*const i8>>());
+        let p_1 = memory as *mut Operator1<*const i8>;
+        <Operator1<*const i8>>::ctor_i8_ptr(
             p_1,
             opcode,
             properties,
@@ -2541,7 +2503,7 @@ impl Zone {
     pub unsafe fn New_Operator1_const_ArrayType_ptr(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2550,10 +2512,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: *const ArrayType,
-    ) -> *mut Operator1_const_ArrayType_ptr {
-        let memory = Self::Allocate(this, size_of::<Operator1_const_ArrayType_ptr>());
-        let p_1 = memory as *mut Operator1_const_ArrayType_ptr;
-        Operator1_const_ArrayType_ptr::ctor_ArrayType_ptr(
+    ) -> *mut Operator1<*const ArrayType> {
+        let memory = Self::Allocate(this, size_of::<Operator1<*const ArrayType>>());
+        let p_1 = memory as *mut Operator1<*const ArrayType>;
+        <Operator1<*const ArrayType>>::ctor_ArrayType_ptr(
             p_1,
             opcode,
             properties,
@@ -2573,7 +2535,7 @@ impl Zone {
     pub unsafe fn New_Operator1_f64(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2605,7 +2567,7 @@ impl Zone {
     pub unsafe fn New_Operator1_f32(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2637,7 +2599,7 @@ impl Zone {
     pub unsafe fn New_Operator1_i32(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2646,10 +2608,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: i32,
-    ) -> *mut Operator1_i32 {
-        let memory = Self::Allocate(this, size_of::<Operator1_i32>());
-        let p_1 = memory as *mut Operator1_i32;
-        Operator1_i32::ctor_i32(
+    ) -> *mut Operator1<i32> {
+        let memory = Self::Allocate(this, size_of::<Operator1<i32>>());
+        let p_1 = memory as *mut Operator1<i32>;
+        <Operator1<i32>>::ctor_i32(
             p_1,
             opcode,
             properties,
@@ -2669,7 +2631,7 @@ impl Zone {
     pub unsafe fn New_Operator1_isize(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2678,10 +2640,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: isize,
-    ) -> *mut Operator1_isize {
-        let memory = Self::Allocate(this, size_of::<Operator1_isize>());
-        let p_1 = memory as *mut Operator1_isize;
-        Operator1_isize::ctor_isize(
+    ) -> *mut Operator1<isize> {
+        let memory = Self::Allocate(this, size_of::<Operator1<isize>>());
+        let p_1 = memory as *mut Operator1<isize>;
+        <Operator1<isize>>::ctor_isize(
             p_1,
             opcode,
             properties,
@@ -2701,7 +2663,7 @@ impl Zone {
     pub unsafe fn New_Operator1_u32(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2710,10 +2672,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: u32,
-    ) -> *mut Operator1_u32 {
-        let memory = Self::Allocate(this, size_of::<Operator1_u32>());
-        let p_1 = memory as *mut Operator1_u32;
-        Operator1_u32::ctor_u32(
+    ) -> *mut Operator1<u32> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u32>>());
+        let p_1 = memory as *mut Operator1<u32>;
+        <Operator1<u32>>::ctor_u32(
             p_1,
             opcode,
             properties,
@@ -2733,7 +2695,7 @@ impl Zone {
     pub unsafe fn New_Operator1_usize(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2742,10 +2704,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: usize,
-    ) -> *mut Operator1_usize {
-        let memory = Self::Allocate(this, size_of::<Operator1_usize>());
-        let p_1 = memory as *mut Operator1_usize;
-        Operator1_usize::ctor_usize(
+    ) -> *mut Operator1<usize> {
+        let memory = Self::Allocate(this, size_of::<Operator1<usize>>());
+        let p_1 = memory as *mut Operator1<usize>;
+        <Operator1<usize>>::ctor_usize(
             p_1,
             opcode,
             properties,
@@ -2765,7 +2727,7 @@ impl Zone {
     pub unsafe fn New_Operator1_AtomicMemoryOrder(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2774,10 +2736,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: AtomicMemoryOrder,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_AtomicMemoryOrder(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_AtomicMemoryOrder(
             p_1,
             opcode,
             properties,
@@ -2797,7 +2759,7 @@ impl Zone {
     pub unsafe fn New_Operator1_BranchHint(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2806,10 +2768,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: BranchHint,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_BranchHint(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_BranchHint(
             p_1,
             opcode,
             properties,
@@ -2829,7 +2791,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CreateArgumentsType(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2838,10 +2800,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateArgumentsType,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_CreateArgumentsType(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_CreateArgumentsType(
             p_1,
             opcode,
             properties,
@@ -2861,7 +2823,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ElementsKind(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2870,10 +2832,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ElementsKind,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_ElementsKind(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_ElementsKind(
             p_1,
             opcode,
             properties,
@@ -2893,7 +2855,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ExternalArrayType(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2902,10 +2864,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ExternalArrayType,
-    ) -> *mut Operator1_u32 {
-        let memory = Self::Allocate(this, size_of::<Operator1_u32>());
-        let p_1 = memory as *mut Operator1_u32;
-        Operator1_u32::ctor_ExternalArrayType(
+    ) -> *mut Operator1<u32> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u32>>());
+        let p_1 = memory as *mut Operator1<u32>;
+        <Operator1<u32>>::ctor_ExternalArrayType(
             p_1,
             opcode,
             properties,
@@ -2925,7 +2887,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ExternalReference(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2934,10 +2896,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ExternalReference,
-    ) -> *mut Operator1_ExternalReference {
-        let memory = Self::Allocate(this, size_of::<Operator1_ExternalReference>());
-        let p_1 = memory as *mut Operator1_ExternalReference;
-        Operator1_ExternalReference::ctor_ExternalReference(
+    ) -> *mut Operator1<ExternalReference> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ExternalReference>>());
+        let p_1 = memory as *mut Operator1<ExternalReference>;
+        <Operator1<ExternalReference>>::ctor_ExternalReference(
             p_1,
             opcode,
             properties,
@@ -2957,7 +2919,7 @@ impl Zone {
     pub unsafe fn New_Operator1_Float64(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -2966,10 +2928,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: Float64,
-    ) -> *mut Operator1_Float64 {
-        let memory = Self::Allocate(this, size_of::<Operator1_Float64>());
-        let p_1 = memory as *mut Operator1_Float64;
-        Operator1_Float64::ctor_Float64(
+    ) -> *mut Operator1<Float64> {
+        let memory = Self::Allocate(this, size_of::<Operator1<Float64>>());
+        let p_1 = memory as *mut Operator1<Float64>;
+        <Operator1<Float64>>::ctor_Float64(
             p_1,
             opcode,
             properties,
@@ -2989,7 +2951,7 @@ impl Zone {
     pub unsafe fn New_Operator1_Handle_FeedbackCell(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3021,7 +2983,7 @@ impl Zone {
     pub unsafe fn New_Operator1_Handle_HeapObject(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3053,7 +3015,7 @@ impl Zone {
     pub unsafe fn New_Operator1_MachineRepresentation(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3062,10 +3024,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: MachineRepresentation,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_MachineRepresentation(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_MachineRepresentation(
             p_1,
             opcode,
             properties,
@@ -3085,7 +3047,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ZoneCompactSet_MapRef(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3094,10 +3056,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ZoneCompactSet<MapRef>,
-    ) -> *mut Operator1_ZoneCompactSet_MapRef {
-        let memory = Self::Allocate(this, size_of::<Operator1_ZoneCompactSet_MapRef>());
-        let p_1 = memory as *mut Operator1_ZoneCompactSet_MapRef;
-        Operator1_ZoneCompactSet_MapRef::ctor_ZoneCompactSet_MapRef(
+    ) -> *mut Operator1<ZoneCompactSet<MapRef>> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ZoneCompactSet<MapRef>>>());
+        let p_1 = memory as *mut Operator1<ZoneCompactSet<MapRef>>;
+        <Operator1<ZoneCompactSet<MapRef>>>::ctor_ZoneCompactSet_MapRef(
             p_1,
             opcode,
             properties,
@@ -3117,7 +3079,7 @@ impl Zone {
     pub unsafe fn New_54d3(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3126,10 +3088,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: TransitionAndStoreElementParameters,
-    ) -> *mut Operator1_4b7a {
-        let memory = Self::Allocate(this, size_of::<Operator1_4b7a>());
-        let p_1 = memory as *mut Operator1_4b7a;
-        Operator1_4b7a::ctor_TransitionAndStoreElementParameters(
+    ) -> *mut Operator1<TransitionAndStoreElementParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<TransitionAndStoreElementParameters>>());
+        let p_1 = memory as *mut Operator1<TransitionAndStoreElementParameters>;
+        <Operator1<TransitionAndStoreElementParameters>>::ctor_TransitionAndStoreElementParameters(
             p_1,
             opcode,
             properties,
@@ -3149,7 +3111,7 @@ impl Zone {
     pub unsafe fn New_5bf1(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3158,10 +3120,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: TransitionAndStoreNonNumberElementParameters,
-    ) -> *mut Operator1_6b58 {
-        let memory = Self::Allocate(this, size_of::<Operator1_6b58>());
-        let p_1 = memory as *mut Operator1_6b58;
-        Operator1_6b58::ctor_TransitionAndStoreNonNumberElementParameters(
+    ) -> *mut Operator1<TransitionAndStoreNonNumberElementParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<TransitionAndStoreNonNumberElementParameters>>());
+        let p_1 = memory as *mut Operator1<TransitionAndStoreNonNumberElementParameters>;
+        <Operator1<TransitionAndStoreNonNumberElementParameters>>::ctor_TransitionAndStoreNonNumberElementParameters(
             p_1,
             opcode,
             properties,
@@ -3181,7 +3143,7 @@ impl Zone {
     pub unsafe fn New_cd6e(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3190,10 +3152,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: TransitionAndStoreNumberElementParameters,
-    ) -> *mut Operator1_f154 {
-        let memory = Self::Allocate(this, size_of::<Operator1_f154>());
-        let p_1 = memory as *mut Operator1_f154;
-        Operator1_f154::ctor_TransitionAndStoreNumberElementParameters(
+    ) -> *mut Operator1<TransitionAndStoreNumberElementParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<TransitionAndStoreNumberElementParameters>>());
+        let p_1 = memory as *mut Operator1<TransitionAndStoreNumberElementParameters>;
+        <Operator1<TransitionAndStoreNumberElementParameters>>::ctor_TransitionAndStoreNumberElementParameters(
             p_1,
             opcode,
             properties,
@@ -3213,7 +3175,7 @@ impl Zone {
     pub unsafe fn New_Operator1_AllocateParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3222,10 +3184,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: AllocateParameters,
-    ) -> *mut Operator1_AllocateParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_AllocateParameters>());
-        let p_1 = memory as *mut Operator1_AllocateParameters;
-        Operator1_AllocateParameters::ctor_AllocateParameters(
+    ) -> *mut Operator1<AllocateParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<AllocateParameters>>());
+        let p_1 = memory as *mut Operator1<AllocateParameters>;
+        <Operator1<AllocateParameters>>::ctor_AllocateParameters(
             p_1,
             opcode,
             properties,
@@ -3245,7 +3207,7 @@ impl Zone {
     pub unsafe fn New_Operator1_AssertParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3254,10 +3216,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: AssertParameters,
-    ) -> *mut Operator1_AssertParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_AssertParameters>());
-        let p_1 = memory as *mut Operator1_AssertParameters;
-        Operator1_AssertParameters::ctor_AssertParameters(
+    ) -> *mut Operator1<AssertParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<AssertParameters>>());
+        let p_1 = memory as *mut Operator1<AssertParameters>;
+        <Operator1<AssertParameters>>::ctor_AssertParameters(
             p_1,
             opcode,
             properties,
@@ -3277,7 +3239,7 @@ impl Zone {
     pub unsafe fn New_Operator1_AtomicLoadParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3286,10 +3248,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: AtomicLoadParameters,
-    ) -> *mut Operator1_AtomicLoadParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicLoadParameters>());
-        let p_1 = memory as *mut Operator1_AtomicLoadParameters;
-        Operator1_AtomicLoadParameters::ctor_AtomicLoadParameters(
+    ) -> *mut Operator1<AtomicLoadParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<AtomicLoadParameters>>());
+        let p_1 = memory as *mut Operator1<AtomicLoadParameters>;
+        <Operator1<AtomicLoadParameters>>::ctor_AtomicLoadParameters(
             p_1,
             opcode,
             properties,
@@ -3309,7 +3271,7 @@ impl Zone {
     pub unsafe fn New_Operator1_AtomicStoreParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3318,10 +3280,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: AtomicStoreParameters,
-    ) -> *mut Operator1_AtomicStoreParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicStoreParameters>());
-        let p_1 = memory as *mut Operator1_AtomicStoreParameters;
-        Operator1_AtomicStoreParameters::ctor_AtomicStoreParameters(
+    ) -> *mut Operator1<AtomicStoreParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<AtomicStoreParameters>>());
+        let p_1 = memory as *mut Operator1<AtomicStoreParameters>;
+        <Operator1<AtomicStoreParameters>>::ctor_AtomicStoreParameters(
             p_1,
             opcode,
             properties,
@@ -3341,7 +3303,7 @@ impl Zone {
     pub unsafe fn New_Operator1_BigIntOperationHint(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3350,10 +3312,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: BigIntOperationHint,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_BigIntOperationHint(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_BigIntOperationHint(
             p_1,
             opcode,
             properties,
@@ -3373,7 +3335,7 @@ impl Zone {
     pub unsafe fn New_472e(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3382,10 +3344,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: BigIntOperationParameters,
-    ) -> *mut Operator1_BigIntOperationParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_BigIntOperationParameters>());
-        let p_1 = memory as *mut Operator1_BigIntOperationParameters;
-        Operator1_BigIntOperationParameters::ctor_BigIntOperationParameters(
+    ) -> *mut Operator1<BigIntOperationParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<BigIntOperationParameters>>());
+        let p_1 = memory as *mut Operator1<BigIntOperationParameters>;
+        <Operator1<BigIntOperationParameters>>::ctor_BigIntOperationParameters(
             p_1,
             opcode,
             properties,
@@ -3405,7 +3367,7 @@ impl Zone {
     pub unsafe fn New_a76e(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3414,10 +3376,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CallForwardVarargsParameters,
-    ) -> *mut Operator1_CallForwardVarargsParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CallForwardVarargsParameters>());
-        let p_1 = memory as *mut Operator1_CallForwardVarargsParameters;
-        Operator1_CallForwardVarargsParameters::ctor_CallForwardVarargsParameters(
+    ) -> *mut Operator1<CallForwardVarargsParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CallForwardVarargsParameters>>());
+        let p_1 = memory as *mut Operator1<CallForwardVarargsParameters>;
+        <Operator1<CallForwardVarargsParameters>>::ctor_CallForwardVarargsParameters(
             p_1,
             opcode,
             properties,
@@ -3437,7 +3399,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CallParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3446,10 +3408,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CallParameters,
-    ) -> *mut Operator1_CallParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CallParameters>());
-        let p_1 = memory as *mut Operator1_CallParameters;
-        Operator1_CallParameters::ctor_CallParameters(
+    ) -> *mut Operator1<CallParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CallParameters>>());
+        let p_1 = memory as *mut Operator1<CallParameters>;
+        <Operator1<CallParameters>>::ctor_CallParameters(
             p_1,
             opcode,
             properties,
@@ -3469,7 +3431,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CallRuntimeParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3478,10 +3440,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CallRuntimeParameters,
-    ) -> *mut Operator1_CallRuntimeParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CallRuntimeParameters>());
-        let p_1 = memory as *mut Operator1_CallRuntimeParameters;
-        Operator1_CallRuntimeParameters::ctor_CallRuntimeParameters(
+    ) -> *mut Operator1<CallRuntimeParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CallRuntimeParameters>>());
+        let p_1 = memory as *mut Operator1<CallRuntimeParameters>;
+        <Operator1<CallRuntimeParameters>>::ctor_CallRuntimeParameters(
             p_1,
             opcode,
             properties,
@@ -3501,7 +3463,7 @@ impl Zone {
     pub unsafe fn New_6231(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3510,10 +3472,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckFloat64HoleParameters,
-    ) -> *mut Operator1_CheckFloat64HoleParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckFloat64HoleParameters>());
-        let p_1 = memory as *mut Operator1_CheckFloat64HoleParameters;
-        Operator1_CheckFloat64HoleParameters::ctor_CheckFloat64HoleParameters(
+    ) -> *mut Operator1<CheckFloat64HoleParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckFloat64HoleParameters>>());
+        let p_1 = memory as *mut Operator1<CheckFloat64HoleParameters>;
+        <Operator1<CheckFloat64HoleParameters>>::ctor_CheckFloat64HoleParameters(
             p_1,
             opcode,
             properties,
@@ -3533,7 +3495,7 @@ impl Zone {
     pub unsafe fn New_b1b9(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3542,10 +3504,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckHomomorphicParameters,
-    ) -> *mut Operator1_CheckHomomorphicParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckHomomorphicParameters>());
-        let p_1 = memory as *mut Operator1_CheckHomomorphicParameters;
-        Operator1_CheckHomomorphicParameters::ctor_CheckHomomorphicParameters(
+    ) -> *mut Operator1<CheckHomomorphicParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckHomomorphicParameters>>());
+        let p_1 = memory as *mut Operator1<CheckHomomorphicParameters>;
+        <Operator1<CheckHomomorphicParameters>>::ctor_CheckHomomorphicParameters(
             p_1,
             opcode,
             properties,
@@ -3565,7 +3527,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CheckIfParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3574,10 +3536,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckIfParameters,
-    ) -> *mut Operator1_CheckIfParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckIfParameters>());
-        let p_1 = memory as *mut Operator1_CheckIfParameters;
-        Operator1_CheckIfParameters::ctor_CheckIfParameters(
+    ) -> *mut Operator1<CheckIfParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckIfParameters>>());
+        let p_1 = memory as *mut Operator1<CheckIfParameters>;
+        <Operator1<CheckIfParameters>>::ctor_CheckIfParameters(
             p_1,
             opcode,
             properties,
@@ -3597,7 +3559,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CheckMapsParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3606,10 +3568,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckMapsParameters,
-    ) -> *mut Operator1_CheckMapsParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckMapsParameters>());
-        let p_1 = memory as *mut Operator1_CheckMapsParameters;
-        Operator1_CheckMapsParameters::ctor_CheckMapsParameters(
+    ) -> *mut Operator1<CheckMapsParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckMapsParameters>>());
+        let p_1 = memory as *mut Operator1<CheckMapsParameters>;
+        <Operator1<CheckMapsParameters>>::ctor_CheckMapsParameters(
             p_1,
             opcode,
             properties,
@@ -3629,7 +3591,7 @@ impl Zone {
     pub unsafe fn New_469a(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3638,10 +3600,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckMinusZeroParameters,
-    ) -> *mut Operator1_CheckMinusZeroParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckMinusZeroParameters>());
-        let p_1 = memory as *mut Operator1_CheckMinusZeroParameters;
-        Operator1_CheckMinusZeroParameters::ctor_CheckMinusZeroParameters(
+    ) -> *mut Operator1<CheckMinusZeroParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckMinusZeroParameters>>());
+        let p_1 = memory as *mut Operator1<CheckMinusZeroParameters>;
+        <Operator1<CheckMinusZeroParameters>>::ctor_CheckMinusZeroParameters(
             p_1,
             opcode,
             properties,
@@ -3661,7 +3623,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CheckParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3670,10 +3632,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckParameters,
-    ) -> *mut Operator1_CheckParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckParameters>());
-        let p_1 = memory as *mut Operator1_CheckParameters;
-        Operator1_CheckParameters::ctor_CheckParameters(
+    ) -> *mut Operator1<CheckParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckParameters>>());
+        let p_1 = memory as *mut Operator1<CheckParameters>;
+        <Operator1<CheckParameters>>::ctor_CheckParameters(
             p_1,
             opcode,
             properties,
@@ -3693,7 +3655,7 @@ impl Zone {
     pub unsafe fn New_536c(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3702,10 +3664,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CheckTaggedInputParameters,
-    ) -> *mut Operator1_CheckTaggedInputParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CheckTaggedInputParameters>());
-        let p_1 = memory as *mut Operator1_CheckTaggedInputParameters;
-        Operator1_CheckTaggedInputParameters::ctor_CheckTaggedInputParameters(
+    ) -> *mut Operator1<CheckTaggedInputParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CheckTaggedInputParameters>>());
+        let p_1 = memory as *mut Operator1<CheckTaggedInputParameters>;
+        <Operator1<CheckTaggedInputParameters>>::ctor_CheckTaggedInputParameters(
             p_1,
             opcode,
             properties,
@@ -3725,7 +3687,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CloneObjectParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3734,10 +3696,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CloneObjectParameters,
-    ) -> *mut Operator1_CloneObjectParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CloneObjectParameters>());
-        let p_1 = memory as *mut Operator1_CloneObjectParameters;
-        Operator1_CloneObjectParameters::ctor_CloneObjectParameters(
+    ) -> *mut Operator1<CloneObjectParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CloneObjectParameters>>());
+        let p_1 = memory as *mut Operator1<CloneObjectParameters>;
+        <Operator1<CloneObjectParameters>>::ctor_CloneObjectParameters(
             p_1,
             opcode,
             properties,
@@ -3757,7 +3719,7 @@ impl Zone {
     pub unsafe fn New_09b1(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3766,10 +3728,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ConstructForwardVarargsParameters,
-    ) -> *mut Operator1_f043 {
-        let memory = Self::Allocate(this, size_of::<Operator1_f043>());
-        let p_1 = memory as *mut Operator1_f043;
-        Operator1_f043::ctor_ConstructForwardVarargsParameters(
+    ) -> *mut Operator1<ConstructForwardVarargsParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ConstructForwardVarargsParameters>>());
+        let p_1 = memory as *mut Operator1<ConstructForwardVarargsParameters>;
+        <Operator1<ConstructForwardVarargsParameters>>::ctor_ConstructForwardVarargsParameters(
             p_1,
             opcode,
             properties,
@@ -3789,7 +3751,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ConstructParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3798,10 +3760,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ConstructParameters,
-    ) -> *mut Operator1_ConstructParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_ConstructParameters>());
-        let p_1 = memory as *mut Operator1_ConstructParameters;
-        Operator1_ConstructParameters::ctor_ConstructParameters(
+    ) -> *mut Operator1<ConstructParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ConstructParameters>>());
+        let p_1 = memory as *mut Operator1<ConstructParameters>;
+        <Operator1<ConstructParameters>>::ctor_ConstructParameters(
             p_1,
             opcode,
             properties,
@@ -3821,7 +3783,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ContextAccess(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3830,10 +3792,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ContextAccess,
-    ) -> *mut Operator1_ContextAccess {
-        let memory = Self::Allocate(this, size_of::<Operator1_ContextAccess>());
-        let p_1 = memory as *mut Operator1_ContextAccess;
-        Operator1_ContextAccess::ctor_ContextAccess(
+    ) -> *mut Operator1<ContextAccess> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ContextAccess>>());
+        let p_1 = memory as *mut Operator1<ContextAccess>;
+        <Operator1<ContextAccess>>::ctor_ContextAccess(
             p_1,
             opcode,
             properties,
@@ -3853,7 +3815,7 @@ impl Zone {
     pub unsafe fn New_a381(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3862,10 +3824,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateArrayIteratorParameters,
-    ) -> *mut Operator1_CreateArrayIteratorParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CreateArrayIteratorParameters>());
-        let p_1 = memory as *mut Operator1_CreateArrayIteratorParameters;
-        Operator1_CreateArrayIteratorParameters::ctor_CreateArrayIteratorParameters(
+    ) -> *mut Operator1<CreateArrayIteratorParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateArrayIteratorParameters>>());
+        let p_1 = memory as *mut Operator1<CreateArrayIteratorParameters>;
+        <Operator1<CreateArrayIteratorParameters>>::ctor_CreateArrayIteratorParameters(
             p_1,
             opcode,
             properties,
@@ -3885,7 +3847,7 @@ impl Zone {
     pub unsafe fn New_Operator1_CreateArrayParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3894,10 +3856,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateArrayParameters,
-    ) -> *mut Operator1_CreateArrayParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CreateArrayParameters>());
-        let p_1 = memory as *mut Operator1_CreateArrayParameters;
-        Operator1_CreateArrayParameters::ctor_CreateArrayParameters(
+    ) -> *mut Operator1<CreateArrayParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateArrayParameters>>());
+        let p_1 = memory as *mut Operator1<CreateArrayParameters>;
+        <Operator1<CreateArrayParameters>>::ctor_CreateArrayParameters(
             p_1,
             opcode,
             properties,
@@ -3917,7 +3879,7 @@ impl Zone {
     pub unsafe fn New_1823(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3926,10 +3888,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateBoundFunctionParameters,
-    ) -> *mut Operator1_CreateBoundFunctionParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CreateBoundFunctionParameters>());
-        let p_1 = memory as *mut Operator1_CreateBoundFunctionParameters;
-        Operator1_CreateBoundFunctionParameters::ctor_CreateBoundFunctionParameters(
+    ) -> *mut Operator1<CreateBoundFunctionParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateBoundFunctionParameters>>());
+        let p_1 = memory as *mut Operator1<CreateBoundFunctionParameters>;
+        <Operator1<CreateBoundFunctionParameters>>::ctor_CreateBoundFunctionParameters(
             p_1,
             opcode,
             properties,
@@ -3949,7 +3911,7 @@ impl Zone {
     pub unsafe fn New_0f05(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3958,10 +3920,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateCollectionIteratorParameters,
-    ) -> *mut Operator1_304b {
-        let memory = Self::Allocate(this, size_of::<Operator1_304b>());
-        let p_1 = memory as *mut Operator1_304b;
-        Operator1_304b::ctor_CreateCollectionIteratorParameters(
+    ) -> *mut Operator1<CreateCollectionIteratorParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateCollectionIteratorParameters>>());
+        let p_1 = memory as *mut Operator1<CreateCollectionIteratorParameters>;
+        <Operator1<CreateCollectionIteratorParameters>>::ctor_CreateCollectionIteratorParameters(
             p_1,
             opcode,
             properties,
@@ -3981,7 +3943,7 @@ impl Zone {
     pub unsafe fn New_e473(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -3990,10 +3952,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateFunctionContextParameters,
-    ) -> *mut Operator1_CreateFunctionContextParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CreateFunctionContextParameters>());
-        let p_1 = memory as *mut Operator1_CreateFunctionContextParameters;
-        Operator1_CreateFunctionContextParameters::ctor_CreateFunctionContextParameters(
+    ) -> *mut Operator1<CreateFunctionContextParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateFunctionContextParameters>>());
+        let p_1 = memory as *mut Operator1<CreateFunctionContextParameters>;
+        <Operator1<CreateFunctionContextParameters>>::ctor_CreateFunctionContextParameters(
             p_1,
             opcode,
             properties,
@@ -4013,7 +3975,7 @@ impl Zone {
     pub unsafe fn New_658c(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4022,10 +3984,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateGeneratorObjectParameters,
-    ) -> *mut Operator1_CreateGeneratorObjectParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CreateGeneratorObjectParameters>());
-        let p_1 = memory as *mut Operator1_CreateGeneratorObjectParameters;
-        Operator1_CreateGeneratorObjectParameters::ctor_CreateGeneratorObjectParameters(
+    ) -> *mut Operator1<CreateGeneratorObjectParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateGeneratorObjectParameters>>());
+        let p_1 = memory as *mut Operator1<CreateGeneratorObjectParameters>;
+        <Operator1<CreateGeneratorObjectParameters>>::ctor_CreateGeneratorObjectParameters(
             p_1,
             opcode,
             properties,
@@ -4045,7 +4007,7 @@ impl Zone {
     pub unsafe fn New_cd96(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4054,10 +4016,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: CreateLiteralParameters,
-    ) -> *mut Operator1_CreateLiteralParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_CreateLiteralParameters>());
-        let p_1 = memory as *mut Operator1_CreateLiteralParameters;
-        Operator1_CreateLiteralParameters::ctor_CreateLiteralParameters(
+    ) -> *mut Operator1<CreateLiteralParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<CreateLiteralParameters>>());
+        let p_1 = memory as *mut Operator1<CreateLiteralParameters>;
+        <Operator1<CreateLiteralParameters>>::ctor_CreateLiteralParameters(
             p_1,
             opcode,
             properties,
@@ -4077,7 +4039,7 @@ impl Zone {
     pub unsafe fn New_9ca9(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4086,10 +4048,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: DefineNamedOwnPropertyParameters,
-    ) -> *mut Operator1_DefineNamedOwnPropertyParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_DefineNamedOwnPropertyParameters>());
-        let p_1 = memory as *mut Operator1_DefineNamedOwnPropertyParameters;
-        Operator1_DefineNamedOwnPropertyParameters::ctor_DefineNamedOwnPropertyParameters(
+    ) -> *mut Operator1<DefineNamedOwnPropertyParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<DefineNamedOwnPropertyParameters>>());
+        let p_1 = memory as *mut Operator1<DefineNamedOwnPropertyParameters>;
+        <Operator1<DefineNamedOwnPropertyParameters>>::ctor_DefineNamedOwnPropertyParameters(
             p_1,
             opcode,
             properties,
@@ -4109,7 +4071,7 @@ impl Zone {
     pub unsafe fn New_Operator1_DeoptimizeParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4118,10 +4080,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: DeoptimizeParameters,
-    ) -> *mut Operator1_DeoptimizeParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_DeoptimizeParameters>());
-        let p_1 = memory as *mut Operator1_DeoptimizeParameters;
-        Operator1_DeoptimizeParameters::ctor_DeoptimizeParameters(
+    ) -> *mut Operator1<DeoptimizeParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<DeoptimizeParameters>>());
+        let p_1 = memory as *mut Operator1<DeoptimizeParameters>;
+        <Operator1<DeoptimizeParameters>>::ctor_DeoptimizeParameters(
             p_1,
             opcode,
             properties,
@@ -4141,7 +4103,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ElementAccess(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4150,10 +4112,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ElementAccess,
-    ) -> *mut Operator1_ElementAccess {
-        let memory = Self::Allocate(this, size_of::<Operator1_ElementAccess>());
-        let p_1 = memory as *mut Operator1_ElementAccess;
-        Operator1_ElementAccess::ctor_ElementAccess(
+    ) -> *mut Operator1<ElementAccess> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ElementAccess>>());
+        let p_1 = memory as *mut Operator1<ElementAccess>;
+        <Operator1<ElementAccess>>::ctor_ElementAccess(
             p_1,
             opcode,
             properties,
@@ -4173,7 +4135,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ElementsTransition(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4182,10 +4144,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ElementsTransition,
-    ) -> *mut Operator1_ElementsTransition {
-        let memory = Self::Allocate(this, size_of::<Operator1_ElementsTransition>());
-        let p_1 = memory as *mut Operator1_ElementsTransition;
-        Operator1_ElementsTransition::ctor_ElementsTransition(
+    ) -> *mut Operator1<ElementsTransition> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ElementsTransition>>());
+        let p_1 = memory as *mut Operator1<ElementsTransition>;
+        <Operator1<ElementsTransition>>::ctor_ElementsTransition(
             p_1,
             opcode,
             properties,
@@ -4205,7 +4167,7 @@ impl Zone {
     pub unsafe fn New_43d6(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4214,10 +4176,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ElementsTransitionWithMultipleSources,
-    ) -> *mut Operator1_5b53 {
-        let memory = Self::Allocate(this, size_of::<Operator1_5b53>());
-        let p_1 = memory as *mut Operator1_5b53;
-        Operator1_5b53::ctor_ElementsTransitionWithMultipleSources(
+    ) -> *mut Operator1<ElementsTransitionWithMultipleSources> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ElementsTransitionWithMultipleSources>>());
+        let p_1 = memory as *mut Operator1<ElementsTransitionWithMultipleSources>;
+        <Operator1<ElementsTransitionWithMultipleSources>>::ctor_ElementsTransitionWithMultipleSources(
             p_1,
             opcode,
             properties,
@@ -4237,7 +4199,7 @@ impl Zone {
     pub unsafe fn New_Operator1_EmbeddedHintParameter(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4246,10 +4208,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: EmbeddedHintParameter,
-    ) -> *mut Operator1_EmbeddedHintParameter {
-        let memory = Self::Allocate(this, size_of::<Operator1_EmbeddedHintParameter>());
-        let p_1 = memory as *mut Operator1_EmbeddedHintParameter;
-        Operator1_EmbeddedHintParameter::ctor_EmbeddedHintParameter(
+    ) -> *mut Operator1<EmbeddedHintParameter> {
+        let memory = Self::Allocate(this, size_of::<Operator1<EmbeddedHintParameter>>());
+        let p_1 = memory as *mut Operator1<EmbeddedHintParameter>;
+        <Operator1<EmbeddedHintParameter>>::ctor_EmbeddedHintParameter(
             p_1,
             opcode,
             properties,
@@ -4269,7 +4231,7 @@ impl Zone {
     pub unsafe fn New_6d34(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4278,10 +4240,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ExitMachineGraphParameters,
-    ) -> *mut Operator1_ExitMachineGraphParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_ExitMachineGraphParameters>());
-        let p_1 = memory as *mut Operator1_ExitMachineGraphParameters;
-        Operator1_ExitMachineGraphParameters::ctor_ExitMachineGraphParameters(
+    ) -> *mut Operator1<ExitMachineGraphParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ExitMachineGraphParameters>>());
+        let p_1 = memory as *mut Operator1<ExitMachineGraphParameters>;
+        <Operator1<ExitMachineGraphParameters>>::ctor_ExitMachineGraphParameters(
             p_1,
             opcode,
             properties,
@@ -4301,7 +4263,7 @@ impl Zone {
     pub unsafe fn New_Operator1_FastApiCallParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4310,10 +4272,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: FastApiCallParameters,
-    ) -> *mut Operator1_FastApiCallParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_FastApiCallParameters>());
-        let p_1 = memory as *mut Operator1_FastApiCallParameters;
-        Operator1_FastApiCallParameters::ctor_FastApiCallParameters(
+    ) -> *mut Operator1<FastApiCallParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<FastApiCallParameters>>());
+        let p_1 = memory as *mut Operator1<FastApiCallParameters>;
+        <Operator1<FastApiCallParameters>>::ctor_FastApiCallParameters(
             p_1,
             opcode,
             properties,
@@ -4333,7 +4295,7 @@ impl Zone {
     pub unsafe fn New_Operator1_FeedbackParameter(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4342,10 +4304,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: FeedbackParameter,
-    ) -> *mut Operator1_FeedbackParameter {
-        let memory = Self::Allocate(this, size_of::<Operator1_FeedbackParameter>());
-        let p_1 = memory as *mut Operator1_FeedbackParameter;
-        Operator1_FeedbackParameter::ctor_FeedbackParameter(
+    ) -> *mut Operator1<FeedbackParameter> {
+        let memory = Self::Allocate(this, size_of::<Operator1<FeedbackParameter>>());
+        let p_1 = memory as *mut Operator1<FeedbackParameter>;
+        <Operator1<FeedbackParameter>>::ctor_FeedbackParameter(
             p_1,
             opcode,
             properties,
@@ -4365,7 +4327,7 @@ impl Zone {
     pub unsafe fn New_Operator1_FeedbackSource(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4374,10 +4336,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: FeedbackSource,
-    ) -> *mut Operator1_FeedbackSource {
-        let memory = Self::Allocate(this, size_of::<Operator1_FeedbackSource>());
-        let p_1 = memory as *mut Operator1_FeedbackSource;
-        Operator1_FeedbackSource::ctor_FeedbackSource(
+    ) -> *mut Operator1<FeedbackSource> {
+        let memory = Self::Allocate(this, size_of::<Operator1<FeedbackSource>>());
+        let p_1 = memory as *mut Operator1<FeedbackSource>;
+        <Operator1<FeedbackSource>>::ctor_FeedbackSource(
             p_1,
             opcode,
             properties,
@@ -4397,7 +4359,7 @@ impl Zone {
     pub unsafe fn New_Operator1_FieldAccess(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4406,10 +4368,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: FieldAccess,
-    ) -> *mut Operator1_FieldAccess {
-        let memory = Self::Allocate(this, size_of::<Operator1_FieldAccess>());
-        let p_1 = memory as *mut Operator1_FieldAccess;
-        Operator1_FieldAccess::ctor_FieldAccess(
+    ) -> *mut Operator1<FieldAccess> {
+        let memory = Self::Allocate(this, size_of::<Operator1<FieldAccess>>());
+        let p_1 = memory as *mut Operator1<FieldAccess>;
+        <Operator1<FieldAccess>>::ctor_FieldAccess(
             p_1,
             opcode,
             properties,
@@ -4429,7 +4391,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ForInParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4438,10 +4400,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ForInParameters,
-    ) -> *mut Operator1_ForInParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_ForInParameters>());
-        let p_1 = memory as *mut Operator1_ForInParameters;
-        Operator1_ForInParameters::ctor_ForInParameters(
+    ) -> *mut Operator1<ForInParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ForInParameters>>());
+        let p_1 = memory as *mut Operator1<ForInParameters>;
+        <Operator1<ForInParameters>>::ctor_ForInParameters(
             p_1,
             opcode,
             properties,
@@ -4461,7 +4423,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ForOfNextParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4470,10 +4432,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ForOfNextParameters,
-    ) -> *mut Operator1_ForOfNextParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_ForOfNextParameters>());
-        let p_1 = memory as *mut Operator1_ForOfNextParameters;
-        Operator1_ForOfNextParameters::ctor_ForOfNextParameters(
+    ) -> *mut Operator1<ForOfNextParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ForOfNextParameters>>());
+        let p_1 = memory as *mut Operator1<ForOfNextParameters>;
+        <Operator1<ForOfNextParameters>>::ctor_ForOfNextParameters(
             p_1,
             opcode,
             properties,
@@ -4493,7 +4455,7 @@ impl Zone {
     pub unsafe fn New_Operator1_FrameStateInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4502,10 +4464,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: FrameStateInfo,
-    ) -> *mut Operator1_FrameStateInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_FrameStateInfo>());
-        let p_1 = memory as *mut Operator1_FrameStateInfo;
-        Operator1_FrameStateInfo::ctor_FrameStateInfo(
+    ) -> *mut Operator1<FrameStateInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<FrameStateInfo>>());
+        let p_1 = memory as *mut Operator1<FrameStateInfo>;
+        <Operator1<FrameStateInfo>>::ctor_FrameStateInfo(
             p_1,
             opcode,
             properties,
@@ -4525,7 +4487,7 @@ impl Zone {
     pub unsafe fn New_Operator1_GetIteratorParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4534,10 +4496,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: GetIteratorParameters,
-    ) -> *mut Operator1_GetIteratorParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_GetIteratorParameters>());
-        let p_1 = memory as *mut Operator1_GetIteratorParameters;
-        Operator1_GetIteratorParameters::ctor_GetIteratorParameters(
+    ) -> *mut Operator1<GetIteratorParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<GetIteratorParameters>>());
+        let p_1 = memory as *mut Operator1<GetIteratorParameters>;
+        <Operator1<GetIteratorParameters>>::ctor_GetIteratorParameters(
             p_1,
             opcode,
             properties,
@@ -4557,7 +4519,7 @@ impl Zone {
     pub unsafe fn New_41e7(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4566,10 +4528,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: GetTemplateObjectParameters,
-    ) -> *mut Operator1_GetTemplateObjectParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_GetTemplateObjectParameters>());
-        let p_1 = memory as *mut Operator1_GetTemplateObjectParameters;
-        Operator1_GetTemplateObjectParameters::ctor_GetTemplateObjectParameters(
+    ) -> *mut Operator1<GetTemplateObjectParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<GetTemplateObjectParameters>>());
+        let p_1 = memory as *mut Operator1<GetTemplateObjectParameters>;
+        <Operator1<GetTemplateObjectParameters>>::ctor_GetTemplateObjectParameters(
             p_1,
             opcode,
             properties,
@@ -4589,7 +4551,7 @@ impl Zone {
     pub unsafe fn New_4ea0(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4598,10 +4560,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: GrowFastElementsParameters,
-    ) -> *mut Operator1_GrowFastElementsParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_GrowFastElementsParameters>());
-        let p_1 = memory as *mut Operator1_GrowFastElementsParameters;
-        Operator1_GrowFastElementsParameters::ctor_GrowFastElementsParameters(
+    ) -> *mut Operator1<GrowFastElementsParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<GrowFastElementsParameters>>());
+        let p_1 = memory as *mut Operator1<GrowFastElementsParameters>;
+        <Operator1<GrowFastElementsParameters>>::ctor_GrowFastElementsParameters(
             p_1,
             opcode,
             properties,
@@ -4621,7 +4583,7 @@ impl Zone {
     pub unsafe fn New_Operator1_IfValueParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4630,10 +4592,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: IfValueParameters,
-    ) -> *mut Operator1_IfValueParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_IfValueParameters>());
-        let p_1 = memory as *mut Operator1_IfValueParameters;
-        Operator1_IfValueParameters::ctor_IfValueParameters(
+    ) -> *mut Operator1<IfValueParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<IfValueParameters>>());
+        let p_1 = memory as *mut Operator1<IfValueParameters>;
+        <Operator1<IfValueParameters>>::ctor_IfValueParameters(
             p_1,
             opcode,
             properties,
@@ -4653,7 +4615,7 @@ impl Zone {
     pub unsafe fn New_Operator1_JSWasmCallParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4662,10 +4624,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: JSWasmCallParameters,
-    ) -> *mut Operator1_JSWasmCallParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_JSWasmCallParameters>());
-        let p_1 = memory as *mut Operator1_JSWasmCallParameters;
-        Operator1_JSWasmCallParameters::ctor_JSWasmCallParameters(
+    ) -> *mut Operator1<JSWasmCallParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<JSWasmCallParameters>>());
+        let p_1 = memory as *mut Operator1<JSWasmCallParameters>;
+        <Operator1<JSWasmCallParameters>>::ctor_JSWasmCallParameters(
             p_1,
             opcode,
             properties,
@@ -4685,7 +4647,7 @@ impl Zone {
     pub unsafe fn New_bb6d(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4694,10 +4656,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: LoadDictionaryFieldParameters,
-    ) -> *mut Operator1_LoadDictionaryFieldParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_LoadDictionaryFieldParameters>());
-        let p_1 = memory as *mut Operator1_LoadDictionaryFieldParameters;
-        Operator1_LoadDictionaryFieldParameters::ctor_LoadDictionaryFieldParameters(
+    ) -> *mut Operator1<LoadDictionaryFieldParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<LoadDictionaryFieldParameters>>());
+        let p_1 = memory as *mut Operator1<LoadDictionaryFieldParameters>;
+        <Operator1<LoadDictionaryFieldParameters>>::ctor_LoadDictionaryFieldParameters(
             p_1,
             opcode,
             properties,
@@ -4717,7 +4679,7 @@ impl Zone {
     pub unsafe fn New_Operator1_LoadGlobalParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4726,10 +4688,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: LoadGlobalParameters,
-    ) -> *mut Operator1_LoadGlobalParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_LoadGlobalParameters>());
-        let p_1 = memory as *mut Operator1_LoadGlobalParameters;
-        Operator1_LoadGlobalParameters::ctor_LoadGlobalParameters(
+    ) -> *mut Operator1<LoadGlobalParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<LoadGlobalParameters>>());
+        let p_1 = memory as *mut Operator1<LoadGlobalParameters>;
+        <Operator1<LoadGlobalParameters>>::ctor_LoadGlobalParameters(
             p_1,
             opcode,
             properties,
@@ -4749,7 +4711,7 @@ impl Zone {
     pub unsafe fn New_Operator1_LoadLaneParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4758,10 +4720,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: LoadLaneParameters,
-    ) -> *mut Operator1_LoadLaneParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_LoadLaneParameters>());
-        let p_1 = memory as *mut Operator1_LoadLaneParameters;
-        Operator1_LoadLaneParameters::ctor_LoadLaneParameters(
+    ) -> *mut Operator1<LoadLaneParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<LoadLaneParameters>>());
+        let p_1 = memory as *mut Operator1<LoadLaneParameters>;
+        <Operator1<LoadLaneParameters>>::ctor_LoadLaneParameters(
             p_1,
             opcode,
             properties,
@@ -4781,7 +4743,7 @@ impl Zone {
     pub unsafe fn New_Operator1_NamedAccess(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4790,10 +4752,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: NamedAccess,
-    ) -> *mut Operator1_NamedAccess {
-        let memory = Self::Allocate(this, size_of::<Operator1_NamedAccess>());
-        let p_1 = memory as *mut Operator1_NamedAccess;
-        Operator1_NamedAccess::ctor_NamedAccess(
+    ) -> *mut Operator1<NamedAccess> {
+        let memory = Self::Allocate(this, size_of::<Operator1<NamedAccess>>());
+        let p_1 = memory as *mut Operator1<NamedAccess>;
+        <Operator1<NamedAccess>>::ctor_NamedAccess(
             p_1,
             opcode,
             properties,
@@ -4813,7 +4775,7 @@ impl Zone {
     pub unsafe fn New_f89f(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4822,10 +4784,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: NewArgumentsElementsParameters,
-    ) -> *mut Operator1_NewArgumentsElementsParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_NewArgumentsElementsParameters>());
-        let p_1 = memory as *mut Operator1_NewArgumentsElementsParameters;
-        Operator1_NewArgumentsElementsParameters::ctor_NewArgumentsElementsParameters(
+    ) -> *mut Operator1<NewArgumentsElementsParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<NewArgumentsElementsParameters>>());
+        let p_1 = memory as *mut Operator1<NewArgumentsElementsParameters>;
+        <Operator1<NewArgumentsElementsParameters>>::ctor_NewArgumentsElementsParameters(
             p_1,
             opcode,
             properties,
@@ -4845,7 +4807,7 @@ impl Zone {
     pub unsafe fn New_2983(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4854,10 +4816,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: NumberOperationParameters,
-    ) -> *mut Operator1_NumberOperationParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_NumberOperationParameters>());
-        let p_1 = memory as *mut Operator1_NumberOperationParameters;
-        Operator1_NumberOperationParameters::ctor_NumberOperationParameters(
+    ) -> *mut Operator1<NumberOperationParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<NumberOperationParameters>>());
+        let p_1 = memory as *mut Operator1<NumberOperationParameters>;
+        <Operator1<NumberOperationParameters>>::ctor_NumberOperationParameters(
             p_1,
             opcode,
             properties,
@@ -4877,7 +4839,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ObjectAccess(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4886,10 +4848,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ObjectAccess,
-    ) -> *mut Operator1_ObjectAccess {
-        let memory = Self::Allocate(this, size_of::<Operator1_ObjectAccess>());
-        let p_1 = memory as *mut Operator1_ObjectAccess;
-        Operator1_ObjectAccess::ctor_ObjectAccess(
+    ) -> *mut Operator1<ObjectAccess> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ObjectAccess>>());
+        let p_1 = memory as *mut Operator1<ObjectAccess>;
+        <Operator1<ObjectAccess>>::ctor_ObjectAccess(
             p_1,
             opcode,
             properties,
@@ -4909,7 +4871,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ObjectStateInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4918,10 +4880,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ObjectStateInfo,
-    ) -> *mut Operator1_ObjectStateInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_ObjectStateInfo>());
-        let p_1 = memory as *mut Operator1_ObjectStateInfo;
-        Operator1_ObjectStateInfo::ctor_ObjectStateInfo(
+    ) -> *mut Operator1<ObjectStateInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ObjectStateInfo>>());
+        let p_1 = memory as *mut Operator1<ObjectStateInfo>;
+        <Operator1<ObjectStateInfo>>::ctor_ObjectStateInfo(
             p_1,
             opcode,
             properties,
@@ -4941,7 +4903,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ParameterInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4950,10 +4912,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ParameterInfo,
-    ) -> *mut Operator1_ParameterInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_ParameterInfo>());
-        let p_1 = memory as *mut Operator1_ParameterInfo;
-        Operator1_ParameterInfo::ctor_ParameterInfo(
+    ) -> *mut Operator1<ParameterInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ParameterInfo>>());
+        let p_1 = memory as *mut Operator1<ParameterInfo>;
+        <Operator1<ParameterInfo>>::ctor_ParameterInfo(
             p_1,
             opcode,
             properties,
@@ -4973,7 +4935,7 @@ impl Zone {
     pub unsafe fn New_Operator1_PropertyAccess(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -4982,10 +4944,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: PropertyAccess,
-    ) -> *mut Operator1_PropertyAccess {
-        let memory = Self::Allocate(this, size_of::<Operator1_PropertyAccess>());
-        let p_1 = memory as *mut Operator1_PropertyAccess;
-        Operator1_PropertyAccess::ctor_PropertyAccess(
+    ) -> *mut Operator1<PropertyAccess> {
+        let memory = Self::Allocate(this, size_of::<Operator1<PropertyAccess>>());
+        let p_1 = memory as *mut Operator1<PropertyAccess>;
+        <Operator1<PropertyAccess>>::ctor_PropertyAccess(
             p_1,
             opcode,
             properties,
@@ -5005,7 +4967,7 @@ impl Zone {
     pub unsafe fn New_da73(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5014,10 +4976,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: RelocatablePtrConstantInfo,
-    ) -> *mut Operator1_RelocatablePtrConstantInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_RelocatablePtrConstantInfo>());
-        let p_1 = memory as *mut Operator1_RelocatablePtrConstantInfo;
-        Operator1_RelocatablePtrConstantInfo::ctor_RelocatablePtrConstantInfo(
+    ) -> *mut Operator1<RelocatablePtrConstantInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<RelocatablePtrConstantInfo>>());
+        let p_1 = memory as *mut Operator1<RelocatablePtrConstantInfo>;
+        <Operator1<RelocatablePtrConstantInfo>>::ctor_RelocatablePtrConstantInfo(
             p_1,
             opcode,
             properties,
@@ -5037,7 +4999,7 @@ impl Zone {
     pub unsafe fn New_cbcf(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5046,10 +5008,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: SLVerifierHintParameters,
-    ) -> *mut Operator1_SLVerifierHintParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_SLVerifierHintParameters>());
-        let p_1 = memory as *mut Operator1_SLVerifierHintParameters;
-        Operator1_SLVerifierHintParameters::ctor_SLVerifierHintParameters(
+    ) -> *mut Operator1<SLVerifierHintParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<SLVerifierHintParameters>>());
+        let p_1 = memory as *mut Operator1<SLVerifierHintParameters>;
+        <Operator1<SLVerifierHintParameters>>::ctor_SLVerifierHintParameters(
             p_1,
             opcode,
             properties,
@@ -5069,7 +5031,7 @@ impl Zone {
     pub unsafe fn New_Operator1_ScopeInfoRef(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5078,10 +5040,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: ScopeInfoRef,
-    ) -> *mut Operator1_ScopeInfoRef {
-        let memory = Self::Allocate(this, size_of::<Operator1_ScopeInfoRef>());
-        let p_1 = memory as *mut Operator1_ScopeInfoRef;
-        Operator1_ScopeInfoRef::ctor_ScopeInfoRef(
+    ) -> *mut Operator1<ScopeInfoRef> {
+        let memory = Self::Allocate(this, size_of::<Operator1<ScopeInfoRef>>());
+        let p_1 = memory as *mut Operator1<ScopeInfoRef>;
+        <Operator1<ScopeInfoRef>>::ctor_ScopeInfoRef(
             p_1,
             opcode,
             properties,
@@ -5101,7 +5063,7 @@ impl Zone {
     pub unsafe fn New_Operator1_SelectParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5110,10 +5072,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: SelectParameters,
-    ) -> *mut Operator1_SelectParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_SelectParameters>());
-        let p_1 = memory as *mut Operator1_SelectParameters;
-        Operator1_SelectParameters::ctor_SelectParameters(
+    ) -> *mut Operator1<SelectParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<SelectParameters>>());
+        let p_1 = memory as *mut Operator1<SelectParameters>;
+        <Operator1<SelectParameters>>::ctor_SelectParameters(
             p_1,
             opcode,
             properties,
@@ -5133,7 +5095,7 @@ impl Zone {
     pub unsafe fn New_d5cb(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5142,10 +5104,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: SetPrototypePropertiesParameters,
-    ) -> *mut Operator1_SetPrototypePropertiesParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_SetPrototypePropertiesParameters>());
-        let p_1 = memory as *mut Operator1_SetPrototypePropertiesParameters;
-        Operator1_SetPrototypePropertiesParameters::ctor_SetPrototypePropertiesParameters(
+    ) -> *mut Operator1<SetPrototypePropertiesParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<SetPrototypePropertiesParameters>>());
+        let p_1 = memory as *mut Operator1<SetPrototypePropertiesParameters>;
+        <Operator1<SetPrototypePropertiesParameters>>::ctor_SetPrototypePropertiesParameters(
             p_1,
             opcode,
             properties,
@@ -5165,7 +5127,7 @@ impl Zone {
     pub unsafe fn New_Operator1_SharedFunctionInfoRef(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5174,10 +5136,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: SharedFunctionInfoRef,
-    ) -> *mut Operator1_SharedFunctionInfoRef {
-        let memory = Self::Allocate(this, size_of::<Operator1_SharedFunctionInfoRef>());
-        let p_1 = memory as *mut Operator1_SharedFunctionInfoRef;
-        Operator1_SharedFunctionInfoRef::ctor_SharedFunctionInfoRef(
+    ) -> *mut Operator1<SharedFunctionInfoRef> {
+        let memory = Self::Allocate(this, size_of::<Operator1<SharedFunctionInfoRef>>());
+        let p_1 = memory as *mut Operator1<SharedFunctionInfoRef>;
+        <Operator1<SharedFunctionInfoRef>>::ctor_SharedFunctionInfoRef(
             p_1,
             opcode,
             properties,
@@ -5197,7 +5159,7 @@ impl Zone {
     pub unsafe fn New_Operator1_S128ImmediateParameter(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5206,10 +5168,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: S128ImmediateParameter,
-    ) -> *mut Operator1_S128ImmediateParameter {
-        let memory = Self::Allocate(this, size_of::<Operator1_S128ImmediateParameter>());
-        let p_1 = memory as *mut Operator1_S128ImmediateParameter;
-        Operator1_S128ImmediateParameter::ctor_S128ImmediateParameter(
+    ) -> *mut Operator1<S128ImmediateParameter> {
+        let memory = Self::Allocate(this, size_of::<Operator1<S128ImmediateParameter>>());
+        let p_1 = memory as *mut Operator1<S128ImmediateParameter>;
+        <Operator1<S128ImmediateParameter>>::ctor_S128ImmediateParameter(
             p_1,
             opcode,
             properties,
@@ -5229,7 +5191,7 @@ impl Zone {
     pub unsafe fn New_Operator1_SparseInputMask(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5238,10 +5200,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: SparseInputMask,
-    ) -> *mut Operator1_SparseInputMask {
-        let memory = Self::Allocate(this, size_of::<Operator1_SparseInputMask>());
-        let p_1 = memory as *mut Operator1_SparseInputMask;
-        Operator1_SparseInputMask::ctor_SparseInputMask(
+    ) -> *mut Operator1<SparseInputMask> {
+        let memory = Self::Allocate(this, size_of::<Operator1<SparseInputMask>>());
+        let p_1 = memory as *mut Operator1<SparseInputMask>;
+        <Operator1<SparseInputMask>>::ctor_SparseInputMask(
             p_1,
             opcode,
             properties,
@@ -5261,7 +5223,7 @@ impl Zone {
     pub unsafe fn New_ce42(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5270,10 +5232,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: SpeculativeBigIntAsNParameters,
-    ) -> *mut Operator1_SpeculativeBigIntAsNParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_SpeculativeBigIntAsNParameters>());
-        let p_1 = memory as *mut Operator1_SpeculativeBigIntAsNParameters;
-        Operator1_SpeculativeBigIntAsNParameters::ctor_SpeculativeBigIntAsNParameters(
+    ) -> *mut Operator1<SpeculativeBigIntAsNParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<SpeculativeBigIntAsNParameters>>());
+        let p_1 = memory as *mut Operator1<SpeculativeBigIntAsNParameters>;
+        <Operator1<SpeculativeBigIntAsNParameters>>::ctor_SpeculativeBigIntAsNParameters(
             p_1,
             opcode,
             properties,
@@ -5293,7 +5255,7 @@ impl Zone {
     pub unsafe fn New_Operator1_StackCheckKind(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5302,10 +5264,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: StackCheckKind,
-    ) -> *mut Operator1_AtomicMemoryOrder {
-        let memory = Self::Allocate(this, size_of::<Operator1_AtomicMemoryOrder>());
-        let p_1 = memory as *mut Operator1_AtomicMemoryOrder;
-        Operator1_AtomicMemoryOrder::ctor_StackCheckKind(
+    ) -> *mut Operator1<u8> {
+        let memory = Self::Allocate(this, size_of::<Operator1<u8>>());
+        let p_1 = memory as *mut Operator1<u8>;
+        <Operator1<u8>>::ctor_StackCheckKind(
             p_1,
             opcode,
             properties,
@@ -5325,7 +5287,7 @@ impl Zone {
     pub unsafe fn New_Operator1_StoreGlobalParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5334,10 +5296,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: StoreGlobalParameters,
-    ) -> *mut Operator1_StoreGlobalParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_StoreGlobalParameters>());
-        let p_1 = memory as *mut Operator1_StoreGlobalParameters;
-        Operator1_StoreGlobalParameters::ctor_StoreGlobalParameters(
+    ) -> *mut Operator1<StoreGlobalParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<StoreGlobalParameters>>());
+        let p_1 = memory as *mut Operator1<StoreGlobalParameters>;
+        <Operator1<StoreGlobalParameters>>::ctor_StoreGlobalParameters(
             p_1,
             opcode,
             properties,
@@ -5357,7 +5319,7 @@ impl Zone {
     pub unsafe fn New_Operator1_StoreLaneParameters(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5366,10 +5328,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: StoreLaneParameters,
-    ) -> *mut Operator1_StoreLaneParameters {
-        let memory = Self::Allocate(this, size_of::<Operator1_StoreLaneParameters>());
-        let p_1 = memory as *mut Operator1_StoreLaneParameters;
-        Operator1_StoreLaneParameters::ctor_StoreLaneParameters(
+    ) -> *mut Operator1<StoreLaneParameters> {
+        let memory = Self::Allocate(this, size_of::<Operator1<StoreLaneParameters>>());
+        let p_1 = memory as *mut Operator1<StoreLaneParameters>;
+        <Operator1<StoreLaneParameters>>::ctor_StoreLaneParameters(
             p_1,
             opcode,
             properties,
@@ -5389,7 +5351,7 @@ impl Zone {
     pub unsafe fn New_Operator1_TrapId(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5398,10 +5360,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: TrapId,
-    ) -> *mut Operator1_i32 {
-        let memory = Self::Allocate(this, size_of::<Operator1_i32>());
-        let p_1 = memory as *mut Operator1_i32;
-        Operator1_i32::ctor_TrapId(
+    ) -> *mut Operator1<i32> {
+        let memory = Self::Allocate(this, size_of::<Operator1<i32>>());
+        let p_1 = memory as *mut Operator1<i32>;
+        <Operator1<i32>>::ctor_TrapId(
             p_1,
             opcode,
             properties,
@@ -5421,7 +5383,7 @@ impl Zone {
     pub unsafe fn New_Operator1_Type(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5430,10 +5392,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: Type,
-    ) -> *mut Operator1_Type {
-        let memory = Self::Allocate(this, size_of::<Operator1_Type>());
-        let p_1 = memory as *mut Operator1_Type;
-        Operator1_Type::ctor_Type(
+    ) -> *mut Operator1<Type> {
+        let memory = Self::Allocate(this, size_of::<Operator1<Type>>());
+        let p_1 = memory as *mut Operator1<Type>;
+        <Operator1<Type>>::ctor_Type(
             p_1,
             opcode,
             properties,
@@ -5453,7 +5415,7 @@ impl Zone {
     pub unsafe fn New_Operator1_TypedObjectStateInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5462,10 +5424,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: TypedObjectStateInfo,
-    ) -> *mut Operator1_TypedObjectStateInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_TypedObjectStateInfo>());
-        let p_1 = memory as *mut Operator1_TypedObjectStateInfo;
-        Operator1_TypedObjectStateInfo::ctor_TypedObjectStateInfo(
+    ) -> *mut Operator1<TypedObjectStateInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<TypedObjectStateInfo>>());
+        let p_1 = memory as *mut Operator1<TypedObjectStateInfo>;
+        <Operator1<TypedObjectStateInfo>>::ctor_TypedObjectStateInfo(
             p_1,
             opcode,
             properties,
@@ -5485,7 +5447,7 @@ impl Zone {
     pub unsafe fn New_Operator1_TypedStateValueInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5494,10 +5456,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: TypedStateValueInfo,
-    ) -> *mut Operator1_TypedStateValueInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_TypedStateValueInfo>());
-        let p_1 = memory as *mut Operator1_TypedStateValueInfo;
-        Operator1_TypedStateValueInfo::ctor_TypedStateValueInfo(
+    ) -> *mut Operator1<TypedStateValueInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<TypedStateValueInfo>>());
+        let p_1 = memory as *mut Operator1<TypedStateValueInfo>;
+        <Operator1<TypedStateValueInfo>>::ctor_TypedStateValueInfo(
             p_1,
             opcode,
             properties,
@@ -5517,7 +5479,7 @@ impl Zone {
     pub unsafe fn New_Operator1_UseInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5526,10 +5488,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: UseInfo,
-    ) -> *mut Operator1_UseInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_UseInfo>());
-        let p_1 = memory as *mut Operator1_UseInfo;
-        Operator1_UseInfo::ctor_UseInfo(
+    ) -> *mut Operator1<UseInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<UseInfo>>());
+        let p_1 = memory as *mut Operator1<UseInfo>;
+        <Operator1<UseInfo>>::ctor_UseInfo(
             p_1,
             opcode,
             properties,
@@ -5549,7 +5511,7 @@ impl Zone {
     pub unsafe fn New_Operator1_WasmElementInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5558,10 +5520,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: WasmElementInfo,
-    ) -> *mut Operator1_WasmElementInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_WasmElementInfo>());
-        let p_1 = memory as *mut Operator1_WasmElementInfo;
-        Operator1_WasmElementInfo::ctor_WasmElementInfo(
+    ) -> *mut Operator1<WasmElementInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<WasmElementInfo>>());
+        let p_1 = memory as *mut Operator1<WasmElementInfo>;
+        <Operator1<WasmElementInfo>>::ctor_WasmElementInfo(
             p_1,
             opcode,
             properties,
@@ -5581,7 +5543,7 @@ impl Zone {
     pub unsafe fn New_Operator1_WasmFieldInfo(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5590,10 +5552,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: WasmFieldInfo,
-    ) -> *mut Operator1_WasmFieldInfo {
-        let memory = Self::Allocate(this, size_of::<Operator1_WasmFieldInfo>());
-        let p_1 = memory as *mut Operator1_WasmFieldInfo;
-        Operator1_WasmFieldInfo::ctor_WasmFieldInfo(
+    ) -> *mut Operator1<WasmFieldInfo> {
+        let memory = Self::Allocate(this, size_of::<Operator1<WasmFieldInfo>>());
+        let p_1 = memory as *mut Operator1<WasmFieldInfo>;
+        <Operator1<WasmFieldInfo>>::ctor_WasmFieldInfo(
             p_1,
             opcode,
             properties,
@@ -5613,7 +5575,7 @@ impl Zone {
     pub unsafe fn New_Operator1_WasmTypeCheckConfig(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         mnemonic: *const i8,
         value_in: usize,
         effect_in: usize,
@@ -5622,10 +5584,10 @@ impl Zone {
         effect_out: usize,
         control_out: usize,
         parameter: WasmTypeCheckConfig,
-    ) -> *mut Operator1_WasmTypeCheckConfig {
-        let memory = Self::Allocate(this, size_of::<Operator1_WasmTypeCheckConfig>());
-        let p_1 = memory as *mut Operator1_WasmTypeCheckConfig;
-        Operator1_WasmTypeCheckConfig::ctor_WasmTypeCheckConfig(
+    ) -> *mut Operator1<WasmTypeCheckConfig> {
+        let memory = Self::Allocate(this, size_of::<Operator1<WasmTypeCheckConfig>>());
+        let p_1 = memory as *mut Operator1<WasmTypeCheckConfig>;
+        <Operator1<WasmTypeCheckConfig>>::ctor_WasmTypeCheckConfig(
             p_1,
             opcode,
             properties,
@@ -5830,7 +5792,7 @@ impl Zone {
     pub unsafe fn New_CheckBoundsOperator(
         this: *mut Self,
         feedback: FeedbackSource,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> *mut SimplifiedOperatorGlobalCache_CheckBoundsOperator {
         let memory = Self::Allocate(this, size_of::<SimplifiedOperatorGlobalCache_CheckBoundsOperator>());
         let p_1 = memory as *mut SimplifiedOperatorGlobalCache_CheckBoundsOperator;
@@ -5842,7 +5804,7 @@ impl Zone {
     pub unsafe fn New_CheckedUint32BoundsOperator(
         this: *mut Self,
         feedback: FeedbackSource,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> *mut SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator {
         let memory = Self::Allocate(this, size_of::<SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator>());
         let p_1 = memory as *mut SimplifiedOperatorGlobalCache_CheckedUint32BoundsOperator;
@@ -5854,7 +5816,7 @@ impl Zone {
     pub unsafe fn New_CheckedUint64BoundsOperator(
         this: *mut Self,
         feedback: FeedbackSource,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
     ) -> *mut SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator {
         let memory = Self::Allocate(this, size_of::<SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator>());
         let p_1 = memory as *mut SimplifiedOperatorGlobalCache_CheckedUint64BoundsOperator;
@@ -6383,17 +6345,17 @@ impl Zone {
     #[inline]
     pub unsafe fn New_ParserState_0(
         this: *mut Self,
-        previous_state: *mut ParserState<0, Builder_0>,
+        previous_state: *mut ParserState<0>,
         group_type: SubexpressionType,
         lookaround_type: Lookaround_Type,
         disjunction_capture_index: i32,
         capture_name: *const ZoneVector<u16>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Self,
-    ) -> *mut ParserState<0, Builder_0> {
-        let memory = Self::Allocate(this, size_of::<ParserState<0, Builder_0>>());
-        let p_1 = memory as *mut ParserState<0, Builder_0>;
-        ParserState::<0, Builder_0>::ctor(
+    ) -> *mut ParserState<0> {
+        let memory = Self::Allocate(this, size_of::<ParserState<0>>());
+        let p_1 = memory as *mut ParserState<0>;
+        <ParserState<0>>::ctor(
             p_1,
             previous_state,
             group_type,
@@ -6414,7 +6376,7 @@ impl Zone {
         lookaround_type: Lookaround_Type,
         disjunction_capture_index: i32,
         capture_name: *const ZoneVector<u16>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Self,
     ) -> *mut ParserState<1, Builder_1> {
         let memory = Self::Allocate(this, size_of::<ParserState<1, Builder_1>>());
@@ -6437,7 +6399,7 @@ impl Zone {
         this: *mut Self,
         action_type: ActionNode_ActionType,
         on_success: *mut crate::src::regexp::regexp_nodes::Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         from: i32,
         to: i32,
         value: i32,
@@ -6474,7 +6436,7 @@ impl Zone {
         this: *mut Self,
         zone: *mut Self,
         ranges: *mut ZoneList<CharacterRange>,
-        class_ranges_flags: Flags<u32, u32>,
+        class_ranges_flags: Flags<u32>,
     ) -> *mut ClassRanges {
         let memory = Self::Allocate(this, size_of::<ClassRanges>());
         let p_1 = memory as *mut ClassRanges;
@@ -6520,7 +6482,7 @@ impl Zone {
     pub unsafe fn New_EndNode(
         this: *mut Self,
         action: EndNode_Action,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Self,
     ) -> *mut EndNode {
         let memory = Self::Allocate(this, size_of::<EndNode>());
@@ -6534,7 +6496,7 @@ impl Zone {
         this: *mut Self,
         this_must_fail: GuardedAlternative,
         then_do_this: GuardedAlternative,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Self,
     ) -> *mut NegativeLookaroundChoiceNode {
         let memory = Self::Allocate(this, size_of::<NegativeLookaroundChoiceNode>());
@@ -6549,7 +6511,7 @@ impl Zone {
         that: *mut ClassRanges,
         read_backward: bool,
         on_success: *mut crate::src::regexp::regexp_nodes::Node,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
     ) -> *mut TextNode {
         let memory = Self::Allocate(this, size_of::<TextNode>());
         let p_1 = memory as *mut TextNode;
@@ -6682,7 +6644,7 @@ impl Zone {
 
     #[inline]
     pub unsafe fn segment_bytes_allocated(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).segment_bytes_allocated_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).segment_bytes_allocated_.base.base)
     }
 
     #[inline]
@@ -6697,7 +6659,7 @@ impl Zone {
         } else {
             0
         };
-        __atomic_base_usize_0::to_usize(&raw const (*this).allocation_size_.base.base).wrapping_add(extra)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).allocation_size_.base.base).wrapping_add(extra)
     }
 
     /// When V8_ENABLE_PRECISE_ZONE_STATS is not defined, returns used zone memory
@@ -6705,7 +6667,7 @@ impl Zone {
     /// Can be called from threads not owning the zone.
     #[inline]
     pub unsafe fn allocation_size_for_tracing(this: *const Self) -> usize {
-        __atomic_base_usize_0::to_usize(&raw const (*this).allocation_size_.base.base)
+        <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*this).allocation_size_.base.base)
     }
 
     /// Returns number of bytes freed in this zone via Delete<T>()/DeleteArray<T>()

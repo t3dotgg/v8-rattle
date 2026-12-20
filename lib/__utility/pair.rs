@@ -16,11 +16,12 @@ use crate::lib::__compare::synth_three_way::{Lambda, __synth_three_way_};
 use crate::lib::__functional::hash::__Cr_hash_27b25;
 use crate::lib::__functional::operations::{__Cr_equal_to_7c429, __Cr_less_755af};
 use crate::lib::__hash_table::{
-    __hash_const_iterator, __hash_iterator, __hash_node, __hash_node_08ec, __hash_node_0dda, __hash_node_18d6,
-    __hash_node_3016, __hash_node_3a4c, __hash_node_425e, __hash_node_459f, __hash_node_4e92, __hash_node_54df,
-    __hash_node_590e, __hash_node_5bed, __hash_node_5cec, __hash_node_5ff8, __hash_node_6bfd, __hash_node_7495,
+    __hash_const_iterator, __hash_iterator, __hash_iterator_0631, __hash_iterator_0c20, __hash_iterator_677f,
+    __hash_iterator_8302, __hash_iterator_d41a, __hash_node, __hash_node_08ec, __hash_node_18d6, __hash_node_3a4c,
+    __hash_node_425e, __hash_node_4e92, __hash_node_54df, __hash_node_5bed, __hash_node_5cec, __hash_node_6bfd,
     __hash_node_7511, __hash_node_7615, __hash_node_9506, __hash_node_9648, __hash_node_98e3, __hash_node_b13c,
     __hash_node_bd3b, __hash_node_c957, __hash_node_d24d, __hash_node_d669, __hash_node_e3c2, __hash_node_f514,
+    __hash_node_string_void_ptr,
 };
 use crate::lib::__iterator::move_iterator::move_iterator;
 use crate::lib::__iterator::reverse_iterator::reverse_iterator;
@@ -29,7 +30,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, __Cr_unique_ptr_Task_abff1, unique_ptr_SyncPointState,
-    unique_ptr_i8_array,
+    unique_ptr_i8_array, unique_ptr_vector_i32,
 };
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf};
 use crate::lib::__string::char_traits::char_traits_i8;
@@ -46,39 +47,44 @@ use crate::lib::__utility::piecewise_construct::piecewise_construct_t;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector_JsType, vector__ConstructTransaction, vector_i32, vector_u16};
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::map::{__Cr_map_a2b55, __map_const_iterator, __map_iterator};
+use crate::lib::map::{__Cr_map_a2b55, __map_const_iterator, __map_iterator, map_string_usize};
 use crate::lib::set::set;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{string, swap_i8_char_traits_i8_allocator_i8};
+use crate::lib::string::{basic_string, swap_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
-use crate::lib::tuple::{
-    __Cr_get_T_1086_dd313, __Cr_tuple_273e7, __Cr_tuple_39ed7, __Cr_tuple_ae173, __Cr_tuple_string_view_ref_c4d50,
-};
+use crate::lib::tuple::{__Cr_get_T_1086_dd313, __Cr_tuple_39ed7, __Cr_tuple_ae173, __Cr_tuple_string_view_ref_c4d50};
 use crate::lib::unordered_map::{__Cr_unordered_map_1adad, __hash_map_iterator};
 use crate::opaque::{
     ByteSizeTag, HeapObjectSizeTag, JSDispatchHandleAliasTag, SharedFlagTag, __hash_value_type, __value_type,
 };
+use crate::src::base::platform::time::TimeTicks;
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::wasm::wasm_constants::SectionCode;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     map_slot_type, map_slot_type_string_pair_fn_fn,
 };
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_iterator_4711d;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
+use crate::third_party::abseil_cpp::absl::container::internal::hashtable_control_bytes::NonIterableBitMask;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
+    FindInfo, container_internal_raw_hash_set_iterator_4711d,
+};
 #[cfg(feature = "benchmarks")]
 use crate::lib::__tree::{__tree_iterator_5fba, __tree_iterator_c21f};
 #[cfg(feature = "benchmarks")]
 use crate::test_::benchmarks::cpp::bindings::WrapperTypeInfo;
-#[cfg(feature = "builtins")]
-use crate::lib::__hash_table::__hash_node_e5e0;
+#[cfg(feature = "benchmarks")]
+use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
+#[cfg(feature = "benchmarks")]
+use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStats_CounterStat;
 #[cfg(feature = "cctest")]
 use crate::lib::__tree::{__tree_iterator_5673, __tree_iterator_72c6, __tree_iterator_7aa8};
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::cctest::StreamerThread_StartThreadForTaskAndJoin_Lambda;
+use crate::test_::cctest::cctest::{CcTest, StreamerThread_StartThreadForTaskAndJoin_Lambda};
+#[cfg(feature = "cctest")]
+use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json_parser::JsonValue;
+#[cfg(feature = "debug_helper")]
+use crate::lib::__vector::vector::vector_unique_ptr_ObjectProperty;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::{BindingInfo, Builder_Slot};
 #[cfg(feature = "redline")]
@@ -94,25 +100,29 @@ use crate::experimental::redline::generators::generator::Generator;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::generators::generators::GenIntlOps_Enum;
 #[cfg(feature = "redline")]
+use crate::experimental::redline::mutators::explore::Action;
+#[cfg(feature = "redline")]
 use crate::experimental::redline::mutators::mutator::Mutator;
 #[cfg(feature = "redline")]
-use crate::lib::__hash_table::{__hash_iterator_a5f8, __hash_node_2135};
+use crate::lib::__hash_table::__hash_iterator_a5f8;
 #[cfg(feature = "redline")]
 use crate::lib::__tree::{__tree_iterator_25f7, __tree_iterator_3fdf, __tree_iterator_d14f};
+#[cfg(feature = "redline")]
+use crate::lib::__vector::vector::vector_Hit;
 #[cfg(feature = "redline")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_string_view_Binding_ptr;
 #[cfg(feature = "redline")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_string_view_Binding_ptr;
 #[cfg(feature = "shell")]
-use crate::lib::__hash_table::{__hash_iterator_d1f7, __hash_node_53bb, __hash_node_shared_ptr_Worker_void_ptr};
+use crate::lib::__hash_table::{__hash_iterator_9f7a, __hash_iterator_d1f7, __hash_node_shared_ptr_Worker_void_ptr};
 #[cfg(feature = "shell")]
 use crate::lib::__tree::{__tree_iterator_3784, __tree_iterator_a665, __tree_iterator_c53f};
 #[cfg(feature = "shell")]
-use crate::src::d8::d8::{Counter, Worker};
+use crate::src::d8::d8::Worker;
 #[cfg(feature = "shell")]
 use crate::src::d8::d8_platforms::DelayedTasksPlatform_DelayedTaskRunner;
 #[cfg(feature = "testing")]
-use crate::lib::__hash_table::{__hash_node_06fd, __hash_node_b3e6};
+use crate::lib::__hash_table::{__hash_iterator_56b9, __hash_node_06fd};
 #[cfg(feature = "testing")]
 use crate::lib::__tree::__tree_iterator_eaa4;
 #[cfg(feature = "testing")]
@@ -120,13 +130,15 @@ use crate::test_::inspector::devtools_session::DevToolsSession;
 #[cfg(feature = "testing")]
 use crate::test_::inspector::task_runner::TaskRunner_GetNext_Lambda;
 #[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestInfo;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::{TestInfo, TestSuite};
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{Matcher, PolymorphicMatcher};
+#[cfg(feature = "testing")]
+use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo;
 #[cfg(feature = "torque_base")]
 use crate::lib::__hash_table::{
     __hash_node_0053, __hash_node_0906, __hash_node_0f90, __hash_node_2dd3, __hash_node_30c1, __hash_node_3120,
-    __hash_node_57fd, __hash_node_d4ca, __hash_node_f7c6,
+    __hash_node_57fd, __hash_node_f7c6,
 };
 #[cfg(feature = "torque_base")]
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
@@ -136,11 +148,13 @@ use crate::lib::__tree::{
     __tree_iterator_9871, __tree_iterator_9fe8, __tree_iterator_bffd, __tree_iterator_e890, __tree_iterator_f613,
 };
 #[cfg(feature = "torque_base")]
-use crate::lib::__vector::vector::vector_const_Type_ptr;
+use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_const_ExternMacro_ptr, vector_const_Type_ptr};
+#[cfg(feature = "torque_base")]
+use crate::lib::map::{JsonObject, map_string_SourcePosition};
 #[cfg(feature = "torque_base")]
 use crate::lib::set::set_const_Item_ptr;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::ast::AnnotationParameter;
+use crate::src::torque::ast::{AnnotationParameter, BitFieldStructDeclaration};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::declarable::{ExternMacro, GenericCallable};
 #[cfg(feature = "torque_base")]
@@ -148,15 +162,25 @@ use crate::src::torque::earley_parser::Symbol;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::implementation_visitor::{Binding, LocalLabel, LocalValue};
 #[cfg(feature = "torque_base")]
+use crate::src::torque::instructions::DefinitionLocation;
+#[cfg(feature = "torque_base")]
+use crate::src::torque::ls::json::JsonValue;
+#[cfg(feature = "torque_base")]
 use crate::src::torque::ls::message::{PublishDiagnosticsParams, Request};
 #[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::{LineAndColumn, SourceId};
+#[cfg(feature = "torque_base")]
+use crate::src::torque::types::{AggregateType, ClassType, VisitResult};
+#[cfg(feature = "unittests")]
+use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest_ExportSnapshot;
 #[cfg(feature = "unittests")]
 use crate::imports::Json_dtor_2e845;
 #[cfg(feature = "unittests")]
-use crate::lib::__hash_table::{__hash_node_55b8, __hash_node_e83b};
+use crate::lib::__hash_table::__hash_iterator_17f6;
 #[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::{unique_ptr_MoveOnlyAny, unique_ptr_TestObject};
+use crate::lib::__memory::unique_ptr::{
+    unique_ptr_Entry, unique_ptr_GcHistogram, unique_ptr_MoveOnlyAny, unique_ptr_TestObject,
+};
 #[cfg(feature = "unittests")]
 use crate::lib::__tree::{
     __tree_iterator_00d9, __tree_iterator_03f3, __tree_iterator_1ae8, __tree_iterator_35ef, __tree_iterator_5292,
@@ -174,15 +198,15 @@ use crate::lib::tuple::{tuple_f893, tuple_fff1, tuple_fn_ref_fn_ref};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::base::smallmap_unittest::MoveOnlyType;
 #[cfg(feature = "unittests")]
+use crate::test_::unittests::compiler::turboshaft::reducer_test::TestInstance_CapturedOperation;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::turboshaft::snapshot_table_unittest::{
     SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData, SnapshotTableTest_KeyData_Test_TestBody_Data,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::list::list_24c3;
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{
-    __tuple_impl_2842, __tuple_impl_d752, get_0_fn_ref_fn_ref, get_1_fn_ref_fn_ref,
-};
+use crate::test_::unittests::copies::lib::tuple::{get_0_fn_ref_fn_ref, get_1_fn_ref_fn_ref};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::variant_09ab;
 #[cfg(feature = "unittests")]
@@ -198,13 +222,19 @@ use crate::test_::unittests::heap::persistent_handles_unittest::PersistentHandle
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::maglev::maglev_kna_map_unittest::{MockAvailableExpression, MockNodeInfo};
 #[cfg(feature = "unittests")]
+use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
+#[cfg(feature = "unittests")]
 use crate::test_::unittests::profiler::heap_snapshot_scopes_unittest::{SnapshotScopeId, SnapshotSourceScopeData};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::wasm::run_wasm_simd_unittest::ShuffleKey;
 #[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::flat_hash_map::FlatHashMapPolicy_FastTypeIdType_fn;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
+    FlatHashMapPolicy_FastTypeIdType_fn, FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny,
+};
 #[cfg(feature = "unittests")]
-use crate::third_party::abseil_cpp::absl::container::internal::container_memory::map_slot_type_FastTypeIdType_fn;
+use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
+    map_slot_type_FastTypeIdType_fn, map_slot_type_string_unique_ptr_MoveOnlyAny,
+};
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
@@ -260,32 +290,35 @@ use crate::include::v8_value::Value;
 #[cfg(feature = "v8")]
 use crate::include::v8_wasm::WasmStreaming;
 #[cfg(feature = "v8")]
+use crate::lib::__bit_reference::__bit_iterator;
+#[cfg(feature = "v8")]
 use crate::lib::__hash_table::{
     __hash_iterator_0910, __hash_iterator_0e43, __hash_iterator_1be2, __hash_iterator_2436, __hash_iterator_28a9,
-    __hash_iterator_621f, __hash_iterator_65d5, __hash_iterator_6a5e, __hash_iterator_7535, __hash_iterator_846e,
+    __hash_iterator_535a, __hash_iterator_621f, __hash_iterator_65d5, __hash_iterator_7535, __hash_iterator_846e,
     __hash_iterator_b055, __hash_iterator_b114, __hash_iterator_b36f, __hash_iterator_b9d3, __hash_iterator_ba9d,
     __hash_iterator_cd8d, __hash_iterator_d6f5, __hash_iterator_e3ed, __hash_iterator_ffdf, __hash_node_013d,
     __hash_node_057e, __hash_node_0605, __hash_node_0ddd, __hash_node_0e35, __hash_node_105c, __hash_node_1443,
-    __hash_node_1ab5, __hash_node_203f, __hash_node_29fa, __hash_node_2a22, __hash_node_2e31, __hash_node_2ed0,
-    __hash_node_301c, __hash_node_3796, __hash_node_3bf9, __hash_node_3fde, __hash_node_4254, __hash_node_4776,
-    __hash_node_4798, __hash_node_4a64, __hash_node_4a94, __hash_node_4d2b, __hash_node_5227, __hash_node_54bb,
-    __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_604b, __hash_node_6213, __hash_node_639c,
-    __hash_node_63f1, __hash_node_63ff, __hash_node_65cb, __hash_node_67c9, __hash_node_6e32, __hash_node_6f99,
-    __hash_node_7449, __hash_node_7906, __hash_node_7c43, __hash_node_7c4a, __hash_node_7fb2, __hash_node_8ab7,
-    __hash_node_8afb, __hash_node_8ce2, __hash_node_8e58, __hash_node_9076, __hash_node_9117, __hash_node_911d,
-    __hash_node_922c, __hash_node_92b2, __hash_node_9a30, __hash_node_9a32, __hash_node_9eb7,
-    __hash_node_Handle_HeapObject_void_ptr, __hash_node_Handle_Module_void_ptr, __hash_node_Handle_String__void_ptr,
-    __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a67a, __hash_node_a6ad, __hash_node_a7c8,
-    __hash_node_a7e2, __hash_node_aab3, __hash_node_ab28, __hash_node_ada3, __hash_node_b561, __hash_node_b5c9,
-    __hash_node_b6b4, __hash_node_b983, __hash_node_baea, __hash_node_bd3e, __hash_node_be0e, __hash_node_c253,
-    __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_d9d0, __hash_node_df8d,
-    __hash_node_e118, __hash_node_e137, __hash_node_e151, __hash_node_e6c1, __hash_node_e6e8, __hash_node_eaaf,
-    __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b, __hash_node_f869,
+    __hash_node_1ab5, __hash_node_29fa, __hash_node_2e31, __hash_node_2ed0, __hash_node_301c, __hash_node_3bf9,
+    __hash_node_3fde, __hash_node_4254, __hash_node_4776, __hash_node_4798, __hash_node_4a64, __hash_node_4a94,
+    __hash_node_4d2b, __hash_node_5227, __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7,
+    __hash_node_604b, __hash_node_6213, __hash_node_639c, __hash_node_63f1, __hash_node_63ff, __hash_node_65cb,
+    __hash_node_67c9, __hash_node_6e32, __hash_node_6f99, __hash_node_7449, __hash_node_7906, __hash_node_7c43,
+    __hash_node_7c4a, __hash_node_7fb2, __hash_node_8ab7, __hash_node_8afb, __hash_node_8ce2, __hash_node_8e58,
+    __hash_node_9076, __hash_node_9117, __hash_node_911d, __hash_node_922c, __hash_node_92b2, __hash_node_9a30,
+    __hash_node_9a32, __hash_node_9eb7, __hash_node_Handle_HeapObject_void_ptr, __hash_node_Handle_Module_void_ptr,
+    __hash_node_Handle_String__void_ptr, __hash_node_Tagged_SourceTextModule_void_ptr, __hash_node_a67a,
+    __hash_node_a6ad, __hash_node_a7c8, __hash_node_a7e2, __hash_node_aab3, __hash_node_ab28, __hash_node_ada3,
+    __hash_node_b561, __hash_node_b5c9, __hash_node_b6b4, __hash_node_b983, __hash_node_baea, __hash_node_bd3e,
+    __hash_node_be0e, __hash_node_c253, __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494,
+    __hash_node_d8d5, __hash_node_d9d0, __hash_node_df8d, __hash_node_e118, __hash_node_e137, __hash_node_e151,
+    __hash_node_e6c1, __hash_node_e6e8, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5, __hash_node_f43b,
+    __hash_node_f869,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_BackingStore_43bf7, unique_ptr_CachedData, unique_ptr_DomainDispatcher, unique_ptr_LogCodesTask,
-    unique_ptr_NativeModuleInfo, unique_ptr_TypedSlots, unique_ptr_V8ConsoleMessageStorage, unique_ptr_b4f2,
+    __Cr_unique_ptr_BackingStore_43bf7, unique_ptr_Calendar, unique_ptr_DateTimePatternGenerator,
+    unique_ptr_DomainDispatcher, unique_ptr_LogCodesTask, unique_ptr_NativeModuleInfo, unique_ptr_SimpleDateFormat,
+    unique_ptr_TypedSlots, unique_ptr_V8ConsoleMessageStorage, unique_ptr_b4f2,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__optional::optional::__optional_move_base_4c2e;
@@ -309,16 +342,17 @@ use crate::lib::__tree::{
     __tree_iterator_e863, __tree_iterator_e97e, __tree_iterator_f0f7, __tree_iterator_f541, __tree_iterator_f7aa,
 };
 #[cfg(feature = "v8")]
-use crate::lib::__vector::vector::{vector_PooledPage, vector_PooledVirtualMemory};
+use crate::lib::__vector::vector::{vector_Flag_ptr, vector_PooledPage, vector_PooledVirtualMemory};
+#[cfg(feature = "v8")]
+use crate::lib::__vector::vector_bool::vector_bool;
 #[cfg(feature = "v8")]
 use crate::lib::regex::sub_match;
 #[cfg(feature = "v8")]
+use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
+#[cfg(feature = "v8")]
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 #[cfg(feature = "v8")]
-use crate::lib::variant::{
-    __Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_ExitCodeT_SignalT,
-    variant_i8_ElementOfImplCorpusType,
-};
+use crate::lib::variant::{variant_ExitCodeT_SignalT, variant_i8_ElementOfImplCorpusType};
 #[cfg(feature = "v8")]
 use crate::src::ast::ast::{ClassLiteralProperty, Literal, ObjectLiteralProperty};
 #[cfg(feature = "v8")]
@@ -339,6 +373,8 @@ use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::{base_Vector_02473, base_Vector_d161b};
 #[cfg(feature = "v8")]
 use crate::src::builtins::builtins::Builtin;
+#[cfg(feature = "v8")]
+use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
 #[cfg(feature = "v8")]
 use crate::src::codegen::bailout_reason::BailoutReason;
 #[cfg(feature = "v8")]
@@ -368,7 +404,7 @@ use crate::src::compiler::backend::simd_shuffle::SimdShuffle_CanonicalShuffle;
 #[cfg(feature = "v8")]
 use crate::src::compiler::branch_elimination::BranchCondition;
 #[cfg(feature = "v8")]
-use crate::src::compiler::code_assembler::CodeAssembler_CheckedNode_Object_1;
+use crate::src::compiler::code_assembler::CodeAssembler_CheckedNode;
 #[cfg(feature = "v8")]
 use crate::src::compiler::csa_load_elimination::CsaLoadElimination_FieldInfo;
 #[cfg(feature = "v8")]
@@ -391,10 +427,8 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::sidetable::{FixedOpIndexSidetable, SparseOpIndexSideTable};
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::snapshot_table::{
-    Key, NoKeyData, SnapshotTableKey, SnapshotTableKey_0019, SnapshotTableKey_MapMaskAndOr_NoKeyData,
-    SnapshotTableKey_ValueNode_ptr_NoKeyData, SnapshotTableKey_ValueType_NoKeyData, SnapshotTableKey_bool_NoKeyData,
-    SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot, SnapshotTable_SnapshotData,
-    turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
+    Key, NoKeyData, SnapshotTableKey, SnapshotTableKey_0019, SnapshotTable_MaybeSnapshot, SnapshotTable_Snapshot,
+    SnapshotTable_SnapshotData, turboshaft_SnapshotTableEntry_0c7b9, turboshaft_SnapshotTableEntry_13633,
     turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
 };
 #[cfg(feature = "v8")]
@@ -575,7 +609,7 @@ use crate::src::maglev::maglev_ir::{
     UpdateJSArrayLength, ValueNode, VirtualObject, WeakMapPrototypeGet,
 };
 #[cfg(feature = "v8")]
-use crate::src::maglev::maglev_kna_map::{KnaMap_ValueNode_ptr_ValueNode_ptr, KnaMap_i32_i32_4};
+use crate::src::maglev::maglev_kna_map::{KnaMap_i32_i32_4, KnaMap_iterator, maglev_KnaMap_0a1cf};
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
 #[cfg(feature = "v8")]
@@ -687,7 +721,7 @@ use crate::src::wasm::module_compiler::CompilationPhase;
 #[cfg(feature = "v8")]
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_BlockPhis;
 #[cfg(feature = "v8")]
-use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
+use crate::src::wasm::value_type::{CanonicalTypeIndex, ModuleTypeIndex, ValueType};
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_manager::{
     NativeModule, NativeModule_JumpTablesRef, UnpublishedWasmCode, WasmCode, WasmCode_Kind,
@@ -711,13 +745,15 @@ use crate::src::zone::zone::{Zone, ZoneObject};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 #[cfg(feature = "v8")]
-use crate::src::zone::zone_containers::{ZoneVector, ZoneVector_pair_Phi_ptr_Key};
+use crate::src::zone::zone_containers::{
+    ZoneVector, ZoneVector_pair_Phi_ptr_Key, ZoneVector_pair_Variable_OpIndex, internal_ZoneMap_b5bd3,
+};
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_list::ZoneList;
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::{
-    FlatHashMapPolicy_string_pair_fn_fn, FlatHashMapPolicy_u32_Snapshot, FlatHashMapPolicy_usize_Handle_HeapNumber,
-    container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
+    FlatHashMapPolicy_string_HeapEntry_ptr, FlatHashMapPolicy_string_pair_fn_fn, FlatHashMapPolicy_u32_Snapshot,
+    FlatHashMapPolicy_usize_Handle_HeapNumber, container_internal_FlatHashMapPolicy_i32_GapMoveTargets_4b4c4,
     container_internal_FlatHashMapPolicy_i32_GapMoveTargets_54b7d,
 };
 #[cfg(feature = "v8")]
@@ -727,8 +763,8 @@ use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
 #[cfg(feature = "v8")]
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::{
     container_internal_map_slot_type_i32_GapMoveTargets_5722a,
-    container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type_u32_Snapshot,
-    map_slot_type_usize_Handle_HeapNumber,
+    container_internal_map_slot_type_i32_GapMoveTargets_701de, map_slot_type_string_HeapEntry_ptr,
+    map_slot_type_u32_Snapshot, map_slot_type_usize_Handle_HeapNumber,
 };
 
 #[repr(C)]
@@ -750,6 +786,8 @@ impl<_T1: Copy, T: Copy> pair<_T1, Global<T>> {
 #[cfg(feature = "unittests")]
 pub type pair_FastTypeIdType_fn =
     pair<FastTypeIdType, Option<unsafe fn(FuzzingMockStream, *mut rt::c_void, *mut rt::c_void)>>;
+
+pub type pair_FindInfo_687e = pair<FindInfo, NonIterableBitMask<u32, 16>>;
 
 #[cfg(feature = "v8")]
 pub type pair_2de6 = pair<*mut map_slot_type<*const HeapObjectHeader, TraceDescriptor>, bool>;
@@ -804,12 +842,6 @@ pub type pair_f535 = pair<*mut map_slot_type<*mut Regexp, i32>, bool>;
 #[cfg(feature = "redline")]
 pub type pair_ebbf = pair<*mut map_slot_type<*mut Scope, flat_hash_set_string_view_8258>, bool>;
 
-#[cfg(feature = "unittests")]
-pub type pair_6328 = pair<*mut map_slot_type<string, unique_ptr_MoveOnlyAny>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_34ae = pair<*mut map_slot_type<string, *mut HeapEntry>, bool>;
-
 pub type pair_map_slot_type_u32_u32_ptr_bool = pair<*mut map_slot_type<u32, u32>, bool>;
 
 #[cfg(feature = "v8")]
@@ -850,15 +882,6 @@ pub type pair_8706 = pair<*mut map_slot_type<OpIndex, BaseData>, bool>;
 pub type pair_02e7 = pair<*mut map_slot_type<OpIndex, BlockIndex>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_ddcf = pair<*mut map_slot_type<OpIndex, SnapshotTableKey_bool_NoKeyData>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_468b = pair<*mut map_slot_type<OpIndex, SnapshotTableKey_MapMaskAndOr_NoKeyData>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_e494 = pair<*mut map_slot_type<OpIndex, SnapshotTableKey_ValueType_NoKeyData>, bool>;
-
-#[cfg(feature = "v8")]
 pub type pair_dd3f = pair<*mut map_slot_type<OpIndex, *mut StringEscapeAnalysisReducer_6c3f_Deduplicator>, bool>;
 
 #[cfg(feature = "v8")]
@@ -878,9 +901,6 @@ pub type pair_5d77 = pair<*mut map_slot_type<*mut LoadTaggedField, *mut ValueNod
 
 #[cfg(feature = "v8")]
 pub type pair_15e0 = pair<*mut map_slot_type<ObjectField, Key>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_9777 = pair<*mut map_slot_type<*mut Phi, SnapshotTableKey_ValueNode_ptr_NoKeyData>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_487c = pair<*mut map_slot_type<*mut Phi, *mut Phi>, bool>;
@@ -926,6 +946,24 @@ pub type __Cr_pair_iterator_bool_073cb = pair<
     container_internal_raw_hash_set_iterator_4711d<
         FlatHashMapPolicy_string_pair_fn_fn,
         map_slot_type_string_pair_fn_fn,
+    >,
+    bool,
+>;
+
+#[cfg(feature = "unittests")]
+pub type __Cr_pair_iterator_bool_d3967 = pair<
+    container_internal_raw_hash_set_iterator_4711d<
+        FlatHashMapPolicy_string_unique_ptr_MoveOnlyAny,
+        map_slot_type_string_unique_ptr_MoveOnlyAny,
+    >,
+    bool,
+>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_pair_iterator_bool_6f695 = pair<
+    container_internal_raw_hash_set_iterator_4711d<
+        FlatHashMapPolicy_string_HeapEntry_ptr,
+        map_slot_type_string_HeapEntry_ptr,
     >,
     bool,
 >;
@@ -1005,7 +1043,7 @@ impl<_T1: Copy> pair<_T1, __Cr_unique_ptr_Task_abff1> {
 }
 
 #[cfg(feature = "unittests")]
-pub type pair_9670 = pair<*const DictionaryEntry<string>, *const DictionaryEntry<string>>;
+pub type pair_9670 = pair<*const DictionaryEntry<basic_string<i8>>, *const DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type pair_f4b8 = pair<*const DictionaryEntry<vector_i32>, *const DictionaryEntry<vector_i32>>;
@@ -1020,15 +1058,15 @@ pub type pair_8785 = pair<*const DictionaryEntry<vector_u16>, *const DictionaryE
 pub type pair_const_i32_deb7 = pair<i32, BasicPersistent<DevToolsSession, StrongPersistentPolicy>>;
 
 #[cfg(feature = "v8")]
-pub type pair_const_i32_f71e = pair<i32, shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>;
+pub type pair_const_i32_f71e = pair<i32, shared_ptr<WasmWrapperHandle>>;
 
-impl<_T1: Copy, T: Copy> pair<_T1, shared_ptr<T, *mut T>> {
+impl<_T1: Copy, T: Copy> pair<_T1, shared_ptr<T>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_b382b(this: *mut Self) { shared_ptr::<T, *mut T>::dtor(&raw mut (*this).second); }
+    pub unsafe fn __Cr_dtor_b382b(this: *mut Self) { <shared_ptr<T>>::dtor(&raw mut (*this).second); }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_T_155_6645f(__u1: _T1, __u2: *mut shared_ptr<T, *mut T>) -> Self {
-        Self { first: __u1, second: shared_ptr::<T, *mut T>::__Cr_new_T_8c1f9(__u2) }
+    pub unsafe fn __Cr_new_T_T_155_6645f(__u1: _T1, __u2: *mut shared_ptr<T>) -> Self {
+        Self { first: __u1, second: <shared_ptr<T>>::__Cr_new_T_8c1f9(__u2) }
     }
 
     #[inline]
@@ -1054,45 +1092,44 @@ impl<_T1: Copy, T: Copy> pair<_T1, shared_ptr<T, *mut T>> {
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) -> Self {
-        Self {
-            first: *__Cr_get_T_1086_dd313::<*const _T1>(__first_args),
-            second: shared_ptr::<T, *mut T>::__Cr_new_2f63b(),
-        }
+        Self { first: *__Cr_get_T_1086_dd313::<*const _T1>(__first_args), second: <shared_ptr<T>>::__Cr_new_2f63b() }
     }
 }
 
 #[cfg(feature = "v8")]
-pub type pair_const_i32_3936 = pair<i32, shared_ptr<InjectedScript, *mut InjectedScript>>;
+pub type pair_const_i32_3936 = pair<i32, shared_ptr<InjectedScript>>;
 
 #[cfg(feature = "v8")]
-pub type pair_const_i32_6dc7 = pair<i32, shared_ptr<InspectedContext, *mut InspectedContext>>;
+pub type pair_const_i32_6dc7 = pair<i32, shared_ptr<InspectedContext>>;
 
-impl<_T1: Copy> pair<_T1, string> {
+pub type pair_const_i32_string = pair<i32, basic_string<i8>>;
+
+impl<_T1: Copy> pair<_T1, basic_string<i8>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_8fd1f(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).second); }
+    pub unsafe fn __Cr_dtor_8fd1f(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).second); }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_3c9b1(this: *mut Self, p1: *const Self) {
         (*this).first = (*p1).first;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*p1).second);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*p1).second);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_cb681(this: *mut Self, p1: *mut Self) {
         (*this).first = (*p1).first;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).second, &raw mut (*p1).second);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).second, &raw mut (*p1).second);
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_T_string_ref_155_39b8d(this: *mut Self, __u1: _T1, __u2: *mut string) {
+    pub unsafe fn __Cr_ctor_T_string_ref_155_39b8d(this: *mut Self, __u1: _T1, __u2: *mut basic_string<i8>) {
         (*this).first = __u1;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, __u2);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, __u2);
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_T_string_ref_155_04ce5(this: *mut Self, __u1: _T1, __u2: *const string) {
+    pub unsafe fn __Cr_ctor_T_string_ref_155_04ce5(this: *mut Self, __u1: _T1, __u2: *const basic_string<i8>) {
         (*this).first = __u1;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, __u2);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, __u2);
     }
 
     #[inline]
@@ -1122,7 +1159,7 @@ impl<_T1: Copy> pair<_T1, string> {
         p5: __integer_sequence_usize,
     ) {
         (*this).first = *__Cr_get_T_1086_dd313::<*const _T1>(__first_args);
-        string::ctor(&raw mut (*this).second);
+        <basic_string<i8>>::ctor(&raw mut (*this).second);
     }
 }
 
@@ -1239,7 +1276,7 @@ impl<_T1: Copy, T: Copy> pair<_T1, weak_ptr<T>> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_T_155_db26f(__u1: _T1, __u2: shared_ptr<T, *mut T>) -> Self {
+    pub unsafe fn __Cr_new_T_T_155_db26f(__u1: _T1, __u2: shared_ptr<T>) -> Self {
         Self { first: __u1, second: weak_ptr::<T>::new_T_1172(__u2) }
     }
 
@@ -1347,7 +1384,11 @@ pub type pair_const_i32_Handle_ScopeInfo = pair<i32, Handle<ScopeInfo>>;
 pub type pair_const_i32_Handle_Script = pair<i32, Handle<Script>>;
 
 #[cfg(feature = "v8")]
-pub type pair_const_i32_Tagged_ScopeInfo = pair<i32, internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>;
+pub type pair_const_i32_Tagged_ScopeInfo = pair<i32, internal_Tagged_c3d49<ScopeInfo>>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_i32_5ad5 =
+    pair<i32, *mut internal_ZoneMap_b5bd3<i32, *mut crate::src::compiler::schedule::BasicBlock>>;
 
 #[cfg(feature = "v8")]
 pub type pair_const_i32_cecd = pair<
@@ -1356,8 +1397,7 @@ pub type pair_const_i32_cecd = pair<
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_const_i32_Variable =
-    pair<i32, SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>>;
+pub type pair_const_i32_5d17 = pair<i32, SnapshotTableKey<*const ValueNode, NoKeyData>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_pair_const_i32_GapMoveTargets_a75c9 = pair<i32, ParallelMoveResolver_GapMoveTargets<Register>>;
@@ -1527,45 +1567,39 @@ pub type pair_const_pair_isize_i8_Node_ptr = pair<pair<isize, i8>, *mut crate::s
 
 pub type pair_const_pair_isize_isize_i32 = pair<pair<isize, isize>, i32>;
 
-#[cfg(feature = "redline")]
-pub type pair_69de = pair<*const pair<string, JsonValue>, *const pair<string, JsonValue>>;
-
-pub type pair_0ef7 = pair<*const pair<string, string>, *const pair<string, string>>;
-
-pub type pair_d9b1 = pair<*const pair<string, usize>, *const pair<string, usize>>;
-
 #[cfg(feature = "shell")]
-pub type pair_9589 = pair<pair<string, i32>, Global<Module>>;
+pub type pair_9589 = pair<pair_const_string_i32, Global<Module>>;
 
 #[cfg(feature = "v8")]
-impl<T: Copy> pair<pair<string, i32>, Global<T>> {
+impl<T: Copy> pair<pair_const_string_i32, Global<T>> {
     #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn __Cr_dtor_1d89d(this: *mut Self) {
         Global::<T>::dtor(&raw mut (*this).second);
-        pair::<string, i32>::__Cr_dtor_aa801(&raw mut (*this).first);
+        pair_const_string_i32::__Cr_dtor_aa801(&raw mut (*this).first);
     }
 
     #[cfg(feature = "shell")]
     #[inline]
-    pub unsafe fn ctor_pair_string_ModuleType_ref(this: *mut Self, __u1: *mut pair<string, i32>, __u2: *mut Global<T>) {
-        pair::<string, i32>::__Cr_ctor_T_4273f(&raw mut (*this).first, __u1);
+    pub unsafe fn ctor_pair_string_ModuleType_ref(
+        this: *mut Self,
+        __u1: *mut pair_const_string_i32,
+        __u2: *mut Global<T>,
+    ) {
+        pair_const_string_i32::__Cr_ctor_T_4273f(&raw mut (*this).first, __u1);
         Global::<T>::ctor(&raw mut (*this).second, __u2);
     }
 
     #[cfg(feature = "shell")]
     #[inline]
     pub unsafe fn __Cr_ctor_T_185_bded9(this: *mut Self, __p: *mut Self) {
-        pair::<string, i32>::__Cr_ctor_T_4273f(&raw mut (*this).first, &raw mut (*__p).first);
+        pair_const_string_i32::__Cr_ctor_T_4273f(&raw mut (*this).first, &raw mut (*__p).first);
         Global::<T>::ctor(&raw mut (*this).second, &raw mut (*__p).second);
     }
 }
 
 #[cfg(feature = "shell")]
-pub type pair_4c43 = pair<pair<string, i32>, Global<crate::include::v8_object::Object>>;
-
-#[cfg(feature = "shell")]
-pub type pair_f574 = pair<pair<string, i32>, unique_ptr_CachedData>;
+pub type pair_4c43 = pair<pair_const_string_i32, Global<crate::include::v8_object::Object>>;
 
 pub type pair_11be = pair<*const pair<vector_i32, vector_i32>, *const pair<vector_i32, vector_i32>>;
 
@@ -1594,9 +1628,6 @@ pub type pair_fa6c = pair<pair<*mut ParallelMove, InstructionOperand>, Instructi
 #[cfg(feature = "v8")]
 pub type pair_1028 = pair<pair<OpIndex, i32>, SnapshotTableKey_0019>;
 
-#[cfg(feature = "torque_base")]
-pub type pair_e239 = pair<*const pair<*mut GenericCallable, string>, *const pair<*mut GenericCallable, string>>;
-
 #[cfg(feature = "testing")]
 pub type pair_e6a7 = pair<*const pair<WasmValue, WasmValue>, *const pair<WasmValue, WasmValue>>;
 
@@ -1604,114 +1635,136 @@ pub type pair_e6a7 = pair<*const pair<WasmValue, WasmValue>, *const pair<WasmVal
 pub type pair_05a0 = pair<*const shared_ptr<Program, *const Program>, *const shared_ptr<Program, *const Program>>;
 
 #[cfg(feature = "shell")]
-pub type pair_933f =
-    pair<*const shared_ptr<BackingStore, *mut BackingStore>, *const shared_ptr<BackingStore, *mut BackingStore>>;
-
-#[cfg(feature = "shell")]
-pub type pair_ef31 = pair<shared_ptr<Worker, *mut Worker>, pair_Global_Context_Global_Function>;
+pub type pair_933f = pair<*const shared_ptr<BackingStore>, *const shared_ptr<BackingStore>>;
 
 #[cfg(feature = "v8")]
-pub type pair_cff2 =
-    pair<*const shared_ptr<StackFrame, *mut StackFrame>, *const shared_ptr<StackFrame, *mut StackFrame>>;
+pub type pair_73eb = pair<*const shared_ptr<Global<Value>>, *const shared_ptr<Global<Value>>>;
 
-impl<_T2: Copy> pair<string, _T2> {
+#[cfg(feature = "shell")]
+pub type pair_ef31 = pair<shared_ptr<Worker>, pair_Global_Context_Global_Function>;
+
+#[cfg(feature = "v8")]
+pub type pair_cff2 = pair<*const shared_ptr<StackFrame>, *const shared_ptr<StackFrame>>;
+
+pub type pair_const_string_ptr_be35 = pair<*const basic_string<i8>, *const basic_string<i8>>;
+
+#[cfg(feature = "cctest")]
+pub type pair_const_string_CcTest_ptr = pair<basic_string<i8>, *mut CcTest>;
+
+impl<_T2: Copy> pair<basic_string<i8>, _T2> {
     #[inline]
-    pub unsafe fn __Cr_dtor_aa801(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).first); }
+    pub unsafe fn __Cr_dtor_aa801(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first); }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_cebc9(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
         (*this).second = (*p1).second;
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_4c4c3(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
         (*this).second = (*p1).second;
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_4273f(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, &raw mut (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, &raw mut (*p1).first);
         (*this).second = (*p1).second;
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref_T_141(this: *mut Self, __t1: *const string, __t2: *const _T2) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __t1);
+    pub unsafe fn ctor_string_ref_T_141(this: *mut Self, __t1: *const basic_string<i8>, __t2: *const _T2) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __t1);
         (*this).second = *__t2;
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_T_155_c3e8b(this: *mut Self, __u1: *mut string, __u2: *mut _T2) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
+    pub unsafe fn __Cr_ctor_string_ref_T_155_c3e8b(this: *mut Self, __u1: *mut basic_string<i8>, __u2: *mut _T2) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
         (*this).second = *__u2;
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_T_155_d60c1(this: *mut Self, __u1: *const string, __u2: *mut _T2) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
+    pub unsafe fn __Cr_ctor_string_ref_T_155_d60c1(this: *mut Self, __u1: *const basic_string<i8>, __u2: *mut _T2) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
         (*this).second = *__u2;
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_T_155_d32c7(this: *mut Self, __u1: *mut string, __u2: *mut _T2) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
+    pub unsafe fn __Cr_ctor_string_ref_T_155_d32c7(this: *mut Self, __u1: *mut basic_string<i8>, __u2: *mut _T2) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
         (*this).second = *__u2;
     }
 
     #[inline]
     pub unsafe fn ctor_i8_ptr_ref(this: *mut Self, __u1: *const i8, __u2: *mut _T2) {
-        string::ctor_0(&raw mut (*this).first, __u1, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).first, __u1, rt::zeroed!(allocator<i8>));
         (*this).second = *__u2;
     }
 
     #[inline]
     pub unsafe fn ctor_i8_array_ref_T_155<const N: usize>(this: *mut Self, __u1: *const [i8; N], __u2: *mut _T2) {
-        string::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
         (*this).second = *__u2;
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_185_daacb(this: *mut Self, __p: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, &raw mut (*__p).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, &raw mut (*__p).first);
         (*this).second = (*__p).second;
     }
 }
 
+#[cfg(feature = "benchmarks")]
+pub type pair_const_string_CounterStat = pair<basic_string<i8>, ComputeStats_CounterStat>;
+
 #[cfg(feature = "unittests")]
-impl pair<string, crate::lib::json::value::Value> {
+pub type pair_const_string_Value = pair<basic_string<i8>, crate::lib::json::value::Value>;
+
+#[cfg(feature = "unittests")]
+impl pair_const_string_Value {
     #[inline]
     pub unsafe fn __Cr_dtor_5a50b(this: *mut Self) {
         Json_dtor_2e845(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 }
 
-impl pair<string, string> {
+#[cfg(feature = "benchmarks")]
+pub type pair_const_string_Counter = pair<basic_string<i8>, Counter>;
+
+pub type pair_const_string_bool = pair<basic_string<i8>, bool>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_8989 = pair<basic_string<i8>, *const JsonObject>;
+
+pub type pair_const_string_const_string = pair<basic_string<i8>, basic_string<i8>>;
+
+impl pair_const_string_const_string {
     #[inline]
     pub unsafe fn __Cr_dtor_2e9b7(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).second);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_eb847(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*p1).second);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*p1).second);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_T_1577b(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*p1).second);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).second, &raw const (*p1).second);
     }
 
     #[inline]
     pub unsafe fn ctor_pair_string_string_ref(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, &raw mut (*p1).first);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).second, &raw mut (*p1).second);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, &raw mut (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).second, &raw mut (*p1).second);
     }
 
     #[inline]
@@ -1720,15 +1773,19 @@ impl pair<string, string> {
         __u1: *const [i8; N],
         __u2: *const [i8; M],
     ) {
-        string::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
 
-        string::ctor_0(&raw mut (*this).second, __u2 as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).second, __u2 as *const i8, rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref_string_ref_155(this: *mut Self, __u1: *mut string, __u2: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).second, __u2);
+    pub unsafe fn ctor_string_ref_string_ref_155(
+        this: *mut Self,
+        __u1: *mut basic_string<i8>,
+        __u2: *mut basic_string<i8>,
+    ) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).second, __u2);
     }
 
     #[inline]
@@ -1737,8 +1794,8 @@ impl pair<string, string> {
         __u1: *const [i8; N],
         __u2: *const [i8; M],
     ) {
-        string::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
-        string::ctor_0(&raw mut (*this).second, __u2 as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).second, __u2 as *const i8, rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
@@ -1747,64 +1804,90 @@ impl pair<string, string> {
         __u1: *const [i8; N],
         __u2: *mut *const i8,
     ) {
-        string::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
-        string::ctor_0(&raw mut (*this).second, *__u2, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).first, __u1 as *const i8, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).second, *__u2, rt::zeroed!(allocator<i8>));
     }
 }
 
-#[cfg(feature = "redline")]
-pub type __Cr_pair_const_string_Entry_2a43b = pair<string, SelectorRegistry_Entry<Program>>;
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_61c3 = pair<basic_string<i8>, *const AggregateType>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_const_ClassType_ptr = pair<basic_string<i8>, *const ClassType>;
+
+pub type pair_const_string_f64 = pair<basic_string<i8>, f64>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_string_MeasureUnit = pair<basic_string<i8>, MeasureUnit>;
+
+pub type pair_const_string_i32 = pair<basic_string<i8>, i32>;
 
 #[cfg(feature = "redline")]
-impl<T: Copy> pair<string, SelectorRegistry_Entry<T>> {
+pub type pair_const_string_Action = pair<basic_string<i8>, Action>;
+
+#[cfg(feature = "redline")]
+pub type __Cr_pair_const_string_Entry_2a43b = pair<basic_string<i8>, SelectorRegistry_Entry<Program>>;
+
+#[cfg(feature = "redline")]
+impl<T: Copy> pair<basic_string<i8>, SelectorRegistry_Entry<T>> {
     #[inline]
     pub unsafe fn __Cr_dtor_cd9e1(this: *mut Self) {
         SelectorRegistry_Entry::<T>::dtor(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 
     #[inline]
     pub unsafe fn ctor_string_ref_Entry_ref_155(
         this: *mut Self,
-        __u1: *mut string,
+        __u1: *mut basic_string<i8>,
         __u2: *mut SelectorRegistry_Entry<T>,
     ) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
         SelectorRegistry_Entry::<T>::ctor(&raw mut (*this).second, __u2);
     }
 }
 
 #[cfg(feature = "redline")]
-pub type __Cr_pair_const_string_Entry_cdd78 = pair<string, SelectorRegistry_Entry<Generator>>;
+pub type __Cr_pair_const_string_Entry_cdd78 = pair<basic_string<i8>, SelectorRegistry_Entry<Generator>>;
 
 #[cfg(feature = "redline")]
-pub type __Cr_pair_const_string_Entry_90ce0 = pair<string, SelectorRegistry_Entry<Mutator>>;
+pub type __Cr_pair_const_string_Entry_90ce0 = pair<basic_string<i8>, SelectorRegistry_Entry<Mutator>>;
+
+pub type pair_const_string_map_string_usize = pair<basic_string<i8>, map_string_usize>;
 
 #[cfg(feature = "torque_base")]
-pub type pair_const_string_5287 = pair<string, __Cr_optional_15d95<*mut Binding<LocalLabel>>>;
+pub type pair_const_string_2a2a = pair<basic_string<i8>, map_string_SourcePosition>;
 
 #[cfg(feature = "torque_base")]
-pub type pair_const_string_0af9 = pair<string, __Cr_optional_15d95<*mut Binding<LocalValue>>>;
+pub type pair_const_string_5287 = pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<LocalLabel>>>;
 
-pub type pair_const_string_pair_usize_usize = pair<string, pair<usize, usize>>;
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_0af9 = pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<LocalValue>>>;
+
+pub type pair_const_string_pair_usize_usize = pair<basic_string<i8>, pair<usize, usize>>;
 
 #[cfg(feature = "torque_base")]
 pub type pair_const_string_ab2a =
-    pair<string, pair<AnnotationParameter, crate::src::torque::source_positions::SourcePosition>>;
+    pair<basic_string<i8>, pair<AnnotationParameter, crate::src::torque::source_positions::SourcePosition>>;
 
-pub type pair_const_string_pair_fn_fn = pair<string, pair<Option<unsafe fn()>, Option<unsafe fn()>>>;
+pub type pair_const_string_pair_fn_fn = pair<basic_string<i8>, pair<Option<unsafe fn()>, Option<unsafe fn()>>>;
 
-impl rt::Destroy for pair<string, string> {
+impl rt::Destroy for pair_const_string_const_string {
     #[inline(always)]
-    unsafe fn destroy(this: *mut pair<string, string>) { pair::<string, string>::__Cr_dtor_2e9b7(this) }
+    unsafe fn destroy(this: *mut pair_const_string_const_string) {
+        pair_const_string_const_string::__Cr_dtor_2e9b7(this)
+    }
 }
 
 #[cfg(feature = "unittests")]
-impl pair<string, unique_ptr_MoveOnlyAny> {
+pub type pair_const_string_f1fd = pair<basic_string<i8>, unique_ptr_MoveOnlyAny>;
+
+#[cfg(feature = "unittests")]
+impl pair_const_string_f1fd {
     #[inline]
     pub unsafe fn __Cr_dtor_acb0d(this: *mut Self) {
         unique_ptr_MoveOnlyAny::__Cr_dtor_c4ff3(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 
     #[inline]
@@ -1833,7 +1916,7 @@ impl pair<string, unique_ptr_MoveOnlyAny> {
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::ctor_string_view_0(
+        <basic_string<i8>>::ctor_string_view_0(
             &raw mut (*this).first,
             *__Cr_get_T_1086_dd313::<*mut basic_string_view<i8, char_traits_i8>>(__first_args),
             rt::zeroed!(allocator<i8>),
@@ -1842,19 +1925,41 @@ impl pair<string, unique_ptr_MoveOnlyAny> {
     }
 }
 
-impl pair<string, unique_ptr_SyncPointState> {
+#[cfg(feature = "v8")]
+pub type pair_const_string_unique_ptr_Calendar = pair<basic_string<i8>, unique_ptr_Calendar>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_string_d470 = pair<basic_string<i8>, unique_ptr_DateTimePatternGenerator>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_string_efc8 = pair<basic_string<i8>, unique_ptr_SimpleDateFormat>;
+
+pub type pair_const_string_9b1d = pair<basic_string<i8>, unique_ptr_vector_i32>;
+
+pub type pair_const_string_4bbf = pair<basic_string<i8>, unique_ptr_SyncPointState>;
+
+impl pair_const_string_4bbf {
     #[inline]
     pub unsafe fn __Cr_dtor_d8208(this: *mut Self) {
         unique_ptr_SyncPointState::__Cr_dtor_fac07(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 }
 
-impl<T: Copy> pair<string, __Cr_vector_a38e9<T, allocator<T>>> {
+#[cfg(feature = "unittests")]
+pub type pair_const_string_unique_ptr_Entry = pair<basic_string<i8>, unique_ptr_Entry>;
+
+#[cfg(feature = "unittests")]
+pub type pair_const_string_5cdf = pair<basic_string<i8>, unique_ptr_GcHistogram>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_7ce9 = pair<basic_string<i8>, vector_const_ExternMacro_ptr>;
+
+impl<T: Copy> pair<basic_string<i8>, __Cr_vector_a38e9<T, allocator<T>>> {
     #[inline]
     pub unsafe fn __Cr_dtor_55309(this: *mut Self) {
         __Cr_vector_a38e9::<T, allocator<T>>::__Cr_dtor_29b11(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 
     #[cfg(feature = "torque_base")]
@@ -1862,7 +1967,7 @@ impl<T: Copy> pair<string, __Cr_vector_a38e9<T, allocator<T>>> {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_45bbb(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_c7add(
@@ -1880,49 +1985,124 @@ impl<T: Copy> pair<string, __Cr_vector_a38e9<T, allocator<T>>> {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_c7add(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
 
         (*this).second = __Cr_vector_a38e9::<T, allocator<T>>::new();
     }
 }
 
-#[cfg(feature = "unittests")]
-pub type pair_const_string_Global_Module = pair<string, Global<Module>>;
+#[cfg(feature = "redline")]
+pub type pair_const_string_vector_Hit = pair<basic_string<i8>, vector_Hit>;
 
 #[cfg(feature = "v8")]
-impl pair<string, CompilationStatistics_OrderedStats> {
+pub type pair_const_string_vector_Flag_ptr = pair<basic_string<i8>, vector_Flag_ptr>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_b4f6 = pair<basic_string<i8>, vector_Declarable_ptr>;
+
+#[cfg(feature = "testing")]
+pub type pair_const_string_TestSuite_ptr = pair<basic_string<i8>, *mut TestSuite>;
+
+#[cfg(feature = "testing")]
+pub type pair_const_string_fc4f =
+    pair<basic_string<i8>, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>;
+
+pub type pair_const_string_usize = pair<basic_string<i8>, usize>;
+
+#[cfg(feature = "unittests")]
+pub type pair_const_string_ExportSnapshot = pair<basic_string<i8>, ModuleGraphTest_ExportSnapshot>;
+
+#[cfg(feature = "shell")]
+pub type pair_const_string_Counter_ptr = pair<basic_string<i8>, *mut crate::src::d8::d8::Counter>;
+
+#[cfg(feature = "unittests")]
+pub type pair_const_string_Global_Module = pair<basic_string<i8>, Global<Module>>;
+
+pub type pair_const_string_TimeTicks = pair<basic_string<i8>, TimeTicks>;
+
+#[cfg(feature = "builtins")]
+pub type pair_const_string_757d = pair<basic_string<i8>, ProfileDataFromFileInternal>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_string_OrderedStats = pair<basic_string<i8>, CompilationStatistics_OrderedStats>;
+
+#[cfg(feature = "v8")]
+impl pair_const_string_OrderedStats {
     #[inline]
     pub unsafe fn __Cr_dtor_5e907(this: *mut Self) {
         CompilationStatistics_OrderedStats::dtor(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 }
 
 #[cfg(feature = "v8")]
-impl pair<string, CompilationStatistics_PhaseStats> {
+pub type pair_const_string_PhaseStats = pair<basic_string<i8>, CompilationStatistics_PhaseStats>;
+
+#[cfg(feature = "v8")]
+impl pair_const_string_PhaseStats {
     #[inline]
     pub unsafe fn __Cr_dtor_94d25(this: *mut Self) {
         CompilationStatistics_PhaseStats::dtor(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 }
 
+#[cfg(feature = "v8")]
+pub type pair_const_string_HeapEntry_ptr = pair<basic_string<i8>, *mut HeapEntry>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_string_InstanceType = pair<basic_string<i8>, InstanceType>;
+
+#[cfg(feature = "cctest")]
+pub type pair_const_string_SymbolInfo = pair<basic_string<i8>, RegexParser_SymbolInfo>;
+
+#[cfg(feature = "unittests")]
+pub type pair_const_string_CapturedOperation = pair<basic_string<i8>, TestInstance_CapturedOperation>;
+
+#[cfg(feature = "unittests")]
+pub type pair_const_string_CachedKey = pair<basic_string<i8>, CachedKey>;
+
 #[cfg(feature = "torque_base")]
-impl pair<string, crate::src::torque::ls::json::JsonValue> {
+pub type pair_const_string_3e97 = pair<basic_string<i8>, *mut BitFieldStructDeclaration>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_LocalValue = pair<basic_string<i8>, LocalValue>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_SourceId = pair<basic_string<i8>, SourceId>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_SourcePosition =
+    pair<basic_string<i8>, crate::src::torque::source_positions::SourcePosition>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_Symbol = pair<basic_string<i8>, Symbol>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_VisitResult = pair<basic_string<i8>, VisitResult>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_string_JsonValue = pair<basic_string<i8>, JsonValue>;
+
+#[cfg(feature = "torque_base")]
+impl pair_const_string_JsonValue {
     #[inline]
     pub unsafe fn __Cr_dtor_3f12b(this: *mut Self) {
-        crate::src::torque::ls::json::JsonValue::dtor(&raw mut (*this).second);
-        string::__Cr_dtor_8796b(&raw mut (*this).first);
+        JsonValue::dtor(&raw mut (*this).second);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).first);
     }
 }
+
+#[cfg(feature = "unittests")]
+pub type pair_const_string_CanonicalTypeIndex = pair<basic_string<i8>, CanonicalTypeIndex>;
 
 pub type pair_5f16 = pair<*const basic_string_view<i8, char_traits_i8>, *const basic_string_view<i8, char_traits_i8>>;
 
@@ -1940,12 +2120,6 @@ pub type pair_f9ca = pair<*const __Cr_tuple_39ed7<bool>, *const __Cr_tuple_39ed7
 pub type pair_a1e7 = pair<*const __Cr_tuple_39ed7<i8>, *const __Cr_tuple_39ed7<i8>>;
 
 pub type __Cr_pair_9fd5_a9fd5 = pair<*const __Cr_tuple_39ed7<f64>, *const __Cr_tuple_39ed7<f64>>;
-
-#[cfg(feature = "unittests")]
-pub type pair_cdce = pair<
-    *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
->;
 
 #[cfg(feature = "unittests")]
 pub type pair_0f44 = pair<*const __Cr_tuple_39ed7<CopyableAny>, *const __Cr_tuple_39ed7<CopyableAny>>;
@@ -1969,7 +2143,7 @@ pub type pair_f825 = pair<*const __Cr_tuple_39ed7<list_c801>, *const __Cr_tuple_
 #[cfg(feature = "unittests")]
 pub type pair_eafd = pair<*const __Cr_tuple_39ed7<list_24c3>, *const __Cr_tuple_39ed7<list_24c3>>;
 
-pub type pair_5f55 = pair<*const __Cr_tuple_39ed7<string>, *const __Cr_tuple_39ed7<string>>;
+pub type pair_5f55 = pair<*const __Cr_tuple_39ed7<basic_string<i8>>, *const __Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type pair_09f0 = pair<
@@ -1999,19 +2173,7 @@ pub type pair_e84f = pair<*const __Cr_tuple_39ed7<variant_09ab>, *const __Cr_tup
 pub type pair_a1ac =
     pair<*const __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>, *const __Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>;
 
-#[cfg(feature = "unittests")]
-pub type pair_8436 = pair<
-    *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
-    *const __Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>,
->;
-
 pub type pair_0152 = pair<*const __Cr_tuple_39ed7<u32>, *const __Cr_tuple_39ed7<u32>>;
-
-#[cfg(feature = "unittests")]
-pub type pair_f31a = pair<
-    *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
-    *const __Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>,
->;
 
 #[cfg(feature = "torque_base")]
 impl<_T2: Copy> pair<vector_const_Type_ptr, _T2> {
@@ -2023,10 +2185,10 @@ impl<_T2: Copy> pair<vector_const_Type_ptr, _T2> {
 pub type pair_const_vector_u16_Global_Module = pair<vector_u16, Global<Module>>;
 
 #[cfg(feature = "unittests")]
-pub type pair_862c = pair<
-    *const Matcher<*mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
-    *const Matcher<*mut crate::src::compiler::node::Node, *mut crate::src::compiler::node::Node>,
->;
+pub type pair_862c =
+    pair<*const Matcher<*mut crate::src::compiler::node::Node>, *const Matcher<*mut crate::src::compiler::node::Node>>;
+
+pub type pair_const_u32_string = pair<u32, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
 pub type pair_const_u32_e47d = pair<u32, base_Vector_02473<*mut InliningTree>>;
@@ -2039,7 +2201,7 @@ pub type pair_const_u32_4915 =
     pair<u32, compiler_PersistentMap_7e2e3<*mut crate::src::compiler::node::Node, CsaLoadElimination_FieldInfo>>;
 
 #[cfg(feature = "v8")]
-pub type pair_const_u32_Snapshot = pair<u32, SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>>;
+pub type pair_const_u32_Snapshot = pair<u32, SnapshotTable_Snapshot<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type pair_const_u32_NameMap = pair<u32, AdaptiveMap<WireBytesRef>>;
@@ -2054,6 +2216,8 @@ impl pair_const_u32_NameMap {
 
 #[cfg(feature = "v8")]
 pub type pair_const_usize_0dee = pair<usize, pair<usize, *mut NativeModule>>;
+
+pub type pair_const_usize_string = pair<usize, basic_string<i8>>;
 
 impl pair<usize, unique_ptr_i8_array> {
     #[inline]
@@ -2073,13 +2237,13 @@ pub type pair_const_usize_MoveOnlyType_usize = pair<usize, MoveOnlyType<usize>>;
 pub type pair_const_usize_Handle_HeapNumber = pair<usize, Handle<HeapNumber>>;
 
 #[cfg(feature = "shell")]
-pub type pair_const_Global_Module_string = pair<Global<Module>, string>;
+pub type pair_const_Global_Module_string = pair<Global<Module>, basic_string<i8>>;
 
 #[cfg(feature = "shell")]
 impl pair_const_Global_Module_string {
     #[inline]
     pub unsafe fn __Cr_dtor_75147(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).second);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).second);
         Global::<Module>::dtor(&raw mut (*this).first);
     }
 }
@@ -2130,20 +2294,18 @@ pub type pair_82de = pair<Signature<ValueType>, ModuleTypeIndex>;
 
 #[cfg(feature = "v8")]
 pub type pair_1a2e = pair<
-    *const internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>,
-    *const internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>,
+    *const internal_Tagged_c3d49<crate::src::objects::contexts::Context>,
+    *const internal_Tagged_c3d49<crate::src::objects::contexts::Context>,
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_0cf4 =
-    pair<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>, flat_hash_set_i32_Hash_i32_e113>;
+pub type pair_0cf4 = pair<internal_Tagged_c3d49<EphemeronHashTable>, flat_hash_set_i32_Hash_i32_e113>;
 
 #[cfg(feature = "v8")]
-pub type pair_b12d = pair<Tagged_HeapObject, internal_Tagged_c3d49<Map, Tagged_HeapObject>>;
+pub type pair_b12d = pair<Tagged_HeapObject, internal_Tagged_c3d49<Map>>;
 
 #[cfg(feature = "v8")]
-pub type pair_const_Tagged_Map_7408 =
-    pair<internal_Tagged_c3d49<Map, Tagged_HeapObject>, FieldStatsCollector_JSObjectFieldStats>;
+pub type pair_const_Tagged_Map_7408 = pair<internal_Tagged_c3d49<Map>, FieldStatsCollector_JSObjectFieldStats>;
 
 #[cfg(feature = "v8")]
 pub type pair_const_MapRef_ZoneVector_MapRef = pair<MapRef, ZoneVector<MapRef>>;
@@ -2153,13 +2315,13 @@ pub type pair_const_RpoNumber_2ac4 = pair<RpoNumber, ZoneVector<GapJumpRecord_Re
 
 #[cfg(feature = "v8")]
 pub type pair_const_BlockIndex_035c =
-    pair<BlockIndex, __Cr_optional_695cf<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>>;
+    pair<BlockIndex, __Cr_optional_695cf<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>>;
 
 #[cfg(feature = "v8")]
 impl pair_const_BlockIndex_035c {
     #[inline]
     pub unsafe fn __Cr_dtor_37511(this: *mut Self) {
-        __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_dtor_c5995(
+        __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_dtor_c5995(
             &raw mut (*this).second,
         );
     }
@@ -2167,7 +2329,7 @@ impl pair_const_BlockIndex_035c {
     #[inline]
     pub unsafe fn __Cr_ctor_T_8f36f(this: *mut Self, p1: *mut Self) {
         (*this).first = (*p1).first;
-        __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::ctor_optional_ZoneVector_pair_Variable_OpIndex_ref(&raw mut (*this).second, &raw mut (*p1).second);
+        __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::ctor_optional_ZoneVector_pair_Variable_OpIndex_ref(&raw mut (*this).second, &raw mut (*p1).second);
     }
 
     #[inline]
@@ -2195,7 +2357,7 @@ impl pair_const_BlockIndex_035c {
     ) -> Self {
         Self {
             first: *__Cr_get_T_1086_dd313::<*mut BlockIndex>(__first_args),
-            second: __Cr_optional_695cf::<ZoneVector<pair_Variable_OpIndex>, __optional_move_base_4c2e>::__Cr_new_5e35f(
+            second: __Cr_optional_695cf::<ZoneVector_pair_Variable_OpIndex, __optional_move_base_4c2e>::__Cr_new_5e35f(
             ),
         }
     }
@@ -2217,6 +2379,15 @@ pub type pair_const_OpIndex_99ac = pair<OpIndex, ZoneVector<*mut PackNode>>;
 pub type pair_const_OpIndex_dd4e = pair<OpIndex, ZoneVector<*mut ShufflePackNode>>;
 
 #[cfg(feature = "v8")]
+pub type pair_const_OpIndex_22af = pair<OpIndex, SnapshotTableKey<bool, NoKeyData>>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_OpIndex_0ba2 = pair<OpIndex, SnapshotTableKey<MapMaskAndOr, NoKeyData>>;
+
+#[cfg(feature = "v8")]
+pub type pair_const_OpIndex_54da = pair<OpIndex, SnapshotTableKey<ValueType, NoKeyData>>;
+
+#[cfg(feature = "v8")]
 pub type pair_const_V_String__c781 = pair<
     V<String_>,
     pair<StringEscapeAnalysisReducer_6c3f_ElidedStringPart, StringEscapeAnalysisReducer_6c3f_ElidedStringPart>,
@@ -2227,6 +2398,12 @@ pub type pair_9fb8 = pair<*const WordType<32>, *const WordType<32>>;
 
 #[cfg(feature = "unittests")]
 pub type pair_f11b = pair<*const WordType<64>, *const WordType<64>>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_DefinitionLocation_string = pair<DefinitionLocation, basic_string<i8>>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_const_ExternMacro_ptr_string = pair<*const ExternMacro, basic_string<i8>>;
 
 impl<_T1: Copy, T: Copy>
     pair<_T1, set<T, __Cr_less_755af<T>, allocator<T>, __Cr___tree_16ad7<T, __Cr_less_755af<T>, allocator<T>>>>
@@ -2255,13 +2432,13 @@ pub type pair_9265 = pair<ImportWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
 pub type pair_90cb = pair<StackEntryWrapperCacheKey, weak_ptr<WasmWrapperHandle>>;
 
 #[cfg(feature = "v8")]
-pub type pair_3afd = pair<*const WasmCode, UniqueArray<u8, *mut u8>>;
+pub type pair_3afd = pair<*const WasmCode, UniqueArray<u8>>;
 
 #[cfg(feature = "unittests")]
 pub type pair_const_ShuffleKey_6bb4 = pair<ShuffleKey, __Cr_array_b7f31<i8, 16>>;
 
 #[cfg(feature = "v8")]
-pub type pair_const_String16_041c = pair<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
+pub type pair_const_String16_041c = pair<String16, shared_ptr<V8DebuggerScript>>;
 
 #[cfg(feature = "v8")]
 impl<T: Copy> pair<String16, __Cr_vector_a38e9<T, allocator<T>>> {
@@ -2330,10 +2507,10 @@ pub type pair_fe5a = pair<
 >;
 
 #[cfg(feature = "unittests")]
-pub type pair_DictionaryEntry_string_ptr_bool = pair<*mut DictionaryEntry<string>, bool>;
+pub type pair_DictionaryEntry_string_ptr_bool = pair<*mut DictionaryEntry<basic_string<i8>>, bool>;
 
 #[cfg(feature = "unittests")]
-pub type pair_5aed = pair<*mut DictionaryEntry<string>, *mut DictionaryEntry<string>>;
+pub type pair_5aed = pair<*mut DictionaryEntry<basic_string<i8>>, *mut DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type pair_1e18 = pair<*mut DictionaryEntry<vector_i32>, bool>;
@@ -2508,6 +2685,9 @@ impl pair<*mut Scope, flat_hash_set_string_view_8258> {
     }
 }
 
+#[cfg(feature = "unittests")]
+pub type pair_6e40 = pair<__bit_iterator<vector_bool, true>, __bit_iterator<vector_bool, true>>;
+
 #[cfg(feature = "shell")]
 pub type pair_8543 = pair<__hash_const_iterator<*mut __hash_node_shared_ptr_Worker_void_ptr>, bool>;
 
@@ -2516,6 +2696,8 @@ pub type pair_8031 = pair<__hash_const_iterator<*mut __hash_node_29fa>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_ed20 = pair<__hash_const_iterator<*mut __hash_node_ab28>, bool>;
+
+pub type pair_9f05 = pair<__hash_const_iterator<*mut __hash_node_string_void_ptr>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_3045 = pair<__hash_const_iterator<*mut __hash_node_Handle_HeapObject_void_ptr>, bool>;
@@ -2629,7 +2811,7 @@ pub type pair_a2bc = pair<__hash_iterator<*mut __hash_node_9076>, bool>;
 pub type pair_1bf7 = pair<__hash_iterator<*mut __hash_node_7449>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_7ea4 = pair<__hash_iterator<*mut __hash_node_3796>, bool>;
+pub type pair_1cc1 = pair<__hash_iterator<*mut __hash_node_d8d5>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_545e = pair<__hash_iterator<*mut __hash_node_5591>, bool>;
@@ -2639,43 +2821,6 @@ pub type pair_830a = pair<__hash_iterator<*mut __hash_node_4254>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_7e48 = pair<__hash_iterator<*mut __hash_node_b983>, bool>;
-
-pub type pair_35fc = pair<__hash_iterator<*mut __hash_node_0dda>, bool>;
-
-pub type pair_020e = pair<__hash_iterator<*mut __hash_node_590e>, bool>;
-
-pub type pair_ea30 = pair<__hash_iterator<*mut __hash_node_7495>, bool>;
-
-#[cfg(feature = "redline")]
-pub type pair_e91c = pair<__hash_iterator<*mut __hash_node_2135>, bool>;
-
-pub type pair_9d8a = pair<__hash_iterator<*mut __hash_node_459f>, bool>;
-
-#[cfg(feature = "unittests")]
-pub type pair_b786 = pair<__hash_iterator<*mut __hash_node_e83b>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_e027 = pair<__hash_iterator<*mut __hash_node_203f>, bool>;
-
-#[cfg(feature = "torque_base")]
-pub type pair_4b48 = pair<__hash_iterator<*mut __hash_node_d4ca>, bool>;
-
-#[cfg(feature = "testing")]
-pub type pair_8b05 = pair<__hash_iterator<*mut __hash_node_b3e6>, bool>;
-
-pub type pair_d049 = pair<__hash_iterator<*mut __hash_node_5ff8>, bool>;
-
-#[cfg(feature = "shell")]
-pub type pair_5e2c = pair<__hash_iterator<*mut __hash_node_53bb>, bool>;
-
-#[cfg(feature = "builtins")]
-pub type pair_9709 = pair<__hash_iterator<*mut __hash_node_e5e0>, bool>;
-
-#[cfg(feature = "v8")]
-pub type pair_a1fc = pair<__hash_iterator<*mut __hash_node_2a22>, bool>;
-
-#[cfg(feature = "unittests")]
-pub type pair_0754 = pair<__hash_iterator<*mut __hash_node_55b8>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_96c3 = pair<__hash_iterator<*mut __hash_node_4a64>, bool>;
@@ -2716,8 +2861,6 @@ pub type pair_6d4d = pair<__hash_iterator<*mut __hash_node_d494>, bool>;
 pub type pair_4ce2 = pair<__hash_iterator<*mut __hash_node_5cec>, bool>;
 
 pub type pair_6115 = pair<__hash_iterator<*mut __hash_node_d669>, bool>;
-
-pub type pair_229f = pair<__hash_iterator<*mut __hash_node_3016>, bool>;
 
 pub type pair_f0e0 = pair<__hash_iterator<*mut __hash_node_08ec>, bool>;
 
@@ -2889,6 +3032,8 @@ pub type pair_5edd = pair<__hash_iterator<*mut __hash_node_29fa>, bool>;
 #[cfg(feature = "v8")]
 pub type pair_acb1 = pair<__hash_iterator<*mut __hash_node_ab28>, bool>;
 
+pub type pair_737e = pair<__hash_iterator<*mut __hash_node_string_void_ptr>, bool>;
+
 #[cfg(feature = "v8")]
 pub type pair_ab7c = pair<__hash_iterator<*mut __hash_node_Handle_HeapObject_void_ptr>, bool>;
 
@@ -2975,33 +3120,30 @@ pub type pair_d0f6 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_0
 pub type pair_5493 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_baea>>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_ced9 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_3796>>, bool>;
+pub type pair_ced9 = pair<__hash_map_iterator<__hash_iterator_535a>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_aba8 = pair<__hash_map_iterator<__hash_iterator_6a5e>, bool>;
+pub type pair_aba8 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_d8d5>>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_2cea = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_4254>>, bool>;
 
-pub type pair_310d = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_0dda>>, bool>;
+pub type pair_310d = pair<__hash_map_iterator<__hash_iterator_8302>, bool>;
 
-pub type pair_aed1 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_7495>>, bool>;
+pub type pair_aed1 = pair<__hash_map_iterator<__hash_iterator_d41a>, bool>;
 
-pub type pair_ebad = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_459f>>, bool>;
+pub type pair_ebad = pair<__hash_map_iterator<__hash_iterator_0c20>, bool>;
 
 #[cfg(feature = "unittests")]
-pub type pair_a550 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_e83b>>, bool>;
+pub type pair_a550 = pair<__hash_map_iterator<__hash_iterator_17f6>, bool>;
 
 #[cfg(feature = "testing")]
-pub type pair_a054 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_b3e6>>, bool>;
+pub type pair_a054 = pair<__hash_map_iterator<__hash_iterator_56b9>, bool>;
 
-pub type pair_e3db = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_5ff8>>, bool>;
+pub type pair_e3db = pair<__hash_map_iterator<__hash_iterator_0631>, bool>;
 
 #[cfg(feature = "shell")]
-pub type pair_e0f2 = pair<
-    __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-    __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
->;
+pub type pair_e0f2 = pair<__hash_map_iterator<__hash_iterator_9f7a>, __hash_map_iterator<__hash_iterator_9f7a>>;
 
 #[cfg(feature = "redline")]
 pub type pair_3a57 = pair<__hash_map_iterator<__hash_iterator_a5f8>, bool>;
@@ -3033,7 +3175,7 @@ pub type pair_f1e5 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_5
 
 pub type pair_010b = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_d669>>, bool>;
 
-pub type pair_2ce3 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_3016>>, bool>;
+pub type pair_2ce3 = pair<__hash_map_iterator<__hash_iterator_677f>, bool>;
 
 pub type pair_3543 = pair<__hash_map_iterator<__hash_iterator<*mut __hash_node_08ec>>, bool>;
 
@@ -3561,7 +3703,7 @@ pub type pair_baf7 =
 #[cfg(feature = "v8")]
 pub type pair_2cb7 = pair<__wrap_iter<*mut pair_span_const_u8_f2cd>, __wrap_iter<*mut pair_span_const_u8_f2cd>>;
 
-pub type pair_a803 = pair<__wrap_iter<*mut string>, __wrap_iter<*mut string>>;
+pub type pair_a803 = pair<__wrap_iter<*mut basic_string<i8>>, __wrap_iter<*mut basic_string<i8>>>;
 
 #[cfg(feature = "testing")]
 pub type pair_502c = pair<__wrap_iter<*mut *mut TestInfo>, __wrap_iter<*mut *mut TestInfo>>;
@@ -3633,12 +3775,6 @@ pub type pair_52ad = pair<*mut pair<Builder_Slot, *mut Statement>, isize>;
 #[cfg(feature = "redline")]
 pub type pair_69e3 = pair<*mut pair<Builder_Slot, *mut Statement>, *mut pair<Builder_Slot, *mut Statement>>;
 
-#[cfg(feature = "unittests")]
-pub type pair_pair_string_Regexp_ptr_ptr_bool = pair<*mut pair<string, *mut Regexp>, bool>;
-
-#[cfg(feature = "shell")]
-pub type pair_pair_string_Counter_ptr_ptr_bool = pair<*mut pair<string, *mut Counter>, bool>;
-
 #[cfg(feature = "v8")]
 pub type pair_7781 = pair<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>;
 
@@ -3670,9 +3806,6 @@ pub type pair_60e3 = pair<pair<InstanceType, InstanceType>, pair<u32, u32>>;
 pub type pair_574f = pair<*mut pair<InstanceType, MapRef>, *mut pair<InstanceType, MapRef>>;
 
 #[cfg(feature = "v8")]
-pub type pair_d4c6 = pair<*mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>, bool>;
-
-#[cfg(feature = "v8")]
 pub type pair_673a = pair<*mut pair<*mut ValueNode, NodeInfo>, bool>;
 
 #[cfg(feature = "v8")]
@@ -3695,8 +3828,6 @@ pub type pair_cdc2 = pair<
 
 #[cfg(feature = "torque_base")]
 pub type pair_df3e = pair<reverse_iterator<*mut *const ExternMacro>, reverse_iterator<*mut *const ExternMacro>>;
-
-pub type pair_883d = pair<reverse_iterator<__wrap_iter<*mut string>>, reverse_iterator<__wrap_iter<*mut string>>>;
 
 pub type pair_bd98 = pair<
     reverse_iterator<*mut pair_span_const_u8_span_const_u8>,
@@ -3725,13 +3856,13 @@ pub type pair_33b6 = pair<reverse_iterator<*mut *mut Tree>, reverse_iterator<*mu
 pub type pair_d728 = pair<reverse_iterator<*mut WasmExport>, reverse_iterator<*mut WasmExport>>;
 
 #[cfg(feature = "v8")]
-pub type pair_9527 = pair<shared_ptr<TaskRunner, *mut TaskRunner>, unique_ptr_LogCodesTask>;
+pub type pair_9527 = pair<shared_ptr<TaskRunner>, unique_ptr_LogCodesTask>;
 
 #[cfg(feature = "v8")]
-pub type pair_shared_ptr_NativeModule_bool = pair<shared_ptr<NativeModule, *mut NativeModule>, bool>;
+pub type pair_shared_ptr_NativeModule_bool = pair<shared_ptr<NativeModule>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_5612 = pair<*mut shared_ptr<StackFrame, *mut StackFrame>, *mut shared_ptr<StackFrame, *mut StackFrame>>;
+pub type pair_5612 = pair<*mut shared_ptr<StackFrame>, *mut shared_ptr<StackFrame>>;
 
 pub type pair_span_const_u8_span_const_u8 = pair<__Cr_span_af3c9<u8, *const u8>, __Cr_span_af3c9<u8, *const u8>>;
 
@@ -3743,14 +3874,31 @@ pub type pair_span_const_u8_f2cd = pair<__Cr_span_af3c9<u8, *const u8>, unique_p
 
 pub type pair_span_const_u8_member = pair<__Cr_span_af3c9<u8, *const u8>, rt::MemberFn>;
 
-#[cfg(feature = "unittests")]
-pub type pair_string_ByteSize = pair<string, StrongAlias<ByteSizeTag, usize>>;
+pub type pair_string_ptr_ptr_string_ptr_ptr = pair<*mut *mut basic_string<i8>, *mut *mut basic_string<i8>>;
+
+pub type pair_string_ptr_bool = pair<*mut basic_string<i8>, bool>;
+
+pub type pair_string_ptr_string_ptr = pair<*mut basic_string<i8>, *mut basic_string<i8>>;
+
+pub type pair_string_isize = pair<basic_string<i8>, isize>;
 
 #[cfg(feature = "unittests")]
-pub type pair_string_Handle_Object = pair<string, Handle<Object>>;
+pub type pair_string_Regexp_ptr = pair<basic_string<i8>, *mut Regexp>;
+
+#[cfg(feature = "redline")]
+pub type pair_string_JsonValue = pair<basic_string<i8>, crate::experimental::redline::base::json_parser::JsonValue>;
+
+#[cfg(feature = "debug_helper")]
+pub type pair_string_5a2e = pair<basic_string<i8>, vector_unique_ptr_ObjectProperty>;
 
 #[cfg(feature = "unittests")]
-pub type pair_string_Handle_Smi = pair<string, Handle<Smi>>;
+pub type pair_string_ByteSize = pair<basic_string<i8>, StrongAlias<ByteSizeTag, usize>>;
+
+#[cfg(feature = "unittests")]
+pub type pair_string_Handle_Object = pair<basic_string<i8>, Handle<Object>>;
+
+#[cfg(feature = "unittests")]
+pub type pair_string_Handle_Smi = pair<basic_string<i8>, Handle<Smi>>;
 
 pub type pair_string_view_ptr_bool = pair<*mut basic_string_view<i8, char_traits_i8>, bool>;
 
@@ -3850,16 +3998,14 @@ pub type pair_Global_Function_Global_Context = pair<Global<Function>, Global<Con
 pub type pair_Global_String__Global_Module = pair<Global<crate::include::v8_primitive::String_>, Global<Module>>;
 
 #[cfg(feature = "v8")]
-pub type pair_Isolate_ptr_3e0a = pair<
-    *mut crate::include::v8_isolate::Isolate,
-    shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
->;
+pub type pair_Isolate_ptr_3e0a =
+    pair<*mut crate::include::v8_isolate::Isolate, shared_ptr<DefaultForegroundTaskRunner>>;
 
 #[cfg(feature = "shell")]
 pub type pair_Local_Context_Local_Function = pair<Local<Context>, Local<Function>>;
 
 #[cfg(feature = "unittests")]
-pub type pair_Local_Promise_45d0 = pair<Local<Promise>, shared_ptr<WasmStreaming, *mut WasmStreaming>>;
+pub type pair_Local_Promise_45d0 = pair<Local<Promise>, shared_ptr<WasmStreaming>>;
 
 #[cfg(feature = "v8")]
 pub type pair_cca7 = pair<LocalVector<Module>, LocalVector<Message>>;
@@ -4115,7 +4261,7 @@ pub type pair_TNode_Object_TNode_Boolean = pair<TNode<Object>, TNode<Boolean>>;
 pub type pair_TNode_Object_TNode_Object = pair<TNode<Object>, TNode<Object>>;
 
 #[cfg(feature = "builtins")]
-pub type pair_TNode_Object_50ef = pair<TNode<Object>, CodeAssembler_CheckedNode_Object_1>;
+pub type pair_TNode_Object_50ef = pair<TNode<Object>, CodeAssembler_CheckedNode<Object, true>>;
 
 #[cfg(feature = "builtins")]
 pub type pair_2c20 = pair<TNode<OrderedHashMap>, TNode<IntPtrT>>;
@@ -4130,50 +4276,40 @@ pub type pair_TNode_RawPtrT_TNode_BoolT = pair<TNode<RawPtrT>, TNode<BoolT>>;
 pub type pair_TNode_Number_TNode_Object = pair<TNode_Number, TNode<Object>>;
 
 #[cfg(feature = "v8")]
-pub type pair_Tagged_Code_i32 = pair<internal_Tagged_c3d49<Code, Tagged_HeapObject>, i32>;
+pub type pair_Tagged_Code_i32 = pair<internal_Tagged_c3d49<Code>, i32>;
 
 #[cfg(feature = "v8")]
 pub type pair_a7af = pair<
-    *mut internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<crate::src::objects::contexts::Context, Tagged_HeapObject>,
+    *mut internal_Tagged_c3d49<crate::src::objects::contexts::Context>,
+    *mut internal_Tagged_c3d49<crate::src::objects::contexts::Context>,
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_Tagged_GcSafeCode_i32 = pair<internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>, i32>;
+pub type pair_Tagged_GcSafeCode_i32 = pair<internal_Tagged_c3d49<GcSafeCode>, i32>;
 
 #[cfg(feature = "v8")]
 pub type pair_36a5 = pair<Tagged_HeapObject, StrongAlias<HeapObjectSizeTag, u32>>;
 
 #[cfg(feature = "v8")]
-pub type pair_Tagged_Map_SafeHeapObjectSize =
-    pair<internal_Tagged_c3d49<Map, Tagged_HeapObject>, StrongAlias<HeapObjectSizeTag, u32>>;
+pub type pair_Tagged_Map_SafeHeapObjectSize = pair<internal_Tagged_c3d49<Map>, StrongAlias<HeapObjectSizeTag, u32>>;
 
 #[cfg(feature = "v8")]
-pub type pair_31e5 = pair<
-    *mut internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    *mut internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
->;
+pub type pair_31e5 = pair<*mut internal_Tagged_c3d49<NativeContext>, *mut internal_Tagged_c3d49<NativeContext>>;
 
 #[cfg(feature = "v8")]
-pub type pair_Tagged_Script_f480 = pair<
-    internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
->;
+pub type pair_Tagged_Script_f480 = pair<internal_Tagged_c3d49<Script>, internal_Tagged_c3d49<SharedFunctionInfo>>;
 
 #[cfg(feature = "v8")]
-pub type pair_d290 = pair<
-    internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
->;
+pub type pair_d290 = pair<internal_Tagged_c3d49<SharedFunctionInfo>, internal_Tagged_c3d49<AbstractCode>>;
 
 #[cfg(feature = "v8")]
-pub type pair_Tagged_String__ptr_bool = pair<*mut internal_Tagged_c3d49<String_, Tagged_HeapObject>, bool>;
+pub type pair_Tagged_String__ptr_bool = pair<*mut internal_Tagged_c3d49<String_>, bool>;
 
 #[cfg(feature = "v8")]
-pub type pair_Tagged_String__i32 = pair<internal_Tagged_c3d49<String_, Tagged_HeapObject>, i32>;
+pub type pair_Tagged_String__i32 = pair<internal_Tagged_c3d49<String_>, i32>;
 
 #[cfg(feature = "v8")]
-pub type pair_388b = pair<*mut internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>, bool>;
+pub type pair_388b = pair<*mut internal_Tagged_351e1<Union_JSObject_bc8a>, bool>;
 
 #[cfg(feature = "v8")]
 pub type pair_UnalignedSlot_f64_bool = pair<UnalignedSlot<f64>, bool>;
@@ -4243,13 +4379,12 @@ pub type pair_e403 = pair<
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_5c1a =
-    pair<*mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>, *mut *mut SnapshotTable_SnapshotData<bool, NoKeyData>>;
+pub type pair_5c1a = pair<*mut *mut SnapshotTable_SnapshotData<bool>, *mut *mut SnapshotTable_SnapshotData<bool>>;
 
 #[cfg(feature = "v8")]
 pub type pair_b1d7 = pair<
-    *mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<*const ValueNode, NoKeyData>,
+    *mut *mut SnapshotTable_SnapshotData<*const ValueNode>,
+    *mut *mut SnapshotTable_SnapshotData<*const ValueNode>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -4259,14 +4394,11 @@ pub type pair_acfc = pair<
 >;
 
 #[cfg(feature = "unittests")]
-pub type pair_e70d =
-    pair<*mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>, *mut *mut SnapshotTable_SnapshotData<i32, NoKeyData>>;
+pub type pair_e70d = pair<*mut *mut SnapshotTable_SnapshotData<i32>, *mut *mut SnapshotTable_SnapshotData<i32>>;
 
 #[cfg(feature = "v8")]
-pub type pair_b228 = pair<
-    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr, NoKeyData>,
->;
+pub type pair_b228 =
+    pair<*mut *mut SnapshotTable_SnapshotData<MapMaskAndOr>, *mut *mut SnapshotTable_SnapshotData<MapMaskAndOr>>;
 
 #[cfg(feature = "v8")]
 pub type pair_97fe = pair<
@@ -4299,14 +4431,11 @@ pub type pair_8727 = pair<
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_59fb =
-    pair<*mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>, *mut *mut SnapshotTable_SnapshotData<Type, NoKeyData>>;
+pub type pair_59fb = pair<*mut *mut SnapshotTable_SnapshotData<Type>, *mut *mut SnapshotTable_SnapshotData<Type>>;
 
 #[cfg(feature = "v8")]
-pub type pair_5c78 = pair<
-    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<*mut ValueNode, NoKeyData>,
->;
+pub type pair_5c78 =
+    pair<*mut *mut SnapshotTable_SnapshotData<*mut ValueNode>, *mut *mut SnapshotTable_SnapshotData<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type pair_4478 = pair<
@@ -4315,10 +4444,8 @@ pub type pair_4478 = pair<
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_23df = pair<
-    *mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
-    *mut *mut SnapshotTable_SnapshotData<ValueType, NoKeyData>,
->;
+pub type pair_23df =
+    pair<*mut *mut SnapshotTable_SnapshotData<ValueType>, *mut *mut SnapshotTable_SnapshotData<ValueType>>;
 
 #[cfg(feature = "unittests")]
 pub type pair_bf23 = pair<
@@ -4411,10 +4538,6 @@ pub type pair_0b65 = pair<
 >;
 
 #[cfg(feature = "v8")]
-pub type pair_Variable_OpIndex =
-    pair<SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>, OpIndex>;
-
-#[cfg(feature = "v8")]
 pub type pair_V_Object_ptr_V_Object_ptr = pair<*mut V<Object>, *mut V<Object>>;
 
 #[cfg(feature = "v8")]
@@ -4446,8 +4569,29 @@ pub type pair_BasicBlock_ptr_MaybeSnapshot =
 pub type pair_DeoptFrame_ptr_pair_Register_i32 =
     pair<*mut DeoptFrame, pair<crate::src::interpreter::bytecode_register::Register, i32>>;
 
+#[cfg(feature = "unittests")]
+pub type __Cr_pair_iterator_bool_c36cb = pair<KnaMap_iterator<i32, i32>, bool>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_pair_iterator_bool_7aaf2 = pair<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_pair_iterator_bool_10706 = pair<KnaMap_iterator<u32, KnownNodeAspects_AvailableExpression>, bool>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_pair_iterator_bool_5d894 = pair<KnaMap_iterator<*mut ValueNode, NodeInfo>, bool>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_pair_iterator_bool_b211a = pair<KnaMap_iterator<*mut ValueNode, *mut ValueNode>, bool>;
+
 #[cfg(feature = "v8")]
 pub type pair_NodeBase_ptr_Snapshot = pair<*mut NodeBase, SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
+
+#[cfg(feature = "v8")]
+pub type pair_Phi_ptr_13cd = pair<*mut Phi, SnapshotTableKey<*mut ValueNode, NoKeyData>>;
+
+#[cfg(feature = "v8")]
+pub type pair_PropertyKey_809d = pair<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type pair_ReduceResult_2416 = pair<ReduceResult, base_Vector_02473<*mut ValueNode>>;
@@ -4463,6 +4607,9 @@ pub type pair_6a94 = pair<*mut Capture, *mut ZoneList<i32>>;
 
 #[cfg(feature = "torque_base")]
 pub type pair_fb50 = pair<*const *mut Binding<LocalLabel>, *const *mut Binding<LocalLabel>>;
+
+#[cfg(feature = "torque_base")]
+pub type pair_GenericCallable_ptr_string = pair<*mut GenericCallable, basic_string<i8>>;
 
 #[cfg(feature = "v8")]
 pub type pair_CompilationPhase_31b6 = pair<CompilationPhase, base_Vector_02473<WasmCompilationUnit>>;
@@ -4513,20 +4660,20 @@ impl pair_const_i32_9ae8 {
     }
 }
 
-impl<T: Copy> pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
+impl<T: Copy> pair<basic_string<i8>, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>> {
     #[inline]
     pub unsafe fn __Cr_ctor_T_06c59(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, &raw const (*p1).first);
         (*this).second = __Cr_unique_ptr_3dab3::<T, __Cr_default_delete_b7b17<T>>::new(&raw mut (*p1).second);
     }
 
     #[inline]
     pub unsafe fn __Cr_ctor_string_ref_T_155_98837(
         this: *mut Self,
-        __u1: *const string,
+        __u1: *const basic_string<i8>,
         __u2: *mut __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>>,
     ) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).first, __u1);
         (*this).second = __Cr_unique_ptr_3dab3::<T, __Cr_default_delete_b7b17<T>>::new(__u2);
     }
 
@@ -4534,7 +4681,7 @@ impl<T: Copy> pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5264d(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_11b91(
@@ -4551,7 +4698,7 @@ impl<T: Copy> pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5b4bf(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*mut string>,
+        mut __first_args: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_35a99(
@@ -4568,14 +4715,14 @@ impl<T: Copy> pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_11b91(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
         (*this).second = __Cr_unique_ptr_3dab3::<T, __Cr_default_delete_b7b17<T>>::new_157();
     }
@@ -4584,12 +4731,15 @@ impl<T: Copy> pair<string, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<T>
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_35a99(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*mut string>,
+        __first_args: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __Cr_get_T_1086_dd313::<*mut string>(__first_args));
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).first,
+            __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__first_args),
+        );
         (*this).second = __Cr_unique_ptr_3dab3::<T, __Cr_default_delete_b7b17<T>>::new_157();
     }
 }
@@ -5172,8 +5322,12 @@ impl<T: Copy> pair<String16, __Cr_unique_ptr_3dab3<T, __Cr_default_delete_b7b17<
 #[cfg(feature = "unittests")]
 impl pair_string_Handle_Object {
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_T_155_bb213<T: Copy>(this: *mut Self, __u1: *mut string, __u2: *mut Handle<T>) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
+    pub unsafe fn __Cr_ctor_string_ref_T_155_bb213<T: Copy>(
+        this: *mut Self,
+        __u1: *mut basic_string<i8>,
+        __u2: *mut Handle<T>,
+    ) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __u1);
         (*this).second = Handle::<Object>::new_T_172::<T>(*__u2);
     }
 }
@@ -8528,13 +8682,13 @@ impl<_T1: Copy, T: Copy, U: Copy, V: Copy> pair<_T1, SnapshotTableKey<T, U, V>> 
     }
 }
 
-impl<T: Copy> pair<string, *const T> {
+impl<T: Copy> pair<basic_string<i8>, *const T> {
     #[cfg(feature = "torque_base")]
     #[inline]
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_5016d(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_b863f(
@@ -8551,25 +8705,25 @@ impl<T: Copy> pair<string, *const T> {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_b863f(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
         (*this).second = std::ptr::null::<T>();
     }
 }
 
-impl pair<string, i32> {
+impl pair_const_string_i32 {
     #[inline]
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_46c47(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_229dd(
@@ -8586,26 +8740,26 @@ impl pair<string, i32> {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_229dd(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
         (*this).second = 0;
     }
 }
 
 #[cfg(feature = "torque_base")]
-impl<T: Copy> pair<string, __Cr_optional_15d95<*mut Binding<T>>> {
+impl<T: Copy> pair<basic_string<i8>, __Cr_optional_15d95<*mut Binding<T>>> {
     #[inline]
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_97793(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_5fab7(
@@ -8622,14 +8776,14 @@ impl<T: Copy> pair<string, __Cr_optional_15d95<*mut Binding<T>>> {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_5fab7(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
 
         (*this).second = __Cr_optional_15d95::<*mut Binding<T>>::__Cr_new_192e9();
@@ -8642,7 +8796,7 @@ impl pair_const_string_pair_fn_fn {
     pub unsafe fn ctor_piecewise_construct_t_tuple_string_ref_tuple_fn(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*mut string>,
+        mut __first_args: __Cr_tuple_39ed7<*mut basic_string<i8>>,
         mut __second_args: tuple_fn_ref_fn_ref,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_307a9(
@@ -8660,12 +8814,15 @@ impl pair_const_string_pair_fn_fn {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_307a9(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*mut string>,
+        __first_args: *mut __Cr_tuple_39ed7<*mut basic_string<i8>>,
         __second_args: *mut tuple_fn_ref_fn_ref,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize_0_1,
     ) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).first, __Cr_get_T_1086_dd313::<*mut string>(__first_args));
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).first,
+            __Cr_get_T_1086_dd313::<*mut basic_string<i8>>(__first_args),
+        );
         (*this).second = pair::<Option<unsafe fn()>, Option<unsafe fn()>>::__Cr_new_T_T_155_a811d(
             *get_0_fn_ref_fn_ref(__second_args),
             *get_1_fn_ref_fn_ref(__second_args),
@@ -8673,12 +8830,12 @@ impl pair_const_string_pair_fn_fn {
     }
 }
 
-impl pair<string, usize> {
+impl pair_const_string_usize {
     #[inline]
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_tuple_21_730ed(
         this: *mut Self,
         __pc: piecewise_construct_t,
-        mut __first_args: __Cr_tuple_39ed7<*const string>,
+        mut __first_args: __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
     ) {
         Self::__Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_aa797(
@@ -8695,14 +8852,14 @@ impl pair<string, usize> {
     pub unsafe fn __Cr_ctor_piecewise_construct_t_tuple_string_ref_ref_tupl_aa797(
         this: *mut Self,
         p1: piecewise_construct_t,
-        __first_args: *mut __Cr_tuple_39ed7<*const string>,
+        __first_args: *mut __Cr_tuple_39ed7<*const basic_string<i8>>,
         __second_args: __Cr_tuple_ae173,
         p4: __integer_sequence_usize_0,
         p5: __integer_sequence_usize,
     ) {
-        string::__Cr_ctor_string_ref_366d5(
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
             &raw mut (*this).first,
-            __Cr_get_T_1086_dd313::<*const string>(__first_args),
+            __Cr_get_T_1086_dd313::<*const basic_string<i8>>(__first_args),
         );
         (*this).second = 0;
     }
@@ -8984,10 +9141,10 @@ impl<A0: Copy, A1: Copy> pair<A0, A1> {
     }
 }
 
-impl<T: Copy> pair<string, *mut T> {
+impl<T: Copy> pair<basic_string<i8>, *mut T> {
     #[inline]
     pub unsafe fn __Cr_op_assign_T_c1b97(this: *mut Self, __p: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).first, &raw mut (*__p).first);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).first, &raw mut (*__p).first);
         (*this).second = (*__p).second;
         this
     }
@@ -9021,7 +9178,7 @@ pub unsafe fn op_eq_pair_fn_void_ptr_ref<T: Copy>(
 
 #[cfg(feature = "shell")]
 #[inline]
-pub unsafe fn op_cmp(__x: *const pair<string, i32>, __y: *const pair<string, i32>) -> strong_ordering {
+pub unsafe fn op_cmp(__x: *const pair_const_string_i32, __y: *const pair_const_string_i32) -> strong_ordering {
     let c = Lambda::call_string_string(__synth_three_way_.p(), &raw const (*__x).first, &raw const (*__y).first);
     if !__Cr_op_eq_strong_ordering__CmpUnspecifiedParam_5e696(c, _CmpUnspecifiedParam { _empty: 0 }) {
         return c;
@@ -9035,8 +9192,11 @@ pub unsafe fn __Cr_swap_T_T_510_c58d7<_T1: Copy, _T2: Copy>(__x: *mut pair<_T1, 
 }
 
 #[inline]
-pub unsafe fn __Cr_swap_T_T_510_deef5<T: Copy>(__x: *mut pair<string, *mut T>, __y: *mut pair<string, *mut T>) {
-    pair::<string, *mut T>::__Cr_swap_T_21453(__x, __y);
+pub unsafe fn __Cr_swap_T_T_510_deef5<T: Copy>(
+    __x: *mut pair<basic_string<i8>, *mut T>,
+    __y: *mut pair<basic_string<i8>, *mut T>,
+) {
+    pair::<basic_string<i8>, *mut T>::__Cr_swap_T_21453(__x, __y);
 }
 
 #[inline]
@@ -9081,25 +9241,29 @@ pub unsafe fn __Cr_make_pair_T_T_525_01d95<T: Copy, U: Copy>(__t1: T, __t2: *mut
 #[cfg(feature = "shell")]
 #[inline]
 pub unsafe fn make_pair_pair_string_ModuleType_ref<T: Copy>(
-    ret: *mut pair<pair<string, i32>, Global<T>>,
-    __t1: *mut pair<string, i32>,
+    ret: *mut pair<pair_const_string_i32, Global<T>>,
+    __t1: *mut pair_const_string_i32,
     __t2: *mut Global<T>,
 ) {
-    pair::<pair<string, i32>, Global<T>>::ctor_pair_string_ModuleType_ref(ret, __t1, __t2);
+    pair::<pair_const_string_i32, Global<T>>::ctor_pair_string_ModuleType_ref(ret, __t1, __t2);
 }
 
 #[inline]
-pub unsafe fn make_pair_string_ref_T_525<T: Copy>(ret: *mut pair<string, T>, __t1: *mut string, __t2: *mut T) {
-    pair::<string, T>::__Cr_ctor_string_ref_T_155_d32c7(ret, __t1, __t2);
+pub unsafe fn make_pair_string_ref_T_525<T: Copy>(
+    ret: *mut pair<basic_string<i8>, T>,
+    __t1: *mut basic_string<i8>,
+    __t2: *mut T,
+) {
+    pair::<basic_string<i8>, T>::__Cr_ctor_string_ref_T_155_d32c7(ret, __t1, __t2);
 }
 
 #[inline]
 pub unsafe fn make_pair_string_ref_string_ref_525(
-    ret: *mut pair<string, string>,
-    __t1: *mut string,
-    __t2: *mut string,
+    ret: *mut pair_const_string_const_string,
+    __t1: *mut basic_string<i8>,
+    __t2: *mut basic_string<i8>,
 ) {
-    pair::<string, string>::ctor_string_ref_string_ref_155(ret, __t1, __t2);
+    pair_const_string_const_string::ctor_string_ref_string_ref_155(ret, __t1, __t2);
 }
 
 #[cfg(feature = "shell")]

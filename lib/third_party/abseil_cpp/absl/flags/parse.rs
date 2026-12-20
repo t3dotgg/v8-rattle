@@ -22,7 +22,7 @@
 //
 // From third_party/abseil-cpp/absl/flags/parse.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// This type represent information about an unrecognized flag in the command
 /// line.
@@ -33,12 +33,12 @@ pub struct UnrecognizedFlag {
     /// or read in some flag file.
     pub source: UnrecognizedFlag_Source,
     /// Name of the flag we did not recognize in --flag_name=value or --flag_name.
-    pub flag_name: string,
+    pub flag_name: basic_string<i8>,
 }
 
 impl UnrecognizedFlag {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).flag_name); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).flag_name); }
 }
 
 pub type UnrecognizedFlag_Source = u32;

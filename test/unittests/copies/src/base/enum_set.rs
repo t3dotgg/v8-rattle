@@ -15,7 +15,7 @@ impl EnumSet<WasmDetectedFeature, usize> {
     pub unsafe fn op_eq_EnumSet_WasmDetectedFeature_usize_ref(self, p1: Self) -> bool { self.bits_ == p1.bits_ }
 }
 
-impl EnumSet<u32, u32> {
+impl EnumSet<u32> {
     #[inline]
     pub unsafe fn new_initializer_list_CpuFeature(init: initializer_list<u32>) -> Self {
         let mut bits: u32 = 0;
@@ -49,7 +49,7 @@ impl EnumSet<u32, i32> {
     }
 }
 
-impl EnumSet<i32, i32> {
+impl EnumSet<i32> {
     #[inline]
     pub unsafe fn Remove_WasmEnabledFeature(this: *mut Self, element: WasmEnabledFeature) {
         (*this).bits_ &= !Self::base_Mask_T_34991(element);

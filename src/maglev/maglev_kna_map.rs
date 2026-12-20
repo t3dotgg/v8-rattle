@@ -8,7 +8,8 @@ use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_lt_strong_or
 use crate::lib::__new::launder::launder;
 use crate::lib::__utility::pair::{
     __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, __Cr_pair_0767_40767,
-    __Cr_pair_e707_ce707, pair, pair_673a, pair_7781, pair_7a99, pair_d4c6,
+    __Cr_pair_e707_ce707, __Cr_pair_iterator_bool_10706, __Cr_pair_iterator_bool_5d894, __Cr_pair_iterator_bool_7aaf2,
+    __Cr_pair_iterator_bool_b211a, pair, pair_673a, pair_7781, pair_7a99, pair_PropertyKey_809d,
 };
 use crate::lib::__utility::piecewise_construct::piecewise_construct;
 use crate::lib::tuple::{
@@ -105,7 +106,7 @@ impl NeverKeepLhsOnly {
 ///   within a leaf, split/coalesce leaves, or unshare a leaf into a new node.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_KnaMap_a6f8b<Key, Value, const N: usize> {
+pub struct maglev_KnaMap_a6f8b<Key, Value, const N: usize = 48> {
     pub root_: *mut KnaMap_TreeNodeBase<Key, Value, 4>,
     pub pool_: *mut KnaMap_Pool<Key, Value, 4, maglev_KnaMap_InternalNode_a30cf<Key, Value>, N>,
     pub size_: u32,
@@ -116,8 +117,8 @@ pub type KnaMap_i32_i32_4 = maglev_KnaMap_a6f8b<i32, i32, 32>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_KnaMap_4b547<Key, Value, const N: usize> {
-    pub root_: *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+pub struct maglev_KnaMap_4b547<Key, Value, const N: usize = 192> {
+    pub root_: *mut KnaMap_TreeNodeBase<Key, Value>,
     pub pool_: *mut KnaMap_Pool<Key, Value, 8, maglev_KnaMap_InternalNode_aa5d7<Key, Value>, N>,
     pub size_: u32,
     pub _of: std::marker::PhantomData<(Key, Value)>,
@@ -125,16 +126,13 @@ pub struct maglev_KnaMap_4b547<Key, Value, const N: usize> {
 
 pub type KnaMap_i32_i32 = maglev_KnaMap_4b547<i32, i32, 64>;
 
-#[cfg(feature = "unittests")]
-pub type KnaMap_i32_MockNodeInfo_4 = maglev_KnaMap_a6f8b<i32, MockNodeInfo, 48>;
-
 pub type KnaMap_i32_KnaMap_i32_i32_4_4 = maglev_KnaMap_a6f8b<i32, KnaMap_i32_i32_4, 128>;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct maglev_KnaMap_49a03<Key> {
-    pub root_: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
-    pub pool_: *mut KnaMap_Pool<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>, 192>,
+    pub root_: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>,
+    pub pool_: *mut KnaMap_Pool<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>>,
     pub size_: u32,
     pub _of: std::marker::PhantomData<Key>,
 }
@@ -146,21 +144,17 @@ impl<Key: Copy> rt::Destroy for maglev_KnaMap_49a03<Key> {
     unsafe fn destroy(this: *mut maglev_KnaMap_49a03<Key>) { maglev_KnaMap_49a03::<Key>::dtor(this) }
 }
 
-#[cfg(feature = "unittests")]
-pub type KnaMap_u32_MockAvailableExpression_4 = maglev_KnaMap_a6f8b<u32, MockAvailableExpression, 48>;
-
-pub type KnaMap_u32_AvailableExpression = maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression, 192>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct maglev_KnaMap_0a1cf<Key, Value, const N: usize> {
-    pub root_: *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+pub struct maglev_KnaMap_0a1cf<Key, Value, const N: usize = 128> {
+    pub root_: *mut KnaMap_TreeNodeBase<Key, Value>,
     pub pool_: *mut KnaMap_Pool<Key, Value, 8, maglev_KnaMap_InternalNode_12389<Key, Value>, N>,
     pub size_: u32,
     pub _of: std::marker::PhantomData<(Key, Value)>,
 }
 
-pub type KnaMap_PropertyKey_959f = maglev_KnaMap_0a1cf<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 256>;
+pub type KnaMap_PropertyKey_959f =
+    maglev_KnaMap_0a1cf<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>, 256>;
 
 pub type KnaMap_ValueNode_ptr_NodeInfo = maglev_KnaMap_0a1cf<*mut ValueNode, NodeInfo, 576>;
 
@@ -170,8 +164,6 @@ impl<Value: Copy, const N: usize> rt::Destroy for maglev_KnaMap_0a1cf<*mut Value
         maglev_KnaMap_0a1cf::<*mut ValueNode, Value, N>::maglev_dtor_ca7bf(this)
     }
 }
-
-pub type KnaMap_ValueNode_ptr_ValueNode_ptr = maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode, 128>;
 
 pub const kMinKeys: usize = 8 / 2;
 
@@ -184,7 +176,7 @@ pub const kMaxDepth: usize = 12;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMap_Pool<Key, Value, const kMaxKeys: usize, T, const N: usize> {
+pub struct KnaMap_Pool<Key, Value, const kMaxKeys: usize, T, const N: usize = 192> {
     pub zone: *mut Zone,
     pub free_leaves: *mut KnaMap_LeafNode<Key, Value, kMaxKeys, N>,
     pub free_internals: *mut T,
@@ -203,15 +195,10 @@ pub type KnaMap_i32_KnaMap_i32_i32_4_4_Pool =
     KnaMap_Pool<i32, KnaMap_i32_i32_4, 4, maglev_KnaMap_InternalNode_a30cf<i32, KnaMap_i32_i32_4>, 128>;
 
 pub type KnaMap_58f6_Pool =
-    KnaMap_Pool<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode, 8, KnaMap_58f6_InternalNode, 192>;
+    KnaMap_Pool<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode, 8, KnaMap_58f6_InternalNode>;
 
-pub type KnaMap_0f6e_Pool = KnaMap_Pool<
-    tuple_ValueNode_ptr_i32,
-    *mut ValueNode,
-    8,
-    maglev_KnaMap_InternalNode_b717b<tuple_ValueNode_ptr_i32>,
-    192,
->;
+pub type KnaMap_0f6e_Pool =
+    KnaMap_Pool<tuple_ValueNode_ptr_i32, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<tuple_ValueNode_ptr_i32>>;
 
 #[cfg(feature = "unittests")]
 pub type KnaMap_u32_MockAvailableExpression_4_Pool =
@@ -222,14 +209,13 @@ pub type KnaMap_u32_AvailableExpression_Pool = KnaMap_Pool<
     KnownNodeAspects_AvailableExpression,
     8,
     maglev_KnaMap_InternalNode_aa5d7<u32, KnownNodeAspects_AvailableExpression>,
-    192,
 >;
 
 pub type KnaMap_PropertyKey_959f_Pool = KnaMap_Pool<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
-    maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    KnaMap_PropertyKey_959f_InternalNode,
     256,
 >;
 
@@ -309,10 +295,10 @@ pub type KnaMap_u32_AvailableExpression_const_iterator = KnaMap_const_iterator<
 
 pub type KnaMap_PropertyKey_959f_const_iterator = KnaMap_const_iterator<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     256,
-    maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    KnaMap_PropertyKey_959f_InternalNode,
 >;
 
 pub type KnaMap_ValueNode_ptr_NodeInfo_const_iterator =
@@ -451,7 +437,7 @@ impl<Key: Copy, Value: Copy, const N: usize>
     KnaMap_const_iterator<Key, Value, 8, N, maglev_KnaMap_InternalNode_aa5d7<Key, Value>>
 {
     #[inline]
-    pub unsafe fn maglev_ctor_TreeNodeBase_ptr_b85ed(this: *mut Self, root: *const KnaMap_TreeNodeBase<Key, Value, 8>) {
+    pub unsafe fn maglev_ctor_TreeNodeBase_ptr_b85ed(this: *mut Self, root: *const KnaMap_TreeNodeBase<Key, Value>) {
         (*this).leaf_ = std::ptr::null::<KnaMap_LeafNode<Key, Value, 8, N>>();
         (*this).idx_ = 0;
         (*this).depth_ = 0;
@@ -477,7 +463,7 @@ impl<Key: Copy, Value: Copy, const N: usize>
     #[inline]
     pub unsafe fn maglev_DescendToLeftmost_TreeNodeBase_ptr_3e575(
         this: *mut Self,
-        mut curr: *const KnaMap_TreeNodeBase<Key, Value, 8>,
+        mut curr: *const KnaMap_TreeNodeBase<Key, Value>,
     ) {
         while !(*curr).is_leaf {
             let internal = curr as *const maglev_KnaMap_InternalNode_aa5d7<Key, Value>;
@@ -514,7 +500,7 @@ impl<Key: Copy, Value: Copy, const N: usize>
             if (*top).child_idx <= (*(*top).node).base.num_keys {
                 Self::maglev_DescendToLeftmost_TreeNodeBase_ptr_3e575(
                     this,
-                    *(&raw const (*(*top).node).children as *const *mut KnaMap_TreeNodeBase<Key, Value, 8>)
+                    *(&raw const (*(*top).node).children as *const *mut KnaMap_TreeNodeBase<Key, Value>)
                         .offset((*top).child_idx as isize),
                 );
                 return;
@@ -530,9 +516,9 @@ impl<Key: Copy> KnaMap_const_iterator<Key, *mut ValueNode, 8, 192, maglev_KnaMap
     #[inline]
     pub unsafe fn maglev_ctor_TreeNodeBase_ptr_a5fd1(
         this: *mut Self,
-        root: *const KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
+        root: *const KnaMap_TreeNodeBase<Key, *mut ValueNode>,
     ) {
-        (*this).leaf_ = std::ptr::null::<KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>>();
+        (*this).leaf_ = std::ptr::null::<KnaMap_LeafNode<Key, *mut ValueNode>>();
         (*this).idx_ = 0;
         (*this).depth_ = 0;
         if root.is_null() {
@@ -557,7 +543,7 @@ impl<Key: Copy> KnaMap_const_iterator<Key, *mut ValueNode, 8, 192, maglev_KnaMap
     #[inline]
     pub unsafe fn maglev_DescendToLeftmost_TreeNodeBase_ptr_073f3(
         this: *mut Self,
-        mut curr: *const KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
+        mut curr: *const KnaMap_TreeNodeBase<Key, *mut ValueNode>,
     ) {
         while !(*curr).is_leaf {
             let internal = curr as *const maglev_KnaMap_InternalNode_b717b<Key>;
@@ -580,7 +566,7 @@ impl<Key: Copy> KnaMap_const_iterator<Key, *mut ValueNode, 8, 192, maglev_KnaMap
                 };
             curr = (*internal).children[0];
         }
-        (*this).leaf_ = curr as *const KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>;
+        (*this).leaf_ = curr as *const KnaMap_LeafNode<Key, *mut ValueNode>;
         (*this).idx_ = 0;
     }
 
@@ -599,14 +585,14 @@ impl<Key: Copy> KnaMap_const_iterator<Key, *mut ValueNode, 8, 192, maglev_KnaMap
             if (*top).child_idx <= (*(*top).node).base.num_keys {
                 Self::maglev_DescendToLeftmost_TreeNodeBase_ptr_073f3(
                     this,
-                    *(&raw const (*(*top).node).children as *const *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>)
+                    *(&raw const (*(*top).node).children as *const *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>)
                         .offset((*top).child_idx as isize),
                 );
                 return;
             }
             (*this).depth_ = (*this).depth_.wrapping_sub(1);
         }
-        (*this).leaf_ = std::ptr::null::<KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>>();
+        (*this).leaf_ = std::ptr::null::<KnaMap_LeafNode<Key, *mut ValueNode>>();
         (*this).idx_ = 0;
     }
 }
@@ -615,7 +601,7 @@ impl<Key: Copy, Value: Copy, const N: usize>
     KnaMap_const_iterator<Key, Value, 8, N, maglev_KnaMap_InternalNode_12389<Key, Value>>
 {
     #[inline]
-    pub unsafe fn maglev_ctor_TreeNodeBase_ptr_c5d3b(this: *mut Self, root: *const KnaMap_TreeNodeBase<Key, Value, 8>) {
+    pub unsafe fn maglev_ctor_TreeNodeBase_ptr_c5d3b(this: *mut Self, root: *const KnaMap_TreeNodeBase<Key, Value>) {
         (*this).leaf_ = std::ptr::null::<KnaMap_LeafNode<Key, Value, 8, N>>();
         (*this).idx_ = 0;
         (*this).depth_ = 0;
@@ -641,7 +627,7 @@ impl<Key: Copy, Value: Copy, const N: usize>
     #[inline]
     pub unsafe fn maglev_DescendToLeftmost_TreeNodeBase_ptr_87059(
         this: *mut Self,
-        mut curr: *const KnaMap_TreeNodeBase<Key, Value, 8>,
+        mut curr: *const KnaMap_TreeNodeBase<Key, Value>,
     ) {
         while !(*curr).is_leaf {
             let internal = curr as *const maglev_KnaMap_InternalNode_12389<Key, Value>;
@@ -678,7 +664,7 @@ impl<Key: Copy, Value: Copy, const N: usize>
             if (*top).child_idx <= (*(*top).node).base.num_keys {
                 Self::maglev_DescendToLeftmost_TreeNodeBase_ptr_87059(
                     this,
-                    *(&raw const (*(*top).node).children as *const *mut KnaMap_TreeNodeBase<Key, Value, 8>)
+                    *(&raw const (*(*top).node).children as *const *mut KnaMap_TreeNodeBase<Key, Value>)
                         .offset((*top).child_idx as isize),
                 );
                 return;
@@ -738,9 +724,9 @@ pub type KnaMap_u32_AvailableExpression_const_iterator_StackEntry = KnaMap_const
 
 pub type KnaMap_PropertyKey_959f_const_iterator_StackEntry = KnaMap_const_iterator_StackEntry<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
-    maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    KnaMap_PropertyKey_959f_InternalNode,
 >;
 
 pub type KnaMap_ValueNode_ptr_NodeInfo_const_iterator_StackEntry = KnaMap_const_iterator_StackEntry<
@@ -759,27 +745,18 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_const_iterator_StackEntry = KnaMap_c
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMap_iterator<Key, Value, const kMaxKeys: usize> {
+pub struct KnaMap_iterator<Key, Value, const kMaxKeys: usize = 8> {
     pub ptr_: *mut pair<Key, Value>,
 }
 
 pub type KnaMap_i32_i32_4_iterator = KnaMap_iterator<i32, i32, 4>;
 
-pub type KnaMap_i32_i32_iterator = KnaMap_iterator<i32, i32, 8>;
-
 pub type KnaMap_i32_KnaMap_i32_i32_4_4_iterator = KnaMap_iterator<i32, KnaMap_i32_i32_4, 4>;
 
-pub type KnaMap_58f6_iterator = KnaMap_iterator<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode, 8>;
+pub type KnaMap_58f6_iterator = KnaMap_iterator<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode>;
 
-pub type KnaMap_0f6e_iterator = KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode, 8>;
-
-pub type KnaMap_u32_AvailableExpression_iterator = KnaMap_iterator<u32, KnownNodeAspects_AvailableExpression, 8>;
-
-pub type KnaMap_PropertyKey_959f_iterator = KnaMap_iterator<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8>;
-
-pub type KnaMap_ValueNode_ptr_NodeInfo_iterator = KnaMap_iterator<*mut ValueNode, NodeInfo, 8>;
-
-pub type KnaMap_ValueNode_ptr_ValueNode_ptr_iterator = KnaMap_iterator<*mut ValueNode, *mut ValueNode, 8>;
+pub type KnaMap_PropertyKey_959f_iterator =
+    KnaMap_iterator<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>;
 
 impl<Key: Copy, Value: Copy, const kMaxKeys: usize> KnaMap_iterator<Key, Value, kMaxKeys> {
     #[inline]
@@ -1238,7 +1215,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
     #[inline]
     pub unsafe fn new(pool: *mut KnaMap_Pool<Key, Value, 8, maglev_KnaMap_InternalNode_aa5d7<Key, Value>, N>) -> Self {
         Self {
-            root_: std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>(),
+            root_: std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>(),
             pool_: pool,
             size_: 0,
             _of: std::marker::PhantomData,
@@ -1254,7 +1231,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         Self::Release(this, (*this).root_);
-        (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>();
+        (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>();
         (*this).size_ = 0;
     }
 
@@ -1285,7 +1262,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
     }
 
     #[inline]
-    pub unsafe fn MinKey(mut node: *const KnaMap_TreeNodeBase<Key, Value, 8>) -> *const Key {
+    pub unsafe fn MinKey(mut node: *const KnaMap_TreeNodeBase<Key, Value>) -> *const Key {
         while !(*node).is_leaf {
             node = (*(node as *const maglev_KnaMap_InternalNode_aa5d7<Key, Value>)).children[0];
         }
@@ -1325,14 +1302,14 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
     }
 
     #[inline]
-    pub unsafe fn AddRef(node: *mut KnaMap_TreeNodeBase<Key, Value, 8>) {
+    pub unsafe fn AddRef(node: *mut KnaMap_TreeNodeBase<Key, Value>) {
         if !node.is_null() {
             (*node).ref_count = (*node).ref_count.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn Release(this: *mut Self, node: *mut KnaMap_TreeNodeBase<Key, Value, 8>) {
+    pub unsafe fn Release(this: *mut Self, node: *mut KnaMap_TreeNodeBase<Key, Value>) {
         if node.is_null() {
             return;
         }
@@ -1351,7 +1328,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
             while i <= n {
                 Self::Release(
                     this,
-                    *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i),
+                    *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i),
                 );
                 i = i.wrapping_add(1);
             }
@@ -1391,9 +1368,9 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
         }
         let mut i: usize = 0;
         while i <= count {
-            let child = *(&raw mut (*old_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i);
+            let child = *(&raw mut (*old_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i);
             Self::AddRef(child);
-            *(&raw mut (*new_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i) = child;
+            *(&raw mut (*new_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i) = child;
             i = i.wrapping_add(1);
         }
         (*old_internal).base.ref_count = (*old_internal).base.ref_count.wrapping_sub(1);
@@ -1410,29 +1387,29 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
         if depth == 0 {
             if (*leaf).base.ref_count > 1 {
                 leaf = Self::UnshareLeaf(this, leaf);
-                (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+                (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<Key, Value>;
             }
             return leaf;
         }
         if (*(*path.add(0)).parent).base.ref_count > 1 {
             (*path.add(0)).parent = Self::UnshareInternal(this, (*path.add(0)).parent);
-            (*this).root_ = (*path.add(0)).parent as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+            (*this).root_ = (*path.add(0)).parent as *mut KnaMap_TreeNodeBase<Key, Value>;
         }
         for d in 1..depth {
             if (*(*path.add(d)).parent).base.ref_count > 1 {
                 (*path.add(d)).parent = Self::UnshareInternal(this, (*path.add(d)).parent);
                 *(&raw mut (*(*path.add(d.wrapping_sub(1))).parent).children
-                    as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>)
+                    as *mut *mut KnaMap_TreeNodeBase<Key, Value>)
                     .offset((*path.add(d.wrapping_sub(1))).child_idx as isize) =
-                    (*path.add(d)).parent as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+                    (*path.add(d)).parent as *mut KnaMap_TreeNodeBase<Key, Value>;
             }
         }
         if (*leaf).base.ref_count > 1 {
             leaf = Self::UnshareLeaf(this, leaf);
             *(&raw mut (*(*path.add(depth.wrapping_sub(1))).parent).children
-                as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>)
+                as *mut *mut KnaMap_TreeNodeBase<Key, Value>)
                 .offset((*path.add(depth.wrapping_sub(1))).child_idx as isize) =
-                leaf as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+                leaf as *mut KnaMap_TreeNodeBase<Key, Value>;
         }
         leaf
     }
@@ -1497,7 +1474,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
 
     #[inline]
     pub unsafe fn CollectLeaves(
-        node: *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+        node: *mut KnaMap_TreeNodeBase<Key, Value>,
         out: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>,
     ) {
         if (*node).is_leaf {
@@ -1512,7 +1489,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
         let n = (*internal).base.num_keys as usize;
         while i <= n {
             Self::CollectLeaves(
-                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i),
                 out,
             );
             i = i.wrapping_add(1);
@@ -1555,7 +1532,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
                 }
             }
             (*prev).base.num_keys = total as u16;
-            Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<Key, Value, 8>);
+            Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<Key, Value>);
             return;
         }
         if (*leaf).base.ref_count > 1 {
@@ -1611,10 +1588,10 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
         leaves: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>,
         total_size: usize,
     ) where
-        base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>: rt::Destroy,
+        base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>: rt::Destroy,
     {
         if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::empty(leaves) {
-            (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>();
+            (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>();
             (*this).size_ = 0;
             return;
         }
@@ -1622,15 +1599,15 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
         if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::size(leaves) == 1 {
             (*this).root_ =
                 *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::op_index(leaves, 0)
-                    as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+                    as *mut KnaMap_TreeNodeBase<Key, Value>;
             return;
         }
-        rt::local!(current_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>);
-        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::ctor::<{ base_kInlineSize_092cb }>(
+        rt::local!(current_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>);
+        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::ctor::<{ base_kInlineSize_092cb }>(
             current_level,
         );
         let _current_level = rt::guard(current_level);
-        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::base_reserve_usize_1a041(
+        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::base_reserve_usize_1a041(
             current_level,
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::size(leaves),
         );
@@ -1638,18 +1615,18 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::begin(leaves),
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::end(leaves),
         ) {
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::push_back(
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::push_back(
                 current_level,
-                l as *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+                l as *mut KnaMap_TreeNodeBase<Key, Value>,
             );
         }
-        while base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::size(current_level) > 1 {
-            rt::local!(next_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>);
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::ctor::<
-                { base_kInlineSize_092cb },
-            >(next_level);
+        while base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::size(current_level) > 1 {
+            rt::local!(next_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>);
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::ctor::<{ base_kInlineSize_092cb }>(
+                next_level,
+            );
             let _next_level = rt::guard(next_level);
-            let m = base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::size(current_level);
+            let m = base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::size(current_level);
             let mut idx: usize = 0;
             while idx < m {
                 let remaining = m.wrapping_sub(idx);
@@ -1665,40 +1642,40 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_4b547<Key, Value, N> 
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] =
-                    *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::op_index(
+                    *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::op_index(
                         current_level,
                         idx,
                     );
                 for j in 1..group_size {
-                    let child = *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::op_index(
+                    let child = *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::op_index(
                         current_level,
                         idx.wrapping_add(j),
                     );
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(j) = child;
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(j) = child;
                     Self::SetKey(parent, j.wrapping_sub(1), *Self::MinKey(child));
                 }
-                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::push_back(
+                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::push_back(
                     next_level,
-                    parent as *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+                    parent as *mut KnaMap_TreeNodeBase<Key, Value>,
                 );
                 idx = idx.wrapping_add(group_size);
             }
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::base_op_assign_T_50da1::<
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::base_op_assign_T_50da1::<
                 { base_kInlineSize_092cb },
             >(current_level, next_level);
         }
         (*this).root_ =
-            *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::op_index(current_level, 0);
+            *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::op_index(current_level, 0);
     }
 }
 
 impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     #[inline]
     pub unsafe fn new_Pool_ptr(
-        pool: *mut KnaMap_Pool<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>, 192>,
+        pool: *mut KnaMap_Pool<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>>,
     ) -> Self {
         Self {
-            root_: std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>>(),
+            root_: std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode>>(),
             pool_: pool,
             size_: 0,
             _of: std::marker::PhantomData,
@@ -1723,7 +1700,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
             (*this).root_ = (*other).root_;
             (*this).pool_ = (*other).pool_;
             (*this).size_ = (*other).size_;
-            (*other).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>>();
+            (*other).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode>>();
             (*other).size_ = 0;
         }
         this
@@ -1732,7 +1709,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     #[inline]
     pub unsafe fn clear(this: *mut Self) {
         Self::Release(this, (*this).root_);
-        (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>>();
+        (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode>>();
         (*this).size_ = 0;
     }
 
@@ -1798,25 +1775,22 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     }
 
     #[inline]
-    pub unsafe fn MinKey(mut node: *const KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>) -> *const Key {
+    pub unsafe fn MinKey(mut node: *const KnaMap_TreeNodeBase<Key, *mut ValueNode>) -> *const Key {
         while !(*node).is_leaf {
             node = (*(node as *const maglev_KnaMap_InternalNode_b717b<Key>)).children[0];
         }
-        KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::key(
-            node as *const KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
-            0,
-        )
+        <KnaMap_LeafNode<Key, *mut ValueNode>>::key(node as *const KnaMap_LeafNode<Key, *mut ValueNode>, 0)
     }
 
     #[inline]
-    pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192> {
-        let node: *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>;
+    pub unsafe fn AllocLeaf(this: *mut Self) -> *mut KnaMap_LeafNode<Key, *mut ValueNode> {
+        let node: *mut KnaMap_LeafNode<Key, *mut ValueNode>;
         if !(*(*this).pool_).free_leaves.is_null() {
             node = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = *(*node).next_free();
         } else {
-            node = Zone::Allocate((*(*this).pool_).zone, size_of::<KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>>())
-                as *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>;
+            node = Zone::Allocate((*(*this).pool_).zone, size_of::<KnaMap_LeafNode<Key, *mut ValueNode>>())
+                as *mut KnaMap_LeafNode<Key, *mut ValueNode>;
         }
         (*node).base.ref_count = 1;
         (*node).base.num_keys = 0;
@@ -1841,14 +1815,14 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     }
 
     #[inline]
-    pub unsafe fn AddRef(node: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>) {
+    pub unsafe fn AddRef(node: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>) {
         if !node.is_null() {
             (*node).ref_count = (*node).ref_count.wrapping_add(1);
         }
     }
 
     #[inline]
-    pub unsafe fn Release(this: *mut Self, node: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>) {
+    pub unsafe fn Release(this: *mut Self, node: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>) {
         if node.is_null() {
             return;
         }
@@ -1857,7 +1831,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
             return;
         }
         if (*node).is_leaf {
-            let leaf = node as *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>;
+            let leaf = node as *mut KnaMap_LeafNode<Key, *mut ValueNode>;
             *(*leaf).next_free() = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = leaf;
         } else {
@@ -1867,7 +1841,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
             while i <= n {
                 Self::Release(
                     this,
-                    *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>).add(i),
+                    *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>).add(i),
                 );
                 i = i.wrapping_add(1);
             }
@@ -1879,13 +1853,13 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     #[inline]
     pub unsafe fn UnshareLeaf(
         this: *mut Self,
-        old_leaf: *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
-    ) -> *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192> {
+        old_leaf: *mut KnaMap_LeafNode<Key, *mut ValueNode>,
+    ) -> *mut KnaMap_LeafNode<Key, *mut ValueNode> {
         let new_leaf = Self::AllocLeaf(this);
         let count = (*old_leaf).base.num_keys as usize;
         (*new_leaf).base.num_keys = count as u16;
-        let src = KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::entries(old_leaf) as *const pair<Key, *mut ValueNode>;
-        let dst = KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::entries(new_leaf);
+        let src = <KnaMap_LeafNode<Key, *mut ValueNode>>::entries(old_leaf) as *const pair<Key, *mut ValueNode>;
+        let dst = <KnaMap_LeafNode<Key, *mut ValueNode>>::entries(new_leaf);
         for i in 0..count {
             rt::new_at(dst.add(i), *src.add(i));
         }
@@ -1908,10 +1882,9 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
         let mut i: usize = 0;
         while i <= count {
             let child =
-                *(&raw mut (*old_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>).add(i);
+                *(&raw mut (*old_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>).add(i);
             Self::AddRef(child);
-            *(&raw mut (*new_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>).add(i) =
-                child;
+            *(&raw mut (*new_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>).add(i) = child;
             i = i.wrapping_add(1);
         }
         (*old_internal).base.ref_count = (*old_internal).base.ref_count.wrapping_sub(1);
@@ -1923,34 +1896,34 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
         this: *mut Self,
         path: *mut KnaMap_PathEntry<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>>,
         depth: usize,
-        mut leaf: *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
-    ) -> *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192> {
+        mut leaf: *mut KnaMap_LeafNode<Key, *mut ValueNode>,
+    ) -> *mut KnaMap_LeafNode<Key, *mut ValueNode> {
         if depth == 0 {
             if (*leaf).base.ref_count > 1 {
                 leaf = Self::UnshareLeaf(this, leaf);
-                (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+                (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
             }
             return leaf;
         }
         if (*(*path.add(0)).parent).base.ref_count > 1 {
             (*path.add(0)).parent = Self::UnshareInternal(this, (*path.add(0)).parent);
-            (*this).root_ = (*path.add(0)).parent as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+            (*this).root_ = (*path.add(0)).parent as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
         }
         for d in 1..depth {
             if (*(*path.add(d)).parent).base.ref_count > 1 {
                 (*path.add(d)).parent = Self::UnshareInternal(this, (*path.add(d)).parent);
                 *(&raw mut (*(*path.add(d.wrapping_sub(1))).parent).children
-                    as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>)
+                    as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>)
                     .offset((*path.add(d.wrapping_sub(1))).child_idx as isize) =
-                    (*path.add(d)).parent as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+                    (*path.add(d)).parent as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
             }
         }
         if (*leaf).base.ref_count > 1 {
             leaf = Self::UnshareLeaf(this, leaf);
             *(&raw mut (*(*path.add(depth.wrapping_sub(1))).parent).children
-                as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>)
+                as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>)
                 .offset((*path.add(depth.wrapping_sub(1))).child_idx as isize) =
-                leaf as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+                leaf as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
         }
         leaf
     }
@@ -1958,39 +1931,38 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     #[inline]
     pub unsafe fn MutateValuesRec(
         this: *mut Self,
-        curr: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
+        curr: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>,
         path: *mut KnaMap_PathEntry<Key, *mut ValueNode, 8, maglev_KnaMap_InternalNode_b717b<Key>>,
         depth: usize,
         mut path_unshared: bool,
         fn_: *mut KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438,
     ) {
         if (*curr).is_leaf {
-            let mut leaf = curr as *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>;
+            let mut leaf = curr as *mut KnaMap_LeafNode<Key, *mut ValueNode>;
             let mut unshared = path_unshared && (*leaf).base.ref_count == 1;
             let mut i: usize = 0;
             let n = (*leaf).base.num_keys as usize;
             while i < n {
                 'next: {
                     if !unshared {
-                        let mut temp_val = *KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::value(leaf, i);
+                        let mut temp_val = *<KnaMap_LeafNode<Key, *mut ValueNode>>::value(leaf, i);
                         KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438::call::<Key>(
                             fn_,
-                            KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::key(leaf, i),
+                            <KnaMap_LeafNode<Key, *mut ValueNode>>::key(leaf, i),
                             &raw mut temp_val,
                         );
-                        if Self::ValueEquals(temp_val, *KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::value(leaf, i))
-                        {
+                        if Self::ValueEquals(temp_val, *<KnaMap_LeafNode<Key, *mut ValueNode>>::value(leaf, i)) {
                             break 'next;
                         }
                         leaf = Self::UnsharePathToLeaf(this, path, depth, leaf);
                         unshared = true;
-                        *KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::value(leaf, i) = temp_val;
+                        *<KnaMap_LeafNode<Key, *mut ValueNode>>::value(leaf, i) = temp_val;
                         break 'next;
                     }
                     KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_438::call::<Key>(
                         fn_,
-                        KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::key(leaf, i),
-                        KnaMap_LeafNode::<Key, *mut ValueNode, 8, 192>::value(leaf, i),
+                        <KnaMap_LeafNode<Key, *mut ValueNode>>::key(leaf, i),
+                        <KnaMap_LeafNode<Key, *mut ValueNode>>::value(leaf, i),
                     );
                 }
                 i = i.wrapping_add(1);
@@ -2008,7 +1980,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
             };
             Self::MutateValuesRec(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>).add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -2026,13 +1998,13 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
 
     #[inline]
     pub unsafe fn CollectLeaves(
-        node: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
-        out: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>,
+        node: *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>,
+        out: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>,
     ) {
         if (*node).is_leaf {
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::push_back(
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::push_back(
                 out,
-                node as *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
+                node as *mut KnaMap_LeafNode<Key, *mut ValueNode>,
             );
             return;
         }
@@ -2041,7 +2013,7 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
         let n = (*internal).base.num_keys as usize;
         while i <= n {
             Self::CollectLeaves(
-                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>).add(i),
                 out,
             );
             i = i.wrapping_add(1);
@@ -2051,53 +2023,50 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
     #[inline]
     pub unsafe fn BuildTreeFromLeaves(
         this: *mut Self,
-        leaves: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>,
+        leaves: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>,
         total_size: usize,
     ) where
-        base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>: rt::Destroy,
+        base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>: rt::Destroy,
     {
-        if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::empty(leaves) {
-            (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>>();
+        if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::empty(leaves) {
+            (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode>>();
             (*this).size_ = 0;
             return;
         }
         (*this).size_ = total_size as u32;
-        if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::size(leaves) == 1 {
+        if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::size(leaves) == 1 {
             (*this).root_ =
-                *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::op_index(
-                    leaves, 0,
-                ) as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+                *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::op_index(leaves, 0)
+                    as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
             return;
         }
-        rt::local!(current_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>);
-        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::ctor::<
+        rt::local!(current_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>);
+        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::ctor::<
             { base_kInlineSize_092cb },
         >(current_level);
         let _current_level = rt::guard(current_level);
-        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::base_reserve_usize_1a041(
+        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::base_reserve_usize_1a041(
             current_level,
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::size(leaves),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::size(leaves),
         );
         for l in rt::values(
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::begin(leaves),
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::end(leaves),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::begin(leaves),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::end(leaves),
         ) {
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::push_back(
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::push_back(
                 current_level,
-                l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
+                l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>,
             );
         }
-        while base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::size(current_level)
-            > 1
+        while base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::size(current_level) > 1
         {
-            rt::local!(next_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>);
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::ctor::<
+            rt::local!(next_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>);
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::ctor::<
                 { base_kInlineSize_092cb },
             >(next_level);
             let _next_level = rt::guard(next_level);
-            let m = base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::size(
-                current_level,
-            );
+            let m =
+                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::size(current_level);
             let mut idx: usize = 0;
             while idx < m {
                 let remaining = m.wrapping_sub(idx);
@@ -2112,32 +2081,31 @@ impl<Key: Copy> maglev_KnaMap_49a03<Key> {
                 };
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
-                (*parent).children[0] = *base_SmallVector_fb147::<
-                    *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
-                    64,
-                    512,
-                >::op_index(current_level, idx);
+                (*parent).children[0] =
+                    *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::op_index(
+                        current_level,
+                        idx,
+                    );
                 for j in 1..group_size {
                     let child =
-                        *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::op_index(
+                        *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::op_index(
                             current_level,
                             idx.wrapping_add(j),
                         );
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>).add(j) =
-                        child;
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>).add(j) = child;
                     Self::SetKey(parent, j.wrapping_sub(1), *Self::MinKey(child));
                 }
-                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::push_back(
+                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::push_back(
                     next_level,
-                    parent as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
+                    parent as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>,
                 );
                 idx = idx.wrapping_add(group_size);
             }
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::base_op_assign_T_50da1::<
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::base_op_assign_T_50da1::<
                 { base_kInlineSize_092cb },
             >(current_level, next_level);
         }
-        (*this).root_ = *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>, 64, 512>::op_index(
+        (*this).root_ = *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>, 64, 512>::op_index(
             current_level,
             0,
         );
@@ -2150,7 +2118,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
         pool: *mut KnaMap_Pool<Key, Value, 8, maglev_KnaMap_InternalNode_12389<Key, Value>, N>,
     ) -> Self {
         Self {
-            root_: std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>(),
+            root_: std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>(),
             pool_: pool,
             size_: 0,
             _of: std::marker::PhantomData,
@@ -2204,7 +2172,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
     }
 
     #[inline]
-    pub unsafe fn MinKey(mut node: *const KnaMap_TreeNodeBase<Key, Value, 8>) -> *const Key {
+    pub unsafe fn MinKey(mut node: *const KnaMap_TreeNodeBase<Key, Value>) -> *const Key {
         while !(*node).is_leaf {
             node = (*(node as *const maglev_KnaMap_InternalNode_12389<Key, Value>)).children[0];
         }
@@ -2244,7 +2212,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
     }
 
     #[inline]
-    pub unsafe fn AddRef(node: *mut KnaMap_TreeNodeBase<Key, Value, 8>) {
+    pub unsafe fn AddRef(node: *mut KnaMap_TreeNodeBase<Key, Value>) {
         if !node.is_null() {
             (*node).ref_count = (*node).ref_count.wrapping_add(1);
         }
@@ -2264,9 +2232,9 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
         }
         let mut i: usize = 0;
         while i <= count {
-            let child = *(&raw mut (*old_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i);
+            let child = *(&raw mut (*old_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i);
             Self::AddRef(child);
-            *(&raw mut (*new_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i) = child;
+            *(&raw mut (*new_internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i) = child;
             i = i.wrapping_add(1);
         }
         (*old_internal).base.ref_count = (*old_internal).base.ref_count.wrapping_sub(1);
@@ -2275,7 +2243,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
 
     #[inline]
     pub unsafe fn CollectLeaves(
-        node: *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+        node: *mut KnaMap_TreeNodeBase<Key, Value>,
         out: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>,
     ) {
         if (*node).is_leaf {
@@ -2290,7 +2258,7 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
         let n = (*internal).base.num_keys as usize;
         while i <= n {
             Self::CollectLeaves(
-                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(i),
                 out,
             );
             i = i.wrapping_add(1);
@@ -2303,10 +2271,10 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
         leaves: *mut base_SmallVector_fb147<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>,
         total_size: usize,
     ) where
-        base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>: rt::Destroy,
+        base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>: rt::Destroy,
     {
         if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::empty(leaves) {
-            (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>();
+            (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>();
             (*this).size_ = 0;
             return;
         }
@@ -2314,15 +2282,15 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
         if base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::size(leaves) == 1 {
             (*this).root_ =
                 *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::op_index(leaves, 0)
-                    as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+                    as *mut KnaMap_TreeNodeBase<Key, Value>;
             return;
         }
-        rt::local!(current_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>);
-        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::ctor::<{ base_kInlineSize_092cb }>(
+        rt::local!(current_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>);
+        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::ctor::<{ base_kInlineSize_092cb }>(
             current_level,
         );
         let _current_level = rt::guard(current_level);
-        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::base_reserve_usize_1a041(
+        base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::base_reserve_usize_1a041(
             current_level,
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::size(leaves),
         );
@@ -2330,18 +2298,18 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::begin(leaves),
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::end(leaves),
         ) {
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::push_back(
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::push_back(
                 current_level,
-                l as *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+                l as *mut KnaMap_TreeNodeBase<Key, Value>,
             );
         }
-        while base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::size(current_level) > 1 {
-            rt::local!(next_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>);
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::ctor::<
-                { base_kInlineSize_092cb },
-            >(next_level);
+        while base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::size(current_level) > 1 {
+            rt::local!(next_level, base_SmallVector_fb147<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>);
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::ctor::<{ base_kInlineSize_092cb }>(
+                next_level,
+            );
             let _next_level = rt::guard(next_level);
-            let m = base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::size(current_level);
+            let m = base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::size(current_level);
             let mut idx: usize = 0;
             while idx < m {
                 let remaining = m.wrapping_sub(idx);
@@ -2357,34 +2325,34 @@ impl<Key: Copy, Value: Copy, const N: usize> maglev_KnaMap_0a1cf<Key, Value, N> 
                 let parent = Self::AllocInternal(this);
                 (*parent).base.num_keys = group_size.wrapping_sub(1) as u16;
                 (*parent).children[0] =
-                    *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::op_index(
+                    *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::op_index(
                         current_level,
                         idx,
                     );
                 for j in 1..group_size {
-                    let child = *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::op_index(
+                    let child = *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::op_index(
                         current_level,
                         idx.wrapping_add(j),
                     );
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<Key, Value, 8>).add(j) = child;
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<Key, Value>).add(j) = child;
                     Self::SetKey(parent, j.wrapping_sub(1), *Self::MinKey(child));
                 }
-                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::push_back(
+                base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::push_back(
                     next_level,
-                    parent as *mut KnaMap_TreeNodeBase<Key, Value, 8>,
+                    parent as *mut KnaMap_TreeNodeBase<Key, Value>,
                 );
                 idx = idx.wrapping_add(group_size);
             }
-            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::base_op_assign_T_50da1::<
+            base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::base_op_assign_T_50da1::<
                 { base_kInlineSize_092cb },
             >(current_level, next_level);
         }
         (*this).root_ =
-            *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value, 8>, 64, 512>::op_index(current_level, 0);
+            *base_SmallVector_fb147::<*mut KnaMap_TreeNodeBase<Key, Value>, 64, 512>::op_index(current_level, 0);
     }
 }
 
-impl KnaMap_u32_AvailableExpression {
+impl maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression> {
     #[inline]
     pub unsafe fn new_KnaMap_u32_AvailableExpression_ref(other: *const Self) -> Self {
         let this =
@@ -2403,13 +2371,13 @@ impl KnaMap_u32_AvailableExpression {
         this: *mut Self,
         k: *const u32,
         args: *mut KnownNodeAspects_AvailableExpression,
-    ) -> pair<KnaMap_u32_AvailableExpression_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_10706 {
         let mut parts = Self::InsertImpl_AvailableExpression(this, k, args);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<u32, KnownNodeAspects_AvailableExpression>, bool>(&raw mut parts);
         let inserted =
             __Cr_get_T_610_04e97::<*mut pair<u32, KnownNodeAspects_AvailableExpression>, bool>(&raw mut parts);
-        pair::<KnaMap_u32_AvailableExpression_iterator, bool>::__Cr_new_T_T_155_a811d(
-            KnaMap_u32_AvailableExpression_iterator::new(*ptr),
+        __Cr_pair_iterator_bool_10706::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<u32, KnownNodeAspects_AvailableExpression>>::new(*ptr),
             *inserted,
         )
     }
@@ -2418,14 +2386,14 @@ impl KnaMap_u32_AvailableExpression {
     pub unsafe fn emplace(
         this: *mut Self,
         entry: *const pair<u32, KnownNodeAspects_AvailableExpression>,
-    ) -> pair<KnaMap_u32_AvailableExpression_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_10706 {
         let mut parts =
             Self::InsertImpl_AvailableExpression_ref(this, &raw const (*entry).first, &raw const (*entry).second);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<u32, KnownNodeAspects_AvailableExpression>, bool>(&raw mut parts);
         let inserted =
             __Cr_get_T_610_04e97::<*mut pair<u32, KnownNodeAspects_AvailableExpression>, bool>(&raw mut parts);
-        pair::<KnaMap_u32_AvailableExpression_iterator, bool>::__Cr_new_T_T_155_a811d(
-            KnaMap_u32_AvailableExpression_iterator::new(*ptr),
+        __Cr_pair_iterator_bool_10706::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<u32, KnownNodeAspects_AvailableExpression>>::new(*ptr),
             *inserted,
         )
     }
@@ -2448,22 +2416,26 @@ impl KnaMap_u32_AvailableExpression {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_u32_AvailableExpression_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
         let pos = Self::LowerBound_u32_ref(leaf, k);
-        if pos == (*leaf).base.num_keys as usize || *KnaMap_u32_AvailableExpression_LeafNode::key(leaf, pos) != *k {
+        if pos == (*leaf).base.num_keys as usize
+            || *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(leaf, pos) != *k
+        {
             return 0;
         }
         if depth == 0 || (*leaf).base.num_keys as usize > kMinKeys {
             if depth == 0 && (*leaf).base.num_keys == 1 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_u32_AvailableExpression_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>>();
                 (*this).size_ = 0;
                 return 1;
             }
             leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_u32_AvailableExpression_PathEntry, depth, leaf);
-            let entries = KnaMap_u32_AvailableExpression_LeafNode::entries(leaf);
+            let entries = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf);
             let count = (*leaf).base.num_keys as usize;
             let mut i = pos;
             while i.wrapping_add(1) < count {
@@ -2479,7 +2451,10 @@ impl KnaMap_u32_AvailableExpression {
         }
         Self::maglev_EraseIf_Lambda_Lambda_ref_382_ec9c9(
             this,
-            &mut KnaMap_u32_AvailableExpression_erase_Lambda { k, _of: std::marker::PhantomData },
+            &mut KnaMap_erase_Lambda::<u32, KnownNodeAspects_AvailableExpression, 8> {
+                k,
+                _of: std::marker::PhantomData,
+            },
         )
     }
 
@@ -2490,7 +2465,7 @@ impl KnaMap_u32_AvailableExpression {
     #[inline]
     pub unsafe fn maglev_EraseIf_Lambda_Lambda_ref_382_ec9c9(
         this: *mut Self,
-        pred: *mut KnaMap_u32_AvailableExpression_erase_Lambda,
+        pred: *mut KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>,
     ) -> usize {
         if (*this).root_.is_null() {
             return 0;
@@ -2500,7 +2475,7 @@ impl KnaMap_u32_AvailableExpression {
             _of: std::marker::PhantomData,
         };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_u32_AvailableExpression_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_1f32d(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_df57e { this_: this, _of: std::marker::PhantomData });
             let erased = old_count.wrapping_sub(write_idx);
@@ -2509,7 +2484,7 @@ impl KnaMap_u32_AvailableExpression {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_u32_AvailableExpression_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -2549,7 +2524,7 @@ impl KnaMap_u32_AvailableExpression {
                     maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_467_9386a::maglev_call_const_6a89b(
                         &raw const ensure_detached,
                     );
-                    Self::Release(this, leaf as *mut KnaMap_u32_AvailableExpression_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -2582,7 +2557,7 @@ impl KnaMap_u32_AvailableExpression {
             _of: std::marker::PhantomData,
         };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_u32_AvailableExpression_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_d8ee0(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_f247e { this_: this, _of: std::marker::PhantomData });
             let erased = old_count.wrapping_sub(write_idx);
@@ -2591,7 +2566,7 @@ impl KnaMap_u32_AvailableExpression {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_u32_AvailableExpression_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -2631,7 +2606,7 @@ impl KnaMap_u32_AvailableExpression {
                     maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_467_6272b::maglev_call_const_6a89b(
                         &raw const ensure_detached,
                     );
-                    Self::Release(this, leaf as *mut KnaMap_u32_AvailableExpression_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -2696,7 +2671,7 @@ impl KnaMap_u32_AvailableExpression {
             _of: std::marker::PhantomData,
         };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_u32_AvailableExpression_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_02255(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638 { this_: this, _of: std::marker::PhantomData });
             if write_idx == old_count {
@@ -2704,7 +2679,7 @@ impl KnaMap_u32_AvailableExpression {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_u32_AvailableExpression_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -2735,7 +2710,7 @@ impl KnaMap_u32_AvailableExpression {
             'next: {
                 let mut leaf = *base_SmallVector_LeafNode_ptr_64_007d7::op_index(old_leaves, leaf_idx);
                 let old_count = (*leaf).base.num_keys as usize;
-                let first_k = KnaMap_u32_AvailableExpression_LeafNode::key(leaf, 0);
+                let first_k = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(leaf, 0);
                 while KnaMap_u32_AvailableExpression_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
                     && (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow(&raw const rhs_it)).first < *first_k
                 {
@@ -2743,10 +2718,10 @@ impl KnaMap_u32_AvailableExpression {
                 }
                 if KnaMap_u32_AvailableExpression_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
                     && KnaMap_u32_AvailableExpression_const_iterator::CurrentLeaf(&raw const rhs_it)
-                        == leaf as *const KnaMap_u32_AvailableExpression_LeafNode
+                        == leaf as *const KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>
                     && Self::CanSkipSharedRange_1_0_1faa(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(leaf),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(leaf).add(old_count),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf).add(old_count),
                         merge,
                     )
                 {
@@ -2760,7 +2735,7 @@ impl KnaMap_u32_AvailableExpression {
                 let write_idx = KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_01fb4(&raw const process_leaf, &raw mut leaf, tree_detached && (*leaf).base.ref_count == 1, &mut KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694 { ensure_detached: &raw mut ensure_detached, this_: this, _of: std::marker::PhantomData });
                 if write_idx == 0 {
                     KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_662::maglev_call_const_92365(&raw const ensure_detached);
-                    Self::Release(this, leaf as *mut KnaMap_u32_AvailableExpression_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -2841,10 +2816,13 @@ impl KnaMap_u32_AvailableExpression {
     }
 
     #[inline]
-    pub unsafe fn LowerBound_u32_ref(leaf: *const KnaMap_u32_AvailableExpression_LeafNode, k: *const u32) -> usize {
+    pub unsafe fn LowerBound_u32_ref(
+        leaf: *const KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
+        k: *const u32,
+    ) -> usize {
         let mut i: usize = 0;
         let count = (*leaf).base.num_keys as usize;
-        let entries = KnaMap_u32_AvailableExpression_LeafNode::entries_const(leaf);
+        let entries = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries_const(leaf);
         while i < count && (*entries.add(i)).first < *k {
             i = i.wrapping_add(1);
         }
@@ -2863,15 +2841,18 @@ impl KnaMap_u32_AvailableExpression {
                 *v_1
             };
         }
-        let mut curr = (*this).root_ as *const KnaMap_u32_AvailableExpression_TreeNodeBase;
+        let mut curr = (*this).root_ as *const KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
         while !(*curr).is_leaf {
             let internal = curr as *const maglev_KnaMap_InternalNode_aa5d7<u32, KnownNodeAspects_AvailableExpression>;
-            curr = *(&raw const (*internal).children as *const *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+            curr = *(&raw const (*internal).children
+                as *const *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                 .add(Self::FindChildIndex_u32_ref(internal, k));
         }
-        let leaf = curr as *const KnaMap_u32_AvailableExpression_LeafNode;
+        let leaf = curr as *const KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
         let pos = Self::LowerBound_u32_ref(leaf, k);
-        if pos < (*leaf).base.num_keys as usize && *KnaMap_u32_AvailableExpression_LeafNode::key(leaf, pos) == *k {
+        if pos < (*leaf).base.num_keys as usize
+            && *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(leaf, pos) == *k
+        {
             return {
                 rt::local!(v_2, KnaMap_u32_AvailableExpression_const_iterator);
                 KnaMap_u32_AvailableExpression_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
@@ -2894,7 +2875,7 @@ impl KnaMap_u32_AvailableExpression {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::maglev_InsertIntoNonFullLeaf_LeafNode_ptr_usize_T_T_1078_a4f2d(leaf, 0, k, args);
-            (*this).root_ = leaf as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
             (*this).size_ = 1;
             return pair_7a99::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -2911,14 +2892,18 @@ impl KnaMap_u32_AvailableExpression {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_u32_AvailableExpression_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
         let pos = Self::LowerBound_u32_ref(leaf, k);
         leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_u32_AvailableExpression_PathEntry, depth, leaf);
-        if pos < (*leaf).base.num_keys as usize && *KnaMap_u32_AvailableExpression_LeafNode::key(leaf, pos) == *k {
+        if pos < (*leaf).base.num_keys as usize
+            && *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(leaf, pos) == *k
+        {
             return pair_7a99::__Cr_new_T_T_155_a811d(
-                KnaMap_u32_AvailableExpression_LeafNode::entries(leaf).add(pos),
+                <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf).add(pos),
                 false,
             );
         }
@@ -2931,8 +2916,8 @@ impl KnaMap_u32_AvailableExpression {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let left_entries = KnaMap_u32_AvailableExpression_LeafNode::entries(leaf);
-        let right_entries = KnaMap_u32_AvailableExpression_LeafNode::entries(right);
+        let left_entries = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf);
+        let right_entries = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(right);
         let inserted_ptr: *mut pair<u32, KnownNodeAspects_AvailableExpression> = if pos <= kMinKeys {
             for i in 0..kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(kMinKeys.wrapping_add(i)));
@@ -2955,8 +2940,8 @@ impl KnaMap_u32_AvailableExpression {
                 args,
             )
         };
-        let mut up_key = *KnaMap_u32_AvailableExpression_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+        let mut up_key = *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(right, 0);
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -2970,14 +2955,16 @@ impl KnaMap_u32_AvailableExpression {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                             .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                            as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                             .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return pair_7a99::__Cr_new_T_T_155_a811d(inserted_ptr, true);
@@ -2985,43 +2972,53 @@ impl KnaMap_u32_AvailableExpression {
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align4<[i8; 36]>);
                 let tmp_keys = launder::<*mut u32>(&raw mut (*tmp_keys_buf).0 as *mut u32);
-                rt::local!(tmp_children, [*mut KnaMap_u32_AvailableExpression_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>; 10]);
                 let p_keys = maglev_KnaMap_InternalNode_aa5d7::<u32, KnownNodeAspects_AvailableExpression>::keys(parent)
                     as *const u32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i);
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i) = *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx);
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>).add(idx) =
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx.wrapping_add(1)) =
-                    up_child;
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                    .add(idx.wrapping_add(1)) = up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
-                            .add(i.wrapping_add(1));
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i.wrapping_add(2)) = *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
                 (*right_internal).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                    *(&raw mut (*right_internal).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                         .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 up_key = *tmp_keys.add(kMinKeys);
-                up_child = right_internal as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
             }
             d = d.wrapping_sub(1);
         }
@@ -3032,7 +3029,7 @@ impl KnaMap_u32_AvailableExpression {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
         pair_7a99::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
@@ -3045,7 +3042,7 @@ impl KnaMap_u32_AvailableExpression {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::maglev_InsertIntoNonFullLeaf_LeafNode_ptr_usize_T_T_1078_85991(leaf, 0, k, args);
-            (*this).root_ = leaf as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
             (*this).size_ = 1;
             return pair_7a99::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -3062,14 +3059,18 @@ impl KnaMap_u32_AvailableExpression {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_u32_AvailableExpression_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>;
         let pos = Self::LowerBound_u32_ref(leaf, k);
         leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_u32_AvailableExpression_PathEntry, depth, leaf);
-        if pos < (*leaf).base.num_keys as usize && *KnaMap_u32_AvailableExpression_LeafNode::key(leaf, pos) == *k {
+        if pos < (*leaf).base.num_keys as usize
+            && *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(leaf, pos) == *k
+        {
             return pair_7a99::__Cr_new_T_T_155_a811d(
-                KnaMap_u32_AvailableExpression_LeafNode::entries(leaf).add(pos),
+                <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf).add(pos),
                 false,
             );
         }
@@ -3082,8 +3083,8 @@ impl KnaMap_u32_AvailableExpression {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let left_entries = KnaMap_u32_AvailableExpression_LeafNode::entries(leaf);
-        let right_entries = KnaMap_u32_AvailableExpression_LeafNode::entries(right);
+        let left_entries = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(leaf);
+        let right_entries = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(right);
         let inserted_ptr: *mut pair<u32, KnownNodeAspects_AvailableExpression> = if pos <= kMinKeys {
             for i in 0..kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(kMinKeys.wrapping_add(i)));
@@ -3106,8 +3107,8 @@ impl KnaMap_u32_AvailableExpression {
                 args,
             )
         };
-        let mut up_key = *KnaMap_u32_AvailableExpression_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+        let mut up_key = *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(right, 0);
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -3121,14 +3122,16 @@ impl KnaMap_u32_AvailableExpression {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                             .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                            as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                             .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return pair_7a99::__Cr_new_T_T_155_a811d(inserted_ptr, true);
@@ -3136,43 +3139,53 @@ impl KnaMap_u32_AvailableExpression {
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align4<[i8; 36]>);
                 let tmp_keys = launder::<*mut u32>(&raw mut (*tmp_keys_buf).0 as *mut u32);
-                rt::local!(tmp_children, [*mut KnaMap_u32_AvailableExpression_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>; 10]);
                 let p_keys = maglev_KnaMap_InternalNode_aa5d7::<u32, KnownNodeAspects_AvailableExpression>::keys(parent)
                     as *const u32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i);
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i) = *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx);
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>).add(idx) =
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(idx.wrapping_add(1)) =
-                    up_child;
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                    .add(idx.wrapping_add(1)) = up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
-                            .add(i.wrapping_add(1));
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i.wrapping_add(2)) = *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
                 (*right_internal).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_u32_AvailableExpression_TreeNodeBase)
+                    *(&raw mut (*right_internal).children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>)
                         .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 up_key = *tmp_keys.add(kMinKeys);
-                up_child = right_internal as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
             }
             d = d.wrapping_sub(1);
         }
@@ -3183,7 +3196,7 @@ impl KnaMap_u32_AvailableExpression {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_u32_AvailableExpression_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>;
         pair_7a99::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 }
@@ -3212,20 +3225,17 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
     pub unsafe fn find_ValueNode_ptr_ref(
         this: *mut Self,
         k: *const *mut ValueNode,
-    ) -> KnaMap_ValueNode_ptr_NodeInfo_iterator {
-        KnaMap_ValueNode_ptr_NodeInfo_iterator::new(Self::FindMutableEntry_ValueNode_ptr_ref(this, k))
+    ) -> KnaMap_iterator<*mut ValueNode, NodeInfo> {
+        <KnaMap_iterator<*mut ValueNode, NodeInfo>>::new(Self::FindMutableEntry_ValueNode_ptr_ref(this, k))
     }
 
     #[inline]
-    pub unsafe fn try_emplace(
-        this: *mut Self,
-        k: *const *mut ValueNode,
-    ) -> pair<KnaMap_ValueNode_ptr_NodeInfo_iterator, bool> {
+    pub unsafe fn try_emplace(this: *mut Self, k: *const *mut ValueNode) -> __Cr_pair_iterator_bool_5d894 {
         let mut parts = Self::maglev_InsertImpl_ValueNode_ptr_ref_1098_0abcf(this, k);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<*mut ValueNode, NodeInfo>, bool>(&raw mut parts);
         let inserted = __Cr_get_T_610_04e97::<*mut pair<*mut ValueNode, NodeInfo>, bool>(&raw mut parts);
-        pair::<KnaMap_ValueNode_ptr_NodeInfo_iterator, bool>::__Cr_new_T_T_155_a811d(
-            KnaMap_ValueNode_ptr_NodeInfo_iterator::new(*ptr),
+        __Cr_pair_iterator_bool_5d894::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<*mut ValueNode, NodeInfo>>::new(*ptr),
             *inserted,
         )
     }
@@ -3349,8 +3359,8 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
                 &KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470::call(remap_key, *k),
                 v,
             );
-            let it = __Cr_get_T_610_8d36b::<KnaMap_ValueNode_ptr_NodeInfo_iterator, bool>(&raw mut parts_3);
-            let inserted = __Cr_get_T_610_04e97::<KnaMap_ValueNode_ptr_NodeInfo_iterator, bool>(&raw mut parts_3);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<*mut ValueNode, NodeInfo>, bool>(&raw mut parts_3);
+            let inserted = __Cr_get_T_610_04e97::<KnaMap_iterator<*mut ValueNode, NodeInfo>, bool>(&raw mut parts_3);
             if !*inserted {
                 KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_479::call(
                     combine,
@@ -3404,7 +3414,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -3464,7 +3474,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
                     KnaMap_ValueNode_ptr_NodeInfo_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_662::maglev_call_const_3a3d9(&raw const ensure_detached);
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
                     );
                     break 'next;
                 }
@@ -3663,7 +3673,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(idx);
         }
         let mut leaf = curr as *mut KnaMap_ValueNode_ptr_NodeInfo_LeafNode;
         let pos = Self::LowerBound_ValueNode_ptr_ref(leaf, k);
@@ -3717,7 +3727,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::maglev_InsertIntoNonFullLeaf_LeafNode_ptr_usize_ValueNode_ptr_ref_1078_3ca40(leaf, 0, k);
-            (*this).root_ = leaf as *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>;
             (*this).size_ = 1;
             return pair_673a::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -3734,7 +3744,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(idx);
         }
         let mut leaf = curr as *mut KnaMap_ValueNode_ptr_NodeInfo_LeafNode;
         let pos = Self::LowerBound_ValueNode_ptr_ref(leaf, k);
@@ -3783,7 +3793,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             )
         };
         let mut up_key = *KnaMap_ValueNode_ptr_NodeInfo_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase;
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -3796,14 +3806,14 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase)
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
                             .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase)
+                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
                             .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase)
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return pair_673a::__Cr_new_T_T_155_a811d(inserted_ptr, true);
@@ -3811,43 +3821,44 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 72]>);
                 let tmp_keys = launder::<*mut *mut ValueNode>(&raw mut (*tmp_keys_buf).0 as *mut *mut ValueNode);
-                rt::local!(tmp_children, [*mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>; 10]);
                 let p_keys =
                     maglev_KnaMap_InternalNode_12389::<*mut ValueNode, NodeInfo>::keys(parent) as *const *mut ValueNode;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i);
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i) =
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
+                            .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(idx);
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(idx) =
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(idx.wrapping_add(1)) =
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(idx.wrapping_add(1)) =
                     up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase)
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i.wrapping_add(2)) =
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
                             .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i) =
+                        *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
                 (*right_internal).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase)
+                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
+                        .add(i) = *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>)
                         .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 up_key = *tmp_keys.add(kMinKeys);
-                up_child = right_internal as *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>;
             }
             d = d.wrapping_sub(1);
         }
@@ -3858,14 +3869,14 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>;
         pair_673a::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
     #[inline]
     pub unsafe fn maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_dbe43(
         this: *mut Self,
-        curr: *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase,
+        curr: *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
         path: *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
         depth: usize,
         mut path_unshared: bool,
@@ -3919,7 +3930,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             };
             Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_dbe43(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -3938,7 +3949,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
     #[inline]
     pub unsafe fn maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_78c5e(
         this: *mut Self,
-        curr: *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase,
+        curr: *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
         path: *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
         depth: usize,
         mut path_unshared: bool,
@@ -3992,7 +4003,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             };
             Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_78c5e(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -4011,7 +4022,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
     #[inline]
     pub unsafe fn maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_d0c9a(
         this: *mut Self,
-        curr: *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase,
+        curr: *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
         path: *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
         depth: usize,
         mut path_unshared: bool,
@@ -4071,7 +4082,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             };
             Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_d0c9a(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -4090,7 +4101,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
     #[inline]
     pub unsafe fn maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_19023(
         this: *mut Self,
-        curr: *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase,
+        curr: *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>,
         path: *mut KnaMap_ValueNode_ptr_NodeInfo_PathEntry,
         depth: usize,
         mut path_unshared: bool,
@@ -4136,7 +4147,7 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
             };
             Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_19023(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>).add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -4153,12 +4164,12 @@ impl KnaMap_ValueNode_ptr_NodeInfo {
     }
 }
 
-impl KnaMap_ValueNode_ptr_ValueNode_ptr {
+impl maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> {
     #[inline]
     pub unsafe fn new_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(other: *mut Self) -> Self {
         let this =
             Self { root_: (*other).root_, pool_: (*other).pool_, size_: (*other).size_, _of: std::marker::PhantomData };
-        (*other).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+        (*other).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
         (*other).size_ = 0;
         this
     }
@@ -4173,12 +4184,12 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
         this: *mut Self,
         k: *const *mut ValueNode,
         args: *mut *mut ValueNode,
-    ) -> pair<KnaMap_ValueNode_ptr_ValueNode_ptr_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_b211a {
         let mut parts = Self::InsertImpl_ValueNode_ptr_ref(this, k, args);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<*mut ValueNode, *mut ValueNode>, bool>(&raw mut parts);
         let inserted = __Cr_get_T_610_04e97::<*mut pair<*mut ValueNode, *mut ValueNode>, bool>(&raw mut parts);
-        pair::<KnaMap_ValueNode_ptr_ValueNode_ptr_iterator, bool>::__Cr_new_T_T_155_a811d(
-            KnaMap_ValueNode_ptr_ValueNode_ptr_iterator::new(*ptr),
+        __Cr_pair_iterator_bool_b211a::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<*mut ValueNode, *mut ValueNode>>::new(*ptr),
             *inserted,
         )
     }
@@ -4242,8 +4253,9 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                 &KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470::call(remap_key, *k),
                 v,
             );
-            let it = __Cr_get_T_610_8d36b::<KnaMap_ValueNode_ptr_ValueNode_ptr_iterator, bool>(&raw mut parts_3);
-            let inserted = __Cr_get_T_610_04e97::<KnaMap_ValueNode_ptr_ValueNode_ptr_iterator, bool>(&raw mut parts_3);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<*mut ValueNode, *mut ValueNode>, bool>(&raw mut parts_3);
+            let inserted =
+                __Cr_get_T_610_04e97::<KnaMap_iterator<*mut ValueNode, *mut ValueNode>, bool>(&raw mut parts_3);
             if !*inserted {
                 KnaMap_RemapKeys_Lambda::<*mut ValueNode, *mut KnownNodeAspects_UnwrapIdentitiesAndPhisInKeys_Lambda_470>::call(combine, &raw mut (*(*it).op_arrow()).second, *v);
             }
@@ -4289,8 +4301,9 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                 &KnownNodeAspects_RemapLoopHeaderPhis_Lambda::call(remap_key, *k),
                 v,
             );
-            let it = __Cr_get_T_610_8d36b::<KnaMap_ValueNode_ptr_ValueNode_ptr_iterator, bool>(&raw mut parts_3);
-            let inserted = __Cr_get_T_610_04e97::<KnaMap_ValueNode_ptr_ValueNode_ptr_iterator, bool>(&raw mut parts_3);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<*mut ValueNode, *mut ValueNode>, bool>(&raw mut parts_3);
+            let inserted =
+                __Cr_get_T_610_04e97::<KnaMap_iterator<*mut ValueNode, *mut ValueNode>, bool>(&raw mut parts_3);
             if !*inserted {
                 KnaMap_RemapKeys_Lambda::<*mut ValueNode, *mut KnownNodeAspects_RemapLoopHeaderPhis_Lambda>::call(
                     combine,
@@ -4358,7 +4371,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -4400,7 +4413,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     );
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -4445,7 +4458,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -4487,7 +4500,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     );
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -4532,7 +4545,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -4574,7 +4587,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     );
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -4619,7 +4632,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -4661,7 +4674,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     );
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -4706,7 +4719,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -4748,7 +4761,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     );
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -4818,7 +4831,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -4883,7 +4896,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_662::maglev_call_const_3a3d9(&raw const ensure_detached);
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -4957,7 +4970,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -5022,7 +5035,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_662::maglev_call_const_3a3d9(&raw const ensure_detached);
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -5090,7 +5103,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             }
             if write_idx == 0 {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -5151,7 +5164,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeFunc_a509_Lambda_662::maglev_call_const_3a3d9(&raw const ensure_detached);
                     Self::maglev_Release_TreeNodeBase_ptr_9e417(
                         this,
-                        leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+                        leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
                     );
                     break 'next;
                 }
@@ -5298,7 +5311,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::maglev_InsertIntoNonFullLeaf_LeafNode_ptr_usize_ValueNode_ptr_ref_1078_d0978(leaf, 0, k);
-            (*this).root_ = leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
             (*this).size_ = 1;
             return __Cr_pair_e707_ce707::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -5315,8 +5328,8 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr =
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                .add(idx);
         }
         let mut leaf = curr as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode;
         let pos = Self::LowerBound_ValueNode_ptr_ref(leaf, k);
@@ -5365,7 +5378,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             )
         };
         let mut up_key = *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -5378,14 +5391,15 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                             .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                             .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return __Cr_pair_e707_ce707::__Cr_new_T_T_155_a811d(inserted_ptr, true);
@@ -5393,33 +5407,34 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 72]>);
                 let tmp_keys = launder::<*mut *mut ValueNode>(&raw mut (*tmp_keys_buf).0 as *mut *mut ValueNode);
-                rt::local!(tmp_children, [*mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>; 10]);
                 let p_keys = maglev_KnaMap_InternalNode_12389::<*mut ValueNode, *mut ValueNode>::keys(parent)
                     as *const *mut ValueNode;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>).add(i) =
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                             .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>).add(idx) =
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(idx.wrapping_add(1)) =
-                    up_child;
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                    .add(idx.wrapping_add(1)) = up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(i.wrapping_add(2)) = *(&raw mut (*parent).children
-                        as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                        as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                        .add(i) =
+                        *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>).add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
@@ -5427,13 +5442,13 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
                     *(&raw mut (*right_internal).children
-                        as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                        as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                        .add(i) = *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 up_key = *tmp_keys.add(kMinKeys);
-                up_child = right_internal as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
             }
             d = d.wrapping_sub(1);
         }
@@ -5444,7 +5459,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
         __Cr_pair_e707_ce707::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
@@ -5457,7 +5472,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::InsertIntoNonFullLeaf_ValueNode_ptr_ref(leaf, 0, k, args);
-            (*this).root_ = leaf as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
             (*this).size_ = 1;
             return __Cr_pair_e707_ce707::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -5474,8 +5489,8 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr =
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                .add(idx);
         }
         let mut leaf = curr as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode;
         let pos = Self::LowerBound_ValueNode_ptr_ref(leaf, k);
@@ -5520,7 +5535,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             Self::InsertIntoNonFullLeaf_ValueNode_ptr_ref(right, pos.wrapping_sub(kSplit), k, args)
         };
         let mut up_key = *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -5533,14 +5548,15 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                             .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                             .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return __Cr_pair_e707_ce707::__Cr_new_T_T_155_a811d(inserted_ptr, true);
@@ -5548,33 +5564,34 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 72]>);
                 let tmp_keys = launder::<*mut *mut ValueNode>(&raw mut (*tmp_keys_buf).0 as *mut *mut ValueNode);
-                rt::local!(tmp_children, [*mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>; 10]);
                 let p_keys = maglev_KnaMap_InternalNode_12389::<*mut ValueNode, *mut ValueNode>::keys(parent)
                     as *const *mut ValueNode;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>).add(i) =
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                             .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>).add(idx) =
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(idx.wrapping_add(1)) =
-                    up_child;
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                    .add(idx.wrapping_add(1)) = up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(i.wrapping_add(2)) = *(&raw mut (*parent).children
-                        as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                        as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                        .add(i) =
+                        *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>).add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
@@ -5582,13 +5599,13 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
                     *(&raw mut (*right_internal).children
-                        as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase)
+                        as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                        .add(i) = *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
                         .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 up_key = *tmp_keys.add(kMinKeys);
-                up_child = right_internal as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
             }
             d = d.wrapping_sub(1);
         }
@@ -5599,14 +5616,14 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
         __Cr_pair_e707_ce707::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
     #[inline]
     pub unsafe fn maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_af386(
         this: *mut Self,
-        curr: *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase,
+        curr: *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
         path: *mut KnaMap_ValueNode_ptr_ValueNode_ptr_PathEntry,
         depth: usize,
         mut path_unshared: bool,
@@ -5660,7 +5677,8 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr {
             };
             Self::maglev_MutateValuesRec_Lambda_TreeNodeBase_ptr_PathEntry_ptr_usize_bool_Lambd_af386(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase).add(i),
+                *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>)
+                    .add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -5719,10 +5737,8 @@ impl KnaMap_PropertyKey_959f {
         args: *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_Pool,
     ) -> pair<KnaMap_PropertyKey_959f_iterator, bool> {
         let mut parts = Self::InsertImpl_Pool_ptr(this, k, args);
-        let ptr =
-            __Cr_get_T_610_8d36b::<*mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>, bool>(&raw mut parts);
-        let inserted =
-            __Cr_get_T_610_04e97::<*mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>, bool>(&raw mut parts);
+        let ptr = __Cr_get_T_610_8d36b::<*mut pair_PropertyKey_809d, bool>(&raw mut parts);
+        let inserted = __Cr_get_T_610_04e97::<*mut pair_PropertyKey_809d, bool>(&raw mut parts);
         pair::<KnaMap_PropertyKey_959f_iterator, bool>::__Cr_new_T_T_155_a811d(
             KnaMap_PropertyKey_959f_iterator::new(*ptr),
             *inserted,
@@ -5792,9 +5808,7 @@ impl KnaMap_PropertyKey_959f {
                 return erased;
             }
             for i in write_idx..old_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
             }
             (*leaf).base.num_keys = write_idx as u16;
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
@@ -5840,9 +5854,7 @@ impl KnaMap_PropertyKey_959f {
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                            KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                        );
+                        pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
                     }
                     (*leaf).base.num_keys = write_idx as u16;
                 }
@@ -5887,9 +5899,7 @@ impl KnaMap_PropertyKey_959f {
                 return erased;
             }
             for i in write_idx..old_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
             }
             (*leaf).base.num_keys = write_idx as u16;
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
@@ -5935,9 +5945,7 @@ impl KnaMap_PropertyKey_959f {
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                            KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                        );
+                        pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
                     }
                     (*leaf).base.num_keys = write_idx as u16;
                 }
@@ -5982,9 +5990,7 @@ impl KnaMap_PropertyKey_959f {
                 return erased;
             }
             for i in write_idx..old_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
             }
             (*leaf).base.num_keys = write_idx as u16;
             (*this).size_ = (*this).size_.wrapping_sub(erased as u32);
@@ -6030,9 +6036,7 @@ impl KnaMap_PropertyKey_959f {
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                            KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                        );
+                        pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
                     }
                     (*leaf).base.num_keys = write_idx as u16;
                 }
@@ -6104,9 +6108,7 @@ impl KnaMap_PropertyKey_959f {
                 return;
             }
             for i in write_idx..old_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
             }
             (*leaf).base.num_keys = write_idx as u16;
             (*this).size_ = write_idx as u32;
@@ -6170,9 +6172,7 @@ impl KnaMap_PropertyKey_959f {
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                            KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                        );
+                        pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
                     }
                     (*leaf).base.num_keys = write_idx as u16;
                 }
@@ -6243,9 +6243,7 @@ impl KnaMap_PropertyKey_959f {
                 return;
             }
             for i in write_idx..old_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
             }
             (*leaf).base.num_keys = write_idx as u16;
             (*this).size_ = write_idx as u32;
@@ -6309,9 +6307,7 @@ impl KnaMap_PropertyKey_959f {
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                            KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                        );
+                        pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
                     }
                     (*leaf).base.num_keys = write_idx as u16;
                 }
@@ -6386,9 +6382,7 @@ impl KnaMap_PropertyKey_959f {
                 return;
             }
             for i in write_idx..old_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
             }
             (*leaf).base.num_keys = write_idx as u16;
             (*this).size_ = write_idx as u32;
@@ -6426,7 +6420,7 @@ impl KnaMap_PropertyKey_959f {
                     && KnaMap_PropertyKey_959f_const_iterator::CurrentLeaf(&raw const rhs_it)
                         == leaf as *const KnaMap_PropertyKey_959f_LeafNode
                     && Self::CanSkipSharedRange::<
-                        *mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+                        *mut pair_PropertyKey_809d,
                         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
                         false,
                     >(
@@ -6455,9 +6449,7 @@ impl KnaMap_PropertyKey_959f {
                 }
                 if write_idx < old_count {
                     for i in write_idx..old_count {
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                            KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i),
-                        );
+                        pair_PropertyKey_809d::__Cr_dtor_4d451(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(i));
                     }
                     (*leaf).base.num_keys = write_idx as u16;
                 }
@@ -6539,23 +6531,19 @@ impl KnaMap_PropertyKey_959f {
 
     #[inline]
     pub unsafe fn ValueEquals_KnaMap_ValueNode_ptr_ValueNode_ptr_ref(
-        a: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
-        b: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        a: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        b: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         // `a` was copy-constructed from `b` before invoking the callback; if the
         // callback did not mutate `a`, `a.root_ == b.root_`.
-        KnaMap_ValueNode_ptr_ValueNode_ptr::IsSharedWith(a, b)
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::IsSharedWith(a, b)
     }
 
     #[inline]
-    pub unsafe fn FindChildIndex(
-        node: *const maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
-        k: *const PropertyKey,
-    ) -> usize {
+    pub unsafe fn FindChildIndex(node: *const KnaMap_PropertyKey_959f_InternalNode, k: *const PropertyKey) -> usize {
         let mut i: usize = 0;
         let count = (*node).base.num_keys as usize;
-        let keys =
-            maglev_KnaMap_InternalNode_12389::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::keys_const(node);
+        let keys = KnaMap_PropertyKey_959f_InternalNode::keys_const(node);
         while i < count && !(*k).op_lt(*keys.add(i)) {
             i = i.wrapping_add(1);
         }
@@ -6591,14 +6579,13 @@ impl KnaMap_PropertyKey_959f {
             let mut i: usize = 0;
             let n = (*leaf).base.num_keys as usize;
             while i < n {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(entries.add(i));
+                pair_PropertyKey_809d::__Cr_dtor_4d451(entries.add(i));
                 i = i.wrapping_add(1);
             }
             *(*leaf).next_free() = (*(*this).pool_).free_leaves;
             (*(*this).pool_).free_leaves = leaf;
         } else {
-            let internal =
-                node as *mut maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+            let internal = node as *mut KnaMap_PropertyKey_959f_InternalNode;
             let mut i: usize = 0;
             let n = (*internal).base.num_keys as usize;
             while i <= n {
@@ -6621,16 +6608,10 @@ impl KnaMap_PropertyKey_959f {
         let new_leaf = Self::AllocLeaf(this);
         let count = (*old_leaf).base.num_keys as usize;
         (*new_leaf).base.num_keys = count as u16;
-        let src = KnaMap_PropertyKey_959f_LeafNode::entries(old_leaf)
-            as *const pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+        let src = KnaMap_PropertyKey_959f_LeafNode::entries(old_leaf) as *const pair_PropertyKey_809d;
         let dst = KnaMap_PropertyKey_959f_LeafNode::entries(new_leaf);
         for i in 0..count {
-            rt::new_at(
-                dst.add(i),
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_b1d5a(
-                    src.add(i),
-                ),
-            );
+            rt::new_at(dst.add(i), pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_b1d5a(src.add(i)));
         }
         (*old_leaf).base.ref_count = (*old_leaf).base.ref_count.wrapping_sub(1);
         new_leaf
@@ -6687,8 +6668,7 @@ impl KnaMap_PropertyKey_959f {
         }
         let mut curr = (*this).root_ as *const KnaMap_PropertyKey_959f_TreeNodeBase;
         while !(*curr).is_leaf {
-            let internal =
-                curr as *const maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+            let internal = curr as *const KnaMap_PropertyKey_959f_InternalNode;
             curr = *(&raw const (*internal).children as *const *mut KnaMap_PropertyKey_959f_TreeNodeBase)
                 .add(Self::FindChildIndex(internal, k));
         }
@@ -6709,19 +6689,15 @@ impl KnaMap_PropertyKey_959f {
     }
 
     #[inline]
-    pub unsafe fn FindMutableEntry(
-        this: *mut Self,
-        k: *const PropertyKey,
-    ) -> *mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr> {
+    pub unsafe fn FindMutableEntry(this: *mut Self, k: *const PropertyKey) -> *mut pair_PropertyKey_809d {
         if (*this).root_.is_null() {
-            return std::ptr::null_mut::<pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>>();
+            return std::ptr::null_mut::<pair_PropertyKey_809d>();
         }
         rt::local!(path, [KnaMap_PropertyKey_959f_PathEntry; kMaxDepth]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
-            let internal =
-                curr as *mut maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+            let internal = curr as *mut KnaMap_PropertyKey_959f_InternalNode;
             let idx = Self::FindChildIndex(internal, k);
             *(path as *mut KnaMap_PropertyKey_959f_PathEntry).add(depth) = KnaMap_PropertyKey_959f_PathEntry {
                 parent: internal,
@@ -6734,7 +6710,7 @@ impl KnaMap_PropertyKey_959f {
         let mut leaf = curr as *mut KnaMap_PropertyKey_959f_LeafNode;
         let pos = Self::LowerBound(leaf, k);
         if pos == (*leaf).base.num_keys as usize || !(*KnaMap_PropertyKey_959f_LeafNode::key(leaf, pos)).op_eq(*k) {
-            return std::ptr::null_mut::<pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>>();
+            return std::ptr::null_mut::<pair_PropertyKey_809d>();
         }
         leaf = Self::maglev_UnsharePathToLeaf_PathEntry_ptr_usize_LeafNode_ptr_d525b(
             this,
@@ -6751,29 +6727,27 @@ impl KnaMap_PropertyKey_959f {
         pos: usize,
         k: *const PropertyKey,
         args: *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_Pool,
-    ) -> *mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr> {
+    ) -> *mut pair_PropertyKey_809d {
         let entries = KnaMap_PropertyKey_959f_LeafNode::entries(leaf);
         let count = (*leaf).base.num_keys as usize;
         if pos < count {
             rt::new_at(
                 entries.add(count),
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(
-                    entries.add(count.wrapping_sub(1)),
-                ),
+                pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(entries.add(count.wrapping_sub(1))),
             );
             let mut i = count.wrapping_sub(1);
             while i > pos {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                     entries.add(i),
                     entries.add(i.wrapping_sub(1)),
                 );
                 i = i.wrapping_sub(1);
             }
-            pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(entries.add(pos));
+            pair_PropertyKey_809d::__Cr_dtor_4d451(entries.add(pos));
         }
         let res = rt::new_at(
             entries.add(pos),
-            pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::new_PropertyKey_ref_Pool_ptr_ref(
+            pair_PropertyKey_809d::new_PropertyKey_ref_Pool_ptr_ref(
                 piecewise_construct,
                 __Cr_forward_as_tuple_T_1154_3845f::<*const PropertyKey>(k),
                 __Cr_forward_as_tuple_T_1154_70407::<*mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_Pool>(args),
@@ -6788,20 +6762,19 @@ impl KnaMap_PropertyKey_959f {
         this: *mut Self,
         k: *const PropertyKey,
         args: *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_Pool,
-    ) -> pair_d4c6 {
+    ) -> pair<*mut pair_PropertyKey_809d, bool> {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::InsertIntoNonFullLeaf_Pool_ptr(leaf, 0, k, args);
             (*this).root_ = leaf as *mut KnaMap_PropertyKey_959f_TreeNodeBase;
             (*this).size_ = 1;
-            return pair_d4c6::__Cr_new_T_T_155_a811d(res, true);
+            return pair::<*mut pair_PropertyKey_809d, bool>::__Cr_new_T_T_155_a811d(res, true);
         }
         rt::local!(path, [KnaMap_PropertyKey_959f_PathEntry; kMaxDepth]);
         let mut depth: usize = 0;
         let mut curr = (*this).root_;
         while !(*curr).is_leaf {
-            let internal =
-                curr as *mut maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+            let internal = curr as *mut KnaMap_PropertyKey_959f_InternalNode;
             let idx = Self::FindChildIndex(internal, k);
             *(path as *mut KnaMap_PropertyKey_959f_PathEntry).add(depth) = KnaMap_PropertyKey_959f_PathEntry {
                 parent: internal,
@@ -6820,27 +6793,31 @@ impl KnaMap_PropertyKey_959f {
             leaf,
         );
         if pos < (*leaf).base.num_keys as usize && (*KnaMap_PropertyKey_959f_LeafNode::key(leaf, pos)).op_eq(*k) {
-            return pair_d4c6::__Cr_new_T_T_155_a811d(KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(pos), false);
+            return pair::<*mut pair_PropertyKey_809d, bool>::__Cr_new_T_T_155_a811d(
+                KnaMap_PropertyKey_959f_LeafNode::entries(leaf).add(pos),
+                false,
+            );
         }
         (*this).size_ = (*this).size_.wrapping_add(1);
         if (*leaf).base.num_keys < 8 {
-            return pair_d4c6::__Cr_new_T_T_155_a811d(Self::InsertIntoNonFullLeaf_Pool_ptr(leaf, pos, k, args), true);
+            return pair::<*mut pair_PropertyKey_809d, bool>::__Cr_new_T_T_155_a811d(
+                Self::InsertIntoNonFullLeaf_Pool_ptr(leaf, pos, k, args),
+                true,
+            );
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
         let left_entries = KnaMap_PropertyKey_959f_LeafNode::entries(leaf);
         let right_entries = KnaMap_PropertyKey_959f_LeafNode::entries(right);
-        let inserted_ptr: *mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr> = if pos <= kMinKeys {
+        let inserted_ptr: *mut pair_PropertyKey_809d = if pos <= kMinKeys {
             for i in 0..kMinKeys {
                 rt::new_at(
                     right_entries.add(i),
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(
+                    pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(
                         left_entries.add(kMinKeys.wrapping_add(i)),
                     ),
                 );
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    left_entries.add(kMinKeys.wrapping_add(i)),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(left_entries.add(kMinKeys.wrapping_add(i)));
             }
             (*right).base.num_keys = kMinKeys as u16;
             (*leaf).base.num_keys = kMinKeys as u16;
@@ -6851,13 +6828,11 @@ impl KnaMap_PropertyKey_959f {
             for i in 0..kRightInitial {
                 rt::new_at(
                     right_entries.add(i),
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(
+                    pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(
                         left_entries.add(kSplit.wrapping_add(i)),
                     ),
                 );
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    left_entries.add(kSplit.wrapping_add(i)),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(left_entries.add(kSplit.wrapping_add(i)));
             }
             (*leaf).base.num_keys = kSplit as u16;
             (*right).base.num_keys = kRightInitial as u16;
@@ -6872,10 +6847,7 @@ impl KnaMap_PropertyKey_959f {
                 let idx = (*(path as *mut KnaMap_PropertyKey_959f_PathEntry).offset(d as isize)).child_idx as usize;
                 let p_count = (*parent).base.num_keys as usize;
                 if p_count < 8 {
-                    let p_keys =
-                        maglev_KnaMap_InternalNode_12389::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::keys(
-                            parent,
-                        );
+                    let p_keys = KnaMap_PropertyKey_959f_InternalNode::keys(parent);
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
@@ -6888,15 +6860,13 @@ impl KnaMap_PropertyKey_959f {
                     *(&raw mut (*parent).children as *mut *mut KnaMap_PropertyKey_959f_TreeNodeBase)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
-                    return pair_d4c6::__Cr_new_T_T_155_a811d(inserted_ptr, true);
+                    return pair::<*mut pair_PropertyKey_809d, bool>::__Cr_new_T_T_155_a811d(inserted_ptr, true);
                 }
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 72]>);
                 let tmp_keys = launder::<*mut PropertyKey>(&raw mut (*tmp_keys_buf).0 as *mut PropertyKey);
                 rt::local!(tmp_children, [*mut KnaMap_PropertyKey_959f_TreeNodeBase; 10]);
-                let p_keys =
-                    maglev_KnaMap_InternalNode_12389::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::keys(parent)
-                        as *const PropertyKey;
+                let p_keys = KnaMap_PropertyKey_959f_InternalNode::keys(parent) as *const PropertyKey;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
                     *(tmp_children as *mut *mut KnaMap_PropertyKey_959f_TreeNodeBase).add(i) =
@@ -6941,7 +6911,7 @@ impl KnaMap_PropertyKey_959f {
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
         (*this).root_ = new_root as *mut KnaMap_PropertyKey_959f_TreeNodeBase;
-        pair_d4c6::__Cr_new_T_T_155_a811d(inserted_ptr, true)
+        pair::<*mut pair_PropertyKey_809d, bool>::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
     #[inline]
@@ -6961,8 +6931,9 @@ impl KnaMap_PropertyKey_959f {
             while i < n {
                 'next: {
                     if !unshared {
-                        let mut temp_val =
-                            KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(leaf, i));
+                        let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                            KnaMap_PropertyKey_959f_LeafNode::value(leaf, i),
+                        );
                         let _temp_val = rt::guard(&raw mut temp_val);
                         KnownNodeAspects_RemapPropertyAndContextNodes_1_Lambda_ref_Lambda_call_Lambda::call(
                             fn_,
@@ -6979,7 +6950,7 @@ impl KnaMap_PropertyKey_959f {
                             this, path, depth, leaf,
                         );
                         unshared = true;
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                             KnaMap_PropertyKey_959f_LeafNode::value(leaf, i),
                             &raw mut temp_val,
                         );
@@ -6995,8 +6966,7 @@ impl KnaMap_PropertyKey_959f {
             }
             return;
         }
-        let mut internal =
-            curr as *mut maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+        let mut internal = curr as *mut KnaMap_PropertyKey_959f_InternalNode;
         let count = (*internal).base.num_keys as usize;
         let mut i: usize = 0;
         while i <= count {
@@ -7040,8 +7010,9 @@ impl KnaMap_PropertyKey_959f {
             while i < n {
                 'next: {
                     if !unshared {
-                        let mut temp_val =
-                            KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(leaf, i));
+                        let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                            KnaMap_PropertyKey_959f_LeafNode::value(leaf, i),
+                        );
                         let _temp_val = rt::guard(&raw mut temp_val);
                         KnownNodeAspects_RemapPropertyAndContextNodes_0_Lambda_ref_Lambda_call_Lambda::call(
                             fn_,
@@ -7058,7 +7029,7 @@ impl KnaMap_PropertyKey_959f {
                             this, path, depth, leaf,
                         );
                         unshared = true;
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                             KnaMap_PropertyKey_959f_LeafNode::value(leaf, i),
                             &raw mut temp_val,
                         );
@@ -7074,8 +7045,7 @@ impl KnaMap_PropertyKey_959f {
             }
             return;
         }
-        let mut internal =
-            curr as *mut maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+        let mut internal = curr as *mut KnaMap_PropertyKey_959f_InternalNode;
         let count = (*internal).base.num_keys as usize;
         let mut i: usize = 0;
         while i <= count {
@@ -7129,13 +7099,18 @@ impl KnaMap_PropertyKey_959f {
             if (*leaf).base.ref_count == 1 {
                 let leaf_entries = KnaMap_PropertyKey_959f_LeafNode::entries(leaf);
                 for i in 0..leaf_count {
-                    rt::new_at(prev_entries.add(prev_count.wrapping_add(i)), pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(leaf_entries.add(i)));
+                    rt::new_at(
+                        prev_entries.add(prev_count.wrapping_add(i)),
+                        pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(leaf_entries.add(i)),
+                    );
                 }
             } else {
-                let leaf_entries = KnaMap_PropertyKey_959f_LeafNode::entries(leaf)
-                    as *const pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>;
+                let leaf_entries = KnaMap_PropertyKey_959f_LeafNode::entries(leaf) as *const pair_PropertyKey_809d;
                 for i in 0..leaf_count {
-                    rt::new_at(prev_entries.add(prev_count.wrapping_add(i)), pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_b1d5a(leaf_entries.add(i)));
+                    rt::new_at(
+                        prev_entries.add(prev_count.wrapping_add(i)),
+                        pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_b1d5a(leaf_entries.add(i)),
+                    );
                 }
             }
             (*prev).base.num_keys = total as u16;
@@ -7152,19 +7127,17 @@ impl KnaMap_PropertyKey_959f {
             for i in 0..move_count {
                 rt::new_at(
                     prev_entries.add(prev_count.wrapping_add(i)),
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(
-                        leaf_entries.add(i),
-                    ),
+                    pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(leaf_entries.add(i)),
                 );
             }
             for i in 0..leaf_count.wrapping_sub(move_count) {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                     leaf_entries.add(i),
                     leaf_entries.add(move_count.wrapping_add(i)),
                 );
             }
             for i in leaf_count.wrapping_sub(move_count)..leaf_count {
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(leaf_entries.add(i));
+                pair_PropertyKey_809d::__Cr_dtor_4d451(leaf_entries.add(i));
             }
             (*prev).base.num_keys = target_prev as u16;
             (*leaf).base.num_keys = leaf_count.wrapping_sub(move_count) as u16;
@@ -7175,9 +7148,12 @@ impl KnaMap_PropertyKey_959f {
                 let dst_idx = i.wrapping_sub(1);
                 let src_idx = dst_idx.wrapping_sub(move_count);
                 if dst_idx >= leaf_count {
-                    rt::new_at(leaf_entries.add(dst_idx), pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(leaf_entries.add(src_idx)));
+                    rt::new_at(
+                        leaf_entries.add(dst_idx),
+                        pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(leaf_entries.add(src_idx)),
+                    );
                 } else {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         leaf_entries.add(dst_idx),
                         leaf_entries.add(src_idx),
                     );
@@ -7186,16 +7162,19 @@ impl KnaMap_PropertyKey_959f {
             }
             for i in 0..move_count {
                 if i >= leaf_count {
-                    rt::new_at(leaf_entries.add(i), pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_new_pair_PropertyKey_809d_ref_c3461(prev_entries.add(target_prev.wrapping_add(i))));
+                    rt::new_at(
+                        leaf_entries.add(i),
+                        pair_PropertyKey_809d::__Cr_new_pair_PropertyKey_809d_ref_c3461(
+                            prev_entries.add(target_prev.wrapping_add(i)),
+                        ),
+                    );
                 } else {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         leaf_entries.add(i),
                         prev_entries.add(target_prev.wrapping_add(i)),
                     );
                 }
-                pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::__Cr_dtor_4d451(
-                    prev_entries.add(target_prev.wrapping_add(i)),
-                );
+                pair_PropertyKey_809d::__Cr_dtor_4d451(prev_entries.add(target_prev.wrapping_add(i)));
             }
             (*prev).base.num_keys = target_prev as u16;
             (*leaf).base.num_keys = leaf_count.wrapping_add(move_count) as u16;
@@ -7217,7 +7196,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
             (*this).root_ = (*other).root_;
             (*this).pool_ = (*other).pool_;
             (*this).size_ = (*other).size_;
-            (*other).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>>();
+            (*other).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, Value>>();
             (*other).size_ = 0;
         }
         this
@@ -7226,7 +7205,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
     #[inline]
     pub unsafe fn maglev_clear_7782b(this: *mut Self) {
         Self::maglev_Release_TreeNodeBase_ptr_9e417(this, (*this).root_);
-        (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>>();
+        (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, Value>>();
         (*this).size_ = 0;
     }
 
@@ -7244,12 +7223,12 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
         this: *mut Self,
         k: *const *mut ValueNode,
         args: *const Value,
-    ) -> pair<KnaMap_iterator<*mut ValueNode, Value, 8>, bool> {
+    ) -> pair<KnaMap_iterator<*mut ValueNode, Value>, bool> {
         let mut parts = Self::InsertImpl_T(this, k, args);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<*mut ValueNode, Value>, bool>(&raw mut parts);
         let inserted = __Cr_get_T_610_04e97::<*mut pair<*mut ValueNode, Value>, bool>(&raw mut parts);
-        pair::<KnaMap_iterator<*mut ValueNode, Value, 8>, bool>::__Cr_new_T_T_155_a811d(
-            KnaMap_iterator::<*mut ValueNode, Value, 8>::new(*ptr),
+        pair::<KnaMap_iterator<*mut ValueNode, Value>, bool>::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<*mut ValueNode, Value>>::new(*ptr),
             *inserted,
         )
     }
@@ -7285,7 +7264,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
     #[inline]
     pub unsafe fn maglev_Release_TreeNodeBase_ptr_9e417(
         this: *mut Self,
-        node: *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>,
+        node: *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>,
     ) {
         if node.is_null() {
             return;
@@ -7305,7 +7284,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
             while i <= n {
                 Self::maglev_Release_TreeNodeBase_ptr_9e417(
                     this,
-                    *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(i),
+                    *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(i),
                 );
                 i = i.wrapping_add(1);
             }
@@ -7342,29 +7321,29 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
         if depth == 0 {
             if (*leaf).base.ref_count > 1 {
                 leaf = Self::maglev_UnshareLeaf_LeafNode_ptr_d10bd(this, leaf);
-                (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+                (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
             }
             return leaf;
         }
         if (*(*path.add(0)).parent).base.ref_count > 1 {
             (*path.add(0)).parent = Self::UnshareInternal(this, (*path.add(0)).parent);
-            (*this).root_ = (*path.add(0)).parent as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+            (*this).root_ = (*path.add(0)).parent as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
         }
         for d in 1..depth {
             if (*(*path.add(d)).parent).base.ref_count > 1 {
                 (*path.add(d)).parent = Self::UnshareInternal(this, (*path.add(d)).parent);
                 *(&raw mut (*(*path.add(d.wrapping_sub(1))).parent).children
-                    as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                    as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                     .offset((*path.add(d.wrapping_sub(1))).child_idx as isize) =
-                    (*path.add(d)).parent as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+                    (*path.add(d)).parent as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
             }
         }
         if (*leaf).base.ref_count > 1 {
             leaf = Self::maglev_UnshareLeaf_LeafNode_ptr_d10bd(this, leaf);
             *(&raw mut (*(*path.add(depth.wrapping_sub(1))).parent).children
-                as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                 .offset((*path.add(depth.wrapping_sub(1))).child_idx as isize) =
-                leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+                leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
         }
         leaf
     }
@@ -7397,10 +7376,10 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
                 *v_1
             };
         }
-        let mut curr = (*this).root_ as *const KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+        let mut curr = (*this).root_ as *const KnaMap_TreeNodeBase<*mut ValueNode, Value>;
         while !(*curr).is_leaf {
             let internal = curr as *const maglev_KnaMap_InternalNode_12389<*mut ValueNode, Value>;
-            curr = *(&raw const (*internal).children as *const *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+            curr = *(&raw const (*internal).children as *const *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                 .add(Self::FindChildIndex_ValueNode_ptr_ref(internal, k));
         }
         let leaf = curr as *const KnaMap_LeafNode<*mut ValueNode, Value, 8, N>;
@@ -7482,7 +7461,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::InsertIntoNonFullLeaf_T(leaf, 0, k, args);
-            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
             (*this).size_ = 1;
             return pair::<*mut pair<*mut ValueNode, Value>, bool>::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -7509,7 +7488,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
                     _of: std::marker::PhantomData,
                 };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(idx);
+            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(idx);
         }
         let mut leaf = curr as *mut KnaMap_LeafNode<*mut ValueNode, Value, 8, N>;
         let pos = Self::LowerBound_ValueNode_ptr_ref(leaf, k);
@@ -7560,7 +7539,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
             Self::InsertIntoNonFullLeaf_T(right, pos.wrapping_sub(kSplit), k, args)
         };
         let mut up_key = *KnaMap_LeafNode::<*mut ValueNode, Value, 8, N>::key(right, 0);
-        let mut up_child = right as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -7586,14 +7565,14 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                             .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
-                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                            as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                             .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                         .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return pair::<*mut pair<*mut ValueNode, Value>, bool>::__Cr_new_T_T_155_a811d(inserted_ptr, true);
@@ -7601,44 +7580,43 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
                 // Split full InternalNode `parent`.
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 72]>);
                 let tmp_keys = launder::<*mut *mut ValueNode>(&raw mut (*tmp_keys_buf).0 as *mut *mut ValueNode);
-                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<*mut ValueNode, Value>; 10]);
                 let p_keys =
                     maglev_KnaMap_InternalNode_12389::<*mut ValueNode, Value>::keys(parent) as *const *mut ValueNode;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
-                            .add(i);
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(i) =
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(idx);
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(idx) =
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(idx.wrapping_add(1)) =
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(idx.wrapping_add(1)) =
                     up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(i.wrapping_add(2)) =
+                        *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                             .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>).add(i);
+                    *(&raw mut (*parent).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(i) =
+                        *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>).add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
                 (*right_internal).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
-                        .add(i) = *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>)
+                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
+                        .add(i) = *(tmp_children as *mut *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>)
                         .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 up_key = *tmp_keys.add(kMinKeys);
-                up_child = right_internal as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
             }
             d = d.wrapping_sub(1);
         }
@@ -7649,7 +7627,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
         pair::<*mut pair<*mut ValueNode, Value>, bool>::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
@@ -7696,10 +7674,7 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_0a1cf<*mut ValueNode, Value, N> 
                 }
             }
             (*prev).base.num_keys = total as u16;
-            Self::maglev_Release_TreeNodeBase_ptr_9e417(
-                this,
-                leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>,
-            );
+            Self::maglev_Release_TreeNodeBase_ptr_9e417(this, leaf as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>);
             return;
         }
         if (*leaf).base.ref_count > 1 {
@@ -7777,8 +7752,11 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
     }
 
     #[inline]
-    pub unsafe fn find(this: *mut Self, k: *const tuple_ValueNode_ptr_i32) -> KnaMap_0f6e_iterator {
-        KnaMap_0f6e_iterator::new(Self::FindMutableEntry(this, k))
+    pub unsafe fn find(
+        this: *mut Self,
+        k: *const tuple_ValueNode_ptr_i32,
+    ) -> KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode> {
+        <KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>>::new(Self::FindMutableEntry(this, k))
     }
 
     #[inline]
@@ -7791,33 +7769,42 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         this: *mut Self,
         k: *const tuple_ValueNode_ptr_i32,
         args: *const *mut ValueNode,
-    ) -> pair<KnaMap_0f6e_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_7aaf2 {
         let mut parts = Self::InsertImpl_ValueNode_ptr_ref(this, k, args);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
         let inserted = __Cr_get_T_610_04e97::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
-        pair::<KnaMap_0f6e_iterator, bool>::__Cr_new_T_T_155_a811d(KnaMap_0f6e_iterator::new(*ptr), *inserted)
+        __Cr_pair_iterator_bool_7aaf2::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>>::new(*ptr),
+            *inserted,
+        )
     }
 
     #[inline]
     pub unsafe fn emplace(
         this: *mut Self,
         entry: *const pair<tuple_ValueNode_ptr_i32, *mut ValueNode>,
-    ) -> pair<KnaMap_0f6e_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_7aaf2 {
         let mut parts = Self::InsertImpl_ValueNode_ptr_ref(this, &raw const (*entry).first, &raw const (*entry).second);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
         let inserted = __Cr_get_T_610_04e97::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
-        pair::<KnaMap_0f6e_iterator, bool>::__Cr_new_T_T_155_a811d(KnaMap_0f6e_iterator::new(*ptr), *inserted)
+        __Cr_pair_iterator_bool_7aaf2::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>>::new(*ptr),
+            *inserted,
+        )
     }
 
     #[inline]
     pub unsafe fn insert(
         this: *mut Self,
         entry: *const pair<tuple_ValueNode_ptr_i32, *mut ValueNode>,
-    ) -> pair<KnaMap_0f6e_iterator, bool> {
+    ) -> __Cr_pair_iterator_bool_7aaf2 {
         let mut parts = Self::InsertImpl_ValueNode_ptr_ref(this, &raw const (*entry).first, &raw const (*entry).second);
         let ptr = __Cr_get_T_610_8d36b::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
         let inserted = __Cr_get_T_610_04e97::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(&raw mut parts);
-        pair::<KnaMap_0f6e_iterator, bool>::__Cr_new_T_T_155_a811d(KnaMap_0f6e_iterator::new(*ptr), *inserted)
+        __Cr_pair_iterator_bool_7aaf2::__Cr_new_T_T_155_a811d(
+            <KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>>::new(*ptr),
+            *inserted,
+        )
     }
 
     #[inline]
@@ -7834,22 +7821,26 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             *(path as *mut KnaMap_0f6e_PathEntry).add(depth) =
                 KnaMap_0f6e_PathEntry { parent: internal, child_idx: idx as u16, _of: std::marker::PhantomData };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_0f6e_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let pos = Self::LowerBound(leaf, k);
-        if pos == (*leaf).base.num_keys as usize || !op_eq_ValueNode_ptr_51f4(KnaMap_0f6e_LeafNode::key(leaf, pos), k) {
+        if pos == (*leaf).base.num_keys as usize
+            || !op_eq_ValueNode_ptr_51f4(<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, pos), k)
+        {
             return 0;
         }
         if depth == 0 || (*leaf).base.num_keys as usize > kMinKeys {
             if depth == 0 && (*leaf).base.num_keys == 1 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_0f6e_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return 1;
             }
             leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_0f6e_PathEntry, depth, leaf);
-            let entries = KnaMap_0f6e_LeafNode::entries(leaf);
+            let entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
             let count = (*leaf).base.num_keys as usize;
             let mut i = pos;
             while i.wrapping_add(1) < count {
@@ -7865,7 +7856,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         }
         Self::maglev_EraseIf_Lambda_Lambda_ref_382_8ffee(
             this,
-            &mut KnaMap_0f6e_erase_Lambda { k, _of: std::marker::PhantomData },
+            &mut KnaMap_erase_Lambda::<tuple_ValueNode_ptr_i32, *mut ValueNode, 8> { k, _of: std::marker::PhantomData },
         )
     }
 
@@ -7934,8 +7925,12 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 >::maglev_call_tuple_ValueNode_ptr_i32_ref_const_02170(remap_key, k),
                 v,
             );
-            let it = __Cr_get_T_610_8d36b::<KnaMap_0f6e_iterator, bool>(&raw mut parts_3);
-            let inserted = __Cr_get_T_610_04e97::<KnaMap_0f6e_iterator, bool>(&raw mut parts_3);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(
+                &raw mut parts_3,
+            );
+            let inserted = __Cr_get_T_610_04e97::<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(
+                &raw mut parts_3,
+            );
             if !*inserted {
                 maglev_KnaMap_0f6e_RemapKeys_Lambda_Lambda_374_189aa::call(
                     combine,
@@ -7997,8 +7992,12 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 >::maglev_call_tuple_ValueNode_ptr_i32_ref_const_55323(remap_key, k),
                 v,
             );
-            let it = __Cr_get_T_610_8d36b::<KnaMap_0f6e_iterator, bool>(&raw mut parts_3);
-            let inserted = __Cr_get_T_610_04e97::<KnaMap_0f6e_iterator, bool>(&raw mut parts_3);
+            let it = __Cr_get_T_610_8d36b::<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(
+                &raw mut parts_3,
+            );
+            let inserted = __Cr_get_T_610_04e97::<KnaMap_iterator<tuple_ValueNode_ptr_i32, *mut ValueNode>, bool>(
+                &raw mut parts_3,
+            );
             if !*inserted {
                 maglev_KnaMap_0f6e_RemapKeys_Lambda_Lambda_374_112c2::call(
                     combine,
@@ -8044,14 +8043,14 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
     #[inline]
     pub unsafe fn maglev_EraseIf_Lambda_Lambda_ref_382_8ffee(
         this: *mut Self,
-        pred: *mut KnaMap_0f6e_erase_Lambda,
+        pred: *mut KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>,
     ) -> usize {
         if (*this).root_.is_null() {
             return 0;
         }
         let process_leaf = maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 { pred, _of: std::marker::PhantomData };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_0f6e_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_03b6a(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_438_157ae { this_: this, _of: std::marker::PhantomData });
             let erased = old_count.wrapping_sub(write_idx);
@@ -8060,7 +8059,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_0f6e_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -8100,7 +8099,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_467_61096::maglev_call_const_25bc1(
                         &raw const ensure_detached,
                     );
-                    Self::Release(this, leaf as *mut KnaMap_0f6e_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -8132,7 +8131,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         }
         let process_leaf = maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 { pred, _of: std::marker::PhantomData };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_0f6e_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_91cb1(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_438_64edd { this_: this, _of: std::marker::PhantomData });
             let erased = old_count.wrapping_sub(write_idx);
@@ -8141,7 +8140,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_0f6e_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return erased;
             }
@@ -8181,7 +8180,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_467_96925::maglev_call_const_25bc1(
                         &raw const ensure_detached,
                     );
-                    Self::Release(this, leaf as *mut KnaMap_0f6e_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -8240,7 +8239,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             _of: std::marker::PhantomData,
         };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_0f6e_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567_698cd::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_55017(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638_fc358 { this_: this, _of: std::marker::PhantomData });
             if write_idx == old_count {
@@ -8248,7 +8247,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_0f6e_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -8278,7 +8277,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             'next: {
                 let mut leaf = *base_SmallVector_LeafNode_ptr_64_b908c::op_index(old_leaves, leaf_idx);
                 let old_count = (*leaf).base.num_keys as usize;
-                let first_k = KnaMap_0f6e_LeafNode::key(leaf, 0);
+                let first_k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, 0);
                 while KnaMap_0f6e_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
                     && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                         op_cmp_ValueNode_ptr_3f89(
@@ -8291,12 +8290,15 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     KnaMap_0f6e_const_iterator::maglev_op_inc_3243d(&raw mut rhs_it);
                 }
                 if KnaMap_0f6e_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
-                    && KnaMap_0f6e_const_iterator::CurrentLeaf(&raw const rhs_it) == leaf as *const KnaMap_0f6e_LeafNode
+                    && KnaMap_0f6e_const_iterator::CurrentLeaf(&raw const rhs_it)
+                        == leaf as *const KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>
                     && Self::CanSkipSharedRange::<
                         *mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>,
                         *mut KnownNodeAspects_MergeForLoop_Lambda_407,
                     >(
-                        KnaMap_0f6e_LeafNode::entries(leaf), KnaMap_0f6e_LeafNode::entries(leaf).add(old_count), merge
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf).add(old_count),
+                        merge,
                     )
                 {
                     KnaMap_0f6e_const_iterator::maglev_SkipCurrentLeaf_88027(&raw mut rhs_it);
@@ -8311,7 +8313,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 let write_idx = maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567_698cd::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_ae55c(&raw const process_leaf, &raw mut leaf, tree_detached && (*leaf).base.ref_count == 1, &mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694_f07af { ensure_detached: &raw mut ensure_detached, this_: this, _of: std::marker::PhantomData });
                 if write_idx == 0 {
                     maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_662_2a2c1::maglev_call_const_96335(&raw const ensure_detached);
-                    Self::Release(this, leaf as *mut KnaMap_0f6e_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -8369,7 +8371,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             _of: std::marker::PhantomData,
         };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_0f6e_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567_851b4::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_58636(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638_32bfe { this_: this, _of: std::marker::PhantomData });
             if write_idx == old_count {
@@ -8377,7 +8379,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_0f6e_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -8407,7 +8409,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             'next: {
                 let mut leaf = *base_SmallVector_LeafNode_ptr_64_b908c::op_index(old_leaves, leaf_idx);
                 let old_count = (*leaf).base.num_keys as usize;
-                let first_k = KnaMap_0f6e_LeafNode::key(leaf, 0);
+                let first_k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, 0);
                 while KnaMap_0f6e_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
                     && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                         op_cmp_ValueNode_ptr_3f89(
@@ -8420,12 +8422,15 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     KnaMap_0f6e_const_iterator::maglev_op_inc_3243d(&raw mut rhs_it);
                 }
                 if KnaMap_0f6e_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
-                    && KnaMap_0f6e_const_iterator::CurrentLeaf(&raw const rhs_it) == leaf as *const KnaMap_0f6e_LeafNode
+                    && KnaMap_0f6e_const_iterator::CurrentLeaf(&raw const rhs_it)
+                        == leaf as *const KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>
                     && Self::CanSkipSharedRange::<
                         *mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>,
                         *mut KnownNodeAspects_MergeForLoop_Lambda_431,
                     >(
-                        KnaMap_0f6e_LeafNode::entries(leaf), KnaMap_0f6e_LeafNode::entries(leaf).add(old_count), merge
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf).add(old_count),
+                        merge,
                     )
                 {
                     KnaMap_0f6e_const_iterator::maglev_SkipCurrentLeaf_88027(&raw mut rhs_it);
@@ -8440,7 +8445,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 let write_idx = maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567_851b4::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_154c7(&raw const process_leaf, &raw mut leaf, tree_detached && (*leaf).base.ref_count == 1, &mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694_4e87c { ensure_detached: &raw mut ensure_detached, this_: this, _of: std::marker::PhantomData });
                 if write_idx == 0 {
                     maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_662_f92ea::maglev_call_const_96335(&raw const ensure_detached);
-                    Self::Release(this, leaf as *mut KnaMap_0f6e_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -8498,7 +8503,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             _of: std::marker::PhantomData,
         };
         if (*(*this).root_).is_leaf {
-            let mut leaf = (*this).root_ as *mut KnaMap_0f6e_LeafNode;
+            let mut leaf = (*this).root_ as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             let old_count = (*leaf).base.num_keys as usize;
             let write_idx = KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567::maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_0f0aa(&raw const process_leaf, &raw mut leaf, (*leaf).base.ref_count == 1, &mut KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_638 { this_: this, _of: std::marker::PhantomData });
             if write_idx == old_count {
@@ -8506,7 +8511,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             }
             if write_idx == 0 {
                 Self::Release(this, (*this).root_);
-                (*this).root_ = std::ptr::null_mut::<KnaMap_0f6e_TreeNodeBase>();
+                (*this).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
                 (*this).size_ = 0;
                 return;
             }
@@ -8536,7 +8541,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             'next: {
                 let mut leaf = *base_SmallVector_LeafNode_ptr_64_b908c::op_index(old_leaves, leaf_idx);
                 let old_count = (*leaf).base.num_keys as usize;
-                let first_k = KnaMap_0f6e_LeafNode::key(leaf, 0);
+                let first_k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, 0);
                 while KnaMap_0f6e_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
                     && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                         op_cmp_ValueNode_ptr_3f89(
@@ -8549,10 +8554,11 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     KnaMap_0f6e_const_iterator::maglev_op_inc_3243d(&raw mut rhs_it);
                 }
                 if KnaMap_0f6e_const_iterator::op_ne(&raw const rhs_it, &raw const rhs_end)
-                    && KnaMap_0f6e_const_iterator::CurrentLeaf(&raw const rhs_it) == leaf as *const KnaMap_0f6e_LeafNode
+                    && KnaMap_0f6e_const_iterator::CurrentLeaf(&raw const rhs_it)
+                        == leaf as *const KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>
                     && Self::CanSkipSharedRange::<*mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode>, DefaultMergeFunc>(
-                        KnaMap_0f6e_LeafNode::entries(leaf),
-                        KnaMap_0f6e_LeafNode::entries(leaf).add(old_count),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf).add(old_count),
                         *merge,
                     )
                 {
@@ -8570,7 +8576,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_662::maglev_call_const_96335(
                         &raw const ensure_detached,
                     );
-                    Self::Release(this, leaf as *mut KnaMap_0f6e_TreeNodeBase);
+                    Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>);
                     break 'next;
                 }
                 if write_idx < old_count {
@@ -8674,10 +8680,13 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
     }
 
     #[inline]
-    pub unsafe fn LowerBound(leaf: *const KnaMap_0f6e_LeafNode, k: *const tuple_ValueNode_ptr_i32) -> usize {
+    pub unsafe fn LowerBound(
+        leaf: *const KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+        k: *const tuple_ValueNode_ptr_i32,
+    ) -> usize {
         let mut i: usize = 0;
         let count = (*leaf).base.num_keys as usize;
-        let entries = KnaMap_0f6e_LeafNode::entries_const(leaf);
+        let entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries_const(leaf);
         while i < count
             && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                 op_cmp_ValueNode_ptr_3f89(&raw const (*entries.add(i)).first, k),
@@ -8701,15 +8710,18 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 *v_1
             };
         }
-        let mut curr = (*this).root_ as *const KnaMap_0f6e_TreeNodeBase;
+        let mut curr = (*this).root_ as *const KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         while !(*curr).is_leaf {
             let internal = curr as *const maglev_KnaMap_InternalNode_b717b<tuple_ValueNode_ptr_i32>;
-            curr = *(&raw const (*internal).children as *const *mut KnaMap_0f6e_TreeNodeBase)
+            curr = *(&raw const (*internal).children
+                as *const *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
                 .add(Self::FindChildIndex(internal, k));
         }
-        let leaf = curr as *const KnaMap_0f6e_LeafNode;
+        let leaf = curr as *const KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let pos = Self::LowerBound(leaf, k);
-        if pos < (*leaf).base.num_keys as usize && op_eq_ValueNode_ptr_51f4(KnaMap_0f6e_LeafNode::key(leaf, pos), k) {
+        if pos < (*leaf).base.num_keys as usize
+            && op_eq_ValueNode_ptr_51f4(<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, pos), k)
+        {
             return {
                 rt::local!(v_2, KnaMap_0f6e_const_iterator);
                 KnaMap_0f6e_const_iterator::ctor_LeafNode_ptr(v_2, leaf, pos as u16);
@@ -8740,24 +8752,28 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             *(path as *mut KnaMap_0f6e_PathEntry).add(depth) =
                 KnaMap_0f6e_PathEntry { parent: internal, child_idx: idx as u16, _of: std::marker::PhantomData };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_0f6e_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let pos = Self::LowerBound(leaf, k);
-        if pos == (*leaf).base.num_keys as usize || !op_eq_ValueNode_ptr_51f4(KnaMap_0f6e_LeafNode::key(leaf, pos), k) {
+        if pos == (*leaf).base.num_keys as usize
+            || !op_eq_ValueNode_ptr_51f4(<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, pos), k)
+        {
             return std::ptr::null_mut::<pair<tuple_ValueNode_ptr_i32, *mut ValueNode>>();
         }
         leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_0f6e_PathEntry, depth, leaf);
-        KnaMap_0f6e_LeafNode::entries(leaf).add(pos)
+        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf).add(pos)
     }
 
     #[inline]
     pub unsafe fn InsertIntoNonFullLeaf(
-        leaf: *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         pos: usize,
         k: *const tuple_ValueNode_ptr_i32,
     ) -> *mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode> {
-        let entries = KnaMap_0f6e_LeafNode::entries(leaf);
+        let entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
         let count = (*leaf).base.num_keys as usize;
         if pos < count {
             rt::new_at(entries.add(count), *entries.add(count.wrapping_sub(1)));
@@ -8784,12 +8800,12 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
 
     #[inline]
     pub unsafe fn InsertIntoNonFullLeaf_ValueNode_ptr_ref(
-        leaf: *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         pos: usize,
         k: *const tuple_ValueNode_ptr_i32,
         args: *const *mut ValueNode,
     ) -> *mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode> {
-        let entries = KnaMap_0f6e_LeafNode::entries(leaf);
+        let entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
         let count = (*leaf).base.num_keys as usize;
         if pos < count {
             rt::new_at(entries.add(count), *entries.add(count.wrapping_sub(1)));
@@ -8819,7 +8835,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::InsertIntoNonFullLeaf(leaf, 0, k);
-            (*this).root_ = leaf as *mut KnaMap_0f6e_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             (*this).size_ = 1;
             return pair_7781::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -8832,13 +8848,20 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             *(path as *mut KnaMap_0f6e_PathEntry).add(depth) =
                 KnaMap_0f6e_PathEntry { parent: internal, child_idx: idx as u16, _of: std::marker::PhantomData };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_0f6e_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let pos = Self::LowerBound(leaf, k);
         leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_0f6e_PathEntry, depth, leaf);
-        if pos < (*leaf).base.num_keys as usize && op_eq_ValueNode_ptr_51f4(KnaMap_0f6e_LeafNode::key(leaf, pos), k) {
-            return pair_7781::__Cr_new_T_T_155_a811d(KnaMap_0f6e_LeafNode::entries(leaf).add(pos), false);
+        if pos < (*leaf).base.num_keys as usize
+            && op_eq_ValueNode_ptr_51f4(<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, pos), k)
+        {
+            return pair_7781::__Cr_new_T_T_155_a811d(
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf).add(pos),
+                false,
+            );
         }
         (*this).size_ = (*this).size_.wrapping_add(1);
         if (*leaf).base.num_keys < 8 {
@@ -8846,8 +8869,8 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let left_entries = KnaMap_0f6e_LeafNode::entries(leaf);
-        let right_entries = KnaMap_0f6e_LeafNode::entries(right);
+        let left_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
+        let right_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(right);
         let inserted_ptr: *mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode> = if pos <= kMinKeys {
             for i in 0..kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(kMinKeys.wrapping_add(i)));
@@ -8865,8 +8888,8 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             (*right).base.num_keys = kRightInitial as u16;
             Self::InsertIntoNonFullLeaf(right, pos.wrapping_sub(kSplit), k)
         };
-        let mut up_key = *KnaMap_0f6e_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_0f6e_TreeNodeBase;
+        let mut up_key = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(right, 0);
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -8878,13 +8901,17 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i.wrapping_add(1)) =
-                            *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i);
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                            .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                            .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx.wrapping_add(1)) =
-                        up_child;
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return pair_7781::__Cr_new_T_T_155_a811d(inserted_ptr, true);
                 }
@@ -8892,43 +8919,56 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 144]>);
                 let tmp_keys =
                     launder::<*mut tuple_ValueNode_ptr_i32>(&raw mut (*tmp_keys_buf).0 as *mut tuple_ValueNode_ptr_i32);
-                rt::local!(tmp_children, [*mut KnaMap_0f6e_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>; 10]);
                 let p_keys = maglev_KnaMap_InternalNode_b717b::<tuple_ValueNode_ptr_i32>::keys(parent)
                     as *const tuple_ValueNode_ptr_i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i);
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>).add(i) =
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                            .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx);
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>).add(idx) =
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx.wrapping_add(1)) = up_child;
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                    .add(idx.wrapping_add(1)) = up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i.wrapping_add(1));
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i.wrapping_add(2)) = *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
                 (*right_internal).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add((kMinKeys + 1).wrapping_add(i));
+                    *(&raw mut (*right_internal).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
                     &raw mut up_key,
                     tmp_keys.add(kMinKeys),
                 );
-                up_child = right_internal as *mut KnaMap_0f6e_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             }
             d = d.wrapping_sub(1);
         }
@@ -8939,7 +8979,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_0f6e_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         pair_7781::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
@@ -8952,7 +8992,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         if (*this).root_.is_null() {
             let mut leaf = Self::AllocLeaf(this);
             let res = Self::InsertIntoNonFullLeaf_ValueNode_ptr_ref(leaf, 0, k, args);
-            (*this).root_ = leaf as *mut KnaMap_0f6e_TreeNodeBase;
+            (*this).root_ = leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             (*this).size_ = 1;
             return pair_7781::__Cr_new_T_T_155_a811d(res, true);
         }
@@ -8965,13 +9005,20 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             *(path as *mut KnaMap_0f6e_PathEntry).add(depth) =
                 KnaMap_0f6e_PathEntry { parent: internal, child_idx: idx as u16, _of: std::marker::PhantomData };
             depth = depth.wrapping_add(1);
-            curr = *(&raw mut (*internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx);
+            curr = *(&raw mut (*internal).children
+                as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                .add(idx);
         }
-        let mut leaf = curr as *mut KnaMap_0f6e_LeafNode;
+        let mut leaf = curr as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let pos = Self::LowerBound(leaf, k);
         leaf = Self::UnsharePathToLeaf(this, path as *mut KnaMap_0f6e_PathEntry, depth, leaf);
-        if pos < (*leaf).base.num_keys as usize && op_eq_ValueNode_ptr_51f4(KnaMap_0f6e_LeafNode::key(leaf, pos), k) {
-            return pair_7781::__Cr_new_T_T_155_a811d(KnaMap_0f6e_LeafNode::entries(leaf).add(pos), false);
+        if pos < (*leaf).base.num_keys as usize
+            && op_eq_ValueNode_ptr_51f4(<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, pos), k)
+        {
+            return pair_7781::__Cr_new_T_T_155_a811d(
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf).add(pos),
+                false,
+            );
         }
         (*this).size_ = (*this).size_.wrapping_add(1);
         if (*leaf).base.num_keys < 8 {
@@ -8982,8 +9029,8 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         }
         // Split full leaf into `leaf` (left) and `right`.
         let right = Self::AllocLeaf(this);
-        let left_entries = KnaMap_0f6e_LeafNode::entries(leaf);
-        let right_entries = KnaMap_0f6e_LeafNode::entries(right);
+        let left_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
+        let right_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(right);
         let inserted_ptr: *mut pair<tuple_ValueNode_ptr_i32, *mut ValueNode> = if pos <= kMinKeys {
             for i in 0..kMinKeys {
                 rt::new_at(right_entries.add(i), *left_entries.add(kMinKeys.wrapping_add(i)));
@@ -9001,8 +9048,8 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
             (*right).base.num_keys = kRightInitial as u16;
             Self::InsertIntoNonFullLeaf_ValueNode_ptr_ref(right, pos.wrapping_sub(kSplit), k, args)
         };
-        let mut up_key = *KnaMap_0f6e_LeafNode::key(right, 0);
-        let mut up_child = right as *mut KnaMap_0f6e_TreeNodeBase;
+        let mut up_key = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(right, 0);
+        let mut up_child = right as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         let mut d = (depth as i32).wrapping_sub(1);
         while d >= 0 {
             {
@@ -9014,13 +9061,17 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                     let mut i = p_count;
                     while i > idx {
                         Self::SetKey(parent, i, *p_keys.add(i.wrapping_sub(1)));
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i.wrapping_add(1)) =
-                            *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i);
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                            .add(i.wrapping_add(1)) = *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                            .add(i);
                         i = i.wrapping_sub(1);
                     }
                     Self::SetKey(parent, idx, up_key);
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx.wrapping_add(1)) =
-                        up_child;
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(idx.wrapping_add(1)) = up_child;
                     (*parent).base.num_keys = p_count.wrapping_add(1) as u16;
                     return pair_7781::__Cr_new_T_T_155_a811d(inserted_ptr, true);
                 }
@@ -9028,43 +9079,56 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 rt::local!(tmp_keys_buf, rt::Align8<[i8; 144]>);
                 let tmp_keys =
                     launder::<*mut tuple_ValueNode_ptr_i32>(&raw mut (*tmp_keys_buf).0 as *mut tuple_ValueNode_ptr_i32);
-                rt::local!(tmp_children, [*mut KnaMap_0f6e_TreeNodeBase; 10]);
+                rt::local!(tmp_children, [*mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>; 10]);
                 let p_keys = maglev_KnaMap_InternalNode_b717b::<tuple_ValueNode_ptr_i32>::keys(parent)
                     as *const tuple_ValueNode_ptr_i32;
                 for i in 0..idx {
                     rt::new_at(tmp_keys.add(i), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i);
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>).add(i) =
+                        *(&raw mut (*parent).children
+                            as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                            .add(i);
                 }
-                *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx) =
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx);
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>).add(idx) =
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(idx);
                 rt::new_at(tmp_keys.add(idx), up_key);
-                *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(idx.wrapping_add(1)) = up_child;
+                *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                    .add(idx.wrapping_add(1)) = up_child;
                 for i in idx..8 {
                     rt::new_at(tmp_keys.add(i.wrapping_add(1)), *p_keys.add(i));
-                    *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i.wrapping_add(2)) =
-                        *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i.wrapping_add(1));
+                    *(tmp_children as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i.wrapping_add(2)) = *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i.wrapping_add(1));
                 }
                 (*parent).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(parent, i, *tmp_keys.add(i));
-                    *(&raw mut (*parent).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i);
+                    *(&raw mut (*parent).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i);
                 }
                 (*parent).children[4] = (*tmp_children)[4];
                 let right_internal = Self::AllocInternal(this);
                 (*right_internal).base.num_keys = kMinKeys as u16;
                 for i in 0..kMinKeys {
                     Self::SetKey(right_internal, i, *tmp_keys.add((kMinKeys + 1).wrapping_add(i)));
-                    *(&raw mut (*right_internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i) =
-                        *(tmp_children as *mut *mut KnaMap_0f6e_TreeNodeBase).add((kMinKeys + 1).wrapping_add(i));
+                    *(&raw mut (*right_internal).children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add(i) = *(tmp_children
+                        as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                        .add((kMinKeys + 1).wrapping_add(i));
                 }
                 (*right_internal).children[4] = (*tmp_children)[9];
                 tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
                     &raw mut up_key,
                     tmp_keys.add(kMinKeys),
                 );
-                up_child = right_internal as *mut KnaMap_0f6e_TreeNodeBase;
+                up_child = right_internal as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             }
             d = d.wrapping_sub(1);
         }
@@ -9075,45 +9139,48 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         Self::SetKey(new_root, 0, up_key);
         (*new_root).children[0] = (*this).root_;
         (*new_root).children[1] = up_child;
-        (*this).root_ = new_root as *mut KnaMap_0f6e_TreeNodeBase;
+        (*this).root_ = new_root as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>;
         pair_7781::__Cr_new_T_T_155_a811d(inserted_ptr, true)
     }
 
     #[inline]
     pub unsafe fn MutateValuesRec_Lambda(
         this: *mut Self,
-        curr: *mut KnaMap_0f6e_TreeNodeBase,
+        curr: *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         path: *mut KnaMap_0f6e_PathEntry,
         depth: usize,
         mut path_unshared: bool,
         fn_: *mut KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda,
     ) {
         if (*curr).is_leaf {
-            let mut leaf = curr as *mut KnaMap_0f6e_LeafNode;
+            let mut leaf = curr as *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>;
             let mut unshared = path_unshared && (*leaf).base.ref_count == 1;
             let mut i: usize = 0;
             let n = (*leaf).base.num_keys as usize;
             while i < n {
                 'next: {
                     if !unshared {
-                        let mut temp_val = *KnaMap_0f6e_LeafNode::value(leaf, i);
+                        let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(leaf, i);
                         KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda::call(
                             fn_,
-                            KnaMap_0f6e_LeafNode::key(leaf, i),
+                            <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, i),
                             &raw mut temp_val,
                         );
-                        if Self::ValueEquals(temp_val, *KnaMap_0f6e_LeafNode::value(leaf, i)) {
+                        if Self::ValueEquals(
+                            temp_val,
+                            *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(leaf, i),
+                        ) {
                             break 'next;
                         }
                         leaf = Self::UnsharePathToLeaf(this, path, depth, leaf);
                         unshared = true;
-                        *KnaMap_0f6e_LeafNode::value(leaf, i) = temp_val;
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(leaf, i) = temp_val;
                         break 'next;
                     }
                     KnownNodeAspects_ClearAliasedContextSlotsFor_Lambda::call(
                         fn_,
-                        KnaMap_0f6e_LeafNode::key(leaf, i),
-                        KnaMap_0f6e_LeafNode::value(leaf, i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(leaf, i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(leaf, i),
                     );
                 }
                 i = i.wrapping_add(1);
@@ -9128,7 +9195,9 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
                 KnaMap_0f6e_PathEntry { parent: internal, child_idx: i as u16, _of: std::marker::PhantomData };
             Self::MutateValuesRec_Lambda(
                 this,
-                *(&raw mut (*internal).children as *mut *mut KnaMap_0f6e_TreeNodeBase).add(i),
+                *(&raw mut (*internal).children
+                    as *mut *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>)
+                    .add(i),
                 path,
                 depth.wrapping_add(1),
                 path_unshared && (*internal).base.ref_count == 1,
@@ -9148,7 +9217,7 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
     pub unsafe fn maglev_AppendOrCoalesceLeaf_SmallVector_LeafNode_ptr_64_ref_LeafNode_ptr_3321a(
         this: *mut Self,
         out_leaves: *mut base_SmallVector_LeafNode_ptr_64_b908c,
-        mut leaf: *mut KnaMap_0f6e_LeafNode,
+        mut leaf: *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
     ) {
         if base_SmallVector_LeafNode_ptr_64_b908c::empty(out_leaves) {
             base_SmallVector_LeafNode_ptr_64_b908c::push_back(out_leaves, leaf);
@@ -9166,28 +9235,28 @@ impl maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32> {
         let prev_count = (*prev).base.num_keys as usize;
         let leaf_count = (*leaf).base.num_keys as usize;
         let total = prev_count.wrapping_add(leaf_count);
-        let prev_entries = KnaMap_0f6e_LeafNode::entries(prev);
+        let prev_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(prev);
         if total <= 8 {
             if (*leaf).base.ref_count == 1 {
-                let leaf_entries = KnaMap_0f6e_LeafNode::entries(leaf);
+                let leaf_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
                 for i in 0..leaf_count {
                     rt::new_at(prev_entries.add(prev_count.wrapping_add(i)), *leaf_entries.add(i));
                 }
             } else {
-                let leaf_entries =
-                    KnaMap_0f6e_LeafNode::entries(leaf) as *const pair<tuple_ValueNode_ptr_i32, *mut ValueNode>;
+                let leaf_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf)
+                    as *const pair<tuple_ValueNode_ptr_i32, *mut ValueNode>;
                 for i in 0..leaf_count {
                     rt::new_at(prev_entries.add(prev_count.wrapping_add(i)), *leaf_entries.add(i));
                 }
             }
             (*prev).base.num_keys = total as u16;
-            Self::Release(this, leaf as *mut KnaMap_0f6e_TreeNodeBase);
+            Self::Release(this, leaf as *mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>);
             return;
         }
         if (*leaf).base.ref_count > 1 {
             leaf = Self::UnshareLeaf(this, leaf);
         }
-        let leaf_entries = KnaMap_0f6e_LeafNode::entries(leaf);
+        let leaf_entries = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(leaf);
         let target_prev = total / 2;
         if prev_count < target_prev {
             let move_count = target_prev.wrapping_sub(prev_count);
@@ -10254,26 +10323,19 @@ impl<Value: Copy, const N: usize> maglev_KnaMap_a6f8b<i32, Value, N> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMap_erase_Lambda<Key, Value, const kMaxKeys: usize> {
+pub struct KnaMap_erase_Lambda<Key, Value, const kMaxKeys: usize = 8> {
     pub k: *const Key,
     pub _of: std::marker::PhantomData<Value>,
 }
 
-pub type KnaMap_0f6e_erase_Lambda = KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode, 8>;
-
-pub type KnaMap_i32_i32_erase_Lambda = KnaMap_erase_Lambda<i32, i32, 8>;
-
 pub type KnaMap_i32_i32_4_erase_Lambda = KnaMap_erase_Lambda<i32, i32, 4>;
-
-pub type KnaMap_u32_AvailableExpression_erase_Lambda =
-    KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression, 8>;
 
 impl<const kMaxKeys: usize> KnaMap_erase_Lambda<i32, i32, kMaxKeys> {
     #[inline]
     pub unsafe fn call(this: *const Self, key: i32, p2: *const i32) -> bool { key == *(*this).k }
 }
 
-impl KnaMap_0f6e_erase_Lambda {
+impl KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode> {
     #[inline]
     pub unsafe fn call_tuple_ValueNode_ptr_i32_ref(
         this: *const Self,
@@ -10284,7 +10346,7 @@ impl KnaMap_0f6e_erase_Lambda {
     }
 }
 
-impl KnaMap_u32_AvailableExpression_erase_Lambda {
+impl KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression> {
     #[inline]
     pub unsafe fn call_u32_ref(this: *const Self, key: u32, p2: *const KnownNodeAspects_AvailableExpression) -> bool {
         key == *(*this).k
@@ -10343,11 +10405,11 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 =
     u32,
     KnownNodeAspects_AvailableExpression,
     8,
-    KnaMap_u32_AvailableExpression_erase_Lambda,
+    KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>,
 >;
 
 pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_385_a0feb =
-    KnaMap_EraseIf_Lambda_385<i32, i32, 8, KnaMap_i32_i32_erase_Lambda>;
+    KnaMap_EraseIf_Lambda_385<i32, i32, 8, KnaMap_erase_Lambda<i32, i32>>;
 
 pub type KnaMap_58f6_EraseIf_Lambda_Lambda_385 = KnaMap_EraseIf_Lambda_385<
     pair<*mut ValueNode, *mut ValueNode>,
@@ -10368,7 +10430,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_385_cca
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 = KnaMap_EraseIf_Lambda_385<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
 >;
@@ -10398,8 +10460,12 @@ pub type maglev_KnaMap_i32_i32_4_EraseIf_Lambda_Lambda_385_566ed = KnaMap_EraseI
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_207<KnaMap_i32_i32_4>,
 >;
 
-pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f =
-    KnaMap_EraseIf_Lambda_385<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8, KnownNodeAspects_ctor_Lambda_790>;
+pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f = KnaMap_EraseIf_Lambda_385<
+    PropertyKey,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    8,
+    KnownNodeAspects_ctor_Lambda_790,
+>;
 
 #[cfg(feature = "unittests")]
 pub type maglev_KnaMap_i32_i32_4_EraseIf_Lambda_Lambda_385_bc2c3 =
@@ -10417,13 +10483,17 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c =
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 = KnaMap_EraseIf_Lambda_385<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541,
 >;
 
-pub type maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 =
-    KnaMap_EraseIf_Lambda_385<tuple_ValueNode_ptr_i32, *mut ValueNode, 8, KnaMap_0f6e_erase_Lambda>;
+pub type maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 = KnaMap_EraseIf_Lambda_385<
+    tuple_ValueNode_ptr_i32,
+    *mut ValueNode,
+    8,
+    KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>,
+>;
 
 #[cfg(feature = "unittests")]
 pub type maglev_KnaMap_i32_i32_4_EraseIf_Lambda_Lambda_385_57a78 =
@@ -10556,7 +10626,7 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_03b6a(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_438_157ae,
     ) -> usize {
@@ -10564,10 +10634,10 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 {
         let mut write_idx: usize = 0;
         for i in 0..old_count {
             if !unshared {
-                if KnaMap_0f6e_erase_Lambda::call_tuple_ValueNode_ptr_i32_ref(
+                if <KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>>::call_tuple_ValueNode_ptr_i32_ref(
                     (*this).pred,
-                    KnaMap_0f6e_LeafNode::key(*leaf, i),
-                    KnaMap_0f6e_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10580,21 +10650,21 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 {
                 );
                 unshared = true;
                 pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
-            if !KnaMap_0f6e_erase_Lambda::call_tuple_ValueNode_ptr_i32_ref(
+            if !<KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>>::call_tuple_ValueNode_ptr_i32_ref(
                 (*this).pred,
-                KnaMap_0f6e_LeafNode::key(*leaf, i),
-                KnaMap_0f6e_LeafNode::value(*leaf, i),
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10611,7 +10681,7 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_66223(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_485_3f155,
     ) -> usize {
@@ -10619,10 +10689,10 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 {
         let mut write_idx: usize = 0;
         for i in 0..old_count {
             if !unshared {
-                if KnaMap_0f6e_erase_Lambda::call_tuple_ValueNode_ptr_i32_ref(
+                if <KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>>::call_tuple_ValueNode_ptr_i32_ref(
                     (*this).pred,
-                    KnaMap_0f6e_LeafNode::key(*leaf, i),
-                    KnaMap_0f6e_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10635,21 +10705,21 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_1d373 {
                 );
                 unshared = true;
                 pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
-            if !KnaMap_0f6e_erase_Lambda::call_tuple_ValueNode_ptr_i32_ref(
+            if !<KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>>::call_tuple_ValueNode_ptr_i32_ref(
                 (*this).pred,
-                KnaMap_0f6e_LeafNode::key(*leaf, i),
-                KnaMap_0f6e_LeafNode::value(*leaf, i),
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10668,7 +10738,7 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_91cb1(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_438_64edd,
     ) -> usize {
@@ -10678,8 +10748,8 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 {
             if !unshared {
                 if KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558::call(
                     (*this).pred,
-                    KnaMap_0f6e_LeafNode::key(*leaf, i),
-                    *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                    *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10692,21 +10762,21 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 {
                 );
                 unshared = true;
                 pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
             if !KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558::call(
                 (*this).pred,
-                KnaMap_0f6e_LeafNode::key(*leaf, i),
-                *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10723,7 +10793,7 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_97214(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_485_0178b,
     ) -> usize {
@@ -10733,8 +10803,8 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 {
             if !unshared {
                 if KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558::call(
                     (*this).pred,
-                    KnaMap_0f6e_LeafNode::key(*leaf, i),
-                    *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                    *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10747,21 +10817,21 @@ impl maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_385_3cce5 {
                 );
                 unshared = true;
                 pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
             if !KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_558::call(
                 (*this).pred,
-                KnaMap_0f6e_LeafNode::key(*leaf, i),
-                *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10780,7 +10850,7 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_1f32d(
         this: *const Self,
-        leaf: *mut *mut KnaMap_u32_AvailableExpression_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_df57e,
     ) -> usize {
@@ -10788,10 +10858,10 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 {
         let mut write_idx: usize = 0;
         for i in 0..old_count {
             if !unshared {
-                if KnaMap_u32_AvailableExpression_erase_Lambda::call_u32_ref(
+                if <KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>>::call_u32_ref(
                     (*this).pred,
-                    *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                    KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                    *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10802,21 +10872,21 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 {
                 maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_df57e::maglev_call_LeafNode_ptr_ref_const_500b7(unshare_fn, leaf);
                 unshared = true;
                 pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
-            if !KnaMap_u32_AvailableExpression_erase_Lambda::call_u32_ref(
+            if !<KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>>::call_u32_ref(
                 (*this).pred,
-                *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10831,7 +10901,7 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_6bbd8(
         this: *const Self,
-        leaf: *mut *mut KnaMap_u32_AvailableExpression_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_485_6cb8d,
     ) -> usize {
@@ -10839,10 +10909,10 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 {
         let mut write_idx: usize = 0;
         for i in 0..old_count {
             if !unshared {
-                if KnaMap_u32_AvailableExpression_erase_Lambda::call_u32_ref(
+                if <KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>>::call_u32_ref(
                     (*this).pred,
-                    *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                    KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                    *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10853,21 +10923,21 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_63719 {
                 maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_485_6cb8d::maglev_call_LeafNode_ptr_ref_const_51c29(unshare_fn, leaf);
                 unshared = true;
                 pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
-            if !KnaMap_u32_AvailableExpression_erase_Lambda::call_u32_ref(
+            if !<KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>>::call_u32_ref(
                 (*this).pred,
-                *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10884,7 +10954,7 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_d8ee0(
         this: *const Self,
-        leaf: *mut *mut KnaMap_u32_AvailableExpression_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_f247e,
     ) -> usize {
@@ -10894,8 +10964,8 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c {
             if !unshared {
                 if KnownNodeAspects_MergeForLoop_Lambda_329::call(
                     (*this).pred,
-                    *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                    *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                    *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                    *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10906,21 +10976,21 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c {
                 maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_f247e::maglev_call_LeafNode_ptr_ref_const_500b7(unshare_fn, leaf);
                 unshared = true;
                 pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
             if !KnownNodeAspects_MergeForLoop_Lambda_329::call(
                 (*this).pred,
-                *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10935,7 +11005,7 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_385_fbd46(
         this: *const Self,
-        leaf: *mut *mut KnaMap_u32_AvailableExpression_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_485_8395f,
     ) -> usize {
@@ -10945,8 +11015,8 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c {
             if !unshared {
                 if KnownNodeAspects_MergeForLoop_Lambda_329::call(
                     (*this).pred,
-                    *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                    *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                    *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                    *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
                 ) {
                     continue;
                 }
@@ -10957,21 +11027,21 @@ impl maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_385_9539c {
                 maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_485_8395f::maglev_call_LeafNode_ptr_ref_const_51c29(unshare_fn, leaf);
                 unshared = true;
                 pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                    KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                 );
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
             if !KnownNodeAspects_MergeForLoop_Lambda_329::call(
                 (*this).pred,
-                *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i),
-                *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i),
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
             ) {
                 if write_idx != i {
                     pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -10997,8 +11067,9 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 {
         for i in 0..old_count {
             if !unshared {
                 {
-                    let mut temp_val =
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                    let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    );
                     let _temp_val = rt::guard(&raw mut temp_val);
                     if KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537::call_PropertyKey_ref((*this).pred, *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i), &raw mut temp_val) {
                         continue;
@@ -11018,7 +11089,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 {
                         (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                             *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                     }
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                         &raw mut temp_val,
                     );
@@ -11032,7 +11103,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 {
                 KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
             ) {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -11060,8 +11131,9 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 {
         for i in 0..old_count {
             if !unshared {
                 {
-                    let mut temp_val =
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                    let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    );
                     let _temp_val = rt::guard(&raw mut temp_val);
                     if KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537::call_PropertyKey_ref((*this).pred, *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i), &raw mut temp_val) {
                         continue;
@@ -11081,7 +11153,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 {
                         (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                             *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                     }
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                         &raw mut temp_val,
                     );
@@ -11095,7 +11167,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_749e7 {
                 KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
             ) {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -11125,8 +11197,9 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 {
         for i in 0..old_count {
             if !unshared {
                 {
-                    let mut temp_val =
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                    let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    );
                     let _temp_val = rt::guard(&raw mut temp_val);
                     if KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541::call(
                         (*this).pred,
@@ -11150,7 +11223,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 {
                         (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                             *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                     }
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                         &raw mut temp_val,
                     );
@@ -11164,7 +11237,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 {
                 KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
             ) {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -11192,8 +11265,9 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 {
         for i in 0..old_count {
             if !unshared {
                 {
-                    let mut temp_val =
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                    let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    );
                     let _temp_val = rt::guard(&raw mut temp_val);
                     if KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541::call(
                         (*this).pred,
@@ -11217,7 +11291,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 {
                         (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                             *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                     }
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                         &raw mut temp_val,
                     );
@@ -11231,7 +11305,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_6a253 {
                 KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
             ) {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -11261,8 +11335,9 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f {
         for i in 0..old_count {
             if !unshared {
                 {
-                    let mut temp_val =
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                    let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    );
                     let _temp_val = rt::guard(&raw mut temp_val);
                     if KnownNodeAspects_ctor_Lambda_790::call(
                         (*this).pred,
@@ -11286,7 +11361,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f {
                         (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                             *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                     }
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                         &raw mut temp_val,
                     );
@@ -11300,7 +11375,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f {
                 KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
             ) {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -11328,8 +11403,9 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f {
         for i in 0..old_count {
             if !unshared {
                 {
-                    let mut temp_val =
-                        KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                    let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    );
                     let _temp_val = rt::guard(&raw mut temp_val);
                     if KnownNodeAspects_ctor_Lambda_790::call(
                         (*this).pred,
@@ -11353,7 +11429,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f {
                         (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                             *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                     }
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                    <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                         &raw mut temp_val,
                     );
@@ -11367,7 +11443,7 @@ impl maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_385_5231f {
                 KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
             ) {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -11401,7 +11477,7 @@ impl maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_385_cca4a {
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -11451,7 +11527,7 @@ impl maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_385_cca4a {
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -11507,7 +11583,7 @@ impl maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_385_dceb2 {
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -11568,7 +11644,7 @@ impl maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_385_dceb2 {
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -11931,7 +12007,7 @@ pub struct KnaMap_EraseIf_Lambda_438<Key, Value, const kMaxKeys: usize, Pred, T>
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_438_e5035 = KnaMap_EraseIf_Lambda_438<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541,
     KnaMap_PropertyKey_959f,
@@ -11939,7 +12015,7 @@ pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_438_e5035 = KnaMap
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_438_924e4 = KnaMap_EraseIf_Lambda_438<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
     KnaMap_PropertyKey_959f,
@@ -11947,7 +12023,7 @@ pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_438_924e4 = KnaMap
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_438_feb2d = KnaMap_EraseIf_Lambda_438<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_ctor_Lambda_790,
     KnaMap_PropertyKey_959f,
@@ -11957,8 +12033,8 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_df57e =
     u32,
     KnownNodeAspects_AvailableExpression,
     8,
-    KnaMap_u32_AvailableExpression_erase_Lambda,
-    KnaMap_u32_AvailableExpression,
+    KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>,
+    maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
 >;
 
 pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_f247e = KnaMap_EraseIf_Lambda_438<
@@ -11966,7 +12042,7 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_438_f247e =
     KnownNodeAspects_AvailableExpression,
     8,
     KnownNodeAspects_MergeForLoop_Lambda_329,
-    KnaMap_u32_AvailableExpression,
+    maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
 >;
 
 pub type KnaMap_58f6_EraseIf_Lambda_Lambda_438 = KnaMap_EraseIf_Lambda_438<
@@ -11981,7 +12057,7 @@ pub type maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_438_157ae = KnaMap_EraseIf_Lam
     tuple_ValueNode_ptr_i32,
     *mut ValueNode,
     8,
-    KnaMap_0f6e_erase_Lambda,
+    KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>,
     maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
 >;
 
@@ -11998,7 +12074,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_d0d
     *mut ValueNode,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
 >;
 
 pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_ee38e = KnaMap_EraseIf_Lambda_438<
@@ -12006,7 +12082,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_ee3
     *mut ValueNode,
     8,
     KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
 >;
 
 pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_cb1b9 = KnaMap_EraseIf_Lambda_438<
@@ -12014,7 +12090,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_cb1
     *mut ValueNode,
     8,
     KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
 >;
 
 pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_bd7ca = KnaMap_EraseIf_Lambda_438<
@@ -12022,7 +12098,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_bd7
     *mut ValueNode,
     8,
     KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
 >;
 
 pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_8705c = KnaMap_EraseIf_Lambda_438<
@@ -12030,7 +12106,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_438_870
     *mut ValueNode,
     8,
     KnownNodeAspects_ctor_Lambda_call_Lambda,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -12091,7 +12167,7 @@ pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_438_3d6a7 = KnaMap_EraseIf_
 >;
 
 pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_438_076a1 =
-    KnaMap_EraseIf_Lambda_438<i32, i32, 8, KnaMap_i32_i32_erase_Lambda, KnaMap_i32_i32>;
+    KnaMap_EraseIf_Lambda_438<i32, i32, 8, KnaMap_erase_Lambda<i32, i32>, KnaMap_i32_i32>;
 
 impl<Pred: Copy> KnaMap_EraseIf_Lambda_438<i32, i32, 4, Pred, KnaMap_i32_i32_4> {
     #[inline]
@@ -12110,7 +12186,7 @@ impl<Key: Copy, Value: Copy, Pred: Copy, const N: usize>
         l: *mut *mut KnaMap_LeafNode<Key, Value, 8, N>,
     ) {
         *l = maglev_KnaMap_4b547::<Key, Value, N>::UnshareLeaf((*this).this_, *l);
-        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, Value>;
     }
 }
 
@@ -12118,15 +12194,21 @@ impl<Key: Copy, Pred: Copy> KnaMap_EraseIf_Lambda_438<Key, *mut ValueNode, 8, Pr
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_a3329(
         this: *const Self,
-        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
+        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode>,
     ) {
         *l = maglev_KnaMap_49a03::<Key>::UnshareLeaf((*this).this_, *l);
-        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
     }
 }
 
 impl<Pred: Copy>
-    KnaMap_EraseIf_Lambda_438<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8, Pred, KnaMap_PropertyKey_959f>
+    KnaMap_EraseIf_Lambda_438<
+        PropertyKey,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        8,
+        Pred,
+        KnaMap_PropertyKey_959f,
+    >
 {
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_7ef67(
@@ -12139,15 +12221,24 @@ impl<Pred: Copy>
 }
 
 impl<Pred: Copy>
-    KnaMap_EraseIf_Lambda_438<*mut ValueNode, *mut ValueNode, 8, Pred, KnaMap_ValueNode_ptr_ValueNode_ptr>
+    KnaMap_EraseIf_Lambda_438<
+        *mut ValueNode,
+        *mut ValueNode,
+        8,
+        Pred,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+    >
 {
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_6ad9b(
         this: *const Self,
         l: *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode,
     ) {
-        *l = KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_UnshareLeaf_LeafNode_ptr_d10bd((*this).this_, *l);
-        (*(*this).this_).root_ = *l as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase;
+        *l = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_UnshareLeaf_LeafNode_ptr_d10bd(
+            (*this).this_,
+            *l,
+        );
+        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>;
     }
 }
 
@@ -12192,14 +12283,14 @@ pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_467_2141d = KnaMap_EraseIf_
 >;
 
 pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_467_23221 =
-    KnaMap_EraseIf_Lambda_467<i32, i32, 8, KnaMap_i32_i32_erase_Lambda, KnaMap_i32_i32, 64>;
+    KnaMap_EraseIf_Lambda_467<i32, i32, 8, KnaMap_erase_Lambda<i32, i32>, KnaMap_i32_i32, 64>;
 
 pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_467_9386a = KnaMap_EraseIf_Lambda_467<
     u32,
     KnownNodeAspects_AvailableExpression,
     8,
-    KnaMap_u32_AvailableExpression_erase_Lambda,
-    KnaMap_u32_AvailableExpression,
+    KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>,
+    maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     192,
 >;
 
@@ -12208,7 +12299,7 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_467_6272b =
     KnownNodeAspects_AvailableExpression,
     8,
     KnownNodeAspects_MergeForLoop_Lambda_329,
-    KnaMap_u32_AvailableExpression,
+    maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     192,
 >;
 
@@ -12217,7 +12308,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_467_260
     *mut ValueNode,
     8,
     KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12226,7 +12317,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_467_22f
     *mut ValueNode,
     8,
     KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12235,7 +12326,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_467_edc
     *mut ValueNode,
     8,
     KnownNodeAspects_ctor_Lambda_call_Lambda,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12244,7 +12335,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_467_a8a
     *mut ValueNode,
     8,
     KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12253,7 +12344,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_467_643
     *mut ValueNode,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12313,14 +12404,14 @@ pub type maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_467_61096 = KnaMap_EraseIf_Lam
     tuple_ValueNode_ptr_i32,
     *mut ValueNode,
     8,
-    KnaMap_0f6e_erase_Lambda,
+    KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>,
     maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
     192,
 >;
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_467_38ced = KnaMap_EraseIf_Lambda_467<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
     KnaMap_PropertyKey_959f,
@@ -12329,7 +12420,7 @@ pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_467_38ced = KnaMap
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_467_aa27a = KnaMap_EraseIf_Lambda_467<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541,
     KnaMap_PropertyKey_959f,
@@ -12338,7 +12429,7 @@ pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_467_aa27a = KnaMap
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_467_579f9 = KnaMap_EraseIf_Lambda_467<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_ctor_Lambda_790,
     KnaMap_PropertyKey_959f,
@@ -12388,10 +12479,10 @@ impl<Key: Copy, Value: Copy, Pred: Copy, const N: usize>
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::begin((*this).old_leaves),
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::end((*this).old_leaves),
         ) {
-            maglev_KnaMap_4b547::<Key, Value, N>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, Value, 8>);
+            maglev_KnaMap_4b547::<Key, Value, N>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, Value>);
         }
         maglev_KnaMap_4b547::<Key, Value, N>::Release((*this).this_, (*(*this).this_).root_);
-        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>();
+        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>();
         base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::base_reserve_usize_1a041(
             (*this).out_leaves,
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::size((*this).old_leaves),
@@ -12418,28 +12509,22 @@ impl<Key: Copy, Pred: Copy> KnaMap_EraseIf_Lambda_467<Key, *mut ValueNode, 8, Pr
         }
         *(*this).tree_detached = true;
         for l in rt::values(
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::begin(
-                (*this).old_leaves,
-            ),
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::end(
-                (*this).old_leaves,
-            ),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::begin((*this).old_leaves),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::end((*this).old_leaves),
         ) {
-            maglev_KnaMap_49a03::<Key>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>);
+            maglev_KnaMap_49a03::<Key>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>);
         }
         maglev_KnaMap_49a03::<Key>::Release((*this).this_, (*(*this).this_).root_);
-        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>>();
-        base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::base_reserve_usize_1a041(
+        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode>>();
+        base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::base_reserve_usize_1a041(
             (*this).out_leaves,
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::size(
-                (*this).old_leaves,
-            ),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::size((*this).old_leaves),
         );
         let mut j: usize = 0;
         while j < *(*this).leaf_idx {
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::push_back(
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::push_back(
                 (*this).out_leaves,
-                *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::op_index(
+                *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::op_index(
                     (*this).old_leaves,
                     j,
                 ),
@@ -12450,7 +12535,14 @@ impl<Key: Copy, Pred: Copy> KnaMap_EraseIf_Lambda_467<Key, *mut ValueNode, 8, Pr
 }
 
 impl<Pred: Copy>
-    KnaMap_EraseIf_Lambda_467<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8, Pred, KnaMap_PropertyKey_959f, 256>
+    KnaMap_EraseIf_Lambda_467<
+        PropertyKey,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        8,
+        Pred,
+        KnaMap_PropertyKey_959f,
+        256,
+    >
 {
     #[inline]
     pub unsafe fn maglev_call_const_00f3f(this: *const Self) {
@@ -12482,7 +12574,14 @@ impl<Pred: Copy>
 }
 
 impl<Pred: Copy>
-    KnaMap_EraseIf_Lambda_467<*mut ValueNode, *mut ValueNode, 8, Pred, KnaMap_ValueNode_ptr_ValueNode_ptr, 128>
+    KnaMap_EraseIf_Lambda_467<
+        *mut ValueNode,
+        *mut ValueNode,
+        8,
+        Pred,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        128,
+    >
 {
     #[inline]
     pub unsafe fn maglev_call_const_2f8d1(this: *const Self) {
@@ -12494,13 +12593,15 @@ impl<Pred: Copy>
             base_SmallVector_LeafNode_ptr_64_c9620::begin((*this).old_leaves),
             base_SmallVector_LeafNode_ptr_64_c9620::end((*this).old_leaves),
         ) {
-            KnaMap_ValueNode_ptr_ValueNode_ptr::AddRef(l as *mut KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase);
+            <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::AddRef(
+                l as *mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>,
+            );
         }
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_Release_TreeNodeBase_ptr_9e417(
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_Release_TreeNodeBase_ptr_9e417(
             (*this).this_,
             (*(*this).this_).root_,
         );
-        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase>();
+        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>();
         base_SmallVector_LeafNode_ptr_64_c9620::base_reserve_usize_1a041(
             (*this).out_leaves,
             base_SmallVector_LeafNode_ptr_64_c9620::size((*this).old_leaves),
@@ -12529,7 +12630,7 @@ pub type maglev_KnaMap_i32_i32_4_EraseIf_Lambda_Lambda_485_9b7ae =
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_485_d3242 = KnaMap_EraseIf_Lambda_485<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
     KnaMap_PropertyKey_959f,
@@ -12540,8 +12641,8 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_485_6cb8d =
     u32,
     KnownNodeAspects_AvailableExpression,
     8,
-    KnaMap_u32_AvailableExpression_erase_Lambda,
-    KnaMap_u32_AvailableExpression,
+    KnaMap_erase_Lambda<u32, KnownNodeAspects_AvailableExpression>,
+    maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     192,
 >;
 
@@ -12550,7 +12651,7 @@ pub type maglev_KnaMap_u32_AvailableExpression_EraseIf_Lambda_Lambda_485_8395f =
     KnownNodeAspects_AvailableExpression,
     8,
     KnownNodeAspects_MergeForLoop_Lambda_329,
-    KnaMap_u32_AvailableExpression,
+    maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     192,
 >;
 
@@ -12569,7 +12670,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_485_9b3
     *mut ValueNode,
     8,
     KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_390,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12578,7 +12679,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_485_ec8
     *mut ValueNode,
     8,
     KnownNodeAspects_ClearUnstableNodeAspectsForElementsTransition_Lambda_700,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12606,7 +12707,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_485_7c3
     *mut ValueNode,
     8,
     KnownNodeAspects_ctor_Lambda_call_Lambda,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12614,7 +12715,7 @@ pub type maglev_KnaMap_0f6e_EraseIf_Lambda_Lambda_485_3f155 = KnaMap_EraseIf_Lam
     tuple_ValueNode_ptr_i32,
     *mut ValueNode,
     8,
-    KnaMap_0f6e_erase_Lambda,
+    KnaMap_erase_Lambda<tuple_ValueNode_ptr_i32, *mut ValueNode>,
     maglev_KnaMap_49a03<tuple_ValueNode_ptr_i32>,
     192,
 >;
@@ -12631,7 +12732,7 @@ pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_485_5006b = KnaMap_EraseIf_
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_485_cf381 = KnaMap_EraseIf_Lambda_485<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_541,
     KnaMap_PropertyKey_959f,
@@ -12663,12 +12764,12 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_485_a69
     *mut ValueNode,
     8,
     KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
 pub type maglev_KnaMap_i32_i32_EraseIf_Lambda_Lambda_485_6a7a3 =
-    KnaMap_EraseIf_Lambda_485<i32, i32, 8, KnaMap_i32_i32_erase_Lambda, KnaMap_i32_i32, 64>;
+    KnaMap_EraseIf_Lambda_485<i32, i32, 8, KnaMap_erase_Lambda<i32, i32>, KnaMap_i32_i32, 64>;
 
 #[cfg(feature = "unittests")]
 pub type maglev_KnaMap_i32_i32_4_EraseIf_Lambda_Lambda_485_cbf96 = KnaMap_EraseIf_Lambda_485<
@@ -12685,7 +12786,7 @@ pub type maglev_KnaMap_ValueNode_ptr_ValueNode_ptr_EraseIf_Lambda_Lambda_485_97c
     *mut ValueNode,
     8,
     KnownNodeAspects_RemoveBackedgeNodesIf_Lambda_call_Lambda_call_Lambda,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     128,
 >;
 
@@ -12700,7 +12801,7 @@ pub type KnaMap_58f6_EraseIf_Lambda_Lambda_485 = KnaMap_EraseIf_Lambda_485<
 
 pub type maglev_KnaMap_PropertyKey_959f_EraseIf_Lambda_Lambda_485_a811d = KnaMap_EraseIf_Lambda_485<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
     KnownNodeAspects_ctor_Lambda_790,
     KnaMap_PropertyKey_959f,
@@ -12738,7 +12839,7 @@ impl<Key: Copy, Pred: Copy> KnaMap_EraseIf_Lambda_485<Key, *mut ValueNode, 8, Pr
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_239ed(
         this: *const Self,
-        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
+        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode>,
     ) {
         KnaMap_EraseIf_Lambda_467::<Key, *mut ValueNode, 8, Pred, maglev_KnaMap_49a03<Key>, 192>::maglev_call_const_25bc1((*this).ensure_detached);
         if (**l).base.ref_count > 1 {
@@ -12748,7 +12849,14 @@ impl<Key: Copy, Pred: Copy> KnaMap_EraseIf_Lambda_485<Key, *mut ValueNode, 8, Pr
 }
 
 impl<Pred: Copy>
-    KnaMap_EraseIf_Lambda_485<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8, Pred, KnaMap_PropertyKey_959f, 256>
+    KnaMap_EraseIf_Lambda_485<
+        PropertyKey,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        8,
+        Pred,
+        KnaMap_PropertyKey_959f,
+        256,
+    >
 {
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_8243f(
@@ -12757,7 +12865,7 @@ impl<Pred: Copy>
     ) {
         KnaMap_EraseIf_Lambda_467::<
             PropertyKey,
-            KnaMap_ValueNode_ptr_ValueNode_ptr,
+            maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
             8,
             Pred,
             KnaMap_PropertyKey_959f,
@@ -12770,23 +12878,47 @@ impl<Pred: Copy>
 }
 
 impl<Pred: Copy>
-    KnaMap_EraseIf_Lambda_485<*mut ValueNode, *mut ValueNode, 8, Pred, KnaMap_ValueNode_ptr_ValueNode_ptr, 128>
+    KnaMap_EraseIf_Lambda_485<
+        *mut ValueNode,
+        *mut ValueNode,
+        8,
+        Pred,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        128,
+    >
 {
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_3bf75(
         this: *const Self,
         l: *mut *mut KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode,
     ) {
-        KnaMap_EraseIf_Lambda_467::<*mut ValueNode, *mut ValueNode, 8, Pred, KnaMap_ValueNode_ptr_ValueNode_ptr, 128>::maglev_call_const_2f8d1((*this).ensure_detached);
+        KnaMap_EraseIf_Lambda_467::<
+            *mut ValueNode,
+            *mut ValueNode,
+            8,
+            Pred,
+            maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+            128,
+        >::maglev_call_const_2f8d1((*this).ensure_detached);
         if (**l).base.ref_count > 1 {
-            *l = KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_UnshareLeaf_LeafNode_ptr_d10bd((*this).this_, *l);
+            *l = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_UnshareLeaf_LeafNode_ptr_d10bd(
+                (*this).this_,
+                *l,
+            );
         }
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMap_DestructivelyMergeWith_Lambda_537<Key, Value, const kMaxKeys: usize, MergeFunc, KeepLhsOnlyFunc, T> {
+pub struct KnaMap_DestructivelyMergeWith_Lambda_537<
+    Key,
+    Value,
+    const kMaxKeys: usize,
+    MergeFunc,
+    KeepLhsOnlyFunc,
+    T = KeepLhsOnlyFunc,
+> {
     pub keep_lhs_only: *mut T,
     pub _of: std::marker::PhantomData<(Key, Value, MergeFunc, KeepLhsOnlyFunc)>,
 }
@@ -12798,7 +12930,6 @@ pub type KnaMap_i32_i32_DestructivelyMergeWith_Lambda_Lambda_Lambda_537 = KnaMap
     8,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<KnaMap_i32_i32>,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<KnaMap_i32_i32>,
-    KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<KnaMap_i32_i32>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -12807,7 +12938,6 @@ pub type KnaMap_i32_i32_4_DestructivelyMergeWith_Lambda_Lambda_Lambda_537 = KnaM
     i32,
     4,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<KnaMap_i32_i32_4>,
-    KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<KnaMap_i32_i32_4>,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<KnaMap_i32_i32_4>,
 >;
 
@@ -12824,7 +12954,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_La
 pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_537 =
     KnaMap_DestructivelyMergeWith_Lambda_537<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
         *mut KnownNodeAspects_MergeForLoop_Lambda_387,
@@ -12839,7 +12969,6 @@ impl<const kMaxKeys: usize, T: Copy>
         kMaxKeys,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<T>,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<T>,
-        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<T>,
     >
 {
     #[inline]
@@ -12853,7 +12982,7 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
     pub unsafe fn call_PropertyKey_ref(
         this: *const Self,
         k: PropertyKey,
-        v: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
+        v: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         !KnownNodeAspects_MergeForLoop_Lambda_387::call((*this).keep_lhs_only, k, v)
     }
@@ -12868,7 +12997,14 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMap_DestructivelyMergeWith_Lambda_551<Key, Value, const kMaxKeys: usize, MergeFunc, KeepLhsOnlyFunc, T> {
+pub struct KnaMap_DestructivelyMergeWith_Lambda_551<
+    Key,
+    Value,
+    const kMaxKeys: usize,
+    MergeFunc,
+    KeepLhsOnlyFunc,
+    T = MergeFunc,
+> {
     pub merge: *mut T,
     pub _of: std::marker::PhantomData<(Key, Value, MergeFunc, KeepLhsOnlyFunc)>,
 }
@@ -12881,7 +13017,6 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489,
         NeverKeepLhsOnly,
-        KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489,
     >;
 
 #[cfg(feature = "unittests")]
@@ -12892,7 +13027,6 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439,
         NeverKeepLhsOnly,
-        KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439,
     >;
 
 pub type KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551 =
@@ -12902,7 +13036,6 @@ pub type KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepL
         8,
         KnownNodeAspects_Merge_Lambda_274,
         NeverKeepLhsOnly,
-        KnownNodeAspects_Merge_Lambda_274,
     >;
 
 #[cfg(feature = "unittests")]
@@ -12913,7 +13046,6 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456,
         NeverKeepLhsOnly,
-        KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456,
     >;
 
 pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551 =
@@ -12923,7 +13055,6 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverK
         8,
         KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
         NeverKeepLhsOnly,
-        KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
     >;
 
 #[cfg(feature = "unittests")]
@@ -12934,7 +13065,6 @@ pub type KnaMap_i32_i32_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_55
         8,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<KnaMap_i32_i32>,
         NeverKeepLhsOnly,
-        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<KnaMap_i32_i32>,
     >;
 
 #[cfg(feature = "unittests")]
@@ -12944,7 +13074,6 @@ pub type KnaMap_i32_i32_4_DestructivelyMergeWith_Lambda_Lambda_Lambda_551 = KnaM
     4,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<KnaMap_i32_i32_4>,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<KnaMap_i32_i32_4>,
-    KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<KnaMap_i32_i32_4>,
 >;
 
 #[cfg(feature = "unittests")]
@@ -12955,13 +13084,12 @@ pub type KnaMap_i32_i32_4_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_
         4,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<KnaMap_i32_i32_4>,
         NeverKeepLhsOnly,
-        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<KnaMap_i32_i32_4>,
     >;
 
 pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_551 =
     KnaMap_DestructivelyMergeWith_Lambda_551<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
         *mut KnownNodeAspects_MergeForLoop_Lambda_387,
@@ -12975,13 +13103,12 @@ pub type maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambd
         8,
         KnownNodeAspects_MergeForLoop_Lambda_431,
         NeverKeepLhsOnly,
-        KnownNodeAspects_MergeForLoop_Lambda_431,
     >;
 
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_9e007 =
     KnaMap_DestructivelyMergeWith_Lambda_551<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_Merge_Lambda_289,
         NeverKeepLhsOnly,
@@ -12995,7 +13122,6 @@ pub type maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambd
         8,
         KnownNodeAspects_MergeForLoop_Lambda_407,
         NeverKeepLhsOnly,
-        KnownNodeAspects_MergeForLoop_Lambda_407,
     >;
 
 #[cfg(feature = "unittests")]
@@ -13006,7 +13132,6 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475,
         NeverKeepLhsOnly,
-        KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475,
     >;
 
 #[cfg(feature = "unittests")]
@@ -13016,7 +13141,6 @@ pub type KnaMap_i32_i32_DestructivelyMergeWith_Lambda_Lambda_Lambda_551 = KnaMap
     8,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<KnaMap_i32_i32>,
     KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<KnaMap_i32_i32>,
-    KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<KnaMap_i32_i32>,
 >;
 
 pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_551 =
@@ -13030,17 +13154,10 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_La
     >;
 
 pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeFunc_a509_Lambda_551 =
-    KnaMap_DestructivelyMergeWith_Lambda_551<
-        *mut ValueNode,
-        *mut ValueNode,
-        8,
-        DefaultMergeFunc,
-        NeverKeepLhsOnly,
-        DefaultMergeFunc,
-    >;
+    KnaMap_DestructivelyMergeWith_Lambda_551<*mut ValueNode, *mut ValueNode, 8, DefaultMergeFunc, NeverKeepLhsOnly>;
 
 pub type KnaMap_i32_i32_4_DestructivelyMergeWith_DefaultMergeFunc_0d9b_Lambda_551 =
-    KnaMap_DestructivelyMergeWith_Lambda_551<i32, i32, 4, DefaultMergeFunc, NeverKeepLhsOnly, DefaultMergeFunc>;
+    KnaMap_DestructivelyMergeWith_Lambda_551<i32, i32, 4, DefaultMergeFunc, NeverKeepLhsOnly>;
 
 pub type KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_551 = KnaMap_DestructivelyMergeWith_Lambda_551<
     tuple_ValueNode_ptr_i32,
@@ -13048,7 +13165,6 @@ pub type KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_551 = K
     8,
     DefaultMergeFunc,
     NeverKeepLhsOnly,
-    DefaultMergeFunc,
 >;
 
 pub type KnaMap_58f6_DestructivelyMergeWith_DefaultMergeFunc_882d_Lambda_551 = KnaMap_DestructivelyMergeWith_Lambda_551<
@@ -13057,13 +13173,12 @@ pub type KnaMap_58f6_DestructivelyMergeWith_DefaultMergeFunc_882d_Lambda_551 = K
     8,
     DefaultMergeFunc,
     NeverKeepLhsOnly,
-    DefaultMergeFunc,
 >;
 
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_2f6ed =
     KnaMap_DestructivelyMergeWith_Lambda_551<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_350,
         NeverKeepLhsOnly,
@@ -13077,7 +13192,6 @@ pub type KnaMap_ValueNode_ptr_NodeInfo_DestructivelyMergeWith_Lambda_NeverKeepLh
         8,
         KnownNodeAspects_Merge_Lambda_261,
         NeverKeepLhsOnly,
-        KnownNodeAspects_Merge_Lambda_261,
     >;
 
 #[cfg(feature = "unittests")]
@@ -13088,7 +13202,6 @@ pub type KnaMap_i32_KnaMap_i32_i32_4_4_DestructivelyMergeWith_Lambda_NeverKeepLh
         4,
         KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test_TestBody_Lambda,
         NeverKeepLhsOnly,
-        KnaMapTest_FindConstVsMutableAndSharedInnerMapDestructiveMerge_Test_TestBody_Lambda,
     >;
 
 #[cfg(feature = "unittests")]
@@ -13099,7 +13212,6 @@ impl<const kMaxKeys: usize, T: Copy>
         kMaxKeys,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<T>,
         NeverKeepLhsOnly,
-        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_245<T>,
     >
 {
     #[inline]
@@ -13123,7 +13235,6 @@ impl<const kMaxKeys: usize, T: Copy>
         kMaxKeys,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<T>,
         KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_268<T>,
-        KnaMapTest_RunRandomizedDifferentialAgainstStdMap_Lambda_264<T>,
     >
 {
     #[inline]
@@ -13139,16 +13250,7 @@ impl<const kMaxKeys: usize, T: Copy>
     }
 }
 
-impl<Key: Copy>
-    KnaMap_DestructivelyMergeWith_Lambda_551<
-        Key,
-        *mut ValueNode,
-        8,
-        DefaultMergeFunc,
-        NeverKeepLhsOnly,
-        DefaultMergeFunc,
-    >
-{
+impl<Key: Copy> KnaMap_DestructivelyMergeWith_Lambda_551<Key, *mut ValueNode, 8, DefaultMergeFunc, NeverKeepLhsOnly> {
     #[inline]
     pub unsafe fn call_T(
         this: *const Self,
@@ -13249,8 +13351,8 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
     pub unsafe fn maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__0b34a(
         this: *const Self,
         k: PropertyKey,
-        lhs_val: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs_val: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs_val: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        rhs_val: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         let keep_value = KnownNodeAspects_Merge_Lambda_289::call((*this).merge, k, lhs_val, rhs_val);
         keep_value
@@ -13262,8 +13364,8 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
     pub unsafe fn maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__a7611(
         this: *const Self,
         k: PropertyKey,
-        lhs_val: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs_val: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs_val: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        rhs_val: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         let keep_value = KnownNodeAspects_MergeForLoop_Lambda_350::call((*this).merge, k, lhs_val, rhs_val);
         keep_value
@@ -13275,8 +13377,8 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
     pub unsafe fn maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__bfc35(
         this: *const Self,
         k: PropertyKey,
-        lhs_val: *mut KnaMap_ValueNode_ptr_ValueNode_ptr,
-        rhs_val: *const KnaMap_ValueNode_ptr_ValueNode_ptr,
+        lhs_val: *mut maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
+        rhs_val: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     ) -> bool {
         let keep_value = KnownNodeAspects_MergeForLoop_Lambda_381::call((*this).merge, k, lhs_val, rhs_val);
         keep_value
@@ -13535,40 +13637,40 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverK
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_567_01b22 =
     KnaMap_DestructivelyMergeWith_Lambda_567<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_350,
         NeverKeepLhsOnly,
         KnownNodeAspects_MergeForLoop_Lambda_350,
         NeverKeepLhsOnly,
         256,
-        maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+        KnaMap_PropertyKey_959f_InternalNode,
     >;
 
 pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_567 =
     KnaMap_DestructivelyMergeWith_Lambda_567<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
         *mut KnownNodeAspects_MergeForLoop_Lambda_387,
         KnownNodeAspects_MergeForLoop_Lambda_381,
         KnownNodeAspects_MergeForLoop_Lambda_387,
         256,
-        maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+        KnaMap_PropertyKey_959f_InternalNode,
     >;
 
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_567_e37d4 =
     KnaMap_DestructivelyMergeWith_Lambda_567<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_Merge_Lambda_289,
         NeverKeepLhsOnly,
         KnownNodeAspects_Merge_Lambda_289,
         NeverKeepLhsOnly,
         256,
-        maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+        KnaMap_PropertyKey_959f_InternalNode,
     >;
 
 pub type KnaMap_ValueNode_ptr_NodeInfo_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_567 =
@@ -13848,14 +13950,14 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_55017(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638_fc358,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_0f6e_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i);
             while KnaMap_0f6e_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_ValueNode_ptr_3f89(
@@ -13884,7 +13986,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_0f6e_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_e0f1d::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_3315a((*this).eval_entry, k, &raw mut temp_val, rhs_val_ptr)
                 } else {
@@ -13896,7 +13998,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 if write_idx == i
                     && maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::ValueEquals(
                         temp_val,
-                        *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     )
                 {
                     write_idx = write_idx.wrapping_add(1);
@@ -13906,11 +14008,13 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 unshared = true;
                 if write_idx != i {
                     tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
-                        &raw mut (*KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx)).first,
-                        KnaMap_0f6e_LeafNode::key(*leaf, i),
+                        &raw mut (*<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf)
+                            .add(write_idx))
+                        .first,
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
                     );
                 }
-                *KnaMap_0f6e_LeafNode::value(*leaf, {
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, {
                     let v_1 = write_idx;
                     write_idx = v_1.wrapping_add(1);
                     v_1
@@ -13918,16 +14022,18 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             let keep: bool = if has_rhs {
-                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_e0f1d::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_3315a((*this).eval_entry, k, KnaMap_0f6e_LeafNode::value(*leaf, i), rhs_val_ptr)
+                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_e0f1d::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_3315a((*this).eval_entry, k, <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only)
-                    .call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(k, KnaMap_0f6e_LeafNode::value(*leaf, i))
+                (*(*this).keep_lhs_only).call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(
+                    k,
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
+                )
             };
             if keep {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -13942,14 +14048,14 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_ae55c(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694_f07af,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_0f6e_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i);
             while KnaMap_0f6e_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_ValueNode_ptr_3f89(
@@ -13978,7 +14084,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_0f6e_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_e0f1d::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_3315a((*this).eval_entry, k, &raw mut temp_val, rhs_val_ptr)
                 } else {
@@ -13990,7 +14096,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 if write_idx == i
                     && maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::ValueEquals(
                         temp_val,
-                        *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     )
                 {
                     write_idx = write_idx.wrapping_add(1);
@@ -14000,11 +14106,13 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 unshared = true;
                 if write_idx != i {
                     tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
-                        &raw mut (*KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx)).first,
-                        KnaMap_0f6e_LeafNode::key(*leaf, i),
+                        &raw mut (*<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf)
+                            .add(write_idx))
+                        .first,
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
                     );
                 }
-                *KnaMap_0f6e_LeafNode::value(*leaf, {
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, {
                     let v_1 = write_idx;
                     write_idx = v_1.wrapping_add(1);
                     v_1
@@ -14012,16 +14120,18 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             let keep: bool = if has_rhs {
-                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_e0f1d::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_3315a((*this).eval_entry, k, KnaMap_0f6e_LeafNode::value(*leaf, i), rhs_val_ptr)
+                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_e0f1d::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_3315a((*this).eval_entry, k, <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only)
-                    .call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(k, KnaMap_0f6e_LeafNode::value(*leaf, i))
+                (*(*this).keep_lhs_only).call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(
+                    k,
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
+                )
             };
             if keep {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14038,14 +14148,14 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_58636(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638_32bfe,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_0f6e_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i);
             while KnaMap_0f6e_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_ValueNode_ptr_3f89(
@@ -14074,7 +14184,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_0f6e_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_4839e::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_a50ab((*this).eval_entry, k, &raw mut temp_val, rhs_val_ptr)
                 } else {
@@ -14086,7 +14196,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 if write_idx == i
                     && maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::ValueEquals(
                         temp_val,
-                        *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     )
                 {
                     write_idx = write_idx.wrapping_add(1);
@@ -14096,11 +14206,13 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 unshared = true;
                 if write_idx != i {
                     tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
-                        &raw mut (*KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx)).first,
-                        KnaMap_0f6e_LeafNode::key(*leaf, i),
+                        &raw mut (*<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf)
+                            .add(write_idx))
+                        .first,
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
                     );
                 }
-                *KnaMap_0f6e_LeafNode::value(*leaf, {
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, {
                     let v_1 = write_idx;
                     write_idx = v_1.wrapping_add(1);
                     v_1
@@ -14108,16 +14220,18 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             let keep: bool = if has_rhs {
-                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_4839e::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_a50ab((*this).eval_entry, k, KnaMap_0f6e_LeafNode::value(*leaf, i), rhs_val_ptr)
+                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_4839e::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_a50ab((*this).eval_entry, k, <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only)
-                    .call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(k, KnaMap_0f6e_LeafNode::value(*leaf, i))
+                (*(*this).keep_lhs_only).call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(
+                    k,
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
+                )
             };
             if keep {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14132,14 +14246,14 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_154c7(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694_4e87c,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_0f6e_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i);
             while KnaMap_0f6e_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_ValueNode_ptr_3f89(
@@ -14168,7 +14282,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_0f6e_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_4839e::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_a50ab((*this).eval_entry, k, &raw mut temp_val, rhs_val_ptr)
                 } else {
@@ -14180,7 +14294,7 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 if write_idx == i
                     && maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::ValueEquals(
                         temp_val,
-                        *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     )
                 {
                     write_idx = write_idx.wrapping_add(1);
@@ -14190,11 +14304,13 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 unshared = true;
                 if write_idx != i {
                     tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
-                        &raw mut (*KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx)).first,
-                        KnaMap_0f6e_LeafNode::key(*leaf, i),
+                        &raw mut (*<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf)
+                            .add(write_idx))
+                        .first,
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
                     );
                 }
-                *KnaMap_0f6e_LeafNode::value(*leaf, {
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, {
                     let v_1 = write_idx;
                     write_idx = v_1.wrapping_add(1);
                     v_1
@@ -14202,16 +14318,18 @@ impl maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_56
                 continue;
             }
             let keep: bool = if has_rhs {
-                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_4839e::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_a50ab((*this).eval_entry, k, KnaMap_0f6e_LeafNode::value(*leaf, i), rhs_val_ptr)
+                maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551_4839e::maglev_call_tuple_ValueNode_ptr_i32_ref_ValueNode_ptr_ref_V_a50ab((*this).eval_entry, k, <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only)
-                    .call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(k, KnaMap_0f6e_LeafNode::value(*leaf, i))
+                (*(*this).keep_lhs_only).call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(
+                    k,
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
+                )
             };
             if keep {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14228,14 +14346,14 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_0f0aa(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_638,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_0f6e_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i);
             while KnaMap_0f6e_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_ValueNode_ptr_3f89(
@@ -14264,7 +14382,7 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_0f6e_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_551::call_T(
                         (*this).eval_entry,
@@ -14281,7 +14399,7 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 if write_idx == i
                     && maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::ValueEquals(
                         temp_val,
-                        *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     )
                 {
                     write_idx = write_idx.wrapping_add(1);
@@ -14291,11 +14409,13 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 unshared = true;
                 if write_idx != i {
                     tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
-                        &raw mut (*KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx)).first,
-                        KnaMap_0f6e_LeafNode::key(*leaf, i),
+                        &raw mut (*<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf)
+                            .add(write_idx))
+                        .first,
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
                     );
                 }
-                *KnaMap_0f6e_LeafNode::value(*leaf, {
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, {
                     let v_1 = write_idx;
                     write_idx = v_1.wrapping_add(1);
                     v_1
@@ -14306,18 +14426,20 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_551::call_T(
                     (*this).eval_entry,
                     k,
-                    KnaMap_0f6e_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     *rhs_val_ptr,
                 )
             } else {
-                (*(*this).keep_lhs_only)
-                    .call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(k, KnaMap_0f6e_LeafNode::value(*leaf, i))
+                (*(*this).keep_lhs_only).call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(
+                    k,
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
+                )
             };
             if keep {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14332,14 +14454,14 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_721d7(
         this: *const Self,
-        leaf: *mut *mut KnaMap_0f6e_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>,
         mut unshared: bool,
         unshare_fn: *mut KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_694,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_0f6e_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i);
             while KnaMap_0f6e_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && __Cr_op_lt_strong_ordering__CmpUnspecifiedParam_a8185(
                     op_cmp_ValueNode_ptr_3f89(
@@ -14368,7 +14490,7 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_0f6e_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_551::call_T(
                         (*this).eval_entry,
@@ -14385,7 +14507,7 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 if write_idx == i
                     && maglev_KnaMap_49a03::<tuple_ValueNode_ptr_i32>::ValueEquals(
                         temp_val,
-                        *KnaMap_0f6e_LeafNode::value(*leaf, i),
+                        *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     )
                 {
                     write_idx = write_idx.wrapping_add(1);
@@ -14395,11 +14517,13 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 unshared = true;
                 if write_idx != i {
                     tuple_ValueNode_ptr_i32::__Cr_op_assign_tuple_ValueNode_ptr_i32_ref_6937f(
-                        &raw mut (*KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx)).first,
-                        KnaMap_0f6e_LeafNode::key(*leaf, i),
+                        &raw mut (*<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf)
+                            .add(write_idx))
+                        .first,
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::key(*leaf, i),
                     );
                 }
-                *KnaMap_0f6e_LeafNode::value(*leaf, {
+                *<KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, {
                     let v_1 = write_idx;
                     write_idx = v_1.wrapping_add(1);
                     v_1
@@ -14410,18 +14534,20 @@ impl KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_567 {
                 KnaMap_0f6e_DestructivelyMergeWith_DefaultMergeFunc_99da_Lambda_551::call_T(
                     (*this).eval_entry,
                     k,
-                    KnaMap_0f6e_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
                     *rhs_val_ptr,
                 )
             } else {
-                (*(*this).keep_lhs_only)
-                    .call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(k, KnaMap_0f6e_LeafNode::value(*leaf, i))
+                (*(*this).keep_lhs_only).call::<tuple_ValueNode_ptr_i32, *mut ValueNode>(
+                    k,
+                    <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::value(*leaf, i),
+                )
             };
             if keep {
                 if write_idx != i {
                     pair::<tuple_ValueNode_ptr_i32, *mut ValueNode>::op_assign_pair_5aab_ref(
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_0f6e_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14438,14 +14564,14 @@ impl KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOn
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_02255(
         this: *const Self,
-        leaf: *mut *mut KnaMap_u32_AvailableExpression_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
         mut unshared: bool,
         unshare_fn: *mut KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i);
             while KnaMap_u32_AvailableExpression_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow((*this).rhs_it)).first < *k
             {
@@ -14465,7 +14591,7 @@ impl KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOn
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551::call_u32_ref_AvailableExpression_ref_AvailableExpres((*this).eval_entry, *k, temp_val, rhs_val_ptr)
                 } else {
@@ -14474,38 +14600,33 @@ impl KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOn
                 if !keep {
                     continue;
                 }
-                if write_idx == i
-                    && KnaMap_u32_AvailableExpression::ValueEquals_AvailableExpression_ref(
-                        temp_val,
-                        *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
-                    )
-                {
+                if write_idx == i && <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::ValueEquals_AvailableExpression_ref(temp_val, *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i)) {
                     write_idx = write_idx.wrapping_add(1);
                     continue;
                 }
                 KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_638::maglev_call_LeafNode_ptr_ref_const_f8325(unshare_fn, leaf);
                 unshared = true;
                 if write_idx != i {
-                    (*KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx)).first =
-                        *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i);
+                    (*<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx))
+                        .first = *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i);
                 }
-                *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, write_idx) = temp_val;
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, write_idx) = temp_val;
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
             let keep: bool = if has_rhs {
-                KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551::call_u32_ref_AvailableExpression_ref_AvailableExpres((*this).eval_entry, *k, *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i), rhs_val_ptr)
+                KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551::call_u32_ref_AvailableExpression_ref_AvailableExpres((*this).eval_entry, *k, *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i), rhs_val_ptr)
             } else {
                 (*(*this).keep_lhs_only).call::<u32, KnownNodeAspects_AvailableExpression>(
                     k,
-                    KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
                 )
             };
             if keep {
                 if write_idx != i {
                     pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14520,14 +14641,14 @@ impl KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOn
     #[inline]
     pub unsafe fn maglev_call_Lambda_LeafNode_ptr_ref_bool_Lambda_ref_const_567_01fb4(
         this: *const Self,
-        leaf: *mut *mut KnaMap_u32_AvailableExpression_LeafNode,
+        leaf: *mut *mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>,
         mut unshared: bool,
         unshare_fn: *mut KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694,
     ) -> usize {
         let old_count = (**leaf).base.num_keys as usize;
         let mut write_idx: usize = 0;
         for i in 0..old_count {
-            let k = KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i);
+            let k = <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i);
             while KnaMap_u32_AvailableExpression_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_u32_AvailableExpression_const_iterator::op_arrow((*this).rhs_it)).first < *k
             {
@@ -14547,7 +14668,7 @@ impl KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOn
                 continue;
             }
             if !unshared {
-                let mut temp_val = *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i);
+                let mut temp_val = *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i);
                 let keep: bool = if has_rhs {
                     KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551::call_u32_ref_AvailableExpression_ref_AvailableExpres((*this).eval_entry, *k, temp_val, rhs_val_ptr)
                 } else {
@@ -14556,38 +14677,33 @@ impl KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOn
                 if !keep {
                     continue;
                 }
-                if write_idx == i
-                    && KnaMap_u32_AvailableExpression::ValueEquals_AvailableExpression_ref(
-                        temp_val,
-                        *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
-                    )
-                {
+                if write_idx == i && <maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>>::ValueEquals_AvailableExpression_ref(temp_val, *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i)) {
                     write_idx = write_idx.wrapping_add(1);
                     continue;
                 }
                 KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_694::maglev_call_LeafNode_ptr_ref_const_25ce1(unshare_fn, leaf);
                 unshared = true;
                 if write_idx != i {
-                    (*KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx)).first =
-                        *KnaMap_u32_AvailableExpression_LeafNode::key(*leaf, i);
+                    (*<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx))
+                        .first = *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::key(*leaf, i);
                 }
-                *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, write_idx) = temp_val;
+                *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, write_idx) = temp_val;
                 write_idx = write_idx.wrapping_add(1);
                 continue;
             }
             let keep: bool = if has_rhs {
-                KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551::call_u32_ref_AvailableExpression_ref_AvailableExpres((*this).eval_entry, *k, *KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i), rhs_val_ptr)
+                KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambda_551::call_u32_ref_AvailableExpression_ref_AvailableExpres((*this).eval_entry, *k, *<KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i), rhs_val_ptr)
             } else {
                 (*(*this).keep_lhs_only).call::<u32, KnownNodeAspects_AvailableExpression>(
                     k,
-                    KnaMap_u32_AvailableExpression_LeafNode::value(*leaf, i),
+                    <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::value(*leaf, i),
                 )
             };
             if keep {
                 if write_idx != i {
                     pair::<u32, KnownNodeAspects_AvailableExpression>::__Cr_op_assign_T_a1b69(
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(write_idx),
-                        KnaMap_u32_AvailableExpression_LeafNode::entries(*leaf).add(i),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(write_idx),
+                        <KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>::entries(*leaf).add(i),
                     );
                 }
                 write_idx = write_idx.wrapping_add(1);
@@ -14619,10 +14735,10 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             }
             let has_rhs = KnaMap_PropertyKey_959f_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).first.op_eq(*k);
-            let rhs_val_ptr: *const KnaMap_ValueNode_ptr_ValueNode_ptr = if has_rhs {
+            let rhs_val_ptr: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> = if has_rhs {
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).second
             } else {
-                std::ptr::null::<KnaMap_ValueNode_ptr_ValueNode_ptr>()
+                std::ptr::null::<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>()
             };
             if has_rhs {
                 KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_c8a69((*this).rhs_it);
@@ -14635,16 +14751,18 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                 // without erasing the outer entry, while `merge_loaded_properties`
                 // returns `!lhs.empty()` to prune empty inner maps during merge.
                 if has_rhs
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::IsSharedWith(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::IsSharedWith(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                         rhs_val_ptr,
                     )
-                    && !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i))
+                    && !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    )
                 {
                     if write_idx != i {
                         maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_638_ecaa4::maglev_call_LeafNode_ptr_ref_const_5abab(unshare_fn, leaf);
                         unshared = true;
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                        pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                         );
@@ -14652,14 +14770,15 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     write_idx = write_idx.wrapping_add(1);
                     continue;
                 }
-                let mut temp_val =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                    KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                );
                 let _temp_val = rt::guard(&raw mut temp_val);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_9e007::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__0b34a((*this).eval_entry, *k, &raw mut temp_val, rhs_val_ptr)
                 } else {
                     (*(*this).keep_lhs_only)
-                        .call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(k, &raw mut temp_val)
+                        .call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(k, &raw mut temp_val)
                 };
                 if !keep {
                     continue;
@@ -14679,7 +14798,7 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                         *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                 }
-                KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                     &raw mut temp_val,
                 );
@@ -14689,14 +14808,14 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             let keep: bool = if has_rhs {
                 maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_9e007::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__0b34a((*this).eval_entry, *k, KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only).call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(
+                (*(*this).keep_lhs_only).call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(
                     k,
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                 )
             };
             if keep {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -14728,10 +14847,10 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             }
             let has_rhs = KnaMap_PropertyKey_959f_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).first.op_eq(*k);
-            let rhs_val_ptr: *const KnaMap_ValueNode_ptr_ValueNode_ptr = if has_rhs {
+            let rhs_val_ptr: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> = if has_rhs {
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).second
             } else {
-                std::ptr::null::<KnaMap_ValueNode_ptr_ValueNode_ptr>()
+                std::ptr::null::<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>()
             };
             if has_rhs {
                 KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_c8a69((*this).rhs_it);
@@ -14744,16 +14863,18 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                 // without erasing the outer entry, while `merge_loaded_properties`
                 // returns `!lhs.empty()` to prune empty inner maps during merge.
                 if has_rhs
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::IsSharedWith(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::IsSharedWith(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                         rhs_val_ptr,
                     )
-                    && !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i))
+                    && !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    )
                 {
                     if write_idx != i {
                         maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_694_0caf7::maglev_call_LeafNode_ptr_ref_const_6ca07(unshare_fn, leaf);
                         unshared = true;
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                        pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                         );
@@ -14761,14 +14882,15 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     write_idx = write_idx.wrapping_add(1);
                     continue;
                 }
-                let mut temp_val =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                    KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                );
                 let _temp_val = rt::guard(&raw mut temp_val);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_9e007::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__0b34a((*this).eval_entry, *k, &raw mut temp_val, rhs_val_ptr)
                 } else {
                     (*(*this).keep_lhs_only)
-                        .call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(k, &raw mut temp_val)
+                        .call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(k, &raw mut temp_val)
                 };
                 if !keep {
                     continue;
@@ -14788,7 +14910,7 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                         *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                 }
-                KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                     &raw mut temp_val,
                 );
@@ -14798,14 +14920,14 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             let keep: bool = if has_rhs {
                 maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_9e007::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__0b34a((*this).eval_entry, *k, KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only).call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(
+                (*(*this).keep_lhs_only).call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(
                     k,
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                 )
             };
             if keep {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -14839,10 +14961,10 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             }
             let has_rhs = KnaMap_PropertyKey_959f_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).first.op_eq(*k);
-            let rhs_val_ptr: *const KnaMap_ValueNode_ptr_ValueNode_ptr = if has_rhs {
+            let rhs_val_ptr: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> = if has_rhs {
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).second
             } else {
-                std::ptr::null::<KnaMap_ValueNode_ptr_ValueNode_ptr>()
+                std::ptr::null::<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>()
             };
             if has_rhs {
                 KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_c8a69((*this).rhs_it);
@@ -14855,16 +14977,18 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                 // without erasing the outer entry, while `merge_loaded_properties`
                 // returns `!lhs.empty()` to prune empty inner maps during merge.
                 if has_rhs
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::IsSharedWith(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::IsSharedWith(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                         rhs_val_ptr,
                     )
-                    && !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i))
+                    && !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    )
                 {
                     if write_idx != i {
                         maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_638_85217::maglev_call_LeafNode_ptr_ref_const_5abab(unshare_fn, leaf);
                         unshared = true;
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                        pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                         );
@@ -14872,14 +14996,15 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     write_idx = write_idx.wrapping_add(1);
                     continue;
                 }
-                let mut temp_val =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                    KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                );
                 let _temp_val = rt::guard(&raw mut temp_val);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_2f6ed::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__a7611((*this).eval_entry, *k, &raw mut temp_val, rhs_val_ptr)
                 } else {
                     (*(*this).keep_lhs_only)
-                        .call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(k, &raw mut temp_val)
+                        .call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(k, &raw mut temp_val)
                 };
                 if !keep {
                     continue;
@@ -14899,7 +15024,7 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                         *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                 }
-                KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                     &raw mut temp_val,
                 );
@@ -14909,14 +15034,14 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             let keep: bool = if has_rhs {
                 maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_2f6ed::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__a7611((*this).eval_entry, *k, KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only).call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(
+                (*(*this).keep_lhs_only).call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(
                     k,
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                 )
             };
             if keep {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -14948,10 +15073,10 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             }
             let has_rhs = KnaMap_PropertyKey_959f_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).first.op_eq(*k);
-            let rhs_val_ptr: *const KnaMap_ValueNode_ptr_ValueNode_ptr = if has_rhs {
+            let rhs_val_ptr: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> = if has_rhs {
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).second
             } else {
-                std::ptr::null::<KnaMap_ValueNode_ptr_ValueNode_ptr>()
+                std::ptr::null::<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>()
             };
             if has_rhs {
                 KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_c8a69((*this).rhs_it);
@@ -14964,16 +15089,18 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                 // without erasing the outer entry, while `merge_loaded_properties`
                 // returns `!lhs.empty()` to prune empty inner maps during merge.
                 if has_rhs
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::IsSharedWith(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::IsSharedWith(
                         KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                         rhs_val_ptr,
                     )
-                    && !KnaMap_ValueNode_ptr_ValueNode_ptr::empty(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i))
+                    && !<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
+                        KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                    )
                 {
                     if write_idx != i {
                         maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_694_11bf5::maglev_call_LeafNode_ptr_ref_const_6ca07(unshare_fn, leaf);
                         unshared = true;
-                        pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                        pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                             KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                         );
@@ -14981,14 +15108,15 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     write_idx = write_idx.wrapping_add(1);
                     continue;
                 }
-                let mut temp_val =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                    KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                );
                 let _temp_val = rt::guard(&raw mut temp_val);
                 let keep: bool = if has_rhs {
                     maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_2f6ed::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__a7611((*this).eval_entry, *k, &raw mut temp_val, rhs_val_ptr)
                 } else {
                     (*(*this).keep_lhs_only)
-                        .call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(k, &raw mut temp_val)
+                        .call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(k, &raw mut temp_val)
                 };
                 if !keep {
                     continue;
@@ -15008,7 +15136,7 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
                     (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                         *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                 }
-                KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                     &raw mut temp_val,
                 );
@@ -15018,14 +15146,14 @@ impl maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepL
             let keep: bool = if has_rhs {
                 maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_551_2f6ed::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__a7611((*this).eval_entry, *k, KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i), rhs_val_ptr)
             } else {
-                (*(*this).keep_lhs_only).call::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>(
+                (*(*this).keep_lhs_only).call::<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>(
                     k,
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
                 )
             };
             if keep {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -15059,17 +15187,18 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
             }
             let has_rhs = KnaMap_PropertyKey_959f_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).first.op_eq(*k);
-            let rhs_val_ptr: *const KnaMap_ValueNode_ptr_ValueNode_ptr = if has_rhs {
+            let rhs_val_ptr: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> = if has_rhs {
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).second
             } else {
-                std::ptr::null::<KnaMap_ValueNode_ptr_ValueNode_ptr>()
+                std::ptr::null::<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>()
             };
             if has_rhs {
                 KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_c8a69((*this).rhs_it);
             }
             if !unshared {
-                let mut temp_val =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                    KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                );
                 let _temp_val = rt::guard(&raw mut temp_val);
                 let keep: bool = if has_rhs {
                     KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_551::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__bfc35((*this).eval_entry, *k, &raw mut temp_val, rhs_val_ptr)
@@ -15094,7 +15223,7 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
                     (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                         *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                 }
-                KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                     &raw mut temp_val,
                 );
@@ -15112,7 +15241,7 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
             };
             if keep {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -15144,17 +15273,18 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
             }
             let has_rhs = KnaMap_PropertyKey_959f_const_iterator::op_ne((*this).rhs_it, (*this).rhs_end)
                 && (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).first.op_eq(*k);
-            let rhs_val_ptr: *const KnaMap_ValueNode_ptr_ValueNode_ptr = if has_rhs {
+            let rhs_val_ptr: *const maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode> = if has_rhs {
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow((*this).rhs_it)).second
             } else {
-                std::ptr::null::<KnaMap_ValueNode_ptr_ValueNode_ptr>()
+                std::ptr::null::<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>()
             };
             if has_rhs {
                 KnaMap_PropertyKey_959f_const_iterator::maglev_op_inc_c8a69((*this).rhs_it);
             }
             if !unshared {
-                let mut temp_val =
-                    KnaMap_ValueNode_ptr_ValueNode_ptr::new(KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i));
+                let mut temp_val = <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::new(
+                    KnaMap_PropertyKey_959f_LeafNode::value(*leaf, i),
+                );
                 let _temp_val = rt::guard(&raw mut temp_val);
                 let keep: bool = if has_rhs {
                     KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_551::maglev_call_PropertyKey_ref_KnaMap_ValueNode_ptr_ValueNode__bfc35((*this).eval_entry, *k, &raw mut temp_val, rhs_val_ptr)
@@ -15179,7 +15309,7 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
                     (*KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx)).first =
                         *KnaMap_PropertyKey_959f_LeafNode::key(*leaf, i);
                 }
-                KnaMap_ValueNode_ptr_ValueNode_ptr::op_assign(
+                <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_assign(
                     KnaMap_PropertyKey_959f_LeafNode::value(*leaf, write_idx),
                     &raw mut temp_val,
                 );
@@ -15197,7 +15327,7 @@ impl KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda
             };
             if keep {
                 if write_idx != i {
-                    pair::<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>::op_assign_pair_PropertyKey_809d_ref(
+                    pair_PropertyKey_809d::op_assign_pair_PropertyKey_809d_ref(
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(write_idx),
                         KnaMap_PropertyKey_959f_LeafNode::entries(*leaf).add(i),
                     );
@@ -15415,7 +15545,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverKeepL
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -15500,7 +15630,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverKeepL
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -15584,7 +15714,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -15667,7 +15797,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -15760,7 +15890,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeFunc_
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -15855,7 +15985,7 @@ impl KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeFunc_
                     continue;
                 }
                 if write_idx == i
-                    && KnaMap_ValueNode_ptr_ValueNode_ptr::ValueEquals_ValueNode_ptr_ref(
+                    && <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::ValueEquals_ValueNode_ptr_ref(
                         temp_val,
                         *KnaMap_ValueNode_ptr_ValueNode_ptr_LeafNode::value(*leaf, i),
                     )
@@ -15921,7 +16051,7 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475,
         NeverKeepLhsOnly,
-        KnaMap_u32_MockAvailableExpression_4,
+        maglev_KnaMap_a6f8b<u32, MockAvailableExpression>,
     >;
 
 #[cfg(feature = "unittests")]
@@ -15932,13 +16062,13 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489,
         NeverKeepLhsOnly,
-        KnaMap_u32_MockAvailableExpression_4,
+        maglev_KnaMap_a6f8b<u32, MockAvailableExpression>,
     >;
 
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_638_85217 =
     KnaMap_DestructivelyMergeWith_Lambda_638<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_350,
         NeverKeepLhsOnly,
@@ -15948,7 +16078,7 @@ pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverK
 pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_638 =
     KnaMap_DestructivelyMergeWith_Lambda_638<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
         *mut KnownNodeAspects_MergeForLoop_Lambda_387,
@@ -15958,7 +16088,7 @@ pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_La
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_638_ecaa4 =
     KnaMap_DestructivelyMergeWith_Lambda_638<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_Merge_Lambda_289,
         NeverKeepLhsOnly,
@@ -15983,7 +16113,7 @@ pub type KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepL
         8,
         KnownNodeAspects_Merge_Lambda_274,
         NeverKeepLhsOnly,
-        KnaMap_u32_AvailableExpression,
+        maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
     >;
 
 pub type KnaMap_58f6_DestructivelyMergeWith_DefaultMergeFunc_882d_Lambda_638 = KnaMap_DestructivelyMergeWith_Lambda_638<
@@ -16031,7 +16161,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverK
         8,
         KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
         NeverKeepLhsOnly,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     >;
 
 pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeFunc_a509_Lambda_638 =
@@ -16041,7 +16171,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeF
         8,
         DefaultMergeFunc,
         NeverKeepLhsOnly,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     >;
 
 pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_638 =
@@ -16051,7 +16181,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_La
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_375,
         *mut KnownNodeAspects_MergeForLoop_Lambda_371,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     >;
 
 #[cfg(feature = "unittests")]
@@ -16062,7 +16192,7 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456,
         NeverKeepLhsOnly,
-        KnaMap_i32_MockNodeInfo_4,
+        maglev_KnaMap_a6f8b<i32, MockNodeInfo>,
     >;
 
 #[cfg(feature = "unittests")]
@@ -16073,7 +16203,7 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439,
         NeverKeepLhsOnly,
-        KnaMap_i32_MockNodeInfo_4,
+        maglev_KnaMap_a6f8b<i32, MockNodeInfo>,
     >;
 
 pub type KnaMap_i32_i32_4_DestructivelyMergeWith_DefaultMergeFunc_0d9b_Lambda_638 =
@@ -16167,7 +16297,7 @@ impl<Key: Copy, Value: Copy, MergeFunc: Copy, KeepLhsOnlyFunc: Copy, const N: us
         l: *mut *mut KnaMap_LeafNode<Key, Value, 8, N>,
     ) {
         *l = maglev_KnaMap_4b547::<Key, Value, N>::UnshareLeaf((*this).this_, *l);
-        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, Value, 8>;
+        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, Value>;
     }
 }
 
@@ -16184,17 +16314,17 @@ impl<Key: Copy, MergeFunc: Copy>
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_04331(
         this: *const Self,
-        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
+        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode>,
     ) {
         *l = maglev_KnaMap_49a03::<Key>::UnshareLeaf((*this).this_, *l);
-        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>;
+        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>;
     }
 }
 
 impl<T: Copy, KeepLhsOnlyFunc: Copy>
     KnaMap_DestructivelyMergeWith_Lambda_638<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut T,
         KeepLhsOnlyFunc,
@@ -16227,7 +16357,7 @@ impl<Value: Copy, MergeFunc: Copy, KeepLhsOnlyFunc: Copy, const N: usize>
         l: *mut *mut KnaMap_LeafNode<*mut ValueNode, Value, 8, N>,
     ) {
         *l = maglev_KnaMap_0a1cf::<*mut ValueNode, Value, N>::maglev_UnshareLeaf_LeafNode_ptr_d10bd((*this).this_, *l);
-        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>;
+        (*(*this).this_).root_ = *l as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>;
     }
 }
 
@@ -16302,7 +16432,7 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489,
         NeverKeepLhsOnly,
-        KnaMap_u32_MockAvailableExpression_4,
+        maglev_KnaMap_a6f8b<u32, MockAvailableExpression>,
         48,
     >;
 
@@ -16314,7 +16444,7 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475,
         NeverKeepLhsOnly,
-        KnaMap_u32_MockAvailableExpression_4,
+        maglev_KnaMap_a6f8b<u32, MockAvailableExpression>,
         48,
     >;
 
@@ -16325,7 +16455,7 @@ pub type KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepL
         8,
         KnownNodeAspects_Merge_Lambda_274,
         NeverKeepLhsOnly,
-        KnaMap_u32_AvailableExpression,
+        maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
         192,
     >;
 
@@ -16349,7 +16479,7 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439,
         NeverKeepLhsOnly,
-        KnaMap_i32_MockNodeInfo_4,
+        maglev_KnaMap_a6f8b<i32, MockNodeInfo>,
         48,
     >;
 
@@ -16361,7 +16491,7 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456,
         NeverKeepLhsOnly,
-        KnaMap_i32_MockNodeInfo_4,
+        maglev_KnaMap_a6f8b<i32, MockNodeInfo>,
         48,
     >;
 
@@ -16372,7 +16502,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_La
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_375,
         *mut KnownNodeAspects_MergeForLoop_Lambda_371,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         128,
     >;
 
@@ -16383,7 +16513,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeF
         8,
         DefaultMergeFunc,
         NeverKeepLhsOnly,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         128,
     >;
 
@@ -16394,7 +16524,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverK
         8,
         KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
         NeverKeepLhsOnly,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         128,
     >;
 
@@ -16459,7 +16589,7 @@ pub type maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambd
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_662_2b440 =
     KnaMap_DestructivelyMergeWith_Lambda_662<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_350,
         NeverKeepLhsOnly,
@@ -16470,7 +16600,7 @@ pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverK
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_662_e8162 =
     KnaMap_DestructivelyMergeWith_Lambda_662<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_Merge_Lambda_289,
         NeverKeepLhsOnly,
@@ -16481,7 +16611,7 @@ pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverK
 pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_662 =
     KnaMap_DestructivelyMergeWith_Lambda_662<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
         *mut KnownNodeAspects_MergeForLoop_Lambda_387,
@@ -16556,10 +16686,10 @@ impl<Key: Copy, Value: Copy, MergeFunc: Copy, KeepLhsOnlyFunc: Copy, const N: us
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::begin((*this).old_leaves),
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::end((*this).old_leaves),
         ) {
-            maglev_KnaMap_4b547::<Key, Value, N>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, Value, 8>);
+            maglev_KnaMap_4b547::<Key, Value, N>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, Value>);
         }
         maglev_KnaMap_4b547::<Key, Value, N>::Release((*this).this_, (*(*this).this_).root_);
-        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value, 8>>();
+        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, Value>>();
         base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::base_reserve_usize_1a041(
             (*this).out_leaves,
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, Value, 8, N>, 64, 512>::size((*this).old_leaves),
@@ -16596,28 +16726,22 @@ impl<Key: Copy, MergeFunc: Copy>
         }
         *(*this).tree_detached = true;
         for l in rt::values(
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::begin(
-                (*this).old_leaves,
-            ),
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::end(
-                (*this).old_leaves,
-            ),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::begin((*this).old_leaves),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::end((*this).old_leaves),
         ) {
-            maglev_KnaMap_49a03::<Key>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>);
+            maglev_KnaMap_49a03::<Key>::AddRef(l as *mut KnaMap_TreeNodeBase<Key, *mut ValueNode>);
         }
         maglev_KnaMap_49a03::<Key>::Release((*this).this_, (*(*this).this_).root_);
-        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>>();
-        base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::base_reserve_usize_1a041(
+        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<Key, *mut ValueNode>>();
+        base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::base_reserve_usize_1a041(
             (*this).out_leaves,
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::size(
-                (*this).old_leaves,
-            ),
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::size((*this).old_leaves),
         );
         let mut j: usize = 0;
         while j < *(*this).leaf_idx {
-            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::push_back(
+            base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::push_back(
                 (*this).out_leaves,
-                *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>, 64, 512>::op_index(
+                *base_SmallVector_fb147::<*mut KnaMap_LeafNode<Key, *mut ValueNode>, 64, 512>::op_index(
                     (*this).old_leaves,
                     j,
                 ),
@@ -16630,7 +16754,7 @@ impl<Key: Copy, MergeFunc: Copy>
 impl<T: Copy, KeepLhsOnlyFunc: Copy>
     KnaMap_DestructivelyMergeWith_Lambda_662<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut T,
         KeepLhsOnlyFunc,
@@ -16693,14 +16817,14 @@ impl<Value: Copy, MergeFunc: Copy, KeepLhsOnlyFunc: Copy, const N: usize>
             ),
         ) {
             maglev_KnaMap_0a1cf::<*mut ValueNode, Value, N>::AddRef(
-                l as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>,
+                l as *mut KnaMap_TreeNodeBase<*mut ValueNode, Value>,
             );
         }
         maglev_KnaMap_0a1cf::<*mut ValueNode, Value, N>::maglev_Release_TreeNodeBase_ptr_9e417(
             (*this).this_,
             (*(*this).this_).root_,
         );
-        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, Value, 8>>();
+        (*(*this).this_).root_ = std::ptr::null_mut::<KnaMap_TreeNodeBase<*mut ValueNode, Value>>();
         base_SmallVector_fb147::<*mut KnaMap_LeafNode<*mut ValueNode, Value, 8, N>, 64, 512>::base_reserve_usize_1a041(
             (*this).out_leaves,
             base_SmallVector_fb147::<*mut KnaMap_LeafNode<*mut ValueNode, Value, 8, N>, 64, 512>::size(
@@ -16777,7 +16901,7 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_489,
         NeverKeepLhsOnly,
-        KnaMap_u32_MockAvailableExpression_4,
+        maglev_KnaMap_a6f8b<u32, MockAvailableExpression>,
         48,
     >;
 
@@ -16788,7 +16912,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_ref_La
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_375,
         *mut KnownNodeAspects_MergeForLoop_Lambda_371,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         128,
     >;
 
@@ -16800,7 +16924,7 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_439,
         NeverKeepLhsOnly,
-        KnaMap_i32_MockNodeInfo_4,
+        maglev_KnaMap_a6f8b<i32, MockNodeInfo>,
         48,
     >;
 
@@ -16822,14 +16946,14 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_DefaultMergeF
         8,
         DefaultMergeFunc,
         NeverKeepLhsOnly,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         128,
     >;
 
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_694_11bf5 =
     KnaMap_DestructivelyMergeWith_Lambda_694<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_350,
         NeverKeepLhsOnly,
@@ -16851,7 +16975,7 @@ pub type maglev_KnaMap_0f6e_DestructivelyMergeWith_Lambda_NeverKeepLhsOnly_Lambd
 pub type maglev_KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_NeverKeepLhsOnly_Lambda_694_0caf7 =
     KnaMap_DestructivelyMergeWith_Lambda_694<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_Merge_Lambda_289,
         NeverKeepLhsOnly,
@@ -16866,7 +16990,7 @@ pub type KnaMap_ValueNode_ptr_ValueNode_ptr_DestructivelyMergeWith_Lambda_NeverK
         8,
         KnownNodeAspects_MergeForLoop_Lambda_call_Lambda_353,
         NeverKeepLhsOnly,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         128,
     >;
 
@@ -16899,14 +17023,14 @@ pub type KnaMap_u32_AvailableExpression_DestructivelyMergeWith_Lambda_NeverKeepL
         8,
         KnownNodeAspects_Merge_Lambda_274,
         NeverKeepLhsOnly,
-        KnaMap_u32_AvailableExpression,
+        maglev_KnaMap_4b547<u32, KnownNodeAspects_AvailableExpression>,
         192,
     >;
 
 pub type KnaMap_PropertyKey_959f_DestructivelyMergeWith_Lambda_ref_Lambda_ref_Lambda_694 =
     KnaMap_DestructivelyMergeWith_Lambda_694<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut KnownNodeAspects_MergeForLoop_Lambda_381,
         *mut KnownNodeAspects_MergeForLoop_Lambda_387,
@@ -16949,7 +17073,7 @@ pub type maglev_KnaMap_u32_MockAvailableExpression_4_DestructivelyMergeWith_Lamb
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_475,
         NeverKeepLhsOnly,
-        KnaMap_u32_MockAvailableExpression_4,
+        maglev_KnaMap_a6f8b<u32, MockAvailableExpression>,
         48,
     >;
 
@@ -16973,7 +17097,7 @@ pub type maglev_KnaMap_i32_MockNodeInfo_4_DestructivelyMergeWith_Lambda_NeverKee
         4,
         KnaMapTest_DestructivelyMergeWithNodeInfoAndAvailableExpressionFlavors_Test_TestBody_Lambda_456,
         NeverKeepLhsOnly,
-        KnaMap_i32_MockNodeInfo_4,
+        maglev_KnaMap_a6f8b<i32, MockNodeInfo>,
         48,
     >;
 
@@ -17053,7 +17177,7 @@ impl<Key: Copy, MergeFunc: Copy>
     #[inline]
     pub unsafe fn maglev_call_LeafNode_ptr_ref_const_5ebe7(
         this: *const Self,
-        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode, 8, 192>,
+        l: *mut *mut KnaMap_LeafNode<Key, *mut ValueNode>,
     ) {
         KnaMap_DestructivelyMergeWith_Lambda_662::<
             Key,
@@ -17073,7 +17197,7 @@ impl<Key: Copy, MergeFunc: Copy>
 impl<T: Copy, KeepLhsOnlyFunc: Copy>
     KnaMap_DestructivelyMergeWith_Lambda_694<
         PropertyKey,
-        KnaMap_ValueNode_ptr_ValueNode_ptr,
+        maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
         8,
         *mut T,
         KeepLhsOnlyFunc,
@@ -17088,7 +17212,7 @@ impl<T: Copy, KeepLhsOnlyFunc: Copy>
     ) {
         KnaMap_DestructivelyMergeWith_Lambda_662::<
             PropertyKey,
-            KnaMap_ValueNode_ptr_ValueNode_ptr,
+            maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
             8,
             *mut T,
             KeepLhsOnlyFunc,
@@ -17137,7 +17261,7 @@ impl<Value: Copy, MergeFunc: Copy, KeepLhsOnlyFunc: Copy, const N: usize>
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct KnaMap_TreeNodeBase<Key, Value, const kMaxKeys: usize> {
+pub struct KnaMap_TreeNodeBase<Key, Value, const kMaxKeys: usize = 8> {
     pub ref_count: u32,
     pub num_keys: u16,
     pub is_leaf: bool,
@@ -17146,32 +17270,22 @@ pub struct KnaMap_TreeNodeBase<Key, Value, const kMaxKeys: usize> {
 
 pub type KnaMap_i32_i32_4_TreeNodeBase = KnaMap_TreeNodeBase<i32, i32, 4>;
 
-pub type KnaMap_i32_i32_TreeNodeBase = KnaMap_TreeNodeBase<i32, i32, 8>;
-
 #[cfg(feature = "unittests")]
 pub type KnaMap_i32_MockNodeInfo_4_TreeNodeBase = KnaMap_TreeNodeBase<i32, MockNodeInfo, 4>;
 
 pub type KnaMap_i32_KnaMap_i32_i32_4_4_TreeNodeBase = KnaMap_TreeNodeBase<i32, KnaMap_i32_i32_4, 4>;
 
-pub type KnaMap_58f6_TreeNodeBase = KnaMap_TreeNodeBase<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode, 8>;
-
-pub type KnaMap_0f6e_TreeNodeBase = KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode, 8>;
+pub type KnaMap_58f6_TreeNodeBase = KnaMap_TreeNodeBase<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode>;
 
 #[cfg(feature = "unittests")]
 pub type KnaMap_u32_MockAvailableExpression_4_TreeNodeBase = KnaMap_TreeNodeBase<u32, MockAvailableExpression, 4>;
 
-pub type KnaMap_u32_AvailableExpression_TreeNodeBase =
-    KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression, 8>;
-
-pub type KnaMap_PropertyKey_959f_TreeNodeBase = KnaMap_TreeNodeBase<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8>;
-
-pub type KnaMap_ValueNode_ptr_NodeInfo_TreeNodeBase = KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo, 8>;
-
-pub type KnaMap_ValueNode_ptr_ValueNode_ptr_TreeNodeBase = KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode, 8>;
+pub type KnaMap_PropertyKey_959f_TreeNodeBase =
+    KnaMap_TreeNodeBase<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>;
 
 #[repr(C, align(8))]
 #[derive(Clone, Copy)]
-pub struct KnaMap_LeafNode<Key, Value, const kMaxKeys: usize, const N: usize> {
+pub struct KnaMap_LeafNode<Key, Value, const kMaxKeys: usize = 8, const N: usize = 192> {
     pub base: KnaMap_TreeNodeBase<Key, Value, kMaxKeys>,
     pub storage: [i8; N],
     pub _of: std::marker::PhantomData<(Key, Value)>,
@@ -17193,16 +17307,13 @@ pub type KnaMap_i32_MockNodeInfo_4_LeafNode = KnaMap_LeafNode<i32, MockNodeInfo,
 
 pub type KnaMap_i32_KnaMap_i32_i32_4_4_LeafNode = KnaMap_LeafNode<i32, KnaMap_i32_i32_4, 4, 128>;
 
-pub type KnaMap_58f6_LeafNode = KnaMap_LeafNode<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode, 8, 192>;
-
-pub type KnaMap_0f6e_LeafNode = KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode, 8, 192>;
+pub type KnaMap_58f6_LeafNode = KnaMap_LeafNode<pair<*mut ValueNode, *mut ValueNode>, *mut ValueNode>;
 
 #[cfg(feature = "unittests")]
 pub type KnaMap_u32_MockAvailableExpression_4_LeafNode = KnaMap_LeafNode<u32, MockAvailableExpression, 4, 48>;
 
-pub type KnaMap_u32_AvailableExpression_LeafNode = KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression, 8, 192>;
-
-pub type KnaMap_PropertyKey_959f_LeafNode = KnaMap_LeafNode<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr, 8, 256>;
+pub type KnaMap_PropertyKey_959f_LeafNode =
+    KnaMap_LeafNode<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>, 8, 256>;
 
 pub type KnaMap_ValueNode_ptr_NodeInfo_LeafNode = KnaMap_LeafNode<*mut ValueNode, NodeInfo, 8, 576>;
 
@@ -17247,9 +17358,9 @@ impl<Key: Copy, Value: Copy> maglev_KnaMap_InternalNode_a30cf<Key, Value> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct maglev_KnaMap_InternalNode_aa5d7<Key, Value> {
-    pub base: KnaMap_TreeNodeBase<Key, Value, 8>,
+    pub base: KnaMap_TreeNodeBase<Key, Value>,
     pub key_storage: [i8; 32],
-    pub children: [*mut KnaMap_TreeNodeBase<Key, Value, 8>; 9],
+    pub children: [*mut KnaMap_TreeNodeBase<Key, Value>; 9],
     pub _of: std::marker::PhantomData<(Key, Value)>,
 }
 
@@ -17263,9 +17374,9 @@ impl<Key: Copy, Value: Copy> maglev_KnaMap_InternalNode_aa5d7<Key, Value> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct maglev_KnaMap_InternalNode_b717b<Key> {
-    pub base: KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>,
+    pub base: KnaMap_TreeNodeBase<Key, *mut ValueNode>,
     pub key_storage: [i8; 128],
-    pub children: [*mut KnaMap_TreeNodeBase<Key, *mut ValueNode, 8>; 9],
+    pub children: [*mut KnaMap_TreeNodeBase<Key, *mut ValueNode>; 9],
     pub _of: std::marker::PhantomData<Key>,
 }
 
@@ -17281,9 +17392,9 @@ pub type KnaMap_58f6_InternalNode = maglev_KnaMap_InternalNode_b717b<pair<*mut V
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct maglev_KnaMap_InternalNode_12389<Key, Value> {
-    pub base: KnaMap_TreeNodeBase<Key, Value, 8>,
+    pub base: KnaMap_TreeNodeBase<Key, Value>,
     pub key_storage: [i8; 64],
-    pub children: [*mut KnaMap_TreeNodeBase<Key, Value, 8>; 9],
+    pub children: [*mut KnaMap_TreeNodeBase<Key, Value>; 9],
     pub _of: std::marker::PhantomData<(Key, Value)>,
 }
 
@@ -17293,6 +17404,9 @@ impl<Key: Copy, Value: Copy> maglev_KnaMap_InternalNode_12389<Key, Value> {
         (&raw const *self as *mut u8).add(72) as *mut *mut maglev_KnaMap_InternalNode_12389<Key, Value>
     }
 }
+
+pub type KnaMap_PropertyKey_959f_InternalNode =
+    maglev_KnaMap_InternalNode_12389<PropertyKey, maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>;
 
 impl<Key: Copy, Value: Copy> maglev_KnaMap_InternalNode_a30cf<Key, Value> {
     #[inline]
@@ -17376,9 +17490,9 @@ pub type KnaMap_u32_AvailableExpression_PathEntry = KnaMap_PathEntry<
 
 pub type KnaMap_PropertyKey_959f_PathEntry = KnaMap_PathEntry<
     PropertyKey,
-    KnaMap_ValueNode_ptr_ValueNode_ptr,
+    maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>,
     8,
-    maglev_KnaMap_InternalNode_12389<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+    KnaMap_PropertyKey_959f_InternalNode,
 >;
 
 pub type KnaMap_ValueNode_ptr_NodeInfo_PathEntry =
@@ -17416,8 +17530,8 @@ impl KnaMap_i32_i32 {
 impl KnaMap_PropertyKey_959f {
     #[inline]
     pub unsafe fn CanSkipSharedRange_pair_PropertyKey_809d_ptr<MergeFunc: Copy>(
-        first: *mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
-        last: *mut pair<PropertyKey, KnaMap_ValueNode_ptr_ValueNode_ptr>,
+        first: *mut pair_PropertyKey_809d,
+        last: *mut pair_PropertyKey_809d,
         merge: *mut MergeFunc,
     ) -> bool {
         // `LoadedPropertyMap` (`KnaMap<PropertyKey, PropertyObjectMap>`) retains
@@ -17427,7 +17541,7 @@ impl KnaMap_PropertyKey_959f {
         // non-empty.
         let mut it = first;
         while it != last {
-            if KnaMap_ValueNode_ptr_ValueNode_ptr::empty(&raw const (*it).second) {
+            if <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(&raw const (*it).second) {
                 return false;
             }
             it = it.add(1);
@@ -17448,7 +17562,7 @@ impl KnaMap_PropertyKey_959f {
         // non-empty.
         let mut it = first;
         while KnaMap_PropertyKey_959f_const_iterator::op_ne(&raw const it, &raw const last) {
-            if KnaMap_ValueNode_ptr_ValueNode_ptr::empty(
+            if <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::empty(
                 &raw const (*KnaMap_PropertyKey_959f_const_iterator::op_arrow(&raw const it)).second,
             ) {
                 return false;

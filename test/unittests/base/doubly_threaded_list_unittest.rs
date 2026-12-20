@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_3849, unique_ptr_7921};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::doubly_threaded_list::{
     base_DoublyThreadedList_Elem_ptr_54511, base_DoublyThreadedList_Elem_ptr_723e6,
@@ -840,7 +840,7 @@ impl DoublyThreadedListTest_BasicTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_76, Message);
-                    rt::temp!(t_79, string);
+                    rt::temp!(t_79, basic_string<i8>);
                     rt::temp!(t_78, AssertHelper);
                     Message::ctor(t_76.p());
                     let a_77 = t_76.live() as *const Message;
@@ -853,7 +853,7 @@ impl DoublyThreadedListTest_BasicTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         77,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_79.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -875,11 +875,11 @@ pub static DoublyThreadedListTest_BasicTest_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DoublyThreadedListTest_BasicTest_Test_test_info_() {
     *DoublyThreadedListTest_BasicTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7921);
-        string::ctor_0(t_1.p(), c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicTest".as_ptr(),
@@ -889,7 +889,7 @@ pub unsafe fn start_DoublyThreadedListTest_BasicTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1173,7 +1173,7 @@ impl DoublyThreadedListTest_IteratorTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -1186,7 +1186,7 @@ impl DoublyThreadedListTest_IteratorTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1356,7 +1356,7 @@ impl DoublyThreadedListTest_IteratorTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_35, Message);
-                    rt::temp!(t_38, string);
+                    rt::temp!(t_38, basic_string<i8>);
                     rt::temp!(t_37, AssertHelper);
                     Message::ctor(t_35.p());
                     let a_36 = t_35.live() as *const Message;
@@ -1369,7 +1369,7 @@ impl DoublyThreadedListTest_IteratorTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_38.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1426,7 +1426,7 @@ impl DoublyThreadedListTest_IteratorTest_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -1439,7 +1439,7 @@ impl DoublyThreadedListTest_IteratorTest_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1694,11 +1694,11 @@ pub static DoublyThreadedListTest_IteratorTest_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_DoublyThreadedListTest_IteratorTest_Test_test_info_() {
     *DoublyThreadedListTest_IteratorTest_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3849);
-            string::ctor_0(t_1.p(), c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DoublyThreadedListTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"IteratorTest".as_ptr(),
@@ -1708,7 +1708,7 @@ pub unsafe fn start_DoublyThreadedListTest_IteratorTest_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/doubly-threaded-list-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

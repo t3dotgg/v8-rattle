@@ -21,7 +21,7 @@ use crate::lib::__vector::vector::{
     vector_WasmTable, vector_WasmTag, vector_unique_ptr_WasmFunctionCompiler,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{HeapObjectSizeTag, SharedFlagTag};
 use crate::src::base::logging::{
@@ -65,12 +65,12 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::contexts::Context;
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, TaggedArrayBase_bb52,
-    TrustedFixedArray, kDefaultMode,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, TaggedArrayBase_bb52, TrustedFixedArray,
+    kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::fixed_primitive_array::{
-    ByteArray, PrimitiveArrayBase_ByteArray_u8, TrustedByteArray, TrustedFixedAddressArray,
+    ByteArray, PrimitiveArrayBase, TrustedByteArray, TrustedFixedAddressArray,
 };
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{HeapObject, IsHeapNumber};
@@ -86,7 +86,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Union_Smi_TrustedObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Smi_TrustedObject, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -112,7 +112,7 @@ use crate::src::wasm::wasm_constants::kWasmPageSize;
 use crate::src::wasm::wasm_debug::DebugInfo;
 use crate::src::wasm::wasm_engine::{GetWasmEngine, GetWasmImportWrapperCache, WasmEngine};
 use crate::src::wasm::wasm_features::{CompileTimeImports, WasmDetectedFeatures, WasmEnabledFeatures};
-use crate::src::wasm::wasm_import_wrapper_cache::{ImportWrapperCacheKey, ImportWrapperCacheKey_Hash};
+use crate::src::wasm::wasm_import_wrapper_cache::ImportWrapperCacheKey;
 use crate::src::wasm::wasm_js::WasmJs;
 use crate::src::wasm::wasm_module::{
     AddressType, LazilyGeneratedNames, UpdateComputedInformation, WasmDataSegment, WasmFunction, WasmGlobal,
@@ -168,7 +168,7 @@ pub unsafe fn IsSameNan_f64(expected: f64, actual: f64) -> bool {
 pub unsafe fn GetDispatchTable(
     instance: DirectHandle<WasmTrustedInstanceData>,
     table_index: u32,
-) -> internal_Tagged_c3d49<WasmDispatchTable, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<WasmDispatchTable> {
     let table = TaggedArrayBase_a8fc::internal_get_u32_const_c2ed7(
         WasmTrustedInstanceData::dispatch_tables(instance.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             .op_arrow() as *const TaggedArrayBase_a8fc,
@@ -279,7 +279,7 @@ impl TestingModuleBuilder {
         );
         WasmTrustedInstanceData::set_tables(
             (*this).trusted_instance_data_.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr((*this).isolate_).empty_fixed_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -324,8 +324,8 @@ impl TestingModuleBuilder {
                     .op_arrow(),
                 ) as i32;
             }
-            let mut wrapper_handle = WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::GetCompiled(
-                GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+            let mut wrapper_handle = <WasmWrapperCache<ImportWrapperCacheKey>>::GetCompiled(
+                GetWasmImportWrapperCache() as *mut WasmWrapperCache<ImportWrapperCacheKey>,
                 isolate,
                 ImportWrapperCacheKey::new(kind, sig, expected_arity, kNoSuspend),
             );
@@ -334,7 +334,7 @@ impl TestingModuleBuilder {
                 &mut ImportedFunctionEntry::new((*this).trusted_instance_data_, maybe_import_index as i32),
                 (*this).isolate_,
                 callable,
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(&raw mut wrapper_handle),
+                <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(&raw mut wrapper_handle),
                 ResolvedWasmImport::suspend(resolved),
                 sig,
             );
@@ -351,7 +351,7 @@ impl TestingModuleBuilder {
             (*this).native_module_,
             &mut rt::scoped(UniqueArray::<u8, *const u8>::base_new_b2129()).0,
         );
-        shared_ptr::<WasmModule, *mut WasmModule>::dtor(&raw mut (*this).module_);
+        <shared_ptr<WasmModule>>::dtor(&raw mut (*this).module_);
     }
 
     pub unsafe fn AddMemory(
@@ -404,9 +404,9 @@ impl TestingModuleBuilder {
                 AllocationHint::new(),
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             memory_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(memory_object.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -733,7 +733,7 @@ impl TestingModuleBuilder {
                             FunctionTargetAndImplicitArg::implicit_arg(&raw mut entry).internal_op_deref_const_6bcd5(),
                             SourceLocation::CurrentIfDebug(),
                         ),
-                        shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_8c1f9(
+                        <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_8c1f9(
                             optional_shared_ptr_WasmWrapperHandle::__Cr_op_deref_6c06b(&raw mut maybe_wrapper),
                         ),
                         sig_id,
@@ -774,8 +774,9 @@ impl TestingModuleBuilder {
             1,
             allocation_type::kYoung,
         ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            new_tables.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            new_tables.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase<FixedArray, Object>,
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
                 old_tables.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             )),
@@ -796,22 +797,22 @@ impl TestingModuleBuilder {
         // set", e.g. for function names.
         let bytes_offset: u32 = if old_size != 0 { old_size } else { 1 };
         let new_size = (bytes_offset as usize).wrapping_add(bytes.size());
-        let mut new_bytes = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(&raw mut new_bytes, new_size);
+        let mut new_bytes = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(&raw mut new_bytes, new_size);
         let _new_bytes = rt::guard(&raw mut new_bytes);
         if old_size > 0 {
             rt::memcpy(
-                UniqueArray::<u8, *mut u8>::begin(&raw const new_bytes) as *mut rt::c_void,
+                <UniqueArray<u8>>::begin(&raw const new_bytes) as *mut rt::c_void,
                 old_bytes.begin() as *const rt::c_void,
                 old_size as usize,
             );
         } else {
             // Set the unused byte. It is never decoded, but the bytes are used as the
             // key in the native module cache.
-            *UniqueArray::<u8, *mut u8>::base_op_index_usize_const_9276d(&raw const new_bytes, 0) = 0;
+            *<UniqueArray<u8>>::base_op_index_usize_const_9276d(&raw const new_bytes, 0) = 0;
         }
         rt::memcpy(
-            UniqueArray::<u8, *mut u8>::begin(&raw const new_bytes).offset(bytes_offset as isize) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const new_bytes).offset(bytes_offset as isize) as *mut rt::c_void,
             bytes.begin() as *const rt::c_void,
             bytes.size(),
         );
@@ -938,7 +939,7 @@ impl TestingModuleBuilder {
             kMaxFunctions as i32,
             estimated_code_section_length as usize,
         );
-        let mut native_module: shared_ptr<NativeModule, *mut NativeModule> = {
+        let mut native_module: shared_ptr<NativeModule> = {
             rt::temp!(t_1, CompileTimeImports);
             WasmEngine::NewNativeModule(
                 GetWasmEngine(),
@@ -976,13 +977,13 @@ impl TestingModuleBuilder {
             ),
         );
         fill_u8_ptr_i32(
-            PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
                 globals_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut PrimitiveArrayBase_ByteArray_u8,
+                    as *mut PrimitiveArrayBase<ByteArray, u8>,
             ),
-            PrimitiveArrayBase_ByteArray_u8::internal_end_3258b(
+            <PrimitiveArrayBase<ByteArray, u8>>::internal_end_3258b(
                 globals_buffer.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut PrimitiveArrayBase_ByteArray_u8,
+                    as *mut PrimitiveArrayBase<ByteArray, u8>,
             ),
             &0,
         );
@@ -991,7 +992,7 @@ impl TestingModuleBuilder {
         let trusted_data = WasmTrustedInstanceData::New(
             (*this).isolate_,
             module_object,
-            shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_8c1f9(&raw mut native_module),
+            <shared_ptr<NativeModule>>::__Cr_new_T_8c1f9(&raw mut native_module),
             MaybeDirectHandle::<Map>::new(),
         );
         // TODO(42204563): Avoid crashing if the instance object is not available.
@@ -1062,22 +1063,22 @@ impl WasmFunctionCompiler {
         let wire_bytes = NativeModule::wire_bytes(native_module);
         let mut env = CompilationEnv::ForModule(native_module);
         let _env = rt::guard(&raw mut env);
-        let mut func_wire_bytes = rt::room!(UniqueArray<u8, *mut u8>);
-        UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(
+        let mut func_wire_bytes = rt::room!(UniqueArray<u8>);
+        <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(
             &raw mut func_wire_bytes,
             (*(*this).function_).code.length() as usize,
         );
         let _func_wire_bytes = rt::guard(&raw mut func_wire_bytes);
         rt::memcpy(
-            UniqueArray::<u8, *mut u8>::begin(&raw const func_wire_bytes) as *mut rt::c_void,
+            <UniqueArray<u8>>::begin(&raw const func_wire_bytes) as *mut rt::c_void,
             wire_bytes.begin().offset((*(*this).function_).code.offset() as isize) as *const rt::c_void,
-            UniqueArray::<u8, *mut u8>::size(&raw const func_wire_bytes),
+            <UniqueArray<u8>>::size(&raw const func_wire_bytes),
         );
         let func_body = FunctionBody::new(
             (*(*this).function_).sig,
             (*(*this).function_).code.offset(),
-            UniqueArray::<u8, *mut u8>::begin(&raw const func_wire_bytes),
-            UniqueArray::<u8, *mut u8>::base_end_const_b725b(&raw const func_wire_bytes),
+            <UniqueArray<u8>>::begin(&raw const func_wire_bytes),
+            <UniqueArray<u8>>::base_end_const_b725b(&raw const func_wire_bytes),
         );
         let for_debugging: ForDebugging =
             if NativeModule::IsInDebugState(native_module) { kForDebugging } else { kNotForDebugging };
@@ -1095,9 +1096,9 @@ impl WasmFunctionCompiler {
         if Result_::<*mut rt::c_void>::failed(validation_result) {
             V8_Fatal(
                 c"Validation failed: %s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(Result_::<*mut rt::c_void>::error_const(
-                    validation_result
-                )))),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                    Result_::<*mut rt::c_void>::error_const(validation_result)
+                ))),
             );
         }
         if FlagValues::wasm_jitless.to_bool() {
@@ -1135,7 +1136,7 @@ impl WasmFunctionCompiler {
                 kAlreadyValidated,
             );
             {
-                rt::temp!(t_4, shared_ptr<WireBytesStorage, *mut WireBytesStorage>);
+                rt::temp!(t_4, shared_ptr<WireBytesStorage>);
                 rt::temp!(t_3, WasmCompilationResult);
                 WasmCompilationUnit::ExecuteCompilation(
                     t_3.p(),
@@ -1258,7 +1259,7 @@ pub struct ManuallyImportedJSFunction {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestingModuleBuilder {
-    pub module_: shared_ptr<WasmModule, *mut WasmModule>,
+    pub module_: shared_ptr<WasmModule>,
     pub isolate_: *mut Isolate,
     pub enabled_features_: WasmEnabledFeatures,
     pub global_offset_: u32,

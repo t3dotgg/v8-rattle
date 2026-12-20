@@ -1,7 +1,7 @@
 // From third_party/google_benchmark_chrome/src/src/thread_manager.h
 
 use crate::lib::map::UserCounters;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{NotSkipped, Skipped};
 use crate::third_party::google_benchmark_chrome::src::src::mutex::{Barrier, Mutex};
 
@@ -47,8 +47,8 @@ pub struct ThreadManager_Result_ {
     pub cpu_time_used: f64,
     pub manual_time_used: f64,
     pub complexity_n: isize,
-    pub report_label_: string,
-    pub skip_message_: string,
+    pub report_label_: basic_string<i8>,
+    pub skip_message_: basic_string<i8>,
     pub skipped_: Skipped,
     pub counters: UserCounters,
 }
@@ -61,8 +61,8 @@ impl ThreadManager_Result_ {
         (*this).cpu_time_used = 0.0;
         (*this).manual_time_used = 0.0;
         (*this).complexity_n = 0;
-        string::ctor(&raw mut (*this).report_label_);
-        string::ctor(&raw mut (*this).skip_message_);
+        <basic_string<i8>>::ctor(&raw mut (*this).report_label_);
+        <basic_string<i8>>::ctor(&raw mut (*this).skip_message_);
         (*this).skipped_ = NotSkipped;
         UserCounters::ctor(&raw mut (*this).counters);
     }
@@ -74,8 +74,14 @@ impl ThreadManager_Result_ {
         (*this).cpu_time_used = (*p1).cpu_time_used;
         (*this).manual_time_used = (*p1).manual_time_used;
         (*this).complexity_n = (*p1).complexity_n;
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).report_label_, &raw const (*p1).report_label_);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).skip_message_, &raw const (*p1).skip_message_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).report_label_,
+            &raw const (*p1).report_label_,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).skip_message_,
+            &raw const (*p1).skip_message_,
+        );
         (*this).skipped_ = (*p1).skipped_;
         UserCounters::__Cr_op_assign_UserCounters_ref_52a0f(&raw mut (*this).counters, &raw const (*p1).counters);
         this
@@ -88,8 +94,14 @@ impl ThreadManager_Result_ {
         (*this).cpu_time_used = (*p1).cpu_time_used;
         (*this).manual_time_used = (*p1).manual_time_used;
         (*this).complexity_n = (*p1).complexity_n;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).report_label_, &raw mut (*p1).report_label_);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).skip_message_, &raw mut (*p1).skip_message_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).report_label_,
+            &raw mut (*p1).report_label_,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).skip_message_,
+            &raw mut (*p1).skip_message_,
+        );
         (*this).skipped_ = (*p1).skipped_;
         UserCounters::__Cr_op_assign_UserCounters_ref_bd135(&raw mut (*this).counters, &raw mut (*p1).counters);
         this
@@ -98,7 +110,7 @@ impl ThreadManager_Result_ {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         UserCounters::__Cr_dtor_10063(&raw mut (*this).counters);
-        string::__Cr_dtor_8796b(&raw mut (*this).skip_message_);
-        string::__Cr_dtor_8796b(&raw mut (*this).report_label_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).skip_message_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).report_label_);
     }
 }

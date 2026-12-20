@@ -124,19 +124,20 @@ pub unsafe fn fast_hash_combine_bool(seed: usize, args: *mut bool) -> usize {
 
 pub unsafe fn cse_fast_hash_combine_usize_T_74_2ee69(seed: usize, args: *const u8) -> usize {
     let mut hash = seed;
-    cse_fast_hash_combine_Lambda_76_99e77::<*const u8, *const u8>::cse_call_const_a86ef(
-        &cse_fast_hash_combine_Lambda_76_99e77::<*const u8, *const u8> {
-            hash: &raw mut hash,
-            args,
-            _of: std::marker::PhantomData,
-        },
-    );
+    <cse_fast_hash_combine_Lambda_76_99e77<*const u8>>::cse_call_const_a86ef(&cse_fast_hash_combine_Lambda_76_99e77::<
+        *const u8,
+        *const u8,
+    > {
+        hash: &raw mut hash,
+        args,
+        _of: std::marker::PhantomData,
+    });
     hash
 }
 
 pub unsafe fn fast_hash_combine_bool_ref(seed: usize, args: *const bool) -> usize {
     let mut hash = seed;
-    cse_fast_hash_combine_Lambda_76_99e77::<*const bool, *const bool>::cse_call_const_92802(
+    <cse_fast_hash_combine_Lambda_76_99e77<*const bool>>::cse_call_const_92802(
         &cse_fast_hash_combine_Lambda_76_99e77::<*const bool, *const bool> {
             hash: &raw mut hash,
             args,
@@ -152,8 +153,12 @@ pub unsafe fn fast_hash_combine_i32_ref_DeoptimizeReason_ref(
     args_3: *const DeoptimizeReason,
 ) -> usize {
     let mut hash = seed;
-    let t_1 = fast_hash_combine_6c29_Lambda { hash: &raw mut hash, args, _of: std::marker::PhantomData };
-    fast_hash_combine_6c29_Lambda::cse_call_const_c7c09(&raw const t_1);
+    let t_1 = cse_fast_hash_combine_Lambda_76_7857d::<*const i32, *const u8, *const i32> {
+        hash: &raw mut hash,
+        args,
+        _of: std::marker::PhantomData,
+    };
+    <cse_fast_hash_combine_Lambda_76_7857d<*const i32, *const u8>>::cse_call_const_c7c09(&raw const t_1);
     cse_fast_hash_combine_i32_ref_DeoptimizeReason_ref_Lambda_76_d666d::cse_call_const_8f143(
         &cse_fast_hash_combine_i32_ref_DeoptimizeReason_ref_Lambda_76_d666d {
             hash: &raw mut hash,
@@ -166,7 +171,7 @@ pub unsafe fn fast_hash_combine_i32_ref_DeoptimizeReason_ref(
 
 pub unsafe fn cse_fast_hash_combine_usize_T_74_b0955(seed: usize, args: *const u32) -> usize {
     let mut hash = seed;
-    cse_fast_hash_combine_Lambda_76_99e77::<*const u32, *const u32>::cse_call_const_dc885(
+    <cse_fast_hash_combine_Lambda_76_99e77<*const u32>>::cse_call_const_dc885(
         &cse_fast_hash_combine_Lambda_76_99e77::<*const u32, *const u32> {
             hash: &raw mut hash,
             args,
@@ -182,12 +187,14 @@ pub unsafe fn cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_usize_Float
     args_3: *const DeoptimizeReason,
 ) -> usize {
     let mut hash = seed;
-    let t_1 = cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_f5e5e {
+    let t_1 = cse_fast_hash_combine_Lambda_76_7857d::<*const Float64, *const DeoptimizeReason, *const Float64> {
         hash: &raw mut hash,
         args,
         _of: std::marker::PhantomData,
     };
-    cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_f5e5e::cse_call_const_5d248(&raw const t_1);
+    <cse_fast_hash_combine_Lambda_76_7857d<*const Float64, *const DeoptimizeReason>>::cse_call_const_5d248(
+        &raw const t_1,
+    );
     cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_8d7b1::cse_call_const_8f143(
         &cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_8d7b1 {
             hash: &raw mut hash,
@@ -200,7 +207,7 @@ pub unsafe fn cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_usize_Float
 
 pub unsafe fn cse_fast_hash_combine_usize_T_74_d168d(seed: usize, args: *const i32) -> usize {
     let mut hash = seed;
-    cse_fast_hash_combine_Lambda_76_99e77::<*const i32, *const i32>::cse_call_const_4a5bf(
+    <cse_fast_hash_combine_Lambda_76_99e77<*const i32>>::cse_call_const_4a5bf(
         &cse_fast_hash_combine_Lambda_76_99e77::<*const i32, *const i32> {
             hash: &raw mut hash,
             args,
@@ -212,8 +219,8 @@ pub unsafe fn cse_fast_hash_combine_usize_T_74_d168d(seed: usize, args: *const i
 
 pub unsafe fn fast_hash_combine_ZoneCompactSet_MapRef_ref(seed: usize, args: *const ZoneCompactSet<MapRef>) -> usize {
     let mut hash = seed;
-    fast_hash_combine_ZoneCompactSet_MapRef_ref_Lambda::cse_call_const_c18ca(
-        &fast_hash_combine_ZoneCompactSet_MapRef_ref_Lambda {
+    <cse_fast_hash_combine_Lambda_76_99e77<*const ZoneCompactSet<MapRef>>>::cse_call_const_c18ca(
+        &cse_fast_hash_combine_Lambda_76_99e77::<*const ZoneCompactSet<MapRef>, *const ZoneCompactSet<MapRef>> {
             hash: &raw mut hash,
             args,
             _of: std::marker::PhantomData,
@@ -233,16 +240,14 @@ pub unsafe fn fast_hash_combine_usize_T_DeoptimizeReason_ref_74<T: Copy>(
         args,
         _of: std::marker::PhantomData,
     };
-    cse_fast_hash_combine_Lambda_76_7857d::<*const T, *const DeoptimizeReason, *const T>::cse_call_const_da453(
-        &raw const t_1,
-    );
+    <cse_fast_hash_combine_Lambda_76_7857d<*const T, *const DeoptimizeReason>>::cse_call_const_da453(&raw const t_1);
     cse_fast_hash_combine_Lambda_76_7857d::<*const T, *const DeoptimizeReason, *const DeoptimizeReason>::cse_call_const_8f143(&cse_fast_hash_combine_Lambda_76_7857d::<*const T, *const DeoptimizeReason, *const DeoptimizeReason> { hash: &raw mut hash, args: args_3, _of: std::marker::PhantomData });
     hash
 }
 
 pub unsafe fn cse_fast_hash_combine_NameRef_ref_usize_NameRef_ref_74_1b58f(seed: usize, args: *const NameRef) -> usize {
     let mut hash = seed;
-    cse_fast_hash_combine_Lambda_76_99e77::<*const NameRef, *const NameRef>::cse_call_const_85b4d(
+    <cse_fast_hash_combine_Lambda_76_99e77<*const NameRef>>::cse_call_const_85b4d(
         &cse_fast_hash_combine_Lambda_76_99e77::<*const NameRef, *const NameRef> {
             hash: &raw mut hash,
             args,
@@ -258,8 +263,12 @@ pub unsafe fn cse_fast_hash_combine_usize_AssertCondition_ref_T_74_59a1b(
     args_3: *const u8,
 ) -> usize {
     let mut hash = seed;
-    let t_1 = fast_hash_combine_6c29_Lambda { hash: &raw mut hash, args, _of: std::marker::PhantomData };
-    fast_hash_combine_6c29_Lambda::cse_call_const_7f861(&raw const t_1);
+    let t_1 = cse_fast_hash_combine_Lambda_76_7857d::<*const i32, *const u8, *const i32> {
+        hash: &raw mut hash,
+        args,
+        _of: std::marker::PhantomData,
+    };
+    <cse_fast_hash_combine_Lambda_76_7857d<*const i32, *const u8>>::cse_call_const_7f861(&raw const t_1);
     cse_fast_hash_combine_i32_ref_DeoptimizeReason_ref_Lambda_76_d666d::cse_call_const_8f143(
         &cse_fast_hash_combine_i32_ref_DeoptimizeReason_ref_Lambda_76_d666d {
             hash: &raw mut hash,
@@ -277,20 +286,16 @@ pub unsafe fn fast_hash_combine_CheckType_ref_5085(
     args_4: *const InstanceType,
 ) -> usize {
     let mut hash = seed;
-    let t_1 = cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_17f1c {
-        hash: &raw mut hash,
-        args,
-        _of: std::marker::PhantomData,
-    };
-    cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_17f1c::cse_call_const_44936(&raw const t_1);
-    let t_2 = cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_1d4d2 {
+    let t_1 = fast_hash_combine_CheckType_ref_5085_Lambda { hash: &raw mut hash, args, _of: std::marker::PhantomData };
+    fast_hash_combine_CheckType_ref_5085_Lambda::cse_call_const_44936(&raw const t_1);
+    let t_2 = cse_fast_hash_combine_Lambda_76_11055::<*const i32, *const u16, *const u16> {
         hash: &raw mut hash,
         args: args_3,
         _of: std::marker::PhantomData,
     };
-    cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_1d4d2::cse_call_const_9a8ab(&raw const t_2);
-    cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_1d4d2::cse_call_const_9a8ab(
-        &cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_1d4d2 {
+    <cse_fast_hash_combine_Lambda_76_11055<*const i32, *const u16>>::cse_call_const_9a8ab(&raw const t_2);
+    <cse_fast_hash_combine_Lambda_76_11055<*const i32, *const u16>>::cse_call_const_9a8ab(
+        &cse_fast_hash_combine_Lambda_76_11055::<*const i32, *const u16, *const u16> {
             hash: &raw mut hash,
             args: args_4,
             _of: std::marker::PhantomData,
@@ -306,7 +311,7 @@ pub unsafe fn fast_hash_combine_usize_i32_ref_T_74<Args1: Copy>(seed: usize, arg
         args,
         _of: std::marker::PhantomData,
     };
-    cse_fast_hash_combine_Lambda_76_7857d::<*mut i32, Args1, *mut i32>::cse_call_const_ed445(&raw const t_1);
+    <cse_fast_hash_combine_Lambda_76_7857d<*mut i32, Args1>>::cse_call_const_ed445(&raw const t_1);
     cse_fast_hash_combine_Lambda_76_7857d::<*mut i32, Args1, *mut u8>::cse_call_const_55035(
         &cse_fast_hash_combine_Lambda_76_7857d::<*mut i32, Args1, *mut u8> {
             hash: &raw mut hash,
@@ -519,12 +524,12 @@ pub unsafe fn cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_usize_Float
     args_3: *mut DeoptimizeReason,
 ) -> usize {
     let mut hash = seed;
-    let t_1 = cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_35c11 {
+    let t_1 = cse_fast_hash_combine_Lambda_76_7857d::<*mut Float64, *mut DeoptimizeReason, *mut Float64> {
         hash: &raw mut hash,
         args,
         _of: std::marker::PhantomData,
     };
-    cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_35c11::cse_call_const_5ed01(&raw const t_1);
+    <cse_fast_hash_combine_Lambda_76_7857d<*mut Float64, *mut DeoptimizeReason>>::cse_call_const_5ed01(&raw const t_1);
     cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_fb24e::cse_call_const_55035(
         &cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_fb24e {
             hash: &raw mut hash,
@@ -579,7 +584,7 @@ pub unsafe fn fast_hash_combine_usize_T_T_74<T: Copy, Args0: Copy, Args1: Copy>(
 
 pub unsafe fn cse_fast_hash_combine_NameRef_ref_usize_NameRef_ref_74_76393(seed: usize, args: *mut NameRef) -> usize {
     let mut hash = seed;
-    cse_fast_hash_combine_Lambda_76_99e77::<*mut NameRef, *mut NameRef>::cse_call_const_7b30c(
+    <cse_fast_hash_combine_Lambda_76_99e77<*mut NameRef>>::cse_call_const_7b30c(
         &cse_fast_hash_combine_Lambda_76_99e77::<*mut NameRef, *mut NameRef> {
             hash: &raw mut hash,
             args,
@@ -662,20 +667,16 @@ pub unsafe fn fast_hash_combine_CheckType_ec26(
     args_4: *mut InstanceType,
 ) -> usize {
     let mut hash = seed;
-    let t_1 = cse_fast_hash_combine_CheckType_ec26_Lambda_76_9e6ea {
-        hash: &raw mut hash,
-        args,
-        _of: std::marker::PhantomData,
-    };
-    cse_fast_hash_combine_CheckType_ec26_Lambda_76_9e6ea::cse_call_const_2d32d(&raw const t_1);
-    let t_2 = cse_fast_hash_combine_CheckType_ec26_Lambda_76_9158c {
+    let t_1 = fast_hash_combine_CheckType_ec26_Lambda { hash: &raw mut hash, args, _of: std::marker::PhantomData };
+    fast_hash_combine_CheckType_ec26_Lambda::cse_call_const_2d32d(&raw const t_1);
+    let t_2 = cse_fast_hash_combine_Lambda_76_11055::<i32, *mut u16, *mut u16> {
         hash: &raw mut hash,
         args: args_3,
         _of: std::marker::PhantomData,
     };
-    cse_fast_hash_combine_CheckType_ec26_Lambda_76_9158c::cse_call_const_9300b(&raw const t_2);
-    cse_fast_hash_combine_CheckType_ec26_Lambda_76_9158c::cse_call_const_9300b(
-        &cse_fast_hash_combine_CheckType_ec26_Lambda_76_9158c {
+    <cse_fast_hash_combine_Lambda_76_11055<i32, *mut u16>>::cse_call_const_9300b(&raw const t_2);
+    <cse_fast_hash_combine_Lambda_76_11055<i32, *mut u16>>::cse_call_const_9300b(
+        &cse_fast_hash_combine_Lambda_76_11055::<i32, *mut u16, *mut u16> {
             hash: &raw mut hash,
             args: args_4,
             _of: std::marker::PhantomData,
@@ -686,49 +687,35 @@ pub unsafe fn fast_hash_combine_CheckType_ec26(
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct cse_fast_hash_combine_Lambda_76_7857d<Args0, Args1, T> {
+pub struct cse_fast_hash_combine_Lambda_76_7857d<Args0, Args1, T = Args0> {
     pub hash: *mut usize,
     pub args: T,
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
-pub type cse_fast_hash_combine_391e_Lambda_76_6063d =
-    cse_fast_hash_combine_Lambda_76_7857d<*const HeapObjectRef, *const DeoptimizeReason, *const HeapObjectRef>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct cse_fast_hash_combine_Lambda_76_99e77<Args0, T> {
+pub struct cse_fast_hash_combine_Lambda_76_99e77<Args0, T = Args0> {
     pub hash: *mut usize,
     pub args: T,
     pub _of: std::marker::PhantomData<Args0>,
 }
 
-pub type cse_fast_hash_combine_6bb6_Lambda_76_23a67 = cse_fast_hash_combine_Lambda_76_7857d<
-    *const InternalizedStringRef,
-    *const DeoptimizeReason,
-    *const InternalizedStringRef,
->;
-
-pub type cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_f5e5e =
-    cse_fast_hash_combine_Lambda_76_7857d<*const Float64, *const DeoptimizeReason, *const Float64>;
-
-pub type fast_hash_combine_6c29_Lambda = cse_fast_hash_combine_Lambda_76_7857d<*const i32, *const u8, *const i32>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct cse_fast_hash_combine_Lambda_76_11055<Args0, Args1, T> {
+pub struct cse_fast_hash_combine_Lambda_76_11055<Args0, Args1, T = Args1> {
     pub hash: *mut usize,
     pub args: T,
     pub _of: std::marker::PhantomData<(Args0, Args1)>,
 }
 
-pub type cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_17f1c =
+pub type fast_hash_combine_CheckType_ref_5085_Lambda =
     cse_fast_hash_combine_Lambda_76_11055<*const CheckType, *const InstanceType, *const CheckType>;
 
 pub type cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_8d7b1 =
     cse_fast_hash_combine_Lambda_76_7857d<*const Float64, *const DeoptimizeReason, *const DeoptimizeReason>;
 
-pub type cse_fast_hash_combine_6bb6_Lambda_76_abeaa = cse_fast_hash_combine_Lambda_76_7857d<
+pub type fast_hash_combine_6bb6_Lambda = cse_fast_hash_combine_Lambda_76_7857d<
     *const InternalizedStringRef,
     *const DeoptimizeReason,
     *const DeoptimizeReason,
@@ -737,31 +724,11 @@ pub type cse_fast_hash_combine_6bb6_Lambda_76_abeaa = cse_fast_hash_combine_Lamb
 pub type cse_fast_hash_combine_i32_ref_DeoptimizeReason_ref_Lambda_76_d666d =
     cse_fast_hash_combine_Lambda_76_7857d<*const i32, *const u8, *const u8>;
 
-pub type cse_fast_hash_combine_391e_Lambda_76_773ca =
+pub type fast_hash_combine_391e_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<*const HeapObjectRef, *const DeoptimizeReason, *const DeoptimizeReason>;
-
-pub type cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_1d4d2 =
-    cse_fast_hash_combine_Lambda_76_11055<*const i32, *const u16, *const u16>;
-
-pub type fast_hash_combine_ZoneCompactSet_MapRef_ref_Lambda =
-    cse_fast_hash_combine_Lambda_76_99e77<*const ZoneCompactSet<MapRef>, *const ZoneCompactSet<MapRef>>;
-
-pub type cse_fast_hash_combine_d764_Lambda_76_d7975 =
-    cse_fast_hash_combine_Lambda_76_7857d<*mut HeapObjectRef, *mut DeoptimizeReason, *mut HeapObjectRef>;
 
 pub type cse_fast_hash_combine_HeapObjectRef_DeoptimizeReason_Lambda_76_e4649 =
     cse_fast_hash_combine_Lambda_76_7857d<HeapObjectRef, DeoptimizeReason, *mut HeapObjectRef>;
-
-pub type cse_fast_hash_combine_a7df_Lambda_76_44f5c = cse_fast_hash_combine_Lambda_76_7857d<
-    *mut InternalizedStringRef,
-    *mut DeoptimizeReason,
-    *mut InternalizedStringRef,
->;
-
-pub type cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_35c11 =
-    cse_fast_hash_combine_Lambda_76_7857d<*mut Float64, *mut DeoptimizeReason, *mut Float64>;
-
-pub type fast_hash_combine_62d3_Lambda = cse_fast_hash_combine_Lambda_76_7857d<*mut i32, *mut u8, *mut i32>;
 
 pub type fast_hash_combine_AssertCondition_AbortReason_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<i32, u8, *mut i32>;
@@ -773,7 +740,7 @@ pub struct cse_fast_hash_combine_Lambda_76_a6903<T> {
     pub args: *mut T,
 }
 
-pub type cse_fast_hash_combine_CheckType_ec26_Lambda_76_9e6ea =
+pub type fast_hash_combine_CheckType_ec26_Lambda =
     cse_fast_hash_combine_Lambda_76_11055<CheckType, *mut InstanceType, *mut CheckType>;
 
 #[repr(C)]
@@ -811,22 +778,16 @@ pub type fast_hash_combine_AssertCondition_DeoptimizeReason_Lambda =
 pub type cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_fb24e =
     cse_fast_hash_combine_Lambda_76_7857d<*mut Float64, *mut DeoptimizeReason, *mut DeoptimizeReason>;
 
-pub type cse_fast_hash_combine_a7df_Lambda_76_0a713 =
+pub type fast_hash_combine_a7df_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<*mut InternalizedStringRef, *mut DeoptimizeReason, *mut DeoptimizeReason>;
 
-pub type cse_fast_hash_combine_d764_Lambda_76_62916 =
+pub type fast_hash_combine_d764_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<*mut HeapObjectRef, *mut DeoptimizeReason, *mut DeoptimizeReason>;
 
-pub type cse_fast_hash_combine_e996_Lambda_76_cb73c =
-    cse_fast_hash_combine_Lambda_76_7857d<*mut JSTypedArrayRef, *mut ElementsKind, *mut JSTypedArrayRef>;
-
-pub type cse_fast_hash_combine_e996_Lambda_76_5e56f =
+pub type fast_hash_combine_e996_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<*mut JSTypedArrayRef, *mut ElementsKind, *mut ElementsKind>;
 
-pub type cse_fast_hash_combine_CheckType_ec26_Lambda_76_9158c =
-    cse_fast_hash_combine_Lambda_76_11055<i32, *mut u16, *mut u16>;
-
-pub type cse_fast_hash_combine_Register_ref_NodeType_ref_Lambda_76_77054 =
+pub type fast_hash_combine_Register_ref_NodeType_ref_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<*mut Register, *mut NodeType, *mut NodeType>;
 
 pub type cse_fast_hash_combine_i32_NodeType_50b8_Lambda_76_42ad5 =
@@ -883,9 +844,6 @@ pub type cse_fast_hash_combine_i32_ref_NodeType_b938_Lambda_76_a67d0 = cse_fast_
     OptionalRef<MapRef>,
 >;
 
-pub type cse_fast_hash_combine_Register_ref_NodeType_ref_Lambda_76_20636 =
-    cse_fast_hash_combine_Lambda_76_7857d<*mut Register, *mut NodeType, *mut Register>;
-
 pub type cse_fast_hash_combine_Register_NodeType_Lambda_76_d37f9 =
     cse_fast_hash_combine_Lambda_76_7857d<Register, NodeType, *mut Register>;
 
@@ -916,11 +874,8 @@ pub type cse_fast_hash_combine_i32_NodeType_50b8_Lambda_76_03720 = cse_fast_hash
     PropertyKey,
 >;
 
-pub type cse_fast_hash_combine_i32_ref_MaybeAssignedFlag_Lambda_76_c5adb =
+pub type fast_hash_combine_i32_ref_MaybeAssignedFlag_Lambda =
     cse_fast_hash_combine_Lambda_76_7857d<*mut i32, MaybeAssignedFlag, *mut MaybeAssignedFlag>;
-
-pub type cse_fast_hash_combine_i32_ref_MaybeAssignedFlag_Lambda_76_e872d =
-    cse_fast_hash_combine_Lambda_76_7857d<*mut i32, MaybeAssignedFlag, *mut i32>;
 
 impl<Args0: Copy> cse_fast_hash_combine_Lambda_76_99e77<Args0, *mut u8> {
     #[inline]
@@ -936,21 +891,21 @@ impl cse_fast_hash_combine_Lambda_76_99e77<bool, *mut bool> {
     }
 }
 
-impl cse_fast_hash_combine_Lambda_76_99e77<*const u8, *const u8> {
+impl cse_fast_hash_combine_Lambda_76_99e77<*const u8> {
     #[inline]
     pub unsafe fn cse_call_const_a86ef(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_575cb(*(*this).args));
     }
 }
 
-impl cse_fast_hash_combine_Lambda_76_99e77<*const bool, *const bool> {
+impl cse_fast_hash_combine_Lambda_76_99e77<*const bool> {
     #[inline]
     pub unsafe fn cse_call_const_92802(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_bool(*(*this).args));
     }
 }
 
-impl fast_hash_combine_6c29_Lambda {
+impl cse_fast_hash_combine_Lambda_76_7857d<*const i32, *const u8> {
     #[inline]
     pub unsafe fn cse_call_const_c7c09(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_i32(*(*this).args));
@@ -964,63 +919,63 @@ impl<T: Copy> cse_fast_hash_combine_Lambda_76_7857d<*const T, *const u8, *const 
     }
 }
 
-impl cse_fast_hash_combine_Lambda_76_99e77<*const u32, *const u32> {
+impl cse_fast_hash_combine_Lambda_76_99e77<*const u32> {
     #[inline]
     pub unsafe fn cse_call_const_dc885(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_57f27(*(*this).args));
     }
 }
 
-impl cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_f5e5e {
+impl cse_fast_hash_combine_Lambda_76_7857d<*const Float64, *const DeoptimizeReason> {
     #[inline]
     pub unsafe fn cse_call_const_5d248(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_Float64(*(*this).args));
     }
 }
 
-impl cse_fast_hash_combine_Lambda_76_99e77<*const i32, *const i32> {
+impl cse_fast_hash_combine_Lambda_76_99e77<*const i32> {
     #[inline]
     pub unsafe fn cse_call_const_4a5bf(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_9536f(*(*this).args));
     }
 }
 
-impl fast_hash_combine_ZoneCompactSet_MapRef_ref_Lambda {
+impl cse_fast_hash_combine_Lambda_76_99e77<*const ZoneCompactSet<MapRef>> {
     #[inline]
     pub unsafe fn cse_call_const_c18ca(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_MapRef((*this).args));
     }
 }
 
-impl<T: Copy> cse_fast_hash_combine_Lambda_76_7857d<*const T, *const DeoptimizeReason, *const T> {
+impl<T: Copy> cse_fast_hash_combine_Lambda_76_7857d<*const T, *const DeoptimizeReason> {
     #[inline]
     pub unsafe fn cse_call_const_da453(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_62b81::<T>((*this).args));
     }
 }
 
-impl cse_fast_hash_combine_Lambda_76_99e77<*const NameRef, *const NameRef> {
+impl cse_fast_hash_combine_Lambda_76_99e77<*const NameRef> {
     #[inline]
     pub unsafe fn cse_call_const_85b4d(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_62b81::<NameRef>((*this).args));
     }
 }
 
-impl fast_hash_combine_6c29_Lambda {
+impl cse_fast_hash_combine_Lambda_76_7857d<*const i32, *const u8> {
     #[inline]
     pub unsafe fn cse_call_const_7f861(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_9536f(*(*this).args));
     }
 }
 
-impl cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_1d4d2 {
+impl cse_fast_hash_combine_Lambda_76_11055<*const i32, *const u16> {
     #[inline]
     pub unsafe fn cse_call_const_9a8ab(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_InstanceType(*(*this).args));
     }
 }
 
-impl cse_fast_hash_combine_CheckType_ref_5085_Lambda_76_17f1c {
+impl fast_hash_combine_CheckType_ref_5085_Lambda {
     #[inline]
     pub unsafe fn cse_call_const_44936(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_9536f(*(*this).args));
@@ -1091,7 +1046,7 @@ impl<Args0: Copy, Args1: Copy> cse_fast_hash_combine_Lambda_76_7857d<Args0, Args
     }
 }
 
-impl<Args1: Copy> cse_fast_hash_combine_Lambda_76_7857d<*mut i32, Args1, *mut i32> {
+impl<Args1: Copy> cse_fast_hash_combine_Lambda_76_7857d<*mut i32, Args1> {
     #[inline]
     pub unsafe fn cse_call_const_ed445(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_i32(*(*this).args));
@@ -1112,7 +1067,7 @@ impl<Args0: Copy> cse_fast_hash_combine_Lambda_76_99e77<Args0, *mut u32> {
     }
 }
 
-impl cse_fast_hash_combine_Float64_ref_DeoptimizeReason_ref_Lambda_76_35c11 {
+impl cse_fast_hash_combine_Lambda_76_7857d<*mut Float64, *mut DeoptimizeReason> {
     #[inline]
     pub unsafe fn cse_call_const_5ed01(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_Float64(*(*this).args));
@@ -1152,7 +1107,7 @@ impl cse_fast_hash_combine_Lambda_76_a6903<i32> {
     }
 }
 
-impl cse_fast_hash_combine_Lambda_76_99e77<*mut NameRef, *mut NameRef> {
+impl cse_fast_hash_combine_Lambda_76_99e77<*mut NameRef> {
     #[inline]
     pub unsafe fn cse_call_const_7b30c(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_62b81::<NameRef>((*this).args));
@@ -1180,14 +1135,14 @@ impl<Args0: Copy, Args1: Copy> cse_fast_hash_combine_Lambda_76_7857d<Args0, Args
     }
 }
 
-impl cse_fast_hash_combine_CheckType_ec26_Lambda_76_9158c {
+impl cse_fast_hash_combine_Lambda_76_11055<i32, *mut u16> {
     #[inline]
     pub unsafe fn cse_call_const_9300b(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, gvn_hash_value_InstanceType(*(*this).args));
     }
 }
 
-impl cse_fast_hash_combine_CheckType_ec26_Lambda_76_9e6ea {
+impl fast_hash_combine_CheckType_ec26_Lambda {
     #[inline]
     pub unsafe fn cse_call_const_2d32d(this: *const Self) {
         *(*this).hash = fast_hash_combine_usize(*(*this).hash, cse_gvn_hash_value_T_27_9536f(*(*this).args));

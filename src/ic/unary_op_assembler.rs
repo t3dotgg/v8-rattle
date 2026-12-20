@@ -25,9 +25,8 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{BinaryOperationFeedback, branch_hint, goto_hint};
 use crate::src::common::operation::operation;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_Object_1, ScopedExceptionHandler,
-    TypedCodeAssemblerVariable, TypedCodeAssemblerVariable_Number,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    ScopedExceptionHandler, TypedCodeAssemblerVariable, TypedCodeAssemblerVariable_Number,
 };
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::bytecode_array::BytecodeArray;
@@ -360,7 +359,7 @@ impl UnaryOpAssemblerImpl_Negate_Lambda_106 {
         this: *const Self,
         context: TNode<Context>,
         bigint_value: TNode<HeapObject>,
-    ) -> CodeAssembler_CheckedNode_Object_1 {
+    ) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<HeapObject, Smi, Object>(
@@ -497,7 +496,7 @@ impl UnaryOpAssemblerImpl {
                 goto_hint::kNone,
             );
             let value_heap_object =
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     value,
                     rt::EMPTY.as_ptr(),
@@ -540,7 +539,7 @@ impl UnaryOpAssemblerImpl {
                 TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
                     __Cr_function_fn_f7a36::call_TNode_Smi(
                         smi_op,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                             &raw mut (*this).base.base_CodeAssembler,
                             value,
                             rt::EMPTY.as_ptr(),
@@ -587,13 +586,13 @@ impl UnaryOpAssemblerImpl {
                 TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
                     TorqueGeneratedExportedMacrosAssembler::LoadOddballToNumber(
                         &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
-                        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Oddball_Oddball(&mut CodeAssembler::Cast_T::<
-                            HeapObject,
-                        >(
-                            &raw mut (*this).base.base_CodeAssembler,
-                            value_heap_object,
-                            rt::EMPTY.as_ptr(),
-                        )),
+                        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Oddball_Oddball(
+                            &mut CodeAssembler::Cast_T::<HeapObject>(
+                                &raw mut (*this).base.base_CodeAssembler,
+                                value_heap_object,
+                                rt::EMPTY.as_ptr(),
+                            ),
+                        ),
                     ),
                 ),
             );
@@ -809,7 +808,7 @@ impl<const kOperation: u8> UnaryOpAssemblerImpl_IncrementOrDecrement_Lambda_254<
         this: *const Self,
         context: TNode<Context>,
         bigint_value: TNode<HeapObject>,
-    ) -> CodeAssembler_CheckedNode_Object_1 {
+    ) -> CodeAssembler_CheckedNode<Object, true> {
         CodeAssembler::Cast_T::<Object>(
             &raw mut (*(*this).this_).base.base_CodeAssembler,
             CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<HeapObject, Smi, Object>(

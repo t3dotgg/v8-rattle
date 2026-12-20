@@ -15,9 +15,7 @@
 //
 // From third_party/abseil-cpp/absl/flags/internal/sequence_lock.h
 
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_isize_0, __atomic_base_usize_0, atomic_isize,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_isize, atomic_usize};
 use crate::lib::__atomic::fence::atomic_thread_fence;
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed};
 
@@ -65,15 +63,10 @@ impl SequenceLock {
     /// NOTE: If this returns false, "dst" may be overwritten with undefined
     /// (potentially uninitialized) data.
     #[inline]
-    pub unsafe fn TryRead(
-        this: *const Self,
-        dst: *mut rt::c_void,
-        src: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-        size: usize,
-    ) -> bool {
+    pub unsafe fn TryRead(this: *const Self, dst: *mut rt::c_void, src: *const atomic_usize, size: usize) -> bool {
         // Acquire barrier ensures that no loads done by f() are reordered
         // above the first load of the sequence counter.
-        let seq_before = __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(
+        let seq_before = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).lock_.base.base,
             memory_order_acquire,
         );
@@ -84,7 +77,7 @@ impl SequenceLock {
         // Another acquire fence ensures that the load of 'lock_' below is
         // strictly ordered after the RelaxedCopyToAtomic call above.
         atomic_thread_fence(memory_order_acquire);
-        let seq_after = __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(
+        let seq_after = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).lock_.base.base,
             memory_order_relaxed,
         );
@@ -94,14 +87,10 @@ impl SequenceLock {
     /// Perform the equivalent of "memcpy(dst, src, size)", but using relaxed
     /// atomics.
     #[inline]
-    pub unsafe fn RelaxedCopyFromAtomic(
-        dst: *mut rt::c_void,
-        mut src: *const __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-        mut size: usize,
-    ) {
+    pub unsafe fn RelaxedCopyFromAtomic(dst: *mut rt::c_void, mut src: *const atomic_usize, mut size: usize) {
         let mut dst_byte = dst as *mut i8;
         while size >= size_of::<usize>() {
-            let mut word = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let mut word = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*src).base.base,
                 memory_order_relaxed,
             );
@@ -111,7 +100,7 @@ impl SequenceLock {
             size = size.wrapping_sub(size_of::<usize>());
         }
         if size > 0 {
-            let mut word = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let mut word = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*src).base.base,
                 memory_order_relaxed,
             );

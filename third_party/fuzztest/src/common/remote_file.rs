@@ -16,13 +16,13 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_JsType;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::types::source_location::{SourceLocation, SourceLocation_PrivateTag};
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::OperatorBase;
 use crate::third_party::abseil_cpp::absl::status::status::{OkStatus, Status, UnknownError};
-use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_RemoteFile_ptr;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::common::defs::AsByteSpan_string;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{RemoteFileClose, RemoteFileOpen};
 
@@ -30,12 +30,12 @@ use crate::third_party::fuzztest::src::common::remote_file_oss::{RemoteFileClose
 // a specific file system.
 
 /// Appends characters from 'contents' to 'f'.
-pub unsafe fn RemoteFileAppend(ret: *mut Status, f: *mut RemoteFile, contents: *const string) {
+pub unsafe fn RemoteFileAppend(ret: *mut Status, f: *mut RemoteFile, contents: *const basic_string<i8>) {
     crate::third_party::fuzztest::src::common::remote_file_oss::RemoteFileAppend(ret, f, AsByteSpan_string(contents));
 }
 
 /// Reads all current contents of 'f' into 'contents'.
-pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, contents: *mut string) {
+pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, contents: *mut basic_string<i8>) {
     let mut contents_ba = vector_JsType::new();
     let _contents_ba = rt::guard(&raw mut contents_ba);
     {
@@ -46,7 +46,7 @@ pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, contents: *mu
             return;
         }
     }
-    string::assign___wrap_iter_const_u8_ptr_0(
+    <basic_string<i8>>::assign___wrap_iter_const_u8_ptr_0(
         contents,
         vector_JsType::cbegin(&raw const contents_ba),
         vector_JsType::cend(&raw const contents_ba),
@@ -58,7 +58,7 @@ pub unsafe fn RemoteFileRead(ret: *mut Status, f: *mut RemoteFile, contents: *mu
 pub unsafe fn RemoteFileSetContents(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
-    contents: *const string,
+    contents: *const basic_string<i8>,
 ) {
     RemoteFileSetContents_Span_const_u8(ret, path, AsByteSpan_string(contents));
 }
@@ -67,13 +67,13 @@ pub unsafe fn RemoteFileSetContents(
 pub unsafe fn RemoteFileSetContents_Span_const_u8(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
-    contents: Span<u8, *const u8>,
+    contents: Span<u8>,
 ) {
-    let mut value_or_49 = rt::room!(StatusOr_RemoteFile_ptr);
+    let mut value_or_49 = rt::room!(StatusOr<*mut RemoteFile>);
     RemoteFileOpen(&raw mut value_or_49, path, c"w".as_ptr());
     let _value_or_49 = rt::guard(&raw mut value_or_49);
-    if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_49) {
-        StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_49);
+    if !<StatusOr<*mut RemoteFile>>::absl_ok_const_2a577(&raw const value_or_49) {
+        <StatusOr<*mut RemoteFile>>::absl_status_97f4b(ret, &raw mut value_or_49);
         return;
     }
     let file = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(
@@ -120,11 +120,11 @@ pub unsafe fn RemoteFileGetContents_vector_u8_ref(
     path: basic_string_view<i8, char_traits_i8>,
     contents: *mut vector_JsType,
 ) {
-    let mut value_or_60 = rt::room!(StatusOr_RemoteFile_ptr);
+    let mut value_or_60 = rt::room!(StatusOr<*mut RemoteFile>);
     RemoteFileOpen(&raw mut value_or_60, path, c"r".as_ptr());
     let _value_or_60 = rt::guard(&raw mut value_or_60);
-    if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_60) {
-        StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_60);
+    if !<StatusOr<*mut RemoteFile>>::absl_ok_const_2a577(&raw const value_or_60) {
+        <StatusOr<*mut RemoteFile>>::absl_status_97f4b(ret, &raw mut value_or_60);
         return;
     }
     let file = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(
@@ -161,13 +161,13 @@ pub unsafe fn RemoteFileGetContents_vector_u8_ref(
 pub unsafe fn RemoteFileGetContents(
     ret: *mut Status,
     path: basic_string_view<i8, char_traits_i8>,
-    contents: *mut string,
+    contents: *mut basic_string<i8>,
 ) {
-    let mut value_or_71 = rt::room!(StatusOr_RemoteFile_ptr);
+    let mut value_or_71 = rt::room!(StatusOr<*mut RemoteFile>);
     RemoteFileOpen(&raw mut value_or_71, path, c"r".as_ptr());
     let _value_or_71 = rt::guard(&raw mut value_or_71);
-    if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_71) {
-        StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_71);
+    if !<StatusOr<*mut RemoteFile>>::absl_ok_const_2a577(&raw const value_or_71) {
+        <StatusOr<*mut RemoteFile>>::absl_status_97f4b(ret, &raw mut value_or_71);
         return;
     }
     let file = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(

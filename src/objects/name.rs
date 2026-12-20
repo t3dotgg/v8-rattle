@@ -156,13 +156,13 @@ impl Symbol {
 
 #[inline(always)]
 pub unsafe fn IsPublicSymbol(obj: Tagged_Object) -> bool {
-    let mut symbol = internal_Tagged_c3d49::<Symbol, Tagged_HeapObject>::new();
+    let mut symbol = <internal_Tagged_c3d49<Symbol>>::new();
     TryCast_Symbol_Object_Tagged(obj, &raw mut symbol) && !Symbol::is_any_private(symbol.op_arrow())
 }
 
 #[inline(always)]
 pub unsafe fn IsPrivateSymbol(obj: Tagged_Object) -> bool {
-    let mut symbol = internal_Tagged_c3d49::<Symbol, Tagged_HeapObject>::new();
+    let mut symbol = <internal_Tagged_c3d49<Symbol>>::new();
     TryCast_Symbol_Object_Tagged(obj, &raw mut symbol) && Symbol::is_any_private(symbol.op_arrow())
 }
 
@@ -178,7 +178,7 @@ pub unsafe fn IsUniqueName_Tagged_HeapObject(obj: Tagged_HeapObject) -> bool {
 }
 
 #[inline]
-pub unsafe fn IsUniqueName(obj: internal_Tagged_c3d49<Name, Tagged_HeapObject>) -> bool {
+pub unsafe fn IsUniqueName(obj: internal_Tagged_c3d49<Name>) -> bool {
     let type_ = Map::instance_type(HeapObject::map(obj.op_arrow() as *const HeapObject).op_arrow()) as u32;
     let result = (type_ & (kIsNotStringMask | kIsNotInternalizedMask)) != (kStringTag | kNotInternalizedTag);
     result
@@ -187,7 +187,7 @@ pub unsafe fn IsUniqueName(obj: internal_Tagged_c3d49<Name, Tagged_HeapObject>) 
 impl Name {
     /// Equality operations.
     #[inline]
-    pub unsafe fn Equals(this: *mut Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+    pub unsafe fn Equals(this: *mut Self, other: internal_Tagged_c3d49<Self>) -> bool {
         if op_eq_TaggedImpl_1_usize(other.base.base, &raw const (*this).base.base) {
             return true;
         }
@@ -461,7 +461,7 @@ impl Name {
             return true;
         }
         let roots = GetReadOnlyRoots();
-        let this_tagged = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let this_tagged = <internal_Tagged_c3d49<Self>>::new_T(this);
         this_tagged.base.base.op_eq::<1>(roots.toJSON_string().base.base.base)
             || this_tagged.base.base.op_eq::<1>(roots.get_string().base.base.base)
             || this_tagged.base.base.op_eq::<1>(roots.then_string().base.base.base)
@@ -544,6 +544,8 @@ pub struct Name {
     pub base: PrimitiveHeapObject,
     pub raw_hash_field_: __Cr_atomic_d82f7<Name_Hash, __atomic_base_Hash_0>,
 }
+// Empty hash and forwarding indices can not be used as hash.
+const _: () = assert!((Name::kEmptyHashField & Name::kHashNotComputedMask) != 0);
 
 impl Name {
     #[inline]

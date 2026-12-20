@@ -22,7 +22,7 @@ use crate::lib::deque::__Cr_deque_ed089;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_9a49;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{tuple_36be, tuple_beef};
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator, __hash_map_iterator,
@@ -334,7 +334,7 @@ pub unsafe fn IsExtensionOp(op: *const Operation) -> bool {
     false
 }
 
-pub unsafe fn GetSimdOpcodeName(ret: *mut string, op: *const Operation) {
+pub unsafe fn GetSimdOpcodeName(ret: *mut basic_string<i8>, op: *const Operation) {
     rt::local!(oss, ostringstream);
     ostringstream::ctor(oss);
     let _oss = rt::guard(oss);
@@ -401,10 +401,10 @@ pub unsafe fn IsSupportedSameSimd128OpKind(op0: *const Operation, op1: *const Op
             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"IsSupportedSameSimd128OpKind".as_ptr(), 79i32));
                 {
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     PrintF(
                         c"Unsupported operation: %s\n".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_5.p(), op0);
                             t_5.live()
                         })),
@@ -898,11 +898,11 @@ impl PackNode {
         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"Print".as_ptr(), 296i32));
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintF(
                     c"%s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_1.p(), op);
                             t_1.live()
                         }),
@@ -1265,11 +1265,11 @@ impl SLPTree {
         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewPackNode".as_ptr(), 444i32));
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintF(
                     c"PackNode %s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_1.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                             t_1.live()
                         }),
@@ -1303,12 +1303,12 @@ impl SLPTree {
             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewForcePackNode".as_ptr(), 461i32));
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     PrintF(
                         c"Do not force pack at root #%d:%s\n".as_ptr(),
                         rt::va!(
                             (*node_group).op_index(0).id(),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 GetSimdOpcodeName(t_1.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                                 t_1.live()
                             })
@@ -1329,11 +1329,11 @@ impl SLPTree {
             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewForcePackNode".as_ptr(), 475i32));
                 {
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     PrintF(
                         c"ForcePackNode %s(#%d, #%d) failed due to input dependencies.\n".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 GetSimdOpcodeName(t_2.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                                 t_2.live()
                             }),
@@ -1348,11 +1348,11 @@ impl SLPTree {
         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewForcePackNode".as_ptr(), 481i32));
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 PrintF(
                     c"ForcePackNode %s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_3.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                             t_3.live()
                         }),
@@ -1388,11 +1388,11 @@ impl SLPTree {
         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewBundlePackNode".as_ptr(), 498i32));
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintF(
                     c"PackNode %s(#%d:, #%d)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_1.p(), op);
                             t_1.live()
                         }),
@@ -1431,11 +1431,11 @@ impl SLPTree {
             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewIntersectPackNode".as_ptr(), 513i32));
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     PrintF(
                         c"IntersectPackNode %s(#%d, #%d) failed due to input dependencies.\n".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 GetSimdOpcodeName(t_1.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                                 t_1.live()
                             }),
@@ -1450,11 +1450,11 @@ impl SLPTree {
         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewIntersectPackNode".as_ptr(), 519i32));
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 PrintF(
                     c"IntersectPackNode %s(#%d, #%d)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_2.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                             t_2.live()
                         }),
@@ -1607,11 +1607,11 @@ impl SLPTree {
         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"NewShufflePackNode".as_ptr(), 601i32));
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 PrintF(
                     c"PackNode %s(#%d:, #%d)\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             GetSimdOpcodeName(t_1.p(), Graph::Get((*this).graph_, (*node_group).op_index(0)));
                             t_1.live()
                         }),
@@ -2230,16 +2230,16 @@ impl SLPTree {
             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1033i32));
                 {
-                    rt::temp!(t_1, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_1, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     PrintF(
                         c"(%s, %s) have incompatible kinds\n".as_ptr(),
                         rt::va!(
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 GetSimdOpcodeName(t_1.p(), op0);
                                 t_1.live()
                             }),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 GetSimdOpcodeName(t_2.p(), op1);
                                 t_2.live()
                             })
@@ -2269,12 +2269,12 @@ impl SLPTree {
                 if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                     PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1049i32));
                     {
-                        rt::temp!(t_3, string);
+                        rt::temp!(t_3, basic_string<i8>);
                         PrintF(
                             c"Perfect diamond merge at #%d,%s\n".as_ptr(),
                             rt::va!(
                                 node0.id(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     GetSimdOpcodeName(t_3.p(), op0);
                                     t_3.live()
                                 })
@@ -2289,12 +2289,12 @@ impl SLPTree {
                 if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                     PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1056i32));
                     {
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         PrintF(
                             c"Unsupported partial overlap at #%d,%s!\n".as_ptr(),
                             rt::va!(
                                 node0.id(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     GetSimdOpcodeName(t_4.p(), op0);
                                     t_4.live()
                                 })
@@ -2317,12 +2317,12 @@ impl SLPTree {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1069i32));
                         {
-                            rt::temp!(t_5, string);
+                            rt::temp!(t_5, basic_string<i8>);
                             PrintF(
                                 c"Perfect diamond merge at intersect pack node #%d,%s, #%d\n".as_ptr(),
                                 rt::va!(
                                     node0.id(),
-                                    string::__Cr_c_str_const_e0295({
+                                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                                         GetSimdOpcodeName(t_5.p(), op0);
                                         t_5.live()
                                     }),
@@ -2347,12 +2347,12 @@ impl SLPTree {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1083i32));
                         {
-                            rt::temp!(t_6, string);
+                            rt::temp!(t_6, basic_string<i8>);
                             PrintF(
                                 c"Perfect diamond merge at intersect pack node #%d,%s, #%d\n".as_ptr(),
                                 rt::va!(
                                     node0.id(),
-                                    string::__Cr_c_str_const_e0295({
+                                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                                         GetSimdOpcodeName(t_6.p(), op0);
                                         t_6.live()
                                     }),
@@ -2370,12 +2370,12 @@ impl SLPTree {
             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1093i32));
                 {
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     PrintF(
                         c"Partial overlap at #%d,%s!\n".as_ptr(),
                         rt::va!(
                             node0.id(),
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 GetSimdOpcodeName(t_7.p(), op0);
                                 t_7.live()
                             })
@@ -2393,12 +2393,12 @@ impl SLPTree {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1101i32));
                         {
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             PrintF(
                                 c"Unsupported partial overlap at #%d,%s!\n".as_ptr(),
                                 rt::va!(
                                     node1.id(),
-                                    string::__Cr_c_str_const_e0295({
+                                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                                         GetSimdOpcodeName(t_8.p(), op1);
                                         t_8.live()
                                     })
@@ -2417,12 +2417,12 @@ impl SLPTree {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1110i32));
                         {
-                            rt::temp!(t_9, string);
+                            rt::temp!(t_9, basic_string<i8>);
                             PrintF(
                                 c"Unsupported partial overlap at #%d,%s!\n".as_ptr(),
                                 rt::va!(
                                     node1.id(),
-                                    string::__Cr_c_str_const_e0295({
+                                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                                         GetSimdOpcodeName(t_9.p(), op1);
                                         t_9.live()
                                     })
@@ -2444,12 +2444,12 @@ impl SLPTree {
                 if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                     PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1123i32));
                     {
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         PrintF(
                             c"Partial overlap at #%d,%s!\n".as_ptr(),
                             rt::va!(
                                 node1.id(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     GetSimdOpcodeName(t_10.p(), op1);
                                     t_10.live()
                                 })
@@ -2464,12 +2464,12 @@ impl SLPTree {
                 if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                     PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1130i32));
                     {
-                        rt::temp!(t_11, string);
+                        rt::temp!(t_11, basic_string<i8>);
                         PrintF(
                             c"Do not intersect at root #%d:%s\n".as_ptr(),
                             rt::va!(
                                 node0.id(),
-                                string::__Cr_c_str_const_e0295({
+                                <basic_string<i8>>::__Cr_c_str_const_e0295({
                                     GetSimdOpcodeName(t_11.p(), Graph::Get((*this).graph_, node0));
                                     t_11.live()
                                 })
@@ -2984,10 +2984,10 @@ impl SLPTree {
                         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1310i32));
                             {
-                                rt::temp!(t_12, string);
+                                rt::temp!(t_12, basic_string<i8>);
                                 PrintF(
                                     c"Unsupported Simd128Unary: %s\n".as_ptr(),
-                                    rt::va!(string::__Cr_c_str_const_e0295({
+                                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                         GetSimdOpcodeName(t_12.p(), op0);
                                         t_12.live()
                                     })),
@@ -3232,10 +3232,10 @@ impl SLPTree {
                         if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                             PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1354i32));
                             {
-                                rt::temp!(t_14, string);
+                                rt::temp!(t_14, basic_string<i8>);
                                 PrintF(
                                     c"Unsupported Simd128Binop: %s\n".as_ptr(),
-                                    rt::va!(string::__Cr_c_str_const_e0295({
+                                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                         GetSimdOpcodeName(t_14.p(), op0);
                                         t_14.live()
                                     })),
@@ -3282,10 +3282,10 @@ impl SLPTree {
                             if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                                 PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1381i32));
                                 {
-                                    rt::temp!(t_16, string);
+                                    rt::temp!(t_16, basic_string<i8>);
                                     PrintF(
                                         c"Unsupported Simd128ShiftOp: %s\n".as_ptr(),
-                                        rt::va!(string::__Cr_c_str_const_e0295({
+                                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                             GetSimdOpcodeName(t_16.p(), op0);
                                             t_16.live()
                                         })),
@@ -3324,10 +3324,10 @@ impl SLPTree {
                     if (*v8_flags.p()).trace_wasm_revectorize.to_bool() {
                         PrintF(c"Revec: %s %d: ".as_ptr(), rt::va!(c"BuildTreeRec".as_ptr(), 1401i32));
                         {
-                            rt::temp!(t_17, string);
+                            rt::temp!(t_17, basic_string<i8>);
                             PrintF(
                                 c"Unsupported Simd128Ternary: %s\n".as_ptr(),
-                                rt::va!(string::__Cr_c_str_const_e0295({
+                                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                                     GetSimdOpcodeName(t_17.p(), op0);
                                     t_17.live()
                                 })),

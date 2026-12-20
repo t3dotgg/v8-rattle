@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_4cfc, unique_ptr_93bd};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
 use crate::src::utils::ostreams::{AsHex, AsHexBytes, op_shl, op_shl_AsHexBytes_ref};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -92,11 +92,11 @@ pub static Ostream_AsHex_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ostream_AsHex_Test_test_info_() {
     *Ostream_AsHex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cfc);
-        string::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsHex".as_ptr(),
@@ -106,7 +106,7 @@ pub unsafe fn start_Ostream_AsHex_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -155,7 +155,7 @@ impl Ostream_AsHex_Test_TestBody_Lambda {
         ostringstream::ctor(out);
         let _out = rt::guard(out);
         op_shl(out as *mut ostream, value);
-        let mut result = rt::room!(string);
+        let mut result = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut result, out);
         let _result = rt::guard(&raw mut result);
         {
@@ -197,7 +197,7 @@ impl Ostream_AsHex_Test_TestBody_Lambda {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = Message::op_shl_i8_array_ref::<2>(
@@ -225,7 +225,7 @@ impl Ostream_AsHex_Test_TestBody_Lambda {
                             _of: std::marker::PhantomData,
                         },
                         18,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -385,11 +385,11 @@ pub static Ostream_AsHexBytes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_Ostream_AsHexBytes_Test_test_info_() {
     *Ostream_AsHexBytes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_93bd);
-        string::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ostream".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsHexBytes".as_ptr(),
@@ -399,7 +399,7 @@ pub unsafe fn start_Ostream_AsHexBytes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ostreams-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -448,7 +448,7 @@ impl Ostream_AsHexBytes_Test_TestBody_Lambda {
         ostringstream::ctor(out);
         let _out = rt::guard(out);
         op_shl_AsHexBytes_ref(out as *mut ostream, value);
-        let mut result = rt::room!(string);
+        let mut result = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut result, out);
         let _result = rt::guard(&raw mut result);
         {

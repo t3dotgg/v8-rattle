@@ -10,7 +10,7 @@ use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::name::Name;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl StringSetShape {
@@ -19,7 +19,7 @@ impl StringSetShape {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn IsMatch(key: internal_Tagged_c3d49<String_, Tagged_HeapObject>, value: Tagged_Object) -> bool {
+    pub unsafe fn IsMatch(key: internal_Tagged_c3d49<String_>, value: Tagged_Object) -> bool {
         String_::Equals(
             key.op_arrow(),
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(value, SourceLocation::CurrentIfDebug()),
@@ -27,7 +27,7 @@ impl StringSetShape {
     }
 
     #[inline]
-    pub unsafe fn Hash(roots: ReadOnlyRoots, key: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> u32 {
+    pub unsafe fn Hash(roots: ReadOnlyRoots, key: internal_Tagged_c3d49<String_>) -> u32 {
         Name::EnsureHash(key.op_arrow() as *mut Name)
     }
 

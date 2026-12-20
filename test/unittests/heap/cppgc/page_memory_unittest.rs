@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_PageMemoryRegion_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::macros::RoundUp_usize;
 use crate::src::base::page_allocator::PageAllocator;
@@ -179,11 +179,11 @@ pub static MemoryRegionTest_Construct_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_MemoryRegionTest_Construct_Test_test_info_() {
     *MemoryRegionTest_Construct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd69);
-        string::ctor_0(t_1.p(), c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Construct".as_ptr(),
@@ -193,7 +193,7 @@ pub unsafe fn start_MemoryRegionTest_Construct_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -288,7 +288,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -301,7 +301,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
                             _of: std::marker::PhantomData,
                         },
                         37,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -325,7 +325,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -338,7 +338,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
                             _of: std::marker::PhantomData,
                         },
                         38,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -362,7 +362,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -375,7 +375,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -401,7 +401,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -414,7 +414,7 @@ impl MemoryRegionTest_ContainsAddress_Test {
                             _of: std::marker::PhantomData,
                         },
                         40,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -436,11 +436,11 @@ pub static MemoryRegionTest_ContainsAddress_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_MemoryRegionTest_ContainsAddress_Test_test_info_() {
     *MemoryRegionTest_ContainsAddress_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_992b);
-        string::ctor_0(t_1.p(), c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsAddress".as_ptr(),
@@ -450,7 +450,7 @@ pub unsafe fn start_MemoryRegionTest_ContainsAddress_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -543,7 +543,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -556,7 +556,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
                             _of: std::marker::PhantomData,
                         },
                         48,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -581,7 +581,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -594,7 +594,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
                             _of: std::marker::PhantomData,
                         },
                         50,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -619,7 +619,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -632,7 +632,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -657,7 +657,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -670,7 +670,7 @@ impl MemoryRegionTest_ContainsMemoryRegion_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -692,11 +692,11 @@ pub static MemoryRegionTest_ContainsMemoryRegion_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_MemoryRegionTest_ContainsMemoryRegion_Test_test_info_() {
     *MemoryRegionTest_ContainsMemoryRegion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc38);
-        string::ctor_0(t_1.p(), c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemoryRegionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsMemoryRegion".as_ptr(),
@@ -706,7 +706,7 @@ pub unsafe fn start_MemoryRegionTest_ContainsMemoryRegion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -865,11 +865,11 @@ pub static PageBackendDeathTest_ReservationIsFreed_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_PageBackendDeathTest_ReservationIsFreed_Test_test_info_() {
     *PageBackendDeathTest_ReservationIsFreed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bb15);
-        string::ctor_0(t_1.p(), c"PageBackendDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReservationIsFreed".as_ptr(),
@@ -879,7 +879,7 @@ pub unsafe fn start_PageBackendDeathTest_ReservationIsFreed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1148,11 +1148,11 @@ pub static PageBackendTreeTest_AddNormalLookupRemove_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_PageBackendTreeTest_AddNormalLookupRemove_Test_test_info_() {
     *PageBackendTreeTest_AddNormalLookupRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d4b9_4d4b9);
-        string::ctor_0(t_1.p(), c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddNormalLookupRemove".as_ptr(),
@@ -1162,7 +1162,7 @@ pub unsafe fn start_PageBackendTreeTest_AddNormalLookupRemove_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1435,11 +1435,11 @@ pub static PageBackendTreeTest_AddLargeLookupRemove_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_PageBackendTreeTest_AddLargeLookupRemove_Test_test_info_() {
     *PageBackendTreeTest_AddLargeLookupRemove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_766a);
-        string::ctor_0(t_1.p(), c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddLargeLookupRemove".as_ptr(),
@@ -1449,7 +1449,7 @@ pub unsafe fn start_PageBackendTreeTest_AddLargeLookupRemove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1790,11 +1790,11 @@ pub static PageBackendTreeTest_AddLookupRemoveMultiple_Test_test_info_: rt::Late
 
 pub unsafe fn start_PageBackendTreeTest_AddLookupRemoveMultiple_Test_test_info_() {
     *PageBackendTreeTest_AddLookupRemoveMultiple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cbe7_7cbe7);
-        string::ctor_0(t_1.p(), c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTreeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddLookupRemoveMultiple".as_ptr(),
@@ -1804,7 +1804,7 @@ pub unsafe fn start_PageBackendTreeTest_AddLookupRemoveMultiple_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1927,11 +1927,11 @@ pub static PageBackendPoolTest_ConstructorEmpty_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_PageBackendPoolTest_ConstructorEmpty_Test_test_info_() {
     *PageBackendPoolTest_ConstructorEmpty_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_6149);
-            string::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ConstructorEmpty".as_ptr(),
@@ -1941,7 +1941,7 @@ pub unsafe fn start_PageBackendPoolTest_ConstructorEmpty_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2038,7 +2038,7 @@ impl PageBackendPoolTest_AddTake_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2051,7 +2051,7 @@ impl PageBackendPoolTest_AddTake_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2076,7 +2076,7 @@ impl PageBackendPoolTest_AddTake_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2089,7 +2089,7 @@ impl PageBackendPoolTest_AddTake_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2114,7 +2114,7 @@ impl PageBackendPoolTest_AddTake_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2127,7 +2127,7 @@ impl PageBackendPoolTest_AddTake_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2153,7 +2153,7 @@ impl PageBackendPoolTest_AddTake_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2166,7 +2166,7 @@ impl PageBackendPoolTest_AddTake_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2218,7 +2218,7 @@ impl PageBackendPoolTest_AddTake_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -2231,7 +2231,7 @@ impl PageBackendPoolTest_AddTake_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2280,11 +2280,11 @@ pub static PageBackendPoolTest_AddTake_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_PageBackendPoolTest_AddTake_Test_test_info_() {
     *PageBackendPoolTest_AddTake_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4d47);
-        string::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddTake".as_ptr(),
@@ -2294,7 +2294,7 @@ pub unsafe fn start_PageBackendPoolTest_AddTake_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2396,7 +2396,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2409,7 +2409,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2434,7 +2434,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2447,7 +2447,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         187,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2499,7 +2499,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -2512,7 +2512,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         191,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2538,7 +2538,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2551,7 +2551,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         192,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2658,7 +2658,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2671,7 +2671,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         199,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2696,7 +2696,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -2709,7 +2709,7 @@ impl PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test {
                             _of: std::marker::PhantomData,
                         },
                         202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2790,11 +2790,11 @@ pub static PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test_test_
 
 pub unsafe fn start_PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test_test_info_() {
     *PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5081);
-        string::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AddTakeWithReleasePooledPagesInBetween".as_ptr(),
@@ -2804,7 +2804,7 @@ pub unsafe fn start_PageBackendPoolTest_AddTakeWithReleasePooledPagesInBetween_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3023,11 +3023,11 @@ pub static PageBackendPoolTest_PoolMemoryAccounting_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_PageBackendPoolTest_PoolMemoryAccounting_Test_test_info_() {
     *PageBackendPoolTest_PoolMemoryAccounting_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_85c7);
-        string::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PoolMemoryAccounting".as_ptr(),
@@ -3037,7 +3037,7 @@ pub unsafe fn start_PageBackendPoolTest_PoolMemoryAccounting_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3215,11 +3215,11 @@ pub static PageBackendTest_AllocateNormalUsesPool_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PageBackendTest_AllocateNormalUsesPool_Test_test_info_() {
     *PageBackendTest_AllocateNormalUsesPool_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fda6_7fda6);
-        string::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateNormalUsesPool".as_ptr(),
@@ -3229,7 +3229,7 @@ pub unsafe fn start_PageBackendTest_AllocateNormalUsesPool_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3408,11 +3408,11 @@ pub static PageBackendTest_AllocateLarge_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_PageBackendTest_AllocateLarge_Test_test_info_() {
     *PageBackendTest_AllocateLarge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cb39);
-        string::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AllocateLarge".as_ptr(),
@@ -3422,7 +3422,7 @@ pub unsafe fn start_PageBackendTest_AllocateLarge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3626,11 +3626,11 @@ pub static PageBackendTest_LookupNormal_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_PageBackendTest_LookupNormal_Test_test_info_() {
     *PageBackendTest_LookupNormal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4806);
-        string::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupNormal".as_ptr(),
@@ -3640,7 +3640,7 @@ pub unsafe fn start_PageBackendTest_LookupNormal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3817,11 +3817,11 @@ pub static PageBackendTest_LookupLarge_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_PageBackendTest_LookupLarge_Test_test_info_() {
     *PageBackendTest_LookupLarge_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5785_95785);
-        string::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupLarge".as_ptr(),
@@ -3831,7 +3831,7 @@ pub unsafe fn start_PageBackendTest_LookupLarge_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3994,11 +3994,11 @@ pub static PageBackendDeathTest_DestructingBackendDestroysPageMemory_Test_test_i
 
 pub unsafe fn start_PageBackendDeathTest_DestructingBackendDestroysPageMemory_Test_test_info_() {
     *PageBackendDeathTest_DestructingBackendDestroysPageMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bccd);
-        string::ctor_0(t_1.p(), c"PageBackendDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageBackendDeathTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DestructingBackendDestroysPageMemory".as_ptr(),
@@ -4008,7 +4008,7 @@ pub unsafe fn start_PageBackendDeathTest_DestructingBackendDestroysPageMemory_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/page-memory-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

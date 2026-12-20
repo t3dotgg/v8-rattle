@@ -13,21 +13,21 @@ use crate::src::execution::isolate::Isolate;
 
 /// All asserts are allowed by default except for one, and the cleared bit is not
 /// set.
-pub const kInitialValue: EnumSet<u32, u32> = EnumSet::<u32, u32> { bits_: 0xffffffdf, _of: std::marker::PhantomData };
+pub const kInitialValue: EnumSet<u32> = EnumSet::<u32, u32> { bits_: 0xffffffdf, _of: std::marker::PhantomData };
 
 /// The cleared value is the only one where ASSERT_TYPE_IS_VALID_MARKER is not
 /// set.
-pub const kClearedValue: EnumSet<u32, u32> = EnumSet::<u32, u32> { bits_: 0, _of: std::marker::PhantomData };
+pub const kClearedValue: EnumSet<u32> = EnumSet::<u32, u32> { bits_: 0, _of: std::marker::PhantomData };
 
 /// Thread-local storage for assert data. It has only what differs from
 /// kInitialValue, since a thread local of Rattle begins as zeros.
 rt::thread_local! { pub static current_per_thread_assert_difference: u32; }
 
-pub unsafe fn CurrentPerThreadAsserts() -> EnumSet<u32, u32> {
-    EnumSet::<u32, u32>::FromIntegral(*current_per_thread_assert_difference.p() ^ kInitialValue.ToIntegral())
+pub unsafe fn CurrentPerThreadAsserts() -> EnumSet<u32> {
+    <EnumSet<u32>>::FromIntegral(*current_per_thread_assert_difference.p() ^ kInitialValue.ToIntegral())
 }
 
-pub unsafe fn SetCurrentPerThreadAsserts(asserts: EnumSet<u32, u32>) {
+pub unsafe fn SetCurrentPerThreadAsserts(asserts: EnumSet<u32>) {
     *current_per_thread_assert_difference.p() = asserts.ToIntegral() ^ kInitialValue.ToIntegral();
 }
 
@@ -595,19 +595,19 @@ impl<const kAllow: bool> internal_PerThreadAssertScopeEmpty_a2f5d<kAllow> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_PerThreadAssertScope_989cf<const kAllow: bool, const kTypes0: u32> {
-    pub old_data_: EnumSet<u32, u32>,
+    pub old_data_: EnumSet<u32>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_PerThreadAssertScope_bb2a3<const kAllow: bool> {
-    pub old_data_: EnumSet<u32, u32>,
+    pub old_data_: EnumSet<u32>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct internal_PerThreadAssertScope_83117<const kAllow: bool> {
-    pub old_data_: EnumSet<u32, u32>,
+    pub old_data_: EnumSet<u32>,
 }
 
 #[repr(C)]

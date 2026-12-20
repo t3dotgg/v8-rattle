@@ -6,7 +6,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::common::globals::{kMaxInt16, kMaxInt8, kMaxUInt16, kMaxUInt8, kMinInt16, kMinInt8};
 use crate::src::interpreter::bytecode_operands::{
@@ -3448,25 +3448,25 @@ impl Bytecodes {
     /// Returns string representation of |bytecode| combined with |operand_scale|
     /// using the optionally provided |separator|.
     pub unsafe fn ToString_OperandScale(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         bytecode: Bytecode,
         operand_scale: OperandScale,
         separator: *const i8,
     ) {
-        rt::local!(value, string);
-        string::ctor_0(value, Self::ToString(bytecode), rt::zeroed!(allocator<i8>));
+        rt::local!(value, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(value, Self::ToString(bytecode), rt::zeroed!(allocator<i8>));
         let _value = rt::guard(value);
         if operand_scale > operand_scale::kSingle {
             let prefix_bytecode = Self::OperandScaleToPrefixBytecode(operand_scale);
-            rt::local!(suffix, string);
-            string::ctor_0(suffix, Self::ToString(prefix_bytecode), rt::zeroed!(allocator<i8>));
+            rt::local!(suffix, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(suffix, Self::ToString(prefix_bytecode), rt::zeroed!(allocator<i8>));
             let _suffix = rt::guard(suffix);
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 ret,
-                string::append_string_ref(string::append(value, separator), suffix),
+                <basic_string<i8>>::append_string_ref(<basic_string<i8>>::append(value, separator), suffix),
             );
         } else {
-            string::__Cr_ctor_string_ref_c350e(ret, value);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, value);
         }
     }
 
@@ -4061,6 +4061,7 @@ impl Bytecodes {
     /// e.g. LdaConstant, LdaTrue, Ldar.
     #[inline]
     pub unsafe fn IsAccumulatorLoadWithoutEffects(bytecode: Bytecode) -> bool {
+        const { assert!(bytecode::kLdar < bytecode::kLdaImmutableCurrentContextSlot) };
         bytecode >= bytecode::kLdar && bytecode <= bytecode::kLdaImmutableCurrentContextSlot
     }
 
@@ -4068,6 +4069,7 @@ impl Bytecodes {
     /// (e.g., Type cooersion).
     #[inline]
     pub unsafe fn IsCompareWithoutEffects(bytecode: Bytecode) -> bool {
+        const { assert!(bytecode::kTestReferenceEqual < bytecode::kTestTypeOf) };
         bytecode >= bytecode::kTestReferenceEqual && bytecode <= bytecode::kTestTypeOf
     }
 
@@ -4331,6 +4333,7 @@ impl Bytecodes {
     /// Returns the operand sizes of |bytecode| with scale |operand_scale|.
     #[inline]
     pub unsafe fn GetOperandSizes(bytecode: Bytecode, operand_scale: OperandScale) -> *const OperandSize {
+        const { assert!(operand_scale::kQuadruple as i32 == 4 && operand_scale::kLast == operand_scale::kQuadruple) };
         let scale_index = operand_scale as i32 >> 1;
         *((Bytecodes_kOperandSizes.p() as *const [*const OperandSize; 217]).offset(scale_index as isize)
             as *const *const OperandSize)
@@ -4341,6 +4344,7 @@ impl Bytecodes {
     /// of the bytecode.
     #[inline]
     pub unsafe fn GetOperandOffset(bytecode: Bytecode, i: i32, operand_scale: OperandScale) -> i32 {
+        const { assert!(operand_scale::kQuadruple as i32 == 4 && operand_scale::kLast == operand_scale::kQuadruple) };
         let scale_index = operand_scale as i32 >> 1;
         *(*((Bytecodes_kOperandOffsets.p() as *const [*const i32; 217]).offset(scale_index as isize)
             as *const *const i32)
@@ -4352,6 +4356,7 @@ impl Bytecodes {
     /// given |operand_scale|.
     #[inline]
     pub unsafe fn Size(bytecode: Bytecode, operand_scale: OperandScale) -> i32 {
+        const { assert!(operand_scale::kQuadruple as i32 == 4 && operand_scale::kLast == operand_scale::kQuadruple) };
         let scale_index = operand_scale as i32 >> 1;
         *((Bytecodes_kBytecodeSizes.p() as *const [u8; 217]).offset(scale_index as isize) as *const u8)
             .add(bytecode as usize) as i32
@@ -4375,6 +4380,7 @@ impl Bytecodes {
     /// Returns the size of |operand_type| for |operand_scale|.
     #[inline]
     pub unsafe fn SizeOfOperand(operand_type: OperandType, operand_scale: OperandScale) -> OperandSize {
+        const { assert!(operand_scale::kQuadruple as i32 == 4 && operand_scale::kLast == operand_scale::kQuadruple) };
         let scale_index = operand_scale as i32 >> 1;
         *((Bytecodes_kOperandKindSizes.p() as *const [OperandSize; 23]).offset(scale_index as isize)
             as *const OperandSize)

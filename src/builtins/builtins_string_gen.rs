@@ -82,14 +82,14 @@ use crate::src::codegen::tnode::{
     TNode, TNode_Number, TNode_Union_Smi_Context, Uint16T, Uint32T, Uint64T, Uint8T, UintPtrT, Word32T, Word64T, WordT,
     internal_value_39b55,
 };
-use crate::src::common::globals::{UnicodeEncoding, branch_hint, goto_hint, kMaxUInt32, kTaggedSize, unicode_encoding};
+use crate::src::common::globals::{
+    UnicodeEncoding, branch_hint, goto_hint, kMaxUInt16, kMaxUInt32, kTaggedSize, unicode_encoding,
+};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_FixedArrayBase_1, CodeAssembler_CheckedNode_HeapObject_1,
-    CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Number_1,
-    CodeAssembler_CheckedNode_Object_1, CodeAssembler_CheckedNode_String__1, CodeAssembler_MessageWithSourceLocation,
-    TypedCodeAssemblerVariable, check_bounds,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    CodeAssembler_CheckedNode_Number_1, CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
+    check_bounds,
 };
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::protectors::Protectors;
@@ -110,7 +110,7 @@ use crate::src::objects::instance_type::{
     kConsStringTag, kExternalStringTag, kInternalizedTag, kIsIndirectStringMask, kIsNotInternalizedMask,
     kOneByteStringTag, kSeqOneByteStringTag, kSeqStringTag, kSeqTwoByteStringTag, kStringEncodingMask,
     kStringRepresentationAndEncodingMask, kStringRepresentationMask, kThinStringTag, kThinStringTagBit,
-    kTwoByteStringTag, kUncachedExternalStringMask,
+    kTwoByteStringTag, kUncachedExternalStringMask, kUncachedExternalStringTag,
 };
 use crate::src::objects::js_array::JSArray;
 use crate::src::objects::js_objects::JSObject;
@@ -208,7 +208,7 @@ impl StringBuiltinsAssembler {
             var_data,
             CodeStubAssembler::LoadExternalStringResourceDataPtr(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_String__1::to_TNode_ExternalString_ExternalString(
+                <CodeAssembler_CheckedNode<String_, true>>::to_TNode_ExternalString_ExternalString(
                     &mut CodeAssembler::Cast_T::<String_>(
                         &raw mut (*this).base.base_CodeAssembler,
                         string,
@@ -737,6 +737,7 @@ impl StringBuiltinsAssembler {
         );
         // Check if both {lhs} and {rhs} are direct strings, and that in case of
         // ExternalStrings the data pointer is cached.
+        const { assert!(kUncachedExternalStringTag != 0) };
         let kBothDirectStringMask = (kIsIndirectStringMask
             | kUncachedExternalStringMask
             | ((kIsIndirectStringMask | kUncachedExternalStringMask) << 8)) as i32;
@@ -1335,7 +1336,7 @@ impl StringBuiltinsAssembler {
         let value = CodeStubAssembler::AllocateSeqTwoByteString(
             this as *mut CodeStubAssembler,
             2,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeAssembler::StoreNoWriteBarrier_Node_ptr(
             &raw mut (*this).base.base_CodeAssembler,
@@ -1442,6 +1443,8 @@ impl StringBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, allocate);
         // Determine the resulting ConsString map to use depending on whether
         // any of {left} or {right} has two byte encoding.
+        const { assert!(kOneByteStringTag != 0) };
+        const { assert!(kTwoByteStringTag == 0) };
         let combined_instance_type = CodeAssembler::Word32And_TNode_Int32T(
             &raw mut (*this).base.base_CodeAssembler,
             left_instance_type,
@@ -1450,7 +1453,7 @@ impl StringBuiltinsAssembler {
         let result_map: TNode<Map> = {
             rt::temp!(t_1, __Cr_function_7c2b3<TNode<Object>>);
             rt::temp!(t_2, __Cr_function_7c2b3<TNode<Object>>);
-            CodeAssembler_CheckedNode_Object_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::Select::<Object, { PhiMachineRepresentationOf_Object }>(
                     this as *mut CodeStubAssembler,
@@ -1481,7 +1484,7 @@ impl StringBuiltinsAssembler {
         let result = CodeStubAssembler::AllocateInNewSpace(
             this as *mut CodeStubAssembler,
             size_of::<ConsString>() as i32,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubAssembler::StoreMapNoWriteBarrier_TNode_Map(this as *mut CodeStubAssembler, result, result_map);
         CodeStubAssembler::StoreObjectFieldNoWriteBarrier::<Uint32T, { internal_value_7e54b }>(
@@ -1508,7 +1511,7 @@ impl StringBuiltinsAssembler {
             offset_of!(ConsString, second_) as i32,
             TypedCodeAssemblerVariable::<String_>::value(second),
         );
-        CodeAssembler_CheckedNode_HeapObject_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
+        <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<HeapObject>(
             &raw mut (*this).base.base_CodeAssembler,
             result,
             rt::EMPTY.as_ptr(),
@@ -1699,6 +1702,7 @@ impl StringBuiltinsAssembler {
                 TNode::<HeapObject>::new_T::<String_>(TypedCodeAssemblerVariable::<String_>::value(var_right)),
             ));
             // Check if both strings are sequential.
+            const { assert!(kSeqStringTag as i32 == 0) };
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsSetWord32(
@@ -1743,6 +1747,7 @@ impl StringBuiltinsAssembler {
                 CodeAssemblerLabel::kNonDeferred,
             );
             let _two_byte = rt::guard(two_byte);
+            const { assert!(kTwoByteStringTag == 0) };
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsNotSetWord32(
@@ -1896,7 +1901,7 @@ impl StringBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, runtime);
         TypedCodeAssemblerVariable::<String_>::op_assign(
             result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<String_, String_, Object>(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -2015,6 +2020,7 @@ impl StringBuiltinsAssembler {
         var_string: *mut TypedCodeAssemblerVariable<String_>,
         instance_type: TNode<Int32T>,
     ) {
+        const { assert!(offset_of!(ThinString, actual_) as i32 == offset_of!(ConsString, first_) as i32) };
         TypedCodeAssemblerVariable::<String_>::op_assign(
             var_string,
             CodeStubAssembler::LoadObjectField_String_(
@@ -2100,6 +2106,7 @@ impl StringBuiltinsAssembler {
         let _deref = rt::guard(deref);
         Self::BranchIfCanDerefIndirectString(this, string, instance_type, deref, cannot_deref);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, deref);
+        const { assert!(offset_of!(ThinString, actual_) as i32 == offset_of!(ConsString, first_) as i32) };
         CodeStubAssembler::LoadObjectField_String_(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::new_T::<String_>(string),
@@ -3954,6 +3961,7 @@ impl StringFromCharCodeAssembler {
         // string on the fly otherwise.
         let code = TNode::<Object>::new_T::<JSAny>(CodeStubArguments::AtIndex(arguments, 0));
         let code32 = CodeStubAssembler::TruncateTaggedToWord32(&raw mut (*this).base.base, context, code);
+        const { assert!(String_::kMaxUtf16CodeUnit == kMaxUInt16) };
         let mut code16 = CodeStubAssembler::TruncateWord32ToUint16(&raw mut (*this).base.base, code32);
         let result = CodeStubAssembler::StringFromSingleCharCode_TNode_Uint16T(&raw mut (*this).base.base, code16);
         CodeStubArguments::PopAndReturn(arguments, TNode::<JSAny>::new_T::<String_>(result));
@@ -4145,6 +4153,7 @@ impl StringFromCharCodeAssembler_GenerateStringFromCharCodeImpl_Lambda_1113 {
     pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
         let code32 =
             CodeStubAssembler::TruncateTaggedToWord32(&raw mut (*(*this).this_).base.base, *(*this).context, arg);
+        const { assert!(String_::kMaxUtf16CodeUnit == kMaxUInt16) };
         *(*this).code16 = TNode::<Word32T>::new_T::<Uint16T>(CodeStubAssembler::TruncateWord32ToUint16(
             &raw mut (*(*this).this_).base.base,
             code32,
@@ -4201,6 +4210,7 @@ impl StringFromCharCodeAssembler_GenerateStringFromCharCodeImpl_Lambda_1159 {
     pub unsafe fn call(this: *const Self, arg: TNode<Object>) {
         let code32 =
             CodeStubAssembler::TruncateTaggedToWord32(&raw mut (*(*this).this_).base.base, *(*this).context, arg);
+        const { assert!(String_::kMaxUtf16CodeUnit == kMaxUInt16) };
         let code16 = CodeStubAssembler::TruncateWord32ToUint16(&raw mut (*(*this).this_).base.base, code32);
         let offset = CodeStubAssembler::ElementOffsetFromIndex::<IntPtrT>(
             &raw mut (*(*this).this_).base.base,
@@ -4253,7 +4263,7 @@ impl StringBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiver(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                     &raw mut (*this).base.base_CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -4282,7 +4292,7 @@ impl StringBuiltinsAssembler {
             );
             let _slow_lookup = rt::guard(slow_lookup);
             let heap_object =
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                     &raw mut (*this).base.base_CodeAssembler,
                     object,
                     rt::EMPTY.as_ptr(),
@@ -4300,11 +4310,13 @@ impl StringBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
-                        &raw mut (*this).base.base_CodeAssembler,
-                        maybe_string,
-                        rt::EMPTY.as_ptr(),
-                    )),
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(
+                        &mut CodeAssembler::Cast_T::<Object>(
+                            &raw mut (*this).base.base_CodeAssembler,
+                            maybe_string,
+                            rt::EMPTY.as_ptr(),
+                        ),
+                    ),
                 )),
                 slow_lookup,
                 goto_hint::kNone,
@@ -4323,7 +4335,7 @@ impl StringBuiltinsAssembler {
                 context,
                 heap_object,
                 CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, heap_object),
-                Flags::<u32, u32>::base_new_T_a7beb(PrototypeCheckAssembler::kCheckPrototypePropertyConstness),
+                <Flags<u32>>::base_new_T_a7beb(PrototypeCheckAssembler::kCheckPrototypePropertyConstness),
                 __Cr_optional_15d95::<PrototypeCheckAssembler_DescriptorIndexNameValue>::__Cr_new_T_389_124fd(
                     additional_property_to_check,
                 ),
@@ -4381,7 +4393,7 @@ impl StringBuiltinsAssembler {
                     &raw const (*this).base.base_CodeAssembler,
                 )) as *mut FactoryBase<Factory>),
             ));
-        let dollar_ix = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+        let dollar_ix = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -4444,7 +4456,7 @@ impl StringBuiltinsAssembler {
             CodeStubAssembler::SmiUntag(this as *mut CodeStubAssembler, match_end_index),
         );
         let replacement_string =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_Object_c7cd(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -4643,7 +4655,7 @@ impl StringPrototypeReplaceAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                     &raw mut (*this).base.base,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         replace,
                         rt::EMPTY.as_ptr(),
@@ -4653,7 +4665,7 @@ impl StringPrototypeReplaceAssembler {
                 goto_hint::kNone,
             );
             let replace_string =
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<JSAny>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     replace,
                     rt::EMPTY.as_ptr(),
@@ -4706,18 +4718,19 @@ impl StringPrototypeReplaceAssembler {
         // longer substrings - we can handle up to 8 chars (one-byte) / 4 chars
         // (2-byte).
 
-        let match_start_index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
+        let match_start_index =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                builtin::StringIndexOf,
-                TNode::<Object>::new_T::<Context>(context),
-                subject_string,
-                search_string,
-                smi_zero,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
+                    &raw mut (*this).base.base.base_CodeAssembler,
+                    builtin::StringIndexOf,
+                    TNode::<Object>::new_T::<Context>(context),
+                    subject_string,
+                    search_string,
+                    smi_zero,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         // Early exit if no match found.
         {
             rt::local!(next, CodeAssemblerLabel);
@@ -4762,7 +4775,9 @@ impl StringPrototypeReplaceAssembler {
                     &raw mut (*this).base.base,
                     CodeStubAssembler::LoadMap(
                         &raw mut (*this).base.base,
-                        CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                        <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<
+                            JSAny,
+                        >(
                             &raw mut (*this).base.base.base_CodeAssembler,
                             replace,
                             rt::EMPTY.as_ptr(),
@@ -4820,18 +4835,19 @@ impl StringPrototypeReplaceAssembler {
                 next,
                 goto_hint::kNone,
             );
-            let prefix = CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, IntPtrT, IntPtrT, Object>(
+            let prefix =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    builtin::StringSubstring,
-                    TNode::<Object>::new_T::<Context>(context),
-                    subject_string,
-                    CodeAssembler::IntPtrConstant(&raw mut (*this).base.base.base_CodeAssembler, 0),
-                    CodeStubAssembler::SmiUntag(&raw mut (*this).base.base, match_start_index),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, IntPtrT, IntPtrT, Object>(
+                        &raw mut (*this).base.base.base_CodeAssembler,
+                        builtin::StringSubstring,
+                        TNode::<Object>::new_T::<Context>(context),
+                        subject_string,
+                        CodeAssembler::IntPtrConstant(&raw mut (*this).base.base.base_CodeAssembler, 0),
+                        CodeStubAssembler::SmiUntag(&raw mut (*this).base.base, match_start_index),
+                    ),
+                    rt::EMPTY.as_ptr(),
+                ));
             TypedCodeAssemblerVariable::<String_>::op_assign(var_result, prefix);
             CodeAssembler::Goto(&raw mut (*this).base.base.base_CodeAssembler, next);
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
@@ -4867,7 +4883,7 @@ impl StringPrototypeReplaceAssembler {
                 &raw mut (*this).base.base,
                 CodeStubAssembler::LoadMap(
                     &raw mut (*this).base.base,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         replace,
                         rt::EMPTY.as_ptr(),
@@ -4898,7 +4914,7 @@ impl StringPrototypeReplaceAssembler {
         let replacement_string = CodeStubAssembler::ToString_Inline(&raw mut (*this).base.base, context, replacement);
         TypedCodeAssemblerVariable::<String_>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<String_, String_, Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -4927,7 +4943,7 @@ impl StringPrototypeReplaceAssembler {
         ));
         TypedCodeAssemblerVariable::<String_>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_1449::<String_, Object, Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -5166,7 +5182,7 @@ impl StringPrototypeMatchAllAssembler {
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsJSReceiver(
                     &raw mut (*this).base.base,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base.base_CodeAssembler,
                         maybe_regexp,
                         rt::EMPTY.as_ptr(),
@@ -5176,7 +5192,7 @@ impl StringPrototypeMatchAllAssembler {
                 goto_hint::kNone,
             );
             let heap_maybe_regexp =
-                CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     maybe_regexp,
                     rt::EMPTY.as_ptr(),
@@ -5191,7 +5207,9 @@ impl StringPrototypeMatchAllAssembler {
             CodeStubAssembler::Bind(&raw mut (*this).base.base, fast);
             let is_global = RegExpBuiltinsAssembler::FastFlagGetter(
                 regexp_asm as *mut RegExpBuiltinsAssembler,
-                CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSRegExp(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+                <CodeAssembler_CheckedNode<JSAnyNotSmi, true>>::to_TNode_JSRegExp(&mut CodeAssembler::Cast_T::<
+                    JSAnyNotSmi,
+                >(
                     &raw mut (*this).base.base.base_CodeAssembler,
                     heap_maybe_regexp,
                     rt::EMPTY.as_ptr(),
@@ -5239,18 +5257,19 @@ impl StringPrototypeMatchAllAssembler {
             let flags_string = CodeStubAssembler::ToString_Inline(&raw mut (*this).base.base, context, flags);
             let global_char_string =
                 CodeAssembler::StringConstant(&raw mut (*this).base.base.base_CodeAssembler, c"g".as_ptr());
-            let global_ix = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base.base_CodeAssembler,
-                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
+            let global_ix =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
-                    builtin::StringIndexOf,
-                    TNode::<Object>::new_T::<Context>(context),
-                    flags_string,
-                    global_char_string,
-                    CodeAssembler::SmiConstant(&raw mut (*this).base.base.base_CodeAssembler, 0),
-                ),
-                rt::EMPTY.as_ptr(),
-            ));
+                    CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
+                        &raw mut (*this).base.base.base_CodeAssembler,
+                        builtin::StringIndexOf,
+                        TNode::<Object>::new_T::<Context>(context),
+                        flags_string,
+                        global_char_string,
+                        CodeAssembler::SmiConstant(&raw mut (*this).base.base.base_CodeAssembler, 0),
+                    ),
+                    rt::EMPTY.as_ptr(),
+                ));
             CodeAssembler::Branch_TNode_IntegralT(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiEqual(
@@ -5402,7 +5421,7 @@ impl StringPrototypeMatchAllAssembler_GenerateStringPrototypeMatchAllImpl_Lambda
     pub unsafe fn call(this: *const Self) {
         // MaybeCallFunctionAtSymbol guarantees fast path is chosen only if
         // maybe_regexp is a fast regexp and receiver is a string.
-        let s = CodeAssembler_CheckedNode_JSAny_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<JSAny>(
+        let s = <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<JSAny>(
             &raw mut (*(*this).this_).base.base.base_CodeAssembler,
             *(*this).receiver,
             rt::EMPTY.as_ptr(),
@@ -5525,7 +5544,7 @@ impl StringBuiltinsAssembler {
                 to_direct,
                 CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler),
                 subject_string,
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             );
             let _to_direct = rt::guard(to_direct);
             ToDirectStringAssembler::TryToDirect(to_direct, call_runtime);
@@ -5538,7 +5557,7 @@ impl StringBuiltinsAssembler {
                 goto_hint::kNone,
             );
             let mut elements =
-                CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
                     FixedArrayBase,
                 >(
                     &raw mut (*this).base.base_CodeAssembler,
@@ -5546,7 +5565,7 @@ impl StringBuiltinsAssembler {
                         this as *mut CodeStubAssembler,
                         PACKED_ELEMENTS,
                         length,
-                        Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+                        <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
                         __Cr_optional_15d95::<TNode<Map>>::__Cr_new_nullopt_t_7c9c5(nullopt),
                     ),
                     rt::EMPTY.as_ptr(),
@@ -5609,7 +5628,7 @@ impl StringBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, call_runtime);
         TypedCodeAssemblerVariable::<JSArray>::op_assign(
             result_array,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_1410::<
                     String_,
@@ -5944,18 +5963,19 @@ impl StringPrototypeSplitAssembler {
             CodeStubAssembler::Bind(&raw mut (*this).base.base, next);
         }
         // Fast path for a separator that does not occur in the subject string.
-        let first_index = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base.base_CodeAssembler,
-            CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
+        let first_index =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
-                builtin::StringIndexOf,
-                TNode::<Object>::new_T::<NativeContext>(context),
-                subject_string,
-                separator_string,
-                smi_zero,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+                CodeAssembler::CallBuiltin_Builtin_TNode_Object_T_T_T_1449::<String_, String_, Smi, Object>(
+                    &raw mut (*this).base.base.base_CodeAssembler,
+                    builtin::StringIndexOf,
+                    TNode::<Object>::new_T::<NativeContext>(context),
+                    subject_string,
+                    separator_string,
+                    smi_zero,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         rt::local!(next_split, CodeAssemblerLabel);
         CodeAssemblerLabel::ctor(
             next_split,
@@ -6006,7 +6026,7 @@ impl StringPrototypeSplitAssembler {
             array_map,
             capacity,
             length,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
         CodeStubArguments::PopAndReturn(args, TNode::<JSAny>::new_T::<JSArray>(result));
         CodeStubAssembler::Bind(&raw mut (*this).base.base, return_subject_as_array);
@@ -6024,18 +6044,19 @@ impl StringPrototypeSplitAssembler {
             array_map,
             capacity,
             length,
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
         );
-        let fixed_array = CodeAssembler_CheckedNode_FixedArrayBase_1::to_TNode_FixedArray(
-            &mut CodeAssembler::Cast_T::<FixedArrayBase>(
+        let fixed_array =
+            <CodeAssembler_CheckedNode<FixedArrayBase, true>>::to_TNode_FixedArray(&mut CodeAssembler::Cast_T::<
+                FixedArrayBase,
+            >(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeStubAssembler::LoadElements(
                     &raw mut (*this).base.base,
                     TNode::<JSObject>::new_T::<JSArray>(result),
                 ),
                 rt::EMPTY.as_ptr(),
-            ),
-        );
+            ));
         CodeStubAssembler::StoreFixedArrayElement_TNode_Object(
             &raw mut (*this).base.base,
             fixed_array,
@@ -7677,7 +7698,7 @@ impl StringBuiltinsAssembler {
             to_direct,
             CodeAssembler::state(&raw mut (*this).base.base_CodeAssembler),
             string,
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         let _to_direct = rt::guard(to_direct);
         rt::local!(end, CodeAssemblerLabel);
@@ -7918,7 +7939,7 @@ impl StringBuiltinsAssembler {
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, runtime);
         TypedCodeAssemblerVariable::<String_>::op_assign(
             var_result,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_T_T_1410::<String_, Smi, Smi>(
                     &raw mut (*this).base.base_CodeAssembler,

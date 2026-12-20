@@ -1988,7 +1988,7 @@ impl DiscardedSamplesDelegateImpl {
 #[derive(Clone, Copy)]
 pub struct MockPlatform {
     pub base: TestPlatform,
-    pub mock_task_runner_: shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>,
+    pub mock_task_runner_: shared_ptr<MockPlatform_MockTaskRunner>,
 }
 
 #[repr(C)]
@@ -2001,8 +2001,7 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut MockPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -2065,15 +2064,22 @@ pub static MockPlatform_VTABLE: rt::Const<(rt::VTable<MockPlatform_vtable>,)> = 
 impl MockPlatform {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>::dtor(
-            &raw mut (*this).mock_task_runner_,
-        );
+        <shared_ptr<MockPlatform_MockTaskRunner>>::dtor(&raw mut (*this).mock_task_runner_);
         TestPlatform::dtor(this as *mut TestPlatform);
     }
 
     #[inline]
     pub unsafe fn new() -> Self {
-        let mut this = Self { base: TestPlatform::new(), mock_task_runner_: shared_ptr::<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>::__Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_c9b04(rt::new_at(rt::operator_new(size_of::<MockPlatform_MockTaskRunner>()) as *mut MockPlatform_MockTaskRunner, MockPlatform_MockTaskRunner::new())) };
+        let mut this = Self {
+            base: TestPlatform::new(),
+            mock_task_runner_:
+                <shared_ptr<MockPlatform_MockTaskRunner>>::__Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_c9b04(
+                    rt::new_at(
+                        rt::operator_new(size_of::<MockPlatform_MockTaskRunner>()) as *mut MockPlatform_MockTaskRunner,
+                        MockPlatform_MockTaskRunner::new(),
+                    ),
+                ),
+        };
         this.base.base.vptr = &raw const MockPlatform_VTABLE.0.0.slots as *const rt::Table;
         this
     }
@@ -2083,10 +2089,8 @@ impl MockPlatform {
         this: *mut Self,
         p1: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<MockPlatform_MockTaskRunner>(
-            (*this).mock_task_runner_,
-        )
+    ) -> shared_ptr<TaskRunner> {
+        <shared_ptr<TaskRunner>>::__Cr_new_T_407_d4e4d::<MockPlatform_MockTaskRunner>((*this).mock_task_runner_)
     }
 
     #[inline]
@@ -2585,9 +2589,7 @@ pub unsafe fn TestIssue51919() {
     rt::local!(titles, array_array_i8_16_100);
     for i in 0..CpuProfilesCollection::kMaxSimultaneousProfiles {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<16>(array_array_i8_16_100::op_index(
-                titles, i as usize,
-            )),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<16>(array_array_i8_16_100::op_index(titles, i as usize)),
             c"%d".as_ptr(),
             rt::va!(i),
         );

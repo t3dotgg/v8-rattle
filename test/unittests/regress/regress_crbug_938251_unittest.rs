@@ -6,14 +6,13 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_0bab, unique_ptr_DeathTest};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::common::globals::allocation_type;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -25,7 +24,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
     DeathTest, DeathTest_ReturnSentinel, DeathTest_vtable, MakeDeathTestMatcher,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{AlwaysTrue, MakeAndRegisterTestInfo};
 use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
@@ -35,7 +34,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -71,7 +70,9 @@ pub static NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_VTABLE: rt::Const<
 impl NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -112,7 +113,13 @@ impl NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test {
                         DeathTest::EXECUTE_TEST => {
                             let _gtest_sentinel = rt::scoped(DeathTest_ReturnSentinel::new(gtest_dt));
                             if AlwaysTrue() {
-                                FactoryBase::<Factory>::internal_NewFixedDoubleArray_u32_AllocationType_461a8(WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::factory::<WithDefaultPlatformMixin<Test>>(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>) as *mut FactoryBase<Factory>, u32::MAX, allocation_type::kYoung);
+                                FactoryBase::<Factory>::internal_NewFixedDoubleArray_u32_AllocationType_461a8(
+                                    WithInternalIsolateMixin::<TestWithIsolate>::factory::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithInternalIsolateMixin<TestWithIsolate>,
+                                    ) as *mut FactoryBase<Factory>,
+                                    u32::MAX,
+                                    allocation_type::kYoung,
+                                );
                             }
                             DeathTestImpl::Abort(gtest_dt as *mut DeathTestImpl, DeathTest::TEST_DID_NOT_DIE);
                         }
@@ -146,11 +153,11 @@ pub static NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_test_info_: rt::La
 
 pub unsafe fn start_NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_test_info_() {
     *NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0bab);
-        string::ctor_0(t_1.p(), c"NewFixedDoubleArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NewFixedDoubleArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ThrowOnNegativeLength".as_ptr(),
@@ -160,7 +167,7 @@ pub unsafe fn start_NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -172,11 +179,11 @@ pub unsafe fn start_NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(),
                 14,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/regress/regress-crbug-938251-unittest.cc".as_ptr(),
                 14,
             ),
@@ -193,6 +200,8 @@ pub unsafe fn start_NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test_test_info
 impl NewFixedDoubleArrayTest_ThrowOnNegativeLength_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

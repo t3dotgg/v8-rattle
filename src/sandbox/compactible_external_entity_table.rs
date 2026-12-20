@@ -5,9 +5,7 @@
 // From src/sandbox/compactible-external-entity-table-inl.h, src/sandbox/compactible-external-entity-table.h
 
 use crate::include::v8_internal::MB;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7, atomic_u32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_a07a1;
 use crate::lib::__functional::operations::__Cr_less_755af;
@@ -71,7 +69,7 @@ impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
         // make sure that we abort compaction if we extend the space with a new
         // segment and allocate at least one entry in it (if that segment is located
         // after the threshold, otherwise it is unproblematic).
-        let start_of_evacuation_area = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let start_of_evacuation_area = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*space).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );
@@ -96,7 +94,7 @@ impl CompactibleExternalEntityTable<CppHeapPointerTableEntry> {
         // variable here as it otherwise may be changed by another marking thread
         // while this method runs, causing non-optimal behaviour (for example, the
         // allocation of an evacuation entry _after_ the entry that is evacuated).
-        let start_of_evacuation_area = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let start_of_evacuation_area = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*space).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );
@@ -311,7 +309,7 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
         // make sure that we abort compaction if we extend the space with a new
         // segment and allocate at least one entry in it (if that segment is located
         // after the threshold, otherwise it is unproblematic).
-        let start_of_evacuation_area = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let start_of_evacuation_area = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*space).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );
@@ -331,7 +329,7 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
     ) -> CompactibleExternalEntityTable_d881_CompactionResult {
         // When compacting, we can compute the number of unused segments at the end of
         // the table and deallocate those after sweeping.
-        let mut start_of_evacuation_area = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let mut start_of_evacuation_area = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*space).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );
@@ -370,7 +368,7 @@ impl CompactibleExternalEntityTable<ExternalPointerTableEntry> {
         // variable here as it otherwise may be changed by another marking thread
         // while this method runs, causing non-optimal behaviour (for example, the
         // allocation of an evacuation entry _after_ the entry that is evacuated).
-        let start_of_evacuation_area = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let start_of_evacuation_area = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*space).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );
@@ -601,7 +599,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
     /// Routines for compaction. See the comment about table compaction above.
     #[inline]
     pub unsafe fn StartCompacting(this: *mut Self, start_of_evacuation_area: u32) {
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).start_of_evacuation_area_.base.base,
             start_of_evacuation_area,
             memory_order_relaxed,
@@ -610,7 +608,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
 
     #[inline]
     pub unsafe fn StopCompacting(this: *mut Self) {
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).start_of_evacuation_area_.base.base,
             kNotCompactingMarker,
             memory_order_relaxed,
@@ -628,7 +626,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
             },
         );
         let compaction_aborted_marker = start_of_evacuation_area | kCompactionAbortedMarker;
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).start_of_evacuation_area_.base.base,
             compaction_aborted_marker,
             memory_order_relaxed,
@@ -637,7 +635,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
 
     #[inline]
     pub unsafe fn IsCompacting(this: *const Self) -> bool {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         ) != kNotCompactingMarker
@@ -645,7 +643,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
 
     #[inline]
     pub unsafe fn CompactingWasAborted(this: *const Self) -> bool {
-        let value = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let value = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).start_of_evacuation_area_.base.base,
             memory_order_relaxed,
         );
@@ -718,16 +716,10 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
             // can be decommitted afterwards.
             let first_segment_to_evacuate = *__tree_const_iterator::<
                 SegmentedTable_Segment<Entry, 536870912>,
-                *mut __Cr___tree_node_51565<
-                    SegmentedTable_Segment<Entry, 536870912>,
-                    SegmentedTable_Segment<Entry, 536870912>,
-                >,
+                *mut __Cr___tree_node_51565<SegmentedTable_Segment<Entry, 536870912>>,
             >::__Cr_op_deref_const_d92db(&__Cr_prev_T_isize_32_1a3ed::<
                 SegmentedTable_Segment<Entry, 536870912>,
-                __Cr___tree_node_51565<
-                    SegmentedTable_Segment<Entry, 536870912>,
-                    SegmentedTable_Segment<Entry, 536870912>,
-                >,
+                __Cr___tree_node_51565<SegmentedTable_Segment<Entry, 536870912>>,
             >(
                 set::<
                     SegmentedTable_Segment<Entry, 536870912>,
@@ -738,12 +730,9 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
                         __Cr_less_755af<SegmentedTable_Segment<Entry, 536870912>>,
                         allocator<SegmentedTable_Segment<Entry, 536870912>>,
                     >,
-                >::__Cr_end_f4c17::<
-                    __Cr___tree_node_51565<
-                        SegmentedTable_Segment<Entry, 536870912>,
-                        SegmentedTable_Segment<Entry, 536870912>,
-                    >,
-                >(&raw mut (*this).segments_),
+                >::__Cr_end_f4c17::<__Cr___tree_node_51565<SegmentedTable_Segment<Entry, 536870912>>>(
+                    &raw mut (*this).segments_,
+                ),
                 num_segments_to_evacuate as isize,
             ));
             let start_of_evacuation_area = first_segment_to_evacuate.first_entry::<K>();
@@ -761,8 +750,7 @@ impl<Entry: Copy> CompactibleExternalEntityTable_Space<Entry> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         ExternalEntityTable_Space::<Entry, 536870912>::ctor(this as *mut ExternalEntityTable_Space<Entry, 536870912>);
-        (*this).start_of_evacuation_area_ =
-            __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(kNotCompactingMarker);
+        (*this).start_of_evacuation_area_ = atomic_u32::__Cr_new_T_c444d(kNotCompactingMarker);
         (*this).invalidated_fields_ = vector_ElementOfImplCorpusType::new();
         Mutex::ctor(&raw mut (*this).invalidated_fields_mutex_);
     }
@@ -917,7 +905,7 @@ pub struct CompactibleExternalEntityTable_Space<Entry> {
     /// - A value that has kCompactionAbortedMarker in its top bits:
     ///   compaction has been aborted during marking. The original start of the
     ///   evacuation area is still contained in the lower bits.
-    pub start_of_evacuation_area_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub start_of_evacuation_area_: atomic_u32,
     /// List of external pointer fields that have been invalidated.
     /// Only used when table compaction is running.
     /// We expect very few (usually none at all) fields to be invalidated during

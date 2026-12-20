@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_TestFactoryImpl_Ieee754_Tan_Test, unique_ptr_a4b2, unique_ptr_a7e6, unique_ptr_adb4, unique_ptr_c7f7,
     unique_ptr_d110, unique_ptr_e924,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::ieee754::{
     acos, acosh, asin, asinh, atan, atan2, atanh, cbrt, cos, cosh, exp, expm1, log, log10, log1p, log2, sin, sinh, tan,
     tanh,
@@ -227,11 +227,11 @@ pub static Ieee754_Acos_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Acos_Test_test_info_() {
     *Ieee754_Acos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49ae);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Acos".as_ptr(),
@@ -241,7 +241,7 @@ pub unsafe fn start_Ieee754_Acos_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -591,11 +591,11 @@ pub static Ieee754_Acosh_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Acosh_Test_test_info_() {
     *Ieee754_Acosh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0588);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Acosh".as_ptr(),
@@ -605,7 +605,7 @@ pub unsafe fn start_Ieee754_Acosh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -846,11 +846,11 @@ pub static Ieee754_Asin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Asin_Test_test_info_() {
     *Ieee754_Asin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7e6);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Asin".as_ptr(),
@@ -860,7 +860,7 @@ pub unsafe fn start_Ieee754_Asin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1440,11 +1440,11 @@ pub static Ieee754_Asinh_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Asinh_Test_test_info_() {
     *Ieee754_Asinh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d110);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Asinh".as_ptr(),
@@ -1454,7 +1454,7 @@ pub unsafe fn start_Ieee754_Asinh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1697,11 +1697,11 @@ pub static Ieee754_Atan_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Atan_Test_test_info_() {
     *Ieee754_Atan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_24df_924df);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atan".as_ptr(),
@@ -1711,7 +1711,7 @@ pub unsafe fn start_Ieee754_Atan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2007,11 +2007,11 @@ pub static Ieee754_Atan2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Atan2_Test_test_info_() {
     *Ieee754_Atan2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3988);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atan2".as_ptr(),
@@ -2021,7 +2021,7 @@ pub unsafe fn start_Ieee754_Atan2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2265,11 +2265,11 @@ pub static Ieee754_Atanh_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Atanh_Test_test_info_() {
     *Ieee754_Atanh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adb4);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Atanh".as_ptr(),
@@ -2279,7 +2279,7 @@ pub unsafe fn start_Ieee754_Atanh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3075,11 +3075,11 @@ pub static Ieee754_Cos_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_Ieee754_Cos_Test_test_info_() {
     *Ieee754_Cos_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Cos_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cos".as_ptr(),
@@ -3089,7 +3089,7 @@ pub unsafe fn start_Ieee754_Cos_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3797,11 +3797,11 @@ pub static Ieee754_Sin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_Ieee754_Sin_Test_test_info_() {
     *Ieee754_Sin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Sin_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sin".as_ptr(),
@@ -3811,7 +3811,7 @@ pub unsafe fn start_Ieee754_Sin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4042,11 +4042,11 @@ pub static Ieee754_Cosh_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Cosh_Test_test_info_() {
     *Ieee754_Cosh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e924);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cosh".as_ptr(),
@@ -4056,7 +4056,7 @@ pub unsafe fn start_Ieee754_Cosh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4763,11 +4763,11 @@ pub static Ieee754_Exp_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_Ieee754_Exp_Test_test_info_() {
     *Ieee754_Exp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Exp_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Exp".as_ptr(),
@@ -4777,7 +4777,7 @@ pub unsafe fn start_Ieee754_Exp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5117,11 +5117,11 @@ pub static Ieee754_Expm1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Expm1_Test_test_info_() {
     *Ieee754_Expm1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c7f7);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Expm1".as_ptr(),
@@ -5131,7 +5131,7 @@ pub unsafe fn start_Ieee754_Expm1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5443,11 +5443,11 @@ pub static Ieee754_Log_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_Ieee754_Log_Test_test_info_() {
     *Ieee754_Log_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Log_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log".as_ptr(),
@@ -5457,7 +5457,7 @@ pub unsafe fn start_Ieee754_Log_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6099,11 +6099,11 @@ pub static Ieee754_Log1p_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Log1p_Test_test_info_() {
     *Ieee754_Log1p_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0cbb);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log1p".as_ptr(),
@@ -6113,7 +6113,7 @@ pub unsafe fn start_Ieee754_Log1p_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6383,11 +6383,11 @@ pub static Ieee754_Log2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Log2_Test_test_info_() {
     *Ieee754_Log2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_41bc_141bc);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log2".as_ptr(),
@@ -6397,7 +6397,7 @@ pub unsafe fn start_Ieee754_Log2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6828,11 +6828,11 @@ pub static Ieee754_Log10_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_Ieee754_Log10_Test_test_info_() {
     *Ieee754_Log10_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_74ee);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Log10".as_ptr(),
@@ -6842,7 +6842,7 @@ pub unsafe fn start_Ieee754_Log10_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7114,11 +7114,11 @@ pub static Ieee754_Cbrt_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Cbrt_Test_test_info_() {
     *Ieee754_Cbrt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4b2);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Cbrt".as_ptr(),
@@ -7128,7 +7128,7 @@ pub unsafe fn start_Ieee754_Cbrt_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7359,11 +7359,11 @@ pub static Ieee754_Sinh_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Sinh_Test_test_info_() {
     *Ieee754_Sinh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d65);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sinh".as_ptr(),
@@ -7373,7 +7373,7 @@ pub unsafe fn start_Ieee754_Sinh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8055,11 +8055,11 @@ pub static Ieee754_Tan_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zero
 
 pub unsafe fn start_Ieee754_Tan_Test_test_info_() {
     *Ieee754_Tan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_TestFactoryImpl_Ieee754_Tan_Test);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Tan".as_ptr(),
@@ -8069,7 +8069,7 @@ pub unsafe fn start_Ieee754_Tan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8300,11 +8300,11 @@ pub static Ieee754_Tanh_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_Ieee754_Tanh_Test_test_info_() {
     *Ieee754_Tanh_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b24);
-        string::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"Ieee754".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Tanh".as_ptr(),
@@ -8314,7 +8314,7 @@ pub unsafe fn start_Ieee754_Tanh_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/ieee754-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

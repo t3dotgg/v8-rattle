@@ -4,7 +4,7 @@
 //
 // From src/trap-handler/handler-inside.cc
 
-use crate::lib::__atomic::atomic::__atomic_base_usize_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::trap_handler::handler_shared::{
     gCodeObjects, gCoveredMemoryRecordsHead, gNumCodeObjects, gRecoveredTrapCount,
@@ -68,9 +68,9 @@ pub unsafe fn IsFaultAddressCovered(fault_addr: usize) -> bool {
                         == offset
                     {
                         // Hurray again, we found the actual instruction.
-                        __atomic_base_usize_0::store(
+                        <__Cr___atomic_base_65f19<usize>>::store(
                             &raw mut (*gRecoveredTrapCount.p()).base.base,
-                            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                                 &raw const (*gRecoveredTrapCount.p()).base.base,
                                 memory_order_relaxed,
                             )

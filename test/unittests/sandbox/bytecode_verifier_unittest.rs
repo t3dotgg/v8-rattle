@@ -16,7 +16,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__vector::vector::vector_JsType;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::handler_table::HandlerTable;
 use crate::src::common::globals::{AllocationHint, allocation_type, kJSArgcReceiverSlots};
@@ -38,12 +38,8 @@ use crate::src::sandbox::bytecode_verifier::BytecodeVerifier;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperLT_i32_i32;
-use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    FlatTupleBase_563e, GetTypeId_BytecodeVerifierTest,
-};
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeVerifierTest;
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, UnitTest, WithParamInterface,
     WithParamInterface_vtable,
@@ -74,7 +70,7 @@ use crate::third_party::googletest::src::googletest::src::gtest_death_test::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeVerifierTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -108,13 +104,17 @@ pub static BytecodeVerifierTest_VTABLE: rt::Const<(rt::VTable<BytecodeVerifierTe
 impl BytecodeVerifierTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const BytecodeVerifierTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -122,7 +122,9 @@ impl BytecodeVerifierTest {
         BytecodeVerifier::VerifyLight(
             isolate,
             bytecode,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
     }
 
@@ -131,7 +133,9 @@ impl BytecodeVerifierTest {
         BytecodeVerifier::VerifyFull(
             isolate,
             bytecode,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
     }
 
@@ -205,9 +209,7 @@ impl BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -250,7 +252,9 @@ impl BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test {
         BytecodeVerifier::Verify(
             IsolateForSandbox::new_Isolate(isolate),
             bc,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         rt::check!(
             ExposedTrustedObject::IsPublished(
@@ -268,11 +272,11 @@ pub static BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test_test_info_: r
 
 pub unsafe fn start_BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test_test_info_() {
     *BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_18ce);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnverifiedBytecodeIsUnsusable".as_ptr(),
@@ -282,7 +286,7 @@ pub unsafe fn start_BytecodeVerifierTest_UnverifiedBytecodeIsUnsusable_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -362,9 +366,7 @@ impl BytecodeVerifierTest_JumpToInvalidOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -468,11 +470,11 @@ pub static BytecodeVerifierTest_JumpToInvalidOffset_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_BytecodeVerifierTest_JumpToInvalidOffset_Test_test_info_() {
     *BytecodeVerifierTest_JumpToInvalidOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a4bc_ba4bc);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpToInvalidOffset".as_ptr(),
@@ -482,7 +484,7 @@ pub unsafe fn start_BytecodeVerifierTest_JumpToInvalidOffset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -563,9 +565,7 @@ impl BytecodeVerifierTest_JumpToNegativeOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -674,11 +674,11 @@ pub static BytecodeVerifierTest_JumpToNegativeOffset_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_BytecodeVerifierTest_JumpToNegativeOffset_Test_test_info_() {
     *BytecodeVerifierTest_JumpToNegativeOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_211d);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpToNegativeOffset".as_ptr(),
@@ -688,7 +688,7 @@ pub unsafe fn start_BytecodeVerifierTest_JumpToNegativeOffset_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -769,9 +769,7 @@ impl BytecodeVerifierTest_JumpToMisalignedOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -878,11 +876,11 @@ pub static BytecodeVerifierTest_JumpToMisalignedOffset_Test_test_info_: rt::Late
 
 pub unsafe fn start_BytecodeVerifierTest_JumpToMisalignedOffset_Test_test_info_() {
     *BytecodeVerifierTest_JumpToMisalignedOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_73b5);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpToMisalignedOffset".as_ptr(),
@@ -892,7 +890,7 @@ pub unsafe fn start_BytecodeVerifierTest_JumpToMisalignedOffset_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -974,9 +972,7 @@ impl BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -1092,11 +1088,11 @@ pub static BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test_test_info_:
 
 pub unsafe fn start_BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test_test_info_() {
     *BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d83);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ForwardJumpToCurrentInstruction".as_ptr(),
@@ -1106,7 +1102,7 @@ pub unsafe fn start_BytecodeVerifierTest_ForwardJumpToCurrentInstruction_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1189,9 +1185,7 @@ impl BytecodeVerifierTest_SwitchToInvalidOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -1314,11 +1308,11 @@ pub static BytecodeVerifierTest_SwitchToInvalidOffset_Test_test_info_: rt::Late<
 
 pub unsafe fn start_BytecodeVerifierTest_SwitchToInvalidOffset_Test_test_info_() {
     *BytecodeVerifierTest_SwitchToInvalidOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd19);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SwitchToInvalidOffset".as_ptr(),
@@ -1328,7 +1322,7 @@ pub unsafe fn start_BytecodeVerifierTest_SwitchToInvalidOffset_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1409,9 +1403,7 @@ impl BytecodeVerifierTest_SwitchToMisalignedOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -1529,11 +1521,11 @@ pub static BytecodeVerifierTest_SwitchToMisalignedOffset_Test_test_info_: rt::La
 
 pub unsafe fn start_BytecodeVerifierTest_SwitchToMisalignedOffset_Test_test_info_() {
     *BytecodeVerifierTest_SwitchToMisalignedOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ee3);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SwitchToMisalignedOffset".as_ptr(),
@@ -1543,7 +1535,7 @@ pub unsafe fn start_BytecodeVerifierTest_SwitchToMisalignedOffset_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1624,9 +1616,7 @@ impl BytecodeVerifierTest_JumpConstantToInvalidIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -1734,11 +1724,11 @@ pub static BytecodeVerifierTest_JumpConstantToInvalidIndex_Test_test_info_: rt::
 
 pub unsafe fn start_BytecodeVerifierTest_JumpConstantToInvalidIndex_Test_test_info_() {
     *BytecodeVerifierTest_JumpConstantToInvalidIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e77a);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpConstantToInvalidIndex".as_ptr(),
@@ -1748,7 +1738,7 @@ pub unsafe fn start_BytecodeVerifierTest_JumpConstantToInvalidIndex_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1829,9 +1819,7 @@ impl BytecodeVerifierTest_JumpConstantToNonSmi_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -1954,11 +1942,11 @@ pub static BytecodeVerifierTest_JumpConstantToNonSmi_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_BytecodeVerifierTest_JumpConstantToNonSmi_Test_test_info_() {
     *BytecodeVerifierTest_JumpConstantToNonSmi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_71a3);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JumpConstantToNonSmi".as_ptr(),
@@ -1968,7 +1956,7 @@ pub unsafe fn start_BytecodeVerifierTest_JumpConstantToNonSmi_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2049,9 +2037,7 @@ impl BytecodeVerifierTest_SwitchToInvalidIndex_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -2164,11 +2150,11 @@ pub static BytecodeVerifierTest_SwitchToInvalidIndex_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_BytecodeVerifierTest_SwitchToInvalidIndex_Test_test_info_() {
     *BytecodeVerifierTest_SwitchToInvalidIndex_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4c4);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SwitchToInvalidIndex".as_ptr(),
@@ -2178,7 +2164,7 @@ pub unsafe fn start_BytecodeVerifierTest_SwitchToInvalidIndex_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2258,9 +2244,7 @@ impl BytecodeVerifierTest_SwitchToNonSmi_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -2390,11 +2374,11 @@ pub static BytecodeVerifierTest_SwitchToNonSmi_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_BytecodeVerifierTest_SwitchToNonSmi_Test_test_info_() {
     *BytecodeVerifierTest_SwitchToNonSmi_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_ac6d);
-            string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SwitchToNonSmi".as_ptr(),
@@ -2404,7 +2388,7 @@ pub unsafe fn start_BytecodeVerifierTest_SwitchToNonSmi_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2486,9 +2470,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -2601,11 +2583,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test_test_info
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0ed);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithInvalidRange".as_ptr(),
@@ -2615,7 +2597,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidRange_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2700,9 +2682,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         rt::local!(kRawBytes, vector_JsType);
         vector_JsType::__Cr_ctor_T_494ed(
@@ -2821,11 +2801,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test_test_
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_190a);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithHandlerBeforeEnd".as_ptr(),
@@ -2835,7 +2815,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithHandlerBeforeEnd_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2919,9 +2899,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         rt::local!(kRawBytes, vector_JsType);
         vector_JsType::__Cr_ctor_T_494ed(
@@ -3039,11 +3017,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test_test_info_
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e885);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithInvalidData".as_ptr(),
@@ -3053,7 +3031,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidData_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3138,9 +3116,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         rt::local!(kRawBytes, vector_JsType);
         vector_JsType::__Cr_ctor_T_494ed(
@@ -3258,11 +3234,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test_test_
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f9e2_bf9e2);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithInvalidValueData".as_ptr(),
@@ -3272,7 +3248,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidValueData_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3357,9 +3333,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -3472,11 +3446,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test_test_inf
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d5b7);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithNegativeRange".as_ptr(),
@@ -3486,7 +3460,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithNegativeRange_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3571,9 +3545,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -3686,11 +3658,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test_test_in
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea96);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithInvalidHandler".as_ptr(),
@@ -3700,7 +3672,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithInvalidHandler_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3785,9 +3757,7 @@ impl BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -3905,11 +3875,11 @@ pub static BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test_test
 
 pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test_test_info_() {
     *BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0212);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HandlerTableEntryWithMisalignedHandler".as_ptr(),
@@ -3919,7 +3889,7 @@ pub unsafe fn start_BytecodeVerifierTest_HandlerTableEntryWithMisalignedHandler_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4002,9 +3972,7 @@ impl BytecodeVerifierTest_StackStoreOutOfBounds_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -4114,11 +4082,11 @@ pub static BytecodeVerifierTest_StackStoreOutOfBounds_Test_test_info_: rt::Late<
 
 pub unsafe fn start_BytecodeVerifierTest_StackStoreOutOfBounds_Test_test_info_() {
     *BytecodeVerifierTest_StackStoreOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c225_ec225);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackStoreOutOfBounds".as_ptr(),
@@ -4128,7 +4096,7 @@ pub unsafe fn start_BytecodeVerifierTest_StackStoreOutOfBounds_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4209,9 +4177,7 @@ impl BytecodeVerifierTest_RegisterLoadOutOfBounds_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -4321,11 +4287,11 @@ pub static BytecodeVerifierTest_RegisterLoadOutOfBounds_Test_test_info_: rt::Lat
 
 pub unsafe fn start_BytecodeVerifierTest_RegisterLoadOutOfBounds_Test_test_info_() {
     *BytecodeVerifierTest_RegisterLoadOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80d1);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterLoadOutOfBounds".as_ptr(),
@@ -4335,7 +4301,7 @@ pub unsafe fn start_BytecodeVerifierTest_RegisterLoadOutOfBounds_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4416,9 +4382,7 @@ impl BytecodeVerifierTest_ParameterLoadOutOfBounds_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -4529,11 +4493,11 @@ pub static BytecodeVerifierTest_ParameterLoadOutOfBounds_Test_test_info_: rt::La
 
 pub unsafe fn start_BytecodeVerifierTest_ParameterLoadOutOfBounds_Test_test_info_() {
     *BytecodeVerifierTest_ParameterLoadOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_275a);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterLoadOutOfBounds".as_ptr(),
@@ -4543,7 +4507,7 @@ pub unsafe fn start_BytecodeVerifierTest_ParameterLoadOutOfBounds_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4625,9 +4589,7 @@ impl BytecodeVerifierTest_ParameterLoadSpecialRegister_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -4772,11 +4734,11 @@ pub static BytecodeVerifierTest_ParameterLoadSpecialRegister_Test_test_info_: rt
 
 pub unsafe fn start_BytecodeVerifierTest_ParameterLoadSpecialRegister_Test_test_info_() {
     *BytecodeVerifierTest_ParameterLoadSpecialRegister_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5ea7);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ParameterLoadSpecialRegister".as_ptr(),
@@ -4786,7 +4748,7 @@ pub unsafe fn start_BytecodeVerifierTest_ParameterLoadSpecialRegister_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4866,9 +4828,7 @@ impl BytecodeVerifierTest_InvalidWideBytecode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -4976,11 +4936,11 @@ pub static BytecodeVerifierTest_InvalidWideBytecode_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_BytecodeVerifierTest_InvalidWideBytecode_Test_test_info_() {
     *BytecodeVerifierTest_InvalidWideBytecode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3371);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidWideBytecode".as_ptr(),
@@ -4990,7 +4950,7 @@ pub unsafe fn start_BytecodeVerifierTest_InvalidWideBytecode_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5071,9 +5031,7 @@ impl BytecodeVerifierTest_InvalidExtraWideBytecode_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -5181,11 +5139,11 @@ pub static BytecodeVerifierTest_InvalidExtraWideBytecode_Test_test_info_: rt::La
 
 pub unsafe fn start_BytecodeVerifierTest_InvalidExtraWideBytecode_Test_test_info_() {
     *BytecodeVerifierTest_InvalidExtraWideBytecode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8841);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidExtraWideBytecode".as_ptr(),
@@ -5195,7 +5153,7 @@ pub unsafe fn start_BytecodeVerifierTest_InvalidExtraWideBytecode_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5277,9 +5235,7 @@ impl BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -5393,11 +5349,11 @@ pub static BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test_test_info_: r
 
 pub unsafe fn start_BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test_test_info_() {
     *BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_27e8);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstantPoolAccessOutOfBounds".as_ptr(),
@@ -5407,7 +5363,7 @@ pub unsafe fn start_BytecodeVerifierTest_ConstantPoolAccessOutOfBounds_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5490,9 +5446,7 @@ impl BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -5601,11 +5555,11 @@ pub static BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Test_test_i
 
 pub unsafe fn start_BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Test_test_info_() {
     *BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0503);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FinalInstructionPartiallyOutOfBounds".as_ptr(),
@@ -5615,7 +5569,7 @@ pub unsafe fn start_BytecodeVerifierTest_FinalInstructionPartiallyOutOfBounds_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5698,9 +5652,7 @@ impl BytecodeVerifierTest_InvalidFinalInstruction_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -5807,11 +5759,11 @@ pub static BytecodeVerifierTest_InvalidFinalInstruction_Test_test_info_: rt::Lat
 
 pub unsafe fn start_BytecodeVerifierTest_InvalidFinalInstruction_Test_test_info_() {
     *BytecodeVerifierTest_InvalidFinalInstruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba78);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidFinalInstruction".as_ptr(),
@@ -5821,7 +5773,7 @@ pub unsafe fn start_BytecodeVerifierTest_InvalidFinalInstruction_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5902,9 +5854,7 @@ impl BytecodeVerifierTest_WritingToSpecialRegister_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -6014,11 +5964,11 @@ pub static BytecodeVerifierTest_WritingToSpecialRegister_Test_test_info_: rt::La
 
 pub unsafe fn start_BytecodeVerifierTest_WritingToSpecialRegister_Test_test_info_() {
     *BytecodeVerifierTest_WritingToSpecialRegister_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3263);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WritingToSpecialRegister".as_ptr(),
@@ -6028,7 +5978,7 @@ pub unsafe fn start_BytecodeVerifierTest_WritingToSpecialRegister_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6200,23 +6150,23 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>::AddTestPattern_TestMetaFactoryBase_FunctionId_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b042(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 683);
                 t_2.live()
             }), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), c"Basic".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, Runtime_FunctionId>>()) as *mut TestMetaFactory<Self, Runtime_FunctionId>, TestMetaFactory::<Self, Runtime_FunctionId>::internal_new_ecb8b()) as *mut TestMetaFactoryBase<i32>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 683);
                 t_5.live()
@@ -6239,9 +6189,7 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
         rt::local!(f, FlagScope<bool>);
         FlagScope::<bool>::ctor_FlagValue_bool_ptr(f, &raw mut (*v8_flags.p()).fuzzing, true);
         let _f = rt::guard(f);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -6375,7 +6323,7 @@ impl BytecodeVerifierForbiddenRuntimeFunctionTest_Basic_Test {
 }
 
 pub unsafe fn gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<i32>,
 ) {
     AlwaysFalse();
@@ -6385,7 +6333,7 @@ pub unsafe fn gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunction
 pub unsafe fn gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTest_EvalGenerator_(
     ret: *mut ParamGenerator<i32>,
 ) {
-    internal_ValueArray_cb361::<Runtime_FunctionId, FlatTupleBase_563e>::to_ParamGenerator_FunctionId_FunctionId(
+    <internal_ValueArray_cb361<Runtime_FunctionId>>::to_ParamGenerator_FunctionId_FunctionId(
         ret,
         &Values_FunctionId_FunctionId_FunctionId(
             Runtime::kThrowWasmError,
@@ -6400,21 +6348,21 @@ pub static gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTes
 
 pub unsafe fn start_gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTest_dummy_() {
     *gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<BytecodeVerifierForbiddenRuntimeFunctionTest, Runtime_FunctionId>::AddTestSuiteInstantiation(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_b042(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-            string::ctor_0(t_1.p(), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierForbiddenRuntimeFunctionTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }, {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 720);
             t_2.live()
         }), {
-            string::ctor_0(t_4.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         }, Some(gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTest_EvalGenerator_), Some(gtest_BytecodeVerifierTestBytecodeVerifierForbiddenRuntimeFunctionTest_EvalGenerateName_), c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(), 720)
     };
@@ -6468,9 +6416,7 @@ impl BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -6597,11 +6543,11 @@ pub static BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test_test_in
 
 pub unsafe fn start_BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test_test_info_() {
     *BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8005);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtraWideJumpLoopToOverflowedOffset".as_ptr(),
@@ -6611,7 +6557,7 @@ pub unsafe fn start_BytecodeVerifierTest_ExtraWideJumpLoopToOverflowedOffset_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6696,9 +6642,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -6822,11 +6766,11 @@ pub static BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test_test_i
 
 pub unsafe fn start_BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test_test_info_() {
     *BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d3e);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtraWideCallRuntimeRegCountOverflow".as_ptr(),
@@ -6836,7 +6780,7 @@ pub unsafe fn start_BytecodeVerifierTest_ExtraWideCallRuntimeRegCountOverflow_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6921,9 +6865,7 @@ impl BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -7048,11 +6990,11 @@ pub static BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Tes
 
 pub unsafe fn start_BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test_test_info_() {
     *BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e858);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtraWideCallRuntimeRegCountRangeEndOverflow".as_ptr(),
@@ -7062,7 +7004,7 @@ pub unsafe fn start_BytecodeVerifierTest_ExtraWideCallRuntimeRegCountRangeEndOve
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7156,9 +7098,7 @@ impl BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -7352,11 +7292,11 @@ pub static BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test_test_info_
 
 pub unsafe fn start_BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test_test_info_() {
     *BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1863_d1863);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidIncomingNewTargetRegister".as_ptr(),
@@ -7366,7 +7306,7 @@ pub unsafe fn start_BytecodeVerifierTest_InvalidIncomingNewTargetRegister_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7648,11 +7588,11 @@ pub static BytecodeVerifierTest_SpecialRegistersAreNegative_Test_test_info_: rt:
 
 pub unsafe fn start_BytecodeVerifierTest_SpecialRegistersAreNegative_Test_test_info_() {
     *BytecodeVerifierTest_SpecialRegistersAreNegative_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f71);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpecialRegistersAreNegative".as_ptr(),
@@ -7662,7 +7602,7 @@ pub unsafe fn start_BytecodeVerifierTest_SpecialRegistersAreNegative_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7744,9 +7684,7 @@ impl BytecodeVerifierTest_RegisterListInParameterRegisters_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -8194,11 +8132,11 @@ pub static BytecodeVerifierTest_RegisterListInParameterRegisters_Test_test_info_
 
 pub unsafe fn start_BytecodeVerifierTest_RegisterListInParameterRegisters_Test_test_info_() {
     *BytecodeVerifierTest_RegisterListInParameterRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a267);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterListInParameterRegisters".as_ptr(),
@@ -8208,7 +8146,7 @@ pub unsafe fn start_BytecodeVerifierTest_RegisterListInParameterRegisters_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8293,9 +8231,7 @@ impl BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let factory = Isolate::factory(isolate);
         let constant_pool = FactoryBase::<Factory>::internal_NewTrustedFixedArray_u32_AllocationType_26428(
             factory as *mut FactoryBase<Factory>,
@@ -8599,11 +8535,11 @@ pub static BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test_test_
 
 pub unsafe fn start_BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test_test_info_() {
     *BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7213);
-        string::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeVerifierTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GeneratorRegisterInParameterRegisters".as_ptr(),
@@ -8613,7 +8549,7 @@ pub unsafe fn start_BytecodeVerifierTest_GeneratorRegisterInParameterRegisters_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/sandbox/bytecode-verifier-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

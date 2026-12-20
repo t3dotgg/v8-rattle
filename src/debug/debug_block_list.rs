@@ -27,7 +27,7 @@ use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::string_set::StringSet;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::union::internal_Union_e13b5;
 
 /// Collects stack-allocated parameters and locals from `scope` into `blocklist`.
@@ -52,9 +52,7 @@ pub unsafe fn AddScopeStackLocalsToBlockList(
             }
             if var.location == PARAMETER || var.location == LOCAL {
                 let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                        var.name,
-                    ),
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(var.name),
                     isolate,
                 );
                 blocklist = StringSet::Add(isolate, blocklist, name);

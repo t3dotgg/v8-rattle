@@ -9,7 +9,7 @@ use crate::lib::__utility::pair::{__Cr_get_T_598_adfe9, __Cr_get_T_610_8d36b, pa
 use crate::lib::__vector::vector::vector_LoopUsedNodes;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_ValueNode_ptr_NodeUse};
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::register_configuration::RegisterConfiguration;
 use crate::src::common::globals::kSystemPointerSize;
@@ -18425,13 +18425,13 @@ impl LiveRangeAndNextUseProcessor {
         let outer_loop_used_nodes = Self::GetCurrentLoopUsedNodes(this);
         if BasicBlock::has_phi(target) {
             let range_1 = BasicBlock::phis(target);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 let input = NodeBase::input(&raw mut (*phi).base.base, predecessor_id);
                 Self::MarkUse(this, input.node(), use_, input.location(), outer_loop_used_nodes);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         if !map_ValueNode_ptr_NodeUse::empty(&raw const (*loop_used_nodes).used_nodes) {
@@ -18546,22 +18546,22 @@ impl LiveRangeAndNextUseProcessor {
         }
         let loop_used_nodes = Self::GetCurrentLoopUsedNodes(this);
         let phis = BasicBlock::phis(target);
-        let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+        let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
         while !{
-            let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+            let a_1 = <ThreadedListBase<Phi>>::end(phis);
             it.op_eq(a_1)
         } {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
             if !ValueNode::is_used(phi as *const ValueNode) {
                 // Skip unused phis -- we're processing phis out of order with the dead
                 // node sweeping processor, so we will still observe unused phis here.
                 // We can eagerly remove them while we're at it so that the dead node
                 // sweeping processor doesn't have to revisit them.
-                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
             } else {
                 let input = NodeBase::input(&raw mut (*phi).base.base, i);
                 Self::MarkUse(this, input.node(), use_, input.location(), loop_used_nodes);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
             }
         }
     }

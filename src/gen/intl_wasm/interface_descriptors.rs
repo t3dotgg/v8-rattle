@@ -22,8 +22,7 @@ impl FlattenIntoArrayWithMapFnDescriptor {
     pub const kMapfn: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 5;
     pub const kThisArgs: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 6;
     pub const kParameterCount: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = 7;
-    pub const kContext: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices =
-        FlattenIntoArrayWithMapFnDescriptor::kParameterCount;
+    pub const kContext: FlattenIntoArrayWithMapFnDescriptor_ParameterIndices = Self::kParameterCount;
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }
@@ -43,7 +42,7 @@ impl BigIntAddNoThrowDescriptor {
     pub const kX: BigIntAddNoThrowDescriptor_ParameterIndices = 0;
     pub const kY: BigIntAddNoThrowDescriptor_ParameterIndices = 1;
     pub const kParameterCount: BigIntAddNoThrowDescriptor_ParameterIndices = 2;
-    pub const kContext: BigIntAddNoThrowDescriptor_ParameterIndices = BigIntAddNoThrowDescriptor::kParameterCount;
+    pub const kContext: BigIntAddNoThrowDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -114,7 +113,7 @@ impl BigIntEqualDescriptor {
     pub const kX: BigIntEqualDescriptor_ParameterIndices = 0;
     pub const kY: BigIntEqualDescriptor_ParameterIndices = 1;
     pub const kParameterCount: BigIntEqualDescriptor_ParameterIndices = 2;
-    pub const kContext: BigIntEqualDescriptor_ParameterIndices = BigIntEqualDescriptor::kParameterCount;
+    pub const kContext: BigIntEqualDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -142,7 +141,7 @@ impl BigIntUnaryMinusDescriptor {
     pub const __dummy: BigIntUnaryMinusDescriptor_ParameterIndices = -1;
     pub const kBigint: BigIntUnaryMinusDescriptor_ParameterIndices = 0;
     pub const kParameterCount: BigIntUnaryMinusDescriptor_ParameterIndices = 1;
-    pub const kContext: BigIntUnaryMinusDescriptor_ParameterIndices = BigIntUnaryMinusDescriptor::kParameterCount;
+    pub const kContext: BigIntUnaryMinusDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -158,7 +157,7 @@ impl ToStringDescriptor {
     pub const __dummy: ToStringDescriptor_ParameterIndices = -1;
     pub const kO: ToStringDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: ToStringDescriptor_ParameterIndices = ToStringDescriptor::kParameterCount;
+    pub const kContext: ToStringDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -181,8 +180,7 @@ impl FastNewClosureBaselineDescriptor {
     pub const kSharedFunctionInfo: FastNewClosureBaselineDescriptor_ParameterIndices = 0;
     pub const kFeedbackCell: FastNewClosureBaselineDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FastNewClosureBaselineDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewClosureBaselineDescriptor_ParameterIndices =
-        FastNewClosureBaselineDescriptor::kParameterCount;
+    pub const kContext: FastNewClosureBaselineDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kNoContext: bool = true;
 }
@@ -199,8 +197,7 @@ impl FastNewFunctionContextEvalDescriptor {
     pub const kScopeInfo: FastNewFunctionContextEvalDescriptor_ParameterIndices = 0;
     pub const kSlots: FastNewFunctionContextEvalDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FastNewFunctionContextEvalDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewFunctionContextEvalDescriptor_ParameterIndices =
-        FastNewFunctionContextEvalDescriptor::kParameterCount;
+    pub const kContext: FastNewFunctionContextEvalDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -217,8 +214,7 @@ impl FastNewFunctionContextFunctionDescriptor {
     pub const kScopeInfo: FastNewFunctionContextFunctionDescriptor_ParameterIndices = 0;
     pub const kSlots: FastNewFunctionContextFunctionDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FastNewFunctionContextFunctionDescriptor_ParameterIndices = 2;
-    pub const kContext: FastNewFunctionContextFunctionDescriptor_ParameterIndices =
-        FastNewFunctionContextFunctionDescriptor::kParameterCount;
+    pub const kContext: FastNewFunctionContextFunctionDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -243,7 +239,7 @@ impl CreateRegExpLiteralDescriptor {
     pub const kPattern: CreateRegExpLiteralDescriptor_ParameterIndices = 2;
     pub const kFlags: CreateRegExpLiteralDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CreateRegExpLiteralDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateRegExpLiteralDescriptor_ParameterIndices = CreateRegExpLiteralDescriptor::kParameterCount;
+    pub const kContext: CreateRegExpLiteralDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -262,8 +258,7 @@ impl CreateShallowArrayLiteralDescriptor {
     pub const kConstantElements: CreateShallowArrayLiteralDescriptor_ParameterIndices = 2;
     pub const kFlags: CreateShallowArrayLiteralDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CreateShallowArrayLiteralDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateShallowArrayLiteralDescriptor_ParameterIndices =
-        CreateShallowArrayLiteralDescriptor::kParameterCount;
+    pub const kContext: CreateShallowArrayLiteralDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -288,8 +283,7 @@ impl CreateShallowObjectLiteralDescriptor {
     pub const kDesc: CreateShallowObjectLiteralDescriptor_ParameterIndices = 2;
     pub const kFlags: CreateShallowObjectLiteralDescriptor_ParameterIndices = 3;
     pub const kParameterCount: CreateShallowObjectLiteralDescriptor_ParameterIndices = 4;
-    pub const kContext: CreateShallowObjectLiteralDescriptor_ParameterIndices =
-        CreateShallowObjectLiteralDescriptor::kParameterCount;
+    pub const kContext: CreateShallowObjectLiteralDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -317,7 +311,7 @@ impl NumberToStringDescriptor {
     pub const __dummy: NumberToStringDescriptor_ParameterIndices = -1;
     pub const kInput: NumberToStringDescriptor_ParameterIndices = 0;
     pub const kParameterCount: NumberToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: NumberToStringDescriptor_ParameterIndices = NumberToStringDescriptor::kParameterCount;
+    pub const kContext: NumberToStringDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -331,7 +325,7 @@ impl SmiToStringDescriptor {
     pub const __dummy: SmiToStringDescriptor_ParameterIndices = -1;
     pub const kInput: SmiToStringDescriptor_ParameterIndices = 0;
     pub const kParameterCount: SmiToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: SmiToStringDescriptor_ParameterIndices = SmiToStringDescriptor::kParameterCount;
+    pub const kContext: SmiToStringDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -345,7 +339,7 @@ impl Int32ToStringDescriptor {
     pub const __dummy: Int32ToStringDescriptor_ParameterIndices = -1;
     pub const kInput: Int32ToStringDescriptor_ParameterIndices = 0;
     pub const kParameterCount: Int32ToStringDescriptor_ParameterIndices = 1;
-    pub const kContext: Int32ToStringDescriptor_ParameterIndices = Int32ToStringDescriptor::kParameterCount;
+    pub const kContext: Int32ToStringDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -379,7 +373,7 @@ impl ToNameDescriptor {
     pub const __dummy: ToNameDescriptor_ParameterIndices = -1;
     pub const kInput: ToNameDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ToNameDescriptor_ParameterIndices = 1;
-    pub const kContext: ToNameDescriptor_ParameterIndices = ToNameDescriptor::kParameterCount;
+    pub const kContext: ToNameDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -395,7 +389,7 @@ impl ToObjectDescriptor {
     pub const __dummy: ToObjectDescriptor_ParameterIndices = -1;
     pub const kInput: ToObjectDescriptor_ParameterIndices = 0;
     pub const kParameterCount: ToObjectDescriptor_ParameterIndices = 1;
-    pub const kContext: ToObjectDescriptor_ParameterIndices = ToObjectDescriptor::kParameterCount;
+    pub const kContext: ToObjectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -420,7 +414,7 @@ impl GetTemplateObjectDescriptor {
     pub const kSlot: GetTemplateObjectDescriptor_ParameterIndices = 2;
     pub const kMaybeFeedbackVector: GetTemplateObjectDescriptor_ParameterIndices = 3;
     pub const kParameterCount: GetTemplateObjectDescriptor_ParameterIndices = 4;
-    pub const kContext: GetTemplateObjectDescriptor_ParameterIndices = GetTemplateObjectDescriptor::kParameterCount;
+    pub const kContext: GetTemplateObjectDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -441,7 +435,7 @@ impl ForInNextDescriptor {
     pub const kCacheIndex: ForInNextDescriptor_ParameterIndices = 4;
     pub const kFeedbackVector: ForInNextDescriptor_ParameterIndices = 5;
     pub const kParameterCount: ForInNextDescriptor_ParameterIndices = 6;
-    pub const kContext: ForInNextDescriptor_ParameterIndices = ForInNextDescriptor::kParameterCount;
+    pub const kContext: ForInNextDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -470,8 +464,7 @@ impl GetIteratorWithFeedbackDescriptor {
     pub const kCallSlot: GetIteratorWithFeedbackDescriptor_ParameterIndices = 2;
     pub const kMaybeFeedbackVector: GetIteratorWithFeedbackDescriptor_ParameterIndices = 3;
     pub const kParameterCount: GetIteratorWithFeedbackDescriptor_ParameterIndices = 4;
-    pub const kContext: GetIteratorWithFeedbackDescriptor_ParameterIndices =
-        GetIteratorWithFeedbackDescriptor::kParameterCount;
+    pub const kContext: GetIteratorWithFeedbackDescriptor_ParameterIndices = Self::kParameterCount;
 
     pub const kMaxRegisterParams: i32 = kMaxTFSBuiltinRegisterParams;
 }
@@ -520,7 +513,7 @@ impl FulfillPromiseDescriptor {
     pub const kPromise: FulfillPromiseDescriptor_ParameterIndices = 0;
     pub const kValue: FulfillPromiseDescriptor_ParameterIndices = 1;
     pub const kParameterCount: FulfillPromiseDescriptor_ParameterIndices = 2;
-    pub const kContext: FulfillPromiseDescriptor_ParameterIndices = FulfillPromiseDescriptor::kParameterCount;
+    pub const kContext: FulfillPromiseDescriptor_ParameterIndices = Self::kParameterCount;
 
     #[cfg(feature = "builtins")]
     #[inline]
@@ -553,8 +546,7 @@ impl NewSloppyArgumentsElementsDescriptor {
     pub const kFormalParameterCount: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 1;
     pub const kArgumentCount: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 2;
     pub const kParameterCount: NewSloppyArgumentsElementsDescriptor_ParameterIndices = 3;
-    pub const kContext: NewSloppyArgumentsElementsDescriptor_ParameterIndices =
-        NewSloppyArgumentsElementsDescriptor::kParameterCount;
+    pub const kContext: NewSloppyArgumentsElementsDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -630,7 +622,7 @@ impl DetachContextCellDescriptor {
     pub const kNewValue: DetachContextCellDescriptor_ParameterIndices = 1;
     pub const kI: DetachContextCellDescriptor_ParameterIndices = 2;
     pub const kParameterCount: DetachContextCellDescriptor_ParameterIndices = 3;
-    pub const kContext: DetachContextCellDescriptor_ParameterIndices = DetachContextCellDescriptor::kParameterCount;
+    pub const kContext: DetachContextCellDescriptor_ParameterIndices = Self::kParameterCount;
 }
 
 #[repr(C)]
@@ -714,8 +706,7 @@ impl WasmRethrowExplicitContextDescriptor {
     pub const kException: WasmRethrowExplicitContextDescriptor_ParameterIndices = 0;
     pub const kExplicitContext: WasmRethrowExplicitContextDescriptor_ParameterIndices = 1;
     pub const kParameterCount: WasmRethrowExplicitContextDescriptor_ParameterIndices = 2;
-    pub const kContext: WasmRethrowExplicitContextDescriptor_ParameterIndices =
-        WasmRethrowExplicitContextDescriptor::kParameterCount;
+    pub const kContext: WasmRethrowExplicitContextDescriptor_ParameterIndices = Self::kParameterCount;
 
     #[inline]
     pub unsafe fn new() -> Self { Self { base: StaticCallInterfaceDescriptor::<Self>::new(Self::key()) } }

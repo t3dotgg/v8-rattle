@@ -36,7 +36,9 @@ use crate::lib::__memory::allocation_guard::{
     __allocation_guard_e1d4, __allocation_guard_ee67, __allocation_guard_f5f4, __allocation_guard_fa51,
 };
 use crate::lib::__memory::allocator::{allocator, allocator_UniqueArray_const_u8};
-use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_Global_Value};
+use crate::lib::__memory::allocator_traits::{
+    allocator_traits, allocator_traits_allocator_Global_Value, allocator_traits_allocator_string,
+};
 use crate::lib::__memory::shared_count::__shared_weak_count;
 use crate::lib::__memory::shared_ptr::{
     __Cr___shared_ptr_emplace_Resolver_allocator_Resolver_vtable_3d23e, __shared_ptr_emplace,
@@ -53,45 +55,45 @@ use crate::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_WasmModule_allocator_WasmModule_vtable, __shared_ptr_emplace_WasmStreaming_68c6_vtable,
     __shared_ptr_emplace_bool_allocator_bool_vtable, __shared_ptr_emplace_c0e1_vtable,
     __shared_ptr_emplace_d581_vtable, __shared_ptr_emplace_dbc6_vtable, __shared_ptr_emplace_ecb4_vtable,
-    __shared_ptr_emplace_string_allocator_string_vtable, __shared_ptr_emplace_vector_Chunk_26cb_vtable,
-    __shared_ptr_emplace_vector_Chunk_ad4f_vtable, __shared_ptr_emplace_vector_Chunk_bdc7_vtable,
-    __shared_ptr_emplace_vector_Chunk_fc5d_vtable, __shared_ptr_emplace_vector_u8_allocator_vector_u8_vtable,
-    __shared_ptr_pointer_001c, __shared_ptr_pointer_001c_vtable, __shared_ptr_pointer_099a,
-    __shared_ptr_pointer_099a_vtable, __shared_ptr_pointer_0a70, __shared_ptr_pointer_0a70_vtable,
-    __shared_ptr_pointer_2e3b, __shared_ptr_pointer_2e3b_vtable, __shared_ptr_pointer_32eb,
-    __shared_ptr_pointer_32eb_vtable, __shared_ptr_pointer_3555, __shared_ptr_pointer_3555_vtable,
-    __shared_ptr_pointer_3e14, __shared_ptr_pointer_3e14_vtable, __shared_ptr_pointer_42e5,
-    __shared_ptr_pointer_42e5_vtable, __shared_ptr_pointer_5c71, __shared_ptr_pointer_5c71_vtable,
-    __shared_ptr_pointer_62d0, __shared_ptr_pointer_62d0_vtable, __shared_ptr_pointer_7016,
-    __shared_ptr_pointer_7016_vtable, __shared_ptr_pointer_71ef, __shared_ptr_pointer_71ef_vtable,
-    __shared_ptr_pointer_7b24, __shared_ptr_pointer_7b24_vtable, __shared_ptr_pointer_8991,
-    __shared_ptr_pointer_8991_vtable, __shared_ptr_pointer_8da1, __shared_ptr_pointer_8da1_vtable,
-    __shared_ptr_pointer_91e1, __shared_ptr_pointer_91e1_vtable, __shared_ptr_pointer_97fc,
-    __shared_ptr_pointer_97fc_vtable, __shared_ptr_pointer_9833, __shared_ptr_pointer_9833_vtable,
-    __shared_ptr_pointer_BackingStore_ptr_3c1f, __shared_ptr_pointer_BackingStore_ptr_3c1f_vtable,
-    __shared_ptr_pointer_CancelToken_ptr_aa3d, __shared_ptr_pointer_CancelToken_ptr_aa3d_vtable,
-    __shared_ptr_pointer_Collator_ptr_0828, __shared_ptr_pointer_Collator_ptr_0828_vtable,
-    __shared_ptr_pointer_Coverage_ptr_c6c3, __shared_ptr_pointer_Coverage_ptr_c6c3_vtable,
-    __shared_ptr_pointer_Duration_ptr_5809, __shared_ptr_pointer_Duration_ptr_5809_vtable,
-    __shared_ptr_pointer_FastApiData_ptr_b585, __shared_ptr_pointer_FastApiData_ptr_b585_vtable,
-    __shared_ptr_pointer_Instant_ptr_822d, __shared_ptr_pointer_Instant_ptr_822d_vtable,
-    __shared_ptr_pointer_JSHeapBroker_ptr_856b, __shared_ptr_pointer_JSHeapBroker_ptr_856b_vtable,
-    __shared_ptr_pointer_Locale_ptr_4ded, __shared_ptr_pointer_Locale_ptr_4ded_vtable,
-    __shared_ptr_pointer_NativeModule_ptr_a4b4, __shared_ptr_pointer_NativeModule_ptr_a4b4_vtable,
-    __shared_ptr_pointer_PlainDate_ptr_93a6, __shared_ptr_pointer_PlainDate_ptr_93a6_vtable,
-    __shared_ptr_pointer_PlainTime_ptr_8013, __shared_ptr_pointer_PlainTime_ptr_8013_vtable, __shared_ptr_pointer_a244,
-    __shared_ptr_pointer_a244_vtable, __shared_ptr_pointer_ac3c, __shared_ptr_pointer_ac3c_vtable,
-    __shared_ptr_pointer_c37f, __shared_ptr_pointer_c37f_vtable, __shared_ptr_pointer_d3b9,
-    __shared_ptr_pointer_d3b9_vtable, __shared_ptr_pointer_d801, __shared_ptr_pointer_d801_vtable,
-    __shared_ptr_pointer_ecfa, __shared_ptr_pointer_ecfa_vtable, __shared_ptr_pointer_f6b5,
-    __shared_ptr_pointer_f6b5_vtable, __shared_ptr_pointer_i8_ptr_822f, __shared_ptr_pointer_i8_ptr_822f_vtable,
-    __shared_ptr_pointer_vector_u8_ptr_2732, __shared_ptr_pointer_vector_u8_ptr_2732_vtable, enable_shared_from_this,
-    shared_ptr, shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_62d1,
+    __shared_ptr_emplace_string_allocator_string, __shared_ptr_emplace_string_allocator_string_vtable,
+    __shared_ptr_emplace_vector_Chunk_26cb_vtable, __shared_ptr_emplace_vector_Chunk_ad4f_vtable,
+    __shared_ptr_emplace_vector_Chunk_bdc7_vtable, __shared_ptr_emplace_vector_Chunk_fc5d_vtable,
+    __shared_ptr_emplace_vector_u8_allocator_vector_u8_vtable, __shared_ptr_pointer_001c,
+    __shared_ptr_pointer_001c_vtable, __shared_ptr_pointer_099a, __shared_ptr_pointer_099a_vtable,
+    __shared_ptr_pointer_0a70, __shared_ptr_pointer_0a70_vtable, __shared_ptr_pointer_2e3b,
+    __shared_ptr_pointer_2e3b_vtable, __shared_ptr_pointer_32eb, __shared_ptr_pointer_32eb_vtable,
+    __shared_ptr_pointer_3555, __shared_ptr_pointer_3555_vtable, __shared_ptr_pointer_3e14,
+    __shared_ptr_pointer_3e14_vtable, __shared_ptr_pointer_42e5, __shared_ptr_pointer_42e5_vtable,
+    __shared_ptr_pointer_5c71, __shared_ptr_pointer_5c71_vtable, __shared_ptr_pointer_62d0,
+    __shared_ptr_pointer_62d0_vtable, __shared_ptr_pointer_7016, __shared_ptr_pointer_7016_vtable,
+    __shared_ptr_pointer_71ef, __shared_ptr_pointer_71ef_vtable, __shared_ptr_pointer_7b24,
+    __shared_ptr_pointer_7b24_vtable, __shared_ptr_pointer_8991, __shared_ptr_pointer_8991_vtable,
+    __shared_ptr_pointer_8da1, __shared_ptr_pointer_8da1_vtable, __shared_ptr_pointer_91e1,
+    __shared_ptr_pointer_91e1_vtable, __shared_ptr_pointer_97fc, __shared_ptr_pointer_97fc_vtable,
+    __shared_ptr_pointer_9833, __shared_ptr_pointer_9833_vtable, __shared_ptr_pointer_BackingStore_ptr_3c1f,
+    __shared_ptr_pointer_BackingStore_ptr_3c1f_vtable, __shared_ptr_pointer_CancelToken_ptr_aa3d,
+    __shared_ptr_pointer_CancelToken_ptr_aa3d_vtable, __shared_ptr_pointer_Collator_ptr_0828,
+    __shared_ptr_pointer_Collator_ptr_0828_vtable, __shared_ptr_pointer_Coverage_ptr_c6c3,
+    __shared_ptr_pointer_Coverage_ptr_c6c3_vtable, __shared_ptr_pointer_Duration_ptr_5809,
+    __shared_ptr_pointer_Duration_ptr_5809_vtable, __shared_ptr_pointer_FastApiData_ptr_b585,
+    __shared_ptr_pointer_FastApiData_ptr_b585_vtable, __shared_ptr_pointer_Instant_ptr_822d,
+    __shared_ptr_pointer_Instant_ptr_822d_vtable, __shared_ptr_pointer_JSHeapBroker_ptr_856b,
+    __shared_ptr_pointer_JSHeapBroker_ptr_856b_vtable, __shared_ptr_pointer_Locale_ptr_4ded,
+    __shared_ptr_pointer_Locale_ptr_4ded_vtable, __shared_ptr_pointer_NativeModule_ptr_a4b4,
+    __shared_ptr_pointer_NativeModule_ptr_a4b4_vtable, __shared_ptr_pointer_PlainDate_ptr_93a6,
+    __shared_ptr_pointer_PlainDate_ptr_93a6_vtable, __shared_ptr_pointer_PlainTime_ptr_8013,
+    __shared_ptr_pointer_PlainTime_ptr_8013_vtable, __shared_ptr_pointer_a244, __shared_ptr_pointer_a244_vtable,
+    __shared_ptr_pointer_ac3c, __shared_ptr_pointer_ac3c_vtable, __shared_ptr_pointer_c37f,
+    __shared_ptr_pointer_c37f_vtable, __shared_ptr_pointer_d3b9, __shared_ptr_pointer_d3b9_vtable,
+    __shared_ptr_pointer_d801, __shared_ptr_pointer_d801_vtable, __shared_ptr_pointer_ecfa,
+    __shared_ptr_pointer_ecfa_vtable, __shared_ptr_pointer_f6b5, __shared_ptr_pointer_f6b5_vtable,
+    __shared_ptr_pointer_i8_ptr_822f, __shared_ptr_pointer_i8_ptr_822f_vtable, __shared_ptr_pointer_vector_u8_ptr_2732,
+    __shared_ptr_pointer_vector_u8_ptr_2732_vtable, enable_shared_from_this, shared_ptr,
+    shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_62d1,
     shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_cee9,
     shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_e890,
     shared_ptr_EvaluateCallback___shared_ptr_default_delete_EvaluateCallback_f1cc, shared_ptr_FastApiData_array,
-    shared_ptr_Global_Value, shared_ptr_UniqueArray_const_u8, shared_ptr___shared_ptr_default_delete,
-    shared_ptr_const_i8_array, weak_ptr,
+    shared_ptr_UniqueArray_const_u8, shared_ptr___shared_ptr_default_delete, shared_ptr_const_i8_array, weak_ptr,
 };
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_default_delete_c09b7, __Cr_unique_ptr_8dd9_98dd9,
@@ -111,7 +113,7 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Chunk_72ce0, __Cr_vector_Chunk_9d677, __Cr_vector_Chunk_a85c2, __Cr_vector_Chunk_c13ac, vector_JsType,
 };
 use crate::lib::regex::__empty_state_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::brkiter::BreakIterator;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::udisplaycontext::UDisplayContext;
@@ -2349,24 +2351,32 @@ pub static __shared_ptr_emplace_d581_VTABLE: rt::Const<(rt::VTable<__shared_ptr_
         },
     },));
 
-unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_0(p0: *mut __shared_ptr_emplace<string, 24>) {
-    __shared_ptr_emplace::<string, 24>::dtor(p0)
+unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_0(
+    p0: *mut __shared_ptr_emplace_string_allocator_string,
+) {
+    __shared_ptr_emplace_string_allocator_string::dtor(p0)
 }
-unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_1(p0: *mut __shared_ptr_emplace<string, 24>) {
-    __shared_ptr_emplace::<string, 24>::dtor(p0);
+unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_1(
+    p0: *mut __shared_ptr_emplace_string_allocator_string,
+) {
+    __shared_ptr_emplace_string_allocator_string::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
-unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_2(p0: *mut __shared_ptr_emplace<string, 24>) {
-    __shared_ptr_emplace::<string, 24>::__Cr___on_zero_shared_00396(p0)
+unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_2(
+    p0: *mut __shared_ptr_emplace_string_allocator_string,
+) {
+    __shared_ptr_emplace_string_allocator_string::__Cr___on_zero_shared_00396(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_3(
-    p0: *const __shared_ptr_emplace<string, 24>,
+    p0: *const __shared_ptr_emplace_string_allocator_string,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
-unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_4(p0: *mut __shared_ptr_emplace<string, 24>) {
-    __shared_ptr_emplace::<string, 24>::__Cr___on_zero_shared_weak_336c3(p0)
+unsafe extern "C" fn __shared_ptr_emplace_string_allocator_string_VTABLE_4(
+    p0: *mut __shared_ptr_emplace_string_allocator_string,
+) {
+    __shared_ptr_emplace_string_allocator_string::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_string_allocator_string_VTABLE: rt::Const<(
     rt::VTable<__shared_ptr_emplace_string_allocator_string_vtable>,
@@ -3713,22 +3723,22 @@ impl __shared_ptr_emplace<LocalizedNumberFormatter, 312> {
     }
 }
 
-impl __shared_ptr_emplace<string, 24> {
+impl __shared_ptr_emplace_string_allocator_string {
     #[inline]
-    pub unsafe fn ctor_allocator_string_136(this: *mut Self, __a: allocator<string>) {
+    pub unsafe fn ctor_allocator_string_136(this: *mut Self, __a: allocator<basic_string<i8>>) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr =
             &raw const __shared_ptr_emplace_string_allocator_string_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<string>>::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
-            allocator::<string> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits_allocator_string::__Cr_construct_string_0_allocator_string_ref_string_ptr_361_0a9d0(
+            allocator::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
             Self::__get_elem(this),
         );
     }
 
     #[inline]
     pub unsafe fn __Cr___on_zero_shared_00396(this: *mut Self) {
-        allocator_traits::<allocator<string>>::destroy_string_ptr(
-            allocator::<string> { _empty: 0, _of: std::marker::PhantomData },
+        allocator_traits_allocator_string::destroy_string_ptr(
+            allocator::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
             Self::__get_elem(this),
         );
     }
@@ -4547,7 +4557,7 @@ impl shared_ptr<vector_JsType, *const vector_JsType> {
     }
 }
 
-impl shared_ptr<ListFormatter, *mut ListFormatter> {
+impl shared_ptr<ListFormatter> {
     #[inline]
     pub unsafe fn new_ListFormatter_0(__p: *mut ListFormatter) -> Self {
         let mut hold = unique_ptr_ListFormatter::new_165(__p);
@@ -4569,7 +4579,7 @@ impl shared_ptr<ListFormatter, *mut ListFormatter> {
     }
 }
 
-impl shared_ptr<Locale, *mut Locale> {
+impl shared_ptr<Locale> {
     #[inline]
     pub unsafe fn new_Locale_0(__p: *mut Locale) -> Self {
         let mut hold = unique_ptr_Locale::new_165(__p);
@@ -4592,7 +4602,7 @@ impl shared_ptr<Locale, *mut Locale> {
     }
 }
 
-impl shared_ptr<__empty_state_i8, *mut __empty_state_i8> {
+impl shared_ptr<__empty_state_i8> {
     #[inline]
     pub unsafe fn new___empty_state_i8_0(__p: *mut __empty_state_i8) -> Self {
         let mut hold = unique_ptr___empty_state_i8::new_165(__p);
@@ -4619,7 +4629,7 @@ impl shared_ptr<__empty_state_i8, *mut __empty_state_i8> {
     }
 }
 
-impl shared_ptr<CompilationStatistics, *mut CompilationStatistics> {
+impl shared_ptr<CompilationStatistics> {
     #[inline]
     pub unsafe fn new_CompilationStatistics_0(__p: *mut CompilationStatistics) -> Self {
         let mut hold = unique_ptr_CompilationStatistics::new_165(__p);
@@ -4646,7 +4656,7 @@ impl shared_ptr<CompilationStatistics, *mut CompilationStatistics> {
     }
 }
 
-impl shared_ptr<DisplayNamesInternal, *mut DisplayNamesInternal> {
+impl shared_ptr<DisplayNamesInternal> {
     #[inline]
     pub unsafe fn new_DisplayNamesInternal_0(__p: *mut DisplayNamesInternal) -> Self {
         let mut hold = unique_ptr_DisplayNamesInternal::new_165(__p);
@@ -4668,7 +4678,7 @@ impl shared_ptr<DisplayNamesInternal, *mut DisplayNamesInternal> {
     }
 }
 
-impl shared_ptr<JSHeapBroker, *mut JSHeapBroker> {
+impl shared_ptr<JSHeapBroker> {
     #[inline]
     pub unsafe fn new_JSHeapBroker_0(__p: *mut JSHeapBroker) -> Self {
         let mut hold = unique_ptr_JSHeapBroker::new_165(__p);
@@ -4691,7 +4701,7 @@ impl shared_ptr<JSHeapBroker, *mut JSHeapBroker> {
     }
 }
 
-impl shared_ptr<CompilationResultResolver, *mut CompilationResultResolver> {
+impl shared_ptr<CompilationResultResolver> {
     #[inline]
     pub unsafe fn new_AsyncCompilationResolver_0(__p: *mut AsyncCompilationResolver) -> Self {
         let mut hold = unique_ptr_AsyncCompilationResolver::new_165(__p);
@@ -4739,7 +4749,7 @@ impl shared_ptr_FastApiData_array {
     pub unsafe fn op_index(self, __i: isize) -> *mut FastApiData { self.__ptr_.offset(__i) }
 }
 
-impl shared_ptr<NativeModule, *mut NativeModule> {
+impl shared_ptr<NativeModule> {
     #[inline]
     pub unsafe fn new_NativeModule_0(__p: *mut NativeModule) -> Self {
         let mut hold = unique_ptr_NativeModule::new_165(__p);
@@ -4767,7 +4777,7 @@ impl shared_ptr<NativeModule, *mut NativeModule> {
     }
 }
 
-impl shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> {
+impl shared_ptr<AsyncStackTrace> {
     #[inline]
     pub unsafe fn new_AsyncStackTrace_0(__p: *mut AsyncStackTrace) -> Self {
         let mut hold = unique_ptr_AsyncStackTrace::new_165(__p);
@@ -4789,7 +4799,7 @@ impl shared_ptr<AsyncStackTrace, *mut AsyncStackTrace> {
     }
 }
 
-impl shared_ptr<EvaluateCallback, *mut EvaluateCallback> {
+impl shared_ptr<EvaluateCallback> {
     #[inline]
     pub unsafe fn new_91f4(__p: *mut EvaluateCallbackWrapper<Backend_AwaitPromiseCallback>) -> Self {
         let mut hold = unique_ptr_f295::new_165(__p);
@@ -4871,7 +4881,7 @@ impl shared_ptr<EvaluateCallback, *mut EvaluateCallback> {
     }
 }
 
-impl shared_ptr<InspectedContext, *mut InspectedContext> {
+impl shared_ptr<InspectedContext> {
     #[inline]
     pub unsafe fn new_InspectedContext_0(__p: *mut InspectedContext) -> Self {
         let mut hold = unique_ptr_InspectedContext::new_165(__p);
@@ -4898,7 +4908,7 @@ impl shared_ptr<InspectedContext, *mut InspectedContext> {
     }
 }
 
-impl shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken> {
+impl shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken> {
     #[inline]
     pub unsafe fn new_CancelToken_0(__p: *mut V8InspectorImpl_EvaluateScope_CancelToken) -> Self {
         let mut hold = unique_ptr_CancelToken::new_165(__p);
@@ -4926,7 +4936,7 @@ impl shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_
     }
 }
 
-impl shared_ptr<V8InspectorSessionImpl, *mut V8InspectorSessionImpl> {
+impl shared_ptr<V8InspectorSessionImpl> {
     #[inline]
     pub unsafe fn new_V8InspectorSessionImpl_0(__p: *mut V8InspectorSessionImpl) -> Self {
         let mut hold = unique_ptr_V8InspectorSessionImpl::new_165(__p);
@@ -4948,11 +4958,9 @@ impl shared_ptr<V8InspectorSessionImpl, *mut V8InspectorSessionImpl> {
     }
 }
 
-impl shared_ptr<UMemory, *mut UMemory> {
+impl shared_ptr<UMemory> {
     #[inline]
-    pub unsafe fn new_LocalizedNumberFormatter_0(
-        __r: *mut shared_ptr<LocalizedNumberFormatter, *mut LocalizedNumberFormatter>,
-    ) -> Self {
+    pub unsafe fn new_LocalizedNumberFormatter_0(__r: *mut shared_ptr<LocalizedNumberFormatter>) -> Self {
         let this = Self {
             __ptr_: if (*__r).__ptr_.is_null() {
                 std::ptr::null_mut::<UMemory>()
@@ -5063,7 +5071,7 @@ impl shared_ptr<ZonedDateTime, *const ZonedDateTime> {
     }
 }
 
-impl shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule> {
+impl shared_ptr<IncrementalMarkingSchedule> {
     #[inline]
     pub unsafe fn new_1dc4(__r: *mut unique_ptr_IncrementalMarkingSchedule) -> Self {
         let mut this = Self {
@@ -5094,7 +5102,7 @@ impl shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule> {
     }
 }
 
-impl shared_ptr<BreakIterator, *mut BreakIterator> {
+impl shared_ptr<BreakIterator> {
     #[inline]
     pub unsafe fn new_BreakIterator_cb2a(__r: *mut unique_ptr_BreakIterator) -> Self {
         let mut this = Self {
@@ -5119,7 +5127,7 @@ impl shared_ptr<BreakIterator, *mut BreakIterator> {
     }
 }
 
-impl shared_ptr<Collator, *mut Collator> {
+impl shared_ptr<Collator> {
     #[inline]
     pub unsafe fn new_Collator_d3ae(__r: *mut unique_ptr_Collator) -> Self {
         let mut this = Self {
@@ -5145,7 +5153,7 @@ impl shared_ptr<Collator, *mut Collator> {
     }
 }
 
-impl shared_ptr<DateIntervalFormat, *mut DateIntervalFormat> {
+impl shared_ptr<DateIntervalFormat> {
     #[inline]
     pub unsafe fn new_abef(__r: *mut unique_ptr_DateIntervalFormat) -> Self {
         let mut this = Self {
@@ -5170,7 +5178,7 @@ impl shared_ptr<DateIntervalFormat, *mut DateIntervalFormat> {
     }
 }
 
-impl shared_ptr<SimpleDateFormat, *mut SimpleDateFormat> {
+impl shared_ptr<SimpleDateFormat> {
     #[inline]
     pub unsafe fn new_SimpleDateFormat_9da7(__r: *mut unique_ptr_SimpleDateFormat) -> Self {
         let mut this = Self {
@@ -5195,7 +5203,7 @@ impl shared_ptr<SimpleDateFormat, *mut SimpleDateFormat> {
     }
 }
 
-impl shared_ptr<Duration, *mut Duration> {
+impl shared_ptr<Duration> {
     #[inline]
     pub unsafe fn new_Duration_87e5(__r: *mut unique_ptr_Duration) -> Self {
         let mut this = Self {
@@ -5221,7 +5229,7 @@ impl shared_ptr<Duration, *mut Duration> {
     }
 }
 
-impl shared_ptr<Instant, *mut Instant> {
+impl shared_ptr<Instant> {
     #[inline]
     pub unsafe fn new_Instant_default_delete_Instant_0(__r: *mut unique_ptr_Instant) -> Self {
         let mut this = Self {
@@ -5247,7 +5255,7 @@ impl shared_ptr<Instant, *mut Instant> {
     }
 }
 
-impl shared_ptr<PlainDate, *mut PlainDate> {
+impl shared_ptr<PlainDate> {
     #[inline]
     pub unsafe fn new_PlainDate_3eba(__r: *mut unique_ptr_PlainDate) -> Self {
         let mut this = Self {
@@ -5273,7 +5281,7 @@ impl shared_ptr<PlainDate, *mut PlainDate> {
     }
 }
 
-impl shared_ptr<PlainDateTime, *mut PlainDateTime> {
+impl shared_ptr<PlainDateTime> {
     #[inline]
     pub unsafe fn new_PlainDateTime_54bc(__r: *mut unique_ptr_PlainDateTime) -> Self {
         let mut this = Self {
@@ -5298,7 +5306,7 @@ impl shared_ptr<PlainDateTime, *mut PlainDateTime> {
     }
 }
 
-impl shared_ptr<PlainMonthDay, *mut PlainMonthDay> {
+impl shared_ptr<PlainMonthDay> {
     #[inline]
     pub unsafe fn new_PlainMonthDay_1a24(__r: *mut unique_ptr_PlainMonthDay) -> Self {
         let mut this = Self {
@@ -5323,7 +5331,7 @@ impl shared_ptr<PlainMonthDay, *mut PlainMonthDay> {
     }
 }
 
-impl shared_ptr<PlainTime, *mut PlainTime> {
+impl shared_ptr<PlainTime> {
     #[inline]
     pub unsafe fn new_PlainTime_31b3(__r: *mut unique_ptr_PlainTime) -> Self {
         let mut this = Self {
@@ -5349,7 +5357,7 @@ impl shared_ptr<PlainTime, *mut PlainTime> {
     }
 }
 
-impl shared_ptr<PlainYearMonth, *mut PlainYearMonth> {
+impl shared_ptr<PlainYearMonth> {
     #[inline]
     pub unsafe fn new_PlainYearMonth_eaf8(__r: *mut unique_ptr_PlainYearMonth) -> Self {
         let mut this = Self {
@@ -5374,7 +5382,7 @@ impl shared_ptr<PlainYearMonth, *mut PlainYearMonth> {
     }
 }
 
-impl shared_ptr<ZonedDateTime, *mut ZonedDateTime> {
+impl shared_ptr<ZonedDateTime> {
     #[inline]
     pub unsafe fn new_ZonedDateTime_c8de(__r: *mut unique_ptr_ZonedDateTime) -> Self {
         let mut this = Self {
@@ -5399,7 +5407,7 @@ impl shared_ptr<ZonedDateTime, *mut ZonedDateTime> {
     }
 }
 
-impl shared_ptr<PageAllocator, *mut PageAllocator> {
+impl shared_ptr<PageAllocator> {
     #[inline]
     pub unsafe fn new_8618(__r: *mut unique_ptr_VirtualAddressSpacePageAllocator) -> Self {
         let mut this = Self {
@@ -5430,7 +5438,7 @@ impl shared_ptr<PageAllocator, *mut PageAllocator> {
     }
 }
 
-impl shared_ptr<BackingStore, *mut BackingStore> {
+impl shared_ptr<BackingStore> {
     #[inline]
     pub unsafe fn new_BackingStore_f7ca(__r: *mut __Cr_unique_ptr_BackingStore_43bf7) -> Self {
         let mut this = Self {
@@ -5457,7 +5465,7 @@ impl shared_ptr<BackingStore, *mut BackingStore> {
     }
 }
 
-impl shared_ptr<Coverage, *mut Coverage> {
+impl shared_ptr<Coverage> {
     #[inline]
     pub unsafe fn new_Coverage_99e2(__r: *mut unique_ptr_Coverage) -> Self {
         let mut this = Self {
@@ -5483,7 +5491,7 @@ impl shared_ptr<Coverage, *mut Coverage> {
     }
 }
 
-impl shared_ptr<PluralRulesInternal, *mut PluralRulesInternal> {
+impl shared_ptr<PluralRulesInternal> {
     #[inline]
     pub unsafe fn new_63bb(__r: *mut unique_ptr_PluralRulesInternal) -> Self {
         let mut this = Self {
@@ -5508,7 +5516,7 @@ impl shared_ptr<PluralRulesInternal, *mut PluralRulesInternal> {
     }
 }
 
-impl shared_ptr<StreamingDecoder, *mut StreamingDecoder> {
+impl shared_ptr<StreamingDecoder> {
     #[inline]
     pub unsafe fn new_StreamingDecoder_9f63(__r: *mut unique_ptr_StreamingDecoder) -> Self {
         let mut this = Self {
@@ -5539,7 +5547,7 @@ impl shared_ptr<StreamingDecoder, *mut StreamingDecoder> {
     }
 }
 
-impl shared_ptr<V8DebuggerScript, *mut V8DebuggerScript> {
+impl shared_ptr<V8DebuggerScript> {
     #[inline]
     pub unsafe fn new_V8DebuggerScript_bc38(__r: *mut unique_ptr_V8DebuggerScript) -> Self {
         let mut this = Self {
@@ -5570,7 +5578,7 @@ impl shared_ptr<V8DebuggerScript, *mut V8DebuggerScript> {
     }
 }
 
-impl shared_ptr<V8StackTraceImpl, *mut V8StackTraceImpl> {
+impl shared_ptr<V8StackTraceImpl> {
     #[inline]
     pub unsafe fn new_V8StackTraceImpl_7a75(__r: *mut unique_ptr_V8StackTraceImpl) -> Self {
         let mut this = Self {
@@ -5601,18 +5609,18 @@ impl shared_ptr<V8StackTraceImpl, *mut V8StackTraceImpl> {
     }
 }
 
-impl shared_ptr<Allocator, *mut Allocator> {
+impl shared_ptr<Allocator> {
     #[inline]
     pub unsafe fn op_assign_DefaultInSandboxAllocator_0(
         this: *mut Self,
-        __r: *mut shared_ptr<DefaultInSandboxAllocator, *mut DefaultInSandboxAllocator>,
+        __r: *mut shared_ptr<DefaultInSandboxAllocator>,
     ) -> *mut Self {
         Self::swap(&mut rt::scoped(Self::__Cr_new_T_418_2498b::<DefaultInSandboxAllocator>(__r)).0, this);
         this
     }
 }
 
-impl shared_ptr<DefaultJobState, *mut DefaultJobState> {
+impl shared_ptr<DefaultJobState> {
     #[inline]
     pub unsafe fn __create_with_control_block_DefaultJobState_99a1(
         __p: *mut DefaultJobState,
@@ -5646,13 +5654,13 @@ pub struct shared_ptr_FastApiData_array___shared_ptr_default_delete_FastApiData_
 // std::allocate_shared and std::make_shared
 //
 
-pub unsafe fn __allocate_shared_impl_f686(__alloc: allocator<bool>, __args: bool) -> shared_ptr<bool, *mut bool> {
+pub unsafe fn __allocate_shared_impl_f686(__alloc: allocator<bool>, __args: bool) -> shared_ptr<bool> {
     rt::local!(guard, __allocation_guard_0739);
     __allocation_guard_0739::__Cr_ctor_T_usize_52_dbd29::<bool>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<bool, 1>::ctor_bool(__allocation_guard_0739::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_0739::__release_ptr(guard);
-    shared_ptr::<bool, *mut bool>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<bool, 1>>(
+    <shared_ptr<bool>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<bool, 1>>(
         __shared_ptr_emplace::<bool, 1>::__get_elem(control_block),
         control_block,
     )
@@ -5665,7 +5673,7 @@ pub unsafe fn __allocate_shared_impl_16f6(
     __args_4: UDateRelativeDateTimeFormatterStyle,
     __args_5: UDisplayContext,
     __args_6: *mut UErrorCode,
-) -> shared_ptr<RelativeDateTimeFormatter, *mut RelativeDateTimeFormatter> {
+) -> shared_ptr<RelativeDateTimeFormatter> {
     rt::local!(guard, __allocation_guard_8fad);
     __allocation_guard_8fad::__Cr_ctor_T_usize_52_dbd29::<RelativeDateTimeFormatter>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5679,13 +5687,15 @@ pub unsafe fn __allocate_shared_impl_16f6(
         __args_6,
     );
     let control_block = __allocation_guard_8fad::__release_ptr(guard);
-    shared_ptr::<RelativeDateTimeFormatter, *mut RelativeDateTimeFormatter>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<RelativeDateTimeFormatter, 88>>(__shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::__get_elem(control_block), control_block)
+    <shared_ptr<RelativeDateTimeFormatter>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<RelativeDateTimeFormatter, 88>,
+    >(__shared_ptr_emplace::<RelativeDateTimeFormatter, 88>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_7c1b(
     __alloc: allocator<LocalizedNumberFormatter>,
     __args: *mut LocalizedNumberFormatter,
-) -> shared_ptr<LocalizedNumberFormatter, *mut LocalizedNumberFormatter> {
+) -> shared_ptr<LocalizedNumberFormatter> {
     rt::local!(guard, __allocation_guard_f5f4);
     __allocation_guard_f5f4::__Cr_ctor_T_usize_52_dbd29::<LocalizedNumberFormatter>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5695,26 +5705,30 @@ pub unsafe fn __allocate_shared_impl_7c1b(
         __args,
     );
     let control_block = __allocation_guard_f5f4::__release_ptr(guard);
-    shared_ptr::<LocalizedNumberFormatter, *mut LocalizedNumberFormatter>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<LocalizedNumberFormatter, 312>>(__shared_ptr_emplace::<LocalizedNumberFormatter, 312>::__get_elem(control_block), control_block)
+    <shared_ptr<LocalizedNumberFormatter>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<LocalizedNumberFormatter, 312>,
+    >(__shared_ptr_emplace::<LocalizedNumberFormatter, 312>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_2361(__alloc: allocator<string>) -> shared_ptr<string, *mut string> {
+pub unsafe fn __allocate_shared_impl_2361(__alloc: allocator<basic_string<i8>>) -> shared_ptr<basic_string<i8>> {
     rt::local!(guard, __allocation_guard_c650);
-    __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29::<string>(guard, __alloc, 1);
+    __allocation_guard_c650::__Cr_ctor_T_usize_52_dbd29::<basic_string<i8>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<string, 24>::ctor_allocator_string_136(__allocation_guard_c650::__get(guard), __alloc);
+    __shared_ptr_emplace_string_allocator_string::ctor_allocator_string_136(
+        __allocation_guard_c650::__get(guard),
+        __alloc,
+    );
     let control_block = __allocation_guard_c650::__release_ptr(guard);
-    shared_ptr::<string, *mut string>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<string, 24>>(
-        __shared_ptr_emplace::<string, 24>::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<basic_string<i8>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace_string_allocator_string,
+    >(__shared_ptr_emplace_string_allocator_string::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_3aed(
     __alloc: allocator<vector_JsType>,
     __args: __wrap_iter<*const u8>,
     __args_3: __wrap_iter<*const u8>,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+) -> shared_ptr<vector_JsType> {
     rt::local!(guard, __allocation_guard_264f);
     __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29::<vector_JsType>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5725,41 +5739,42 @@ pub unsafe fn __allocate_shared_impl_3aed(
         __args_3,
     );
     let control_block = __allocation_guard_264f::__release_ptr(guard);
-    shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<vector_JsType, 24>,
-    >(__shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<vector_JsType, 24>>(
+        __shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_3d72(
     __alloc: allocator<vector_JsType>,
     __args: *mut vector_JsType,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+) -> shared_ptr<vector_JsType> {
     rt::local!(guard, __allocation_guard_264f);
     __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29::<vector_JsType>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<vector_JsType, 24>::ctor_vector_u8(__allocation_guard_264f::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_264f::__release_ptr(guard);
-    shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<vector_JsType, 24>,
-    >(__shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<vector_JsType, 24>>(
+        __shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block),
+        control_block,
+    )
 }
 
-pub unsafe fn __allocate_shared_impl_44a2(
-    __alloc: allocator<vector_JsType>,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+pub unsafe fn __allocate_shared_impl_44a2(__alloc: allocator<vector_JsType>) -> shared_ptr<vector_JsType> {
     rt::local!(guard, __allocation_guard_264f);
     __allocation_guard_264f::__Cr_ctor_T_usize_52_dbd29::<vector_JsType>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<vector_JsType, 24>::ctor_allocator_vector_u8(__allocation_guard_264f::__get(guard), __alloc);
     let control_block = __allocation_guard_264f::__release_ptr(guard);
-    shared_ptr::<vector_JsType, *mut vector_JsType>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<vector_JsType, 24>,
-    >(__shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<vector_JsType>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<vector_JsType, 24>>(
+        __shared_ptr_emplace::<vector_JsType, 24>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_ad78(
     __alloc: allocator<__Cr_vector_Chunk_9d677>,
-) -> shared_ptr<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677> {
+) -> shared_ptr<__Cr_vector_Chunk_9d677> {
     rt::local!(guard, __allocation_guard_e1d4);
     __allocation_guard_e1d4::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_9d677>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5768,14 +5783,14 @@ pub unsafe fn __allocate_shared_impl_ad78(
         __alloc,
     );
     let control_block = __allocation_guard_e1d4::__release_ptr(guard);
-    shared_ptr::<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<__Cr_vector_Chunk_9d677>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<__Cr_vector_Chunk_9d677, 24>,
     >(__shared_ptr_emplace::<__Cr_vector_Chunk_9d677, 24>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_da53(
     __alloc: allocator<__Cr_vector_Chunk_a85c2>,
-) -> shared_ptr<__Cr_vector_Chunk_a85c2, *mut __Cr_vector_Chunk_a85c2> {
+) -> shared_ptr<__Cr_vector_Chunk_a85c2> {
     rt::local!(guard, __allocation_guard_c050);
     __allocation_guard_c050::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_a85c2>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5784,14 +5799,14 @@ pub unsafe fn __allocate_shared_impl_da53(
         __alloc,
     );
     let control_block = __allocation_guard_c050::__release_ptr(guard);
-    shared_ptr::<__Cr_vector_Chunk_a85c2, *mut __Cr_vector_Chunk_a85c2>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<__Cr_vector_Chunk_a85c2>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<__Cr_vector_Chunk_a85c2, 24>,
     >(__shared_ptr_emplace::<__Cr_vector_Chunk_a85c2, 24>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_7a68(
     __alloc: allocator<__Cr_vector_Chunk_72ce0>,
-) -> shared_ptr<__Cr_vector_Chunk_72ce0, *mut __Cr_vector_Chunk_72ce0> {
+) -> shared_ptr<__Cr_vector_Chunk_72ce0> {
     rt::local!(guard, __allocation_guard_8590);
     __allocation_guard_8590::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_72ce0>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5800,14 +5815,14 @@ pub unsafe fn __allocate_shared_impl_7a68(
         __alloc,
     );
     let control_block = __allocation_guard_8590::__release_ptr(guard);
-    shared_ptr::<__Cr_vector_Chunk_72ce0, *mut __Cr_vector_Chunk_72ce0>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<__Cr_vector_Chunk_72ce0>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<__Cr_vector_Chunk_72ce0, 24>,
     >(__shared_ptr_emplace::<__Cr_vector_Chunk_72ce0, 24>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_fc29(
     __alloc: allocator<__Cr_vector_Chunk_c13ac>,
-) -> shared_ptr<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac> {
+) -> shared_ptr<__Cr_vector_Chunk_c13ac> {
     rt::local!(guard, __allocation_guard_acf8);
     __allocation_guard_acf8::__Cr_ctor_T_usize_52_dbd29::<__Cr_vector_Chunk_c13ac>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5816,7 +5831,7 @@ pub unsafe fn __allocate_shared_impl_fc29(
         __alloc,
     );
     let control_block = __allocation_guard_acf8::__release_ptr(guard);
-    shared_ptr::<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<__Cr_vector_Chunk_c13ac>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>,
     >(__shared_ptr_emplace::<__Cr_vector_Chunk_c13ac, 24>::__get_elem(control_block), control_block)
 }
@@ -5825,7 +5840,7 @@ pub unsafe fn __allocate_shared_impl_89ea(
     __alloc: allocator<Global<Value>>,
     __args: *mut Isolate,
     __args_3: Local<Value>,
-) -> shared_ptr_Global_Value {
+) -> shared_ptr<Global<Value>> {
     rt::local!(guard, __allocation_guard_6195);
     __allocation_guard_6195::__Cr_ctor_T_usize_52_dbd29::<Global<Value>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5836,7 +5851,7 @@ pub unsafe fn __allocate_shared_impl_89ea(
         __args_3,
     );
     let control_block = __allocation_guard_6195::__release_ptr(guard);
-    shared_ptr_Global_Value::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace_Global_Value_b758>(
+    <shared_ptr<Global<Value>>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace_Global_Value_b758>(
         __shared_ptr_emplace_Global_Value_b758::__get_elem(control_block),
         control_block,
     )
@@ -5844,7 +5859,7 @@ pub unsafe fn __allocate_shared_impl_89ea(
 
 pub unsafe fn __allocate_shared_impl_12d6(
     __alloc: allocator<WasmModuleCompilation_Impl_Resolver>,
-) -> shared_ptr<WasmModuleCompilation_Impl_Resolver, *mut WasmModuleCompilation_Impl_Resolver> {
+) -> shared_ptr<WasmModuleCompilation_Impl_Resolver> {
     rt::local!(guard, __allocation_guard_3003);
     __allocation_guard_3003::__Cr_ctor_T_usize_52_dbd29::<WasmModuleCompilation_Impl_Resolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5853,13 +5868,15 @@ pub unsafe fn __allocate_shared_impl_12d6(
         __alloc,
     );
     let control_block = __allocation_guard_3003::__release_ptr(guard);
-    shared_ptr::<WasmModuleCompilation_Impl_Resolver, *mut WasmModuleCompilation_Impl_Resolver>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>>(__shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmModuleCompilation_Impl_Resolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<WasmModuleCompilation_Impl_Resolver, 40>,
+    >(__shared_ptr_emplace::<WasmModuleCompilation_Impl_Resolver, 40>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_fe9e(
     __alloc: allocator<WasmStreaming>,
     __args: *mut unique_ptr_WasmStreamingImpl,
-) -> shared_ptr<WasmStreaming, *mut WasmStreaming> {
+) -> shared_ptr<WasmStreaming> {
     rt::local!(guard, __allocation_guard_49b3);
     __allocation_guard_49b3::__Cr_ctor_T_usize_52_dbd29::<WasmStreaming>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5869,9 +5886,10 @@ pub unsafe fn __allocate_shared_impl_fe9e(
         __args,
     );
     let control_block = __allocation_guard_49b3::__release_ptr(guard);
-    shared_ptr::<WasmStreaming, *mut WasmStreaming>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<WasmStreaming, 8>,
-    >(__shared_ptr_emplace::<WasmStreaming, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmStreaming>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<WasmStreaming, 8>>(
+        __shared_ptr_emplace::<WasmStreaming, 8>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_4d1f(
@@ -5894,7 +5912,7 @@ pub unsafe fn __allocate_shared_impl_9ec6(
     __args: *mut Isolate,
     __args_3: Local<Context>,
     __args_4: Local<Promise_Resolver>,
-) -> shared_ptr<AsyncCompilationResolver, *mut AsyncCompilationResolver> {
+) -> shared_ptr<AsyncCompilationResolver> {
     rt::local!(guard, __allocation_guard_7cfb);
     __allocation_guard_7cfb::__Cr_ctor_T_usize_52_dbd29::<AsyncCompilationResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5906,7 +5924,9 @@ pub unsafe fn __allocate_shared_impl_9ec6(
         __args_4,
     );
     let control_block = __allocation_guard_7cfb::__release_ptr(guard);
-    shared_ptr::<AsyncCompilationResolver, *mut AsyncCompilationResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<AsyncCompilationResolver, 40>>(__shared_ptr_emplace::<AsyncCompilationResolver, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<AsyncCompilationResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<AsyncCompilationResolver, 40>,
+    >(__shared_ptr_emplace::<AsyncCompilationResolver, 40>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_dd18(
@@ -5915,7 +5935,7 @@ pub unsafe fn __allocate_shared_impl_dd18(
     __args_3: Local<Context>,
     __args_4: Local<Promise_Resolver>,
     __args_5: Local<Value>,
-) -> shared_ptr<AsyncInstantiateCompileResultResolver, *mut AsyncInstantiateCompileResultResolver> {
+) -> shared_ptr<AsyncInstantiateCompileResultResolver> {
     rt::local!(guard, __allocation_guard_78e4);
     __allocation_guard_78e4::__Cr_ctor_T_usize_52_dbd29::<AsyncInstantiateCompileResultResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5928,12 +5948,12 @@ pub unsafe fn __allocate_shared_impl_dd18(
         __args_5,
     );
     let control_block = __allocation_guard_78e4::__release_ptr(guard);
-    shared_ptr::<AsyncInstantiateCompileResultResolver, *mut AsyncInstantiateCompileResultResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>>(__shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::__get_elem(control_block), control_block)
+    <shared_ptr<AsyncInstantiateCompileResultResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<AsyncInstantiateCompileResultResolver, 48>,
+    >(__shared_ptr_emplace::<AsyncInstantiateCompileResultResolver, 48>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_ff13(
-    __alloc: allocator<CodeCacheForTesting>,
-) -> shared_ptr<CodeCacheForTesting, *mut CodeCacheForTesting> {
+pub unsafe fn __allocate_shared_impl_ff13(__alloc: allocator<CodeCacheForTesting>) -> shared_ptr<CodeCacheForTesting> {
     rt::local!(guard, __allocation_guard_1d9f);
     __allocation_guard_1d9f::__Cr_ctor_T_usize_52_dbd29::<CodeCacheForTesting>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5942,7 +5962,7 @@ pub unsafe fn __allocate_shared_impl_ff13(
         __alloc,
     );
     let control_block = __allocation_guard_1d9f::__release_ptr(guard);
-    shared_ptr::<CodeCacheForTesting, *mut CodeCacheForTesting>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<CodeCacheForTesting>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<CodeCacheForTesting, 48>,
     >(__shared_ptr_emplace::<CodeCacheForTesting, 48>::__get_elem(control_block), control_block)
 }
@@ -5950,7 +5970,7 @@ pub unsafe fn __allocate_shared_impl_ff13(
 pub unsafe fn __allocate_shared_impl_fdb6(
     __alloc: allocator<CppgcPlatformAdapter>,
     __args: *mut Platform,
-) -> shared_ptr<CppgcPlatformAdapter, *mut CppgcPlatformAdapter> {
+) -> shared_ptr<CppgcPlatformAdapter> {
     rt::local!(guard, __allocation_guard_816e);
     __allocation_guard_816e::__Cr_ctor_T_usize_52_dbd29::<CppgcPlatformAdapter>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5960,7 +5980,7 @@ pub unsafe fn __allocate_shared_impl_fdb6(
         __args,
     );
     let control_block = __allocation_guard_816e::__release_ptr(guard);
-    shared_ptr::<CppgcPlatformAdapter, *mut CppgcPlatformAdapter>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<CppgcPlatformAdapter>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<CppgcPlatformAdapter, 40>,
     >(__shared_ptr_emplace::<CppgcPlatformAdapter, 40>::__get_elem(control_block), control_block)
 }
@@ -5968,7 +5988,7 @@ pub unsafe fn __allocate_shared_impl_fdb6(
 pub unsafe fn __allocate_shared_impl_56de(
     __alloc: allocator<DefaultInSandboxAllocator>,
     __args: *mut Sandbox,
-) -> shared_ptr<DefaultInSandboxAllocator, *mut DefaultInSandboxAllocator> {
+) -> shared_ptr<DefaultInSandboxAllocator> {
     rt::local!(guard, __allocation_guard_4097);
     __allocation_guard_4097::__Cr_ctor_T_usize_52_dbd29::<DefaultInSandboxAllocator>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -5978,19 +5998,21 @@ pub unsafe fn __allocate_shared_impl_56de(
         __args,
     );
     let control_block = __allocation_guard_4097::__release_ptr(guard);
-    shared_ptr::<DefaultInSandboxAllocator, *mut DefaultInSandboxAllocator>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DefaultInSandboxAllocator, 40>>(__shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultInSandboxAllocator>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<DefaultInSandboxAllocator, 40>,
+    >(__shared_ptr_emplace::<DefaultInSandboxAllocator, 40>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_0229(
     __alloc: allocator<Counters>,
     __args: *mut crate::src::execution::isolate::Isolate,
-) -> shared_ptr<Counters, *mut Counters> {
+) -> shared_ptr<Counters> {
     rt::local!(guard, __allocation_guard_252f);
     __allocation_guard_252f::__Cr_ctor_T_usize_52_dbd29::<Counters>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<Counters, 8944>::ctor_Isolate_ptr(__allocation_guard_252f::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_252f::__release_ptr(guard);
-    shared_ptr::<Counters, *mut Counters>::__Cr___create_with_control_block_T_T_590_df481::<8944>(
+    <shared_ptr<Counters>>::__Cr___create_with_control_block_T_T_590_df481::<8944>(
         __shared_ptr_emplace::<Counters, 8944>::__get_elem(control_block),
         control_block,
     )
@@ -5998,7 +6020,7 @@ pub unsafe fn __allocate_shared_impl_0229(
 
 pub unsafe fn __allocate_shared_impl_bf43(
     __alloc: allocator<FutexManagedObjectWaitList>,
-) -> shared_ptr<FutexManagedObjectWaitList, *mut FutexManagedObjectWaitList> {
+) -> shared_ptr<FutexManagedObjectWaitList> {
     rt::local!(guard, __allocation_guard_0839);
     __allocation_guard_0839::__Cr_ctor_T_usize_52_dbd29::<FutexManagedObjectWaitList>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6007,13 +6029,15 @@ pub unsafe fn __allocate_shared_impl_bf43(
         __alloc,
     );
     let control_block = __allocation_guard_0839::__release_ptr(guard);
-    shared_ptr::<FutexManagedObjectWaitList, *mut FutexManagedObjectWaitList>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<FutexManagedObjectWaitList, 16>>(__shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<FutexManagedObjectWaitList>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<FutexManagedObjectWaitList, 16>,
+    >(__shared_ptr_emplace::<FutexManagedObjectWaitList, 16>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_6d89(
     __alloc: allocator<IcuBreakIteratorWithText>,
     __args: *mut unique_ptr_BreakIterator,
-) -> shared_ptr<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText> {
+) -> shared_ptr<IcuBreakIteratorWithText> {
     rt::local!(guard, __allocation_guard_6dd2);
     __allocation_guard_6dd2::__Cr_ctor_T_usize_52_dbd29::<IcuBreakIteratorWithText>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6023,7 +6047,9 @@ pub unsafe fn __allocate_shared_impl_6d89(
         __args,
     );
     let control_block = __allocation_guard_6dd2::__release_ptr(guard);
-    shared_ptr::<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<IcuBreakIteratorWithText, 16>>(__shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<IcuBreakIteratorWithText>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<IcuBreakIteratorWithText, 16>,
+    >(__shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_33d2(
@@ -6031,7 +6057,7 @@ pub unsafe fn __allocate_shared_impl_33d2(
     __args: *mut crate::src::execution::isolate::Isolate,
     __args_3: *mut unique_ptr_BreakIterator,
     __args_4: *mut DirectHandle<String_>,
-) -> shared_ptr<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText> {
+) -> shared_ptr<IcuBreakIteratorWithText> {
     rt::local!(guard, __allocation_guard_6dd2);
     __allocation_guard_6dd2::__Cr_ctor_T_usize_52_dbd29::<IcuBreakIteratorWithText>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6043,12 +6069,12 @@ pub unsafe fn __allocate_shared_impl_33d2(
         __args_4,
     );
     let control_block = __allocation_guard_6dd2::__release_ptr(guard);
-    shared_ptr::<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<IcuBreakIteratorWithText, 16>>(__shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<IcuBreakIteratorWithText>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<IcuBreakIteratorWithText, 16>,
+    >(__shared_ptr_emplace::<IcuBreakIteratorWithText, 16>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_9289(
-    __alloc: allocator<OperationsBarrier>,
-) -> shared_ptr<OperationsBarrier, *mut OperationsBarrier> {
+pub unsafe fn __allocate_shared_impl_9289(__alloc: allocator<OperationsBarrier>) -> shared_ptr<OperationsBarrier> {
     rt::local!(guard, __allocation_guard_ee67);
     __allocation_guard_ee67::__Cr_ctor_T_usize_52_dbd29::<OperationsBarrier>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6057,14 +6083,14 @@ pub unsafe fn __allocate_shared_impl_9289(
         __alloc,
     );
     let control_block = __allocation_guard_ee67::__release_ptr(guard);
-    shared_ptr::<OperationsBarrier, *mut OperationsBarrier>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<OperationsBarrier>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<OperationsBarrier, 32>,
     >(__shared_ptr_emplace::<OperationsBarrier, 32>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_ef42(
     __alloc: allocator<WasmDispatchTableData>,
-) -> shared_ptr<WasmDispatchTableData, *mut WasmDispatchTableData> {
+) -> shared_ptr<WasmDispatchTableData> {
     rt::local!(guard, __allocation_guard_15d9);
     __allocation_guard_15d9::__Cr_ctor_T_usize_52_dbd29::<WasmDispatchTableData>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6073,7 +6099,7 @@ pub unsafe fn __allocate_shared_impl_ef42(
         __alloc,
     );
     let control_block = __allocation_guard_15d9::__release_ptr(guard);
-    shared_ptr::<WasmDispatchTableData, *mut WasmDispatchTableData>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<WasmDispatchTableData>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<WasmDispatchTableData, 40>,
     >(__shared_ptr_emplace::<WasmDispatchTableData, 40>::__get_elem(control_block), control_block)
 }
@@ -6081,7 +6107,7 @@ pub unsafe fn __allocate_shared_impl_ef42(
 pub unsafe fn __allocate_shared_impl_7974(
     __alloc: allocator<OsrHelper>,
     __args: *mut OptimizedCompilationInfo,
-) -> shared_ptr<OsrHelper, *mut OsrHelper> {
+) -> shared_ptr<OsrHelper> {
     rt::local!(guard, __Cr___allocation_guard_3a6e_c3a6e);
     __Cr___allocation_guard_3a6e_c3a6e::__Cr_ctor_T_usize_52_dbd29::<OsrHelper>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6091,18 +6117,19 @@ pub unsafe fn __allocate_shared_impl_7974(
         __args,
     );
     let control_block = __Cr___allocation_guard_3a6e_c3a6e::__release_ptr(guard);
-    shared_ptr::<OsrHelper, *mut OsrHelper>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<OsrHelper, 16>,
-    >(__shared_ptr_emplace::<OsrHelper, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<OsrHelper>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<OsrHelper, 16>>(
+        __shared_ptr_emplace::<OsrHelper, 16>::__get_elem(control_block),
+        control_block,
+    )
 }
 
-pub unsafe fn __allocate_shared_impl_375b(__alloc: allocator<Recorder>) -> shared_ptr<Recorder, *mut Recorder> {
+pub unsafe fn __allocate_shared_impl_375b(__alloc: allocator<Recorder>) -> shared_ptr<Recorder> {
     rt::local!(guard, __allocation_guard_d683);
     __allocation_guard_d683::__Cr_ctor_T_usize_52_dbd29::<Recorder>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<Recorder, 104>::ctor_allocator_Recorder(__allocation_guard_d683::__get(guard), __alloc);
     let control_block = __allocation_guard_d683::__release_ptr(guard);
-    shared_ptr::<Recorder, *mut Recorder>::__Cr___create_with_control_block_T_T_590_df481::<104>(
+    <shared_ptr<Recorder>>::__Cr___create_with_control_block_T_T_590_df481::<104>(
         __shared_ptr_emplace::<Recorder, 104>::__get_elem(control_block),
         control_block,
     )
@@ -6111,7 +6138,7 @@ pub unsafe fn __allocate_shared_impl_375b(__alloc: allocator<Recorder>) -> share
 pub unsafe fn __allocate_shared_impl_83ee(
     __alloc: allocator<NativeModuleWireBytesStorage>,
     __args: *mut shared_ptr_UniqueArray_const_u8,
-) -> shared_ptr<NativeModuleWireBytesStorage, *mut NativeModuleWireBytesStorage> {
+) -> shared_ptr<NativeModuleWireBytesStorage> {
     rt::local!(guard, __allocation_guard_7916);
     __allocation_guard_7916::__Cr_ctor_T_usize_52_dbd29::<NativeModuleWireBytesStorage>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6121,7 +6148,9 @@ pub unsafe fn __allocate_shared_impl_83ee(
         __args,
     );
     let control_block = __allocation_guard_7916::__release_ptr(guard);
-    shared_ptr::<NativeModuleWireBytesStorage, *mut NativeModuleWireBytesStorage>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<NativeModuleWireBytesStorage, 24>>(__shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<NativeModuleWireBytesStorage>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<NativeModuleWireBytesStorage, 24>,
+    >(__shared_ptr_emplace::<NativeModuleWireBytesStorage, 24>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_85b9(
@@ -6130,7 +6159,7 @@ pub unsafe fn __allocate_shared_impl_85b9(
     __args_3: u8,
     __args_4: usize,
     __args_5: base_Vector_d161b<u8>,
-) -> shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer> {
+) -> shared_ptr<StreamingDecoder_SectionBuffer> {
     rt::local!(guard, __allocation_guard_3dfa);
     __allocation_guard_3dfa::__Cr_ctor_T_usize_52_dbd29::<StreamingDecoder_SectionBuffer>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6143,24 +6172,27 @@ pub unsafe fn __allocate_shared_impl_85b9(
         __args_5,
     );
     let control_block = __allocation_guard_3dfa::__release_ptr(guard);
-    shared_ptr::<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>>(__shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<StreamingDecoder_SectionBuffer>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<StreamingDecoder_SectionBuffer, 40>,
+    >(__shared_ptr_emplace::<StreamingDecoder_SectionBuffer, 40>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_34fd(__alloc: allocator<WasmModule>) -> shared_ptr<WasmModule, *mut WasmModule> {
+pub unsafe fn __allocate_shared_impl_34fd(__alloc: allocator<WasmModule>) -> shared_ptr<WasmModule> {
     rt::local!(guard, __allocation_guard_b26c);
     __allocation_guard_b26c::__Cr_ctor_T_usize_52_dbd29::<WasmModule>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<WasmModule, 824>::ctor_allocator_WasmModule(__allocation_guard_b26c::__get(guard), __alloc);
     let control_block = __allocation_guard_b26c::__release_ptr(guard);
-    shared_ptr::<WasmModule, *mut WasmModule>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<WasmModule, 824>,
-    >(__shared_ptr_emplace::<WasmModule, 824>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmModule>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<WasmModule, 824>>(
+        __shared_ptr_emplace::<WasmModule, 824>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_19f2(
     __alloc: allocator<WasmModuleCoverageData>,
     __args: u32,
-) -> shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData> {
+) -> shared_ptr<WasmModuleCoverageData> {
     rt::local!(guard, __allocation_guard_3db0);
     __allocation_guard_3db0::__Cr_ctor_T_usize_52_dbd29::<WasmModuleCoverageData>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6170,7 +6202,7 @@ pub unsafe fn __allocate_shared_impl_19f2(
         __args,
     );
     let control_block = __allocation_guard_3db0::__release_ptr(guard);
-    shared_ptr::<WasmModuleCoverageData, *mut WasmModuleCoverageData>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<WasmModuleCoverageData>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<WasmModuleCoverageData, 24>,
     >(__shared_ptr_emplace::<WasmModuleCoverageData, 24>::__get_elem(control_block), control_block)
 }
@@ -6179,7 +6211,7 @@ pub unsafe fn __allocate_shared_impl_ed1d(
     __alloc: allocator<DefaultForegroundTaskRunner>,
     __args: IdleTaskSupport,
     __args_3: Option<unsafe fn() -> f64>,
-) -> shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner> {
+) -> shared_ptr<DefaultForegroundTaskRunner> {
     rt::local!(guard, __allocation_guard_c080);
     __allocation_guard_c080::__Cr_ctor_T_usize_52_dbd29::<DefaultForegroundTaskRunner>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6190,7 +6222,9 @@ pub unsafe fn __allocate_shared_impl_ed1d(
         __args_3,
     );
     let control_block = __allocation_guard_c080::__release_ptr(guard);
-    shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DefaultForegroundTaskRunner, 184>>(__shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultForegroundTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<DefaultForegroundTaskRunner, 184>,
+    >(__shared_ptr_emplace::<DefaultForegroundTaskRunner, 184>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_97ce(
@@ -6199,7 +6233,7 @@ pub unsafe fn __allocate_shared_impl_97ce(
     __args_3: *mut __Cr_unique_ptr_JobTask_1a2db,
     __args_4: *mut TaskPriority,
     __args_5: *mut usize,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     rt::local!(guard, __allocation_guard_fa51);
     __allocation_guard_fa51::__Cr_ctor_T_usize_52_dbd29::<DefaultJobState>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6212,7 +6246,7 @@ pub unsafe fn __allocate_shared_impl_97ce(
         __args_5,
     );
     let control_block = __allocation_guard_fa51::__release_ptr(guard);
-    shared_ptr::<DefaultJobState, *mut DefaultJobState>::__create_with_control_block_DefaultJobState_99a1(
+    <shared_ptr<DefaultJobState>>::__create_with_control_block_DefaultJobState_99a1(
         __shared_ptr_emplace::<DefaultJobState, 104>::__get_elem(control_block),
         control_block,
     )
@@ -6223,7 +6257,7 @@ pub unsafe fn __allocate_shared_impl_95cd(
     __args: i32,
     __args_3: Option<unsafe fn() -> f64>,
     __args_4: Thread_Priority,
-) -> shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner> {
+) -> shared_ptr<DefaultWorkerThreadsTaskRunner> {
     rt::local!(guard, __allocation_guard_a1fe);
     __allocation_guard_a1fe::__Cr_ctor_T_usize_52_dbd29::<DefaultWorkerThreadsTaskRunner>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6235,14 +6269,16 @@ pub unsafe fn __allocate_shared_impl_95cd(
         __args_4,
     );
     let control_block = __allocation_guard_a1fe::__release_ptr(guard);
-    shared_ptr::<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>>(__shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::__get_elem(control_block), control_block)
+    <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<DefaultWorkerThreadsTaskRunner, 216>,
+    >(__shared_ptr_emplace::<DefaultWorkerThreadsTaskRunner, 216>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_23ae(
     __alloc: allocator<InjectedScript>,
     __args: *mut InspectedContext,
     __args_3: i32,
-) -> shared_ptr<InjectedScript, *mut InjectedScript> {
+) -> shared_ptr<InjectedScript> {
     rt::local!(guard, __allocation_guard_27dc);
     __allocation_guard_27dc::__Cr_ctor_T_usize_52_dbd29::<InjectedScript>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6253,7 +6289,7 @@ pub unsafe fn __allocate_shared_impl_23ae(
         __args_3,
     );
     let control_block = __allocation_guard_27dc::__release_ptr(guard);
-    shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<InjectedScript>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<InjectedScript, 208>,
     >(__shared_ptr_emplace::<InjectedScript, 208>::__get_elem(control_block), control_block)
 }
@@ -6267,7 +6303,7 @@ pub unsafe fn __allocate_shared_impl_ba71(
     __args_6: i32,
     __args_7: bool,
     __args_8: bool,
-) -> shared_ptr<StackFrame, *mut StackFrame> {
+) -> shared_ptr<StackFrame> {
     rt::local!(guard, __allocation_guard_d2be);
     __allocation_guard_d2be::__Cr_ctor_T_usize_52_dbd29::<StackFrame>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6283,16 +6319,17 @@ pub unsafe fn __allocate_shared_impl_ba71(
         __args_8,
     );
     let control_block = __allocation_guard_d2be::__release_ptr(guard);
-    shared_ptr::<StackFrame, *mut StackFrame>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<StackFrame, 88>,
-    >(__shared_ptr_emplace::<StackFrame, 88>::__get_elem(control_block), control_block)
+    <shared_ptr<StackFrame>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<StackFrame, 88>>(
+        __shared_ptr_emplace::<StackFrame, 88>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_edfa(
     __alloc: allocator<V8DebuggerBarrier>,
     __args: *mut V8InspectorClient,
     __args_3: i32,
-) -> shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier> {
+) -> shared_ptr<V8DebuggerBarrier> {
     rt::local!(guard, __allocation_guard_9210);
     __allocation_guard_9210::__Cr_ctor_T_usize_52_dbd29::<V8DebuggerBarrier>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6303,14 +6340,14 @@ pub unsafe fn __allocate_shared_impl_edfa(
         __args_3,
     );
     let control_block = __allocation_guard_9210::__release_ptr(guard);
-    shared_ptr::<V8DebuggerBarrier, *mut V8DebuggerBarrier>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<V8DebuggerBarrier>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<V8DebuggerBarrier, 16>,
     >(__shared_ptr_emplace::<V8DebuggerBarrier, 16>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_810b(
     __alloc: allocator<V8HeapProfilerAgentImpl_AsyncCallbacks>,
-) -> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks> {
+) -> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks> {
     rt::local!(guard, __allocation_guard_6806);
     __allocation_guard_6806::__Cr_ctor_T_usize_52_dbd29::<V8HeapProfilerAgentImpl_AsyncCallbacks>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -6319,13 +6356,12 @@ pub unsafe fn __allocate_shared_impl_810b(
         __alloc,
     );
     let control_block = __allocation_guard_6806::__release_ptr(guard);
-    shared_ptr::<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>>(__shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::__get_elem(control_block), control_block)
+    <shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>,
+    >(__shared_ptr_emplace::<V8HeapProfilerAgentImpl_AsyncCallbacks, 64>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn allocate_shared_bool_allocator_bool_bool_0(
-    __a: allocator<bool>,
-    __args: bool,
-) -> shared_ptr<bool, *mut bool> {
+pub unsafe fn allocate_shared_bool_allocator_bool_bool_0(__a: allocator<bool>, __args: bool) -> shared_ptr<bool> {
     __allocate_shared_impl_f686(__a, __args)
 }
 
@@ -6336,24 +6372,26 @@ pub unsafe fn allocate_shared_0169(
     __args_4: UDateRelativeDateTimeFormatterStyle,
     __args_5: UDisplayContext,
     __args_6: *mut UErrorCode,
-) -> shared_ptr<RelativeDateTimeFormatter, *mut RelativeDateTimeFormatter> {
+) -> shared_ptr<RelativeDateTimeFormatter> {
     __allocate_shared_impl_16f6(__a, __args, __args_3, __args_4, __args_5, __args_6)
 }
 
 pub unsafe fn allocate_shared_f8d6(
     __a: allocator<LocalizedNumberFormatter>,
     __args: *mut LocalizedNumberFormatter,
-) -> shared_ptr<LocalizedNumberFormatter, *mut LocalizedNumberFormatter> {
+) -> shared_ptr<LocalizedNumberFormatter> {
     __allocate_shared_impl_7c1b(__a, __args)
 }
 
-pub unsafe fn allocate_shared_string_allocator_string_0(__a: allocator<string>) -> shared_ptr<string, *mut string> {
+pub unsafe fn allocate_shared_string_allocator_string_0(
+    __a: allocator<basic_string<i8>>,
+) -> shared_ptr<basic_string<i8>> {
     __allocate_shared_impl_2361(__a)
 }
 
 pub unsafe fn allocate_shared_vector_u8_allocator_vector_u8_0(
     __a: allocator<vector_JsType>,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+) -> shared_ptr<vector_JsType> {
     __allocate_shared_impl_44a2(__a)
 }
 
@@ -6361,38 +6399,38 @@ pub unsafe fn allocate_shared_vector_u8_c94c(
     __a: allocator<vector_JsType>,
     __args: __wrap_iter<*const u8>,
     __args_3: __wrap_iter<*const u8>,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+) -> shared_ptr<vector_JsType> {
     __allocate_shared_impl_3aed(__a, __args, __args_3)
 }
 
 pub unsafe fn allocate_shared_vector_u8_8b2e(
     __a: allocator<vector_JsType>,
     __args: *mut vector_JsType,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+) -> shared_ptr<vector_JsType> {
     __allocate_shared_impl_3d72(__a, __args)
 }
 
 pub unsafe fn allocate_shared_vector_Chunk_fd8c(
     __a: allocator<__Cr_vector_Chunk_9d677>,
-) -> shared_ptr<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677> {
+) -> shared_ptr<__Cr_vector_Chunk_9d677> {
     __allocate_shared_impl_ad78(__a)
 }
 
 pub unsafe fn allocate_shared_vector_Chunk_44f5(
     __a: allocator<__Cr_vector_Chunk_a85c2>,
-) -> shared_ptr<__Cr_vector_Chunk_a85c2, *mut __Cr_vector_Chunk_a85c2> {
+) -> shared_ptr<__Cr_vector_Chunk_a85c2> {
     __allocate_shared_impl_da53(__a)
 }
 
 pub unsafe fn allocate_shared_vector_Chunk_4e10(
     __a: allocator<__Cr_vector_Chunk_72ce0>,
-) -> shared_ptr<__Cr_vector_Chunk_72ce0, *mut __Cr_vector_Chunk_72ce0> {
+) -> shared_ptr<__Cr_vector_Chunk_72ce0> {
     __allocate_shared_impl_7a68(__a)
 }
 
 pub unsafe fn allocate_shared_vector_Chunk_3f6a(
     __a: allocator<__Cr_vector_Chunk_c13ac>,
-) -> shared_ptr<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac> {
+) -> shared_ptr<__Cr_vector_Chunk_c13ac> {
     __allocate_shared_impl_fc29(__a)
 }
 
@@ -6400,20 +6438,20 @@ pub unsafe fn allocate_shared_Global_Value_1d55(
     __a: allocator<Global<Value>>,
     __args: *mut Isolate,
     __args_3: Local<Value>,
-) -> shared_ptr_Global_Value {
+) -> shared_ptr<Global<Value>> {
     __allocate_shared_impl_89ea(__a, __args, __args_3)
 }
 
 pub unsafe fn allocate_shared_Resolver_allocator_Resolver_0(
     __a: allocator<WasmModuleCompilation_Impl_Resolver>,
-) -> shared_ptr<WasmModuleCompilation_Impl_Resolver, *mut WasmModuleCompilation_Impl_Resolver> {
+) -> shared_ptr<WasmModuleCompilation_Impl_Resolver> {
     __allocate_shared_impl_12d6(__a)
 }
 
 pub unsafe fn allocate_shared_WasmStreaming_ad4d(
     __a: allocator<WasmStreaming>,
     __args: *mut unique_ptr_WasmStreamingImpl,
-) -> shared_ptr<WasmStreaming, *mut WasmStreaming> {
+) -> shared_ptr<WasmStreaming> {
     __allocate_shared_impl_fe9e(__a, __args)
 }
 
@@ -6429,7 +6467,7 @@ pub unsafe fn allocate_shared_a1d8(
     __args: *mut Isolate,
     __args_3: Local<Context>,
     __args_4: Local<Promise_Resolver>,
-) -> shared_ptr<AsyncCompilationResolver, *mut AsyncCompilationResolver> {
+) -> shared_ptr<AsyncCompilationResolver> {
     __allocate_shared_impl_9ec6(__a, __args, __args_3, __args_4)
 }
 
@@ -6439,47 +6477,45 @@ pub unsafe fn allocate_shared_db89(
     __args_3: Local<Context>,
     __args_4: Local<Promise_Resolver>,
     __args_5: Local<Value>,
-) -> shared_ptr<AsyncInstantiateCompileResultResolver, *mut AsyncInstantiateCompileResultResolver> {
+) -> shared_ptr<AsyncInstantiateCompileResultResolver> {
     __allocate_shared_impl_dd18(__a, __args, __args_3, __args_4, __args_5)
 }
 
-pub unsafe fn allocate_shared_98bb(
-    __a: allocator<CodeCacheForTesting>,
-) -> shared_ptr<CodeCacheForTesting, *mut CodeCacheForTesting> {
+pub unsafe fn allocate_shared_98bb(__a: allocator<CodeCacheForTesting>) -> shared_ptr<CodeCacheForTesting> {
     __allocate_shared_impl_ff13(__a)
 }
 
 pub unsafe fn allocate_shared_d8a5(
     __a: allocator<CppgcPlatformAdapter>,
     __args: *mut Platform,
-) -> shared_ptr<CppgcPlatformAdapter, *mut CppgcPlatformAdapter> {
+) -> shared_ptr<CppgcPlatformAdapter> {
     __allocate_shared_impl_fdb6(__a, __args)
 }
 
 pub unsafe fn allocate_shared_8e3e(
     __a: allocator<DefaultInSandboxAllocator>,
     __args: *mut Sandbox,
-) -> shared_ptr<DefaultInSandboxAllocator, *mut DefaultInSandboxAllocator> {
+) -> shared_ptr<DefaultInSandboxAllocator> {
     __allocate_shared_impl_56de(__a, __args)
 }
 
 pub unsafe fn allocate_shared_Counters_692f(
     __a: allocator<Counters>,
     __args: *mut crate::src::execution::isolate::Isolate,
-) -> shared_ptr<Counters, *mut Counters> {
+) -> shared_ptr<Counters> {
     __allocate_shared_impl_0229(__a, __args)
 }
 
 pub unsafe fn allocate_shared_d20a(
     __a: allocator<FutexManagedObjectWaitList>,
-) -> shared_ptr<FutexManagedObjectWaitList, *mut FutexManagedObjectWaitList> {
+) -> shared_ptr<FutexManagedObjectWaitList> {
     __allocate_shared_impl_bf43(__a)
 }
 
 pub unsafe fn allocate_shared_c686(
     __a: allocator<IcuBreakIteratorWithText>,
     __args: *mut unique_ptr_BreakIterator,
-) -> shared_ptr<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText> {
+) -> shared_ptr<IcuBreakIteratorWithText> {
     __allocate_shared_impl_6d89(__a, __args)
 }
 
@@ -6488,39 +6524,33 @@ pub unsafe fn allocate_shared_29ad(
     __args: *mut crate::src::execution::isolate::Isolate,
     __args_3: *mut unique_ptr_BreakIterator,
     __args_4: *mut DirectHandle<String_>,
-) -> shared_ptr<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText> {
+) -> shared_ptr<IcuBreakIteratorWithText> {
     __allocate_shared_impl_33d2(__a, __args, __args_3, __args_4)
 }
 
-pub unsafe fn allocate_shared_eda5(
-    __a: allocator<OperationsBarrier>,
-) -> shared_ptr<OperationsBarrier, *mut OperationsBarrier> {
+pub unsafe fn allocate_shared_eda5(__a: allocator<OperationsBarrier>) -> shared_ptr<OperationsBarrier> {
     __allocate_shared_impl_9289(__a)
 }
 
-pub unsafe fn allocate_shared_1211(
-    __a: allocator<WasmDispatchTableData>,
-) -> shared_ptr<WasmDispatchTableData, *mut WasmDispatchTableData> {
+pub unsafe fn allocate_shared_1211(__a: allocator<WasmDispatchTableData>) -> shared_ptr<WasmDispatchTableData> {
     __allocate_shared_impl_ef42(__a)
 }
 
 pub unsafe fn allocate_shared_OsrHelper_f8f4(
     __a: allocator<OsrHelper>,
     __args: *mut OptimizedCompilationInfo,
-) -> shared_ptr<OsrHelper, *mut OsrHelper> {
+) -> shared_ptr<OsrHelper> {
     __allocate_shared_impl_7974(__a, __args)
 }
 
-pub unsafe fn allocate_shared_Recorder_allocator_Recorder_0(
-    __a: allocator<Recorder>,
-) -> shared_ptr<Recorder, *mut Recorder> {
+pub unsafe fn allocate_shared_Recorder_allocator_Recorder_0(__a: allocator<Recorder>) -> shared_ptr<Recorder> {
     __allocate_shared_impl_375b(__a)
 }
 
 pub unsafe fn allocate_shared_4502(
     __a: allocator<NativeModuleWireBytesStorage>,
     __args: *mut shared_ptr_UniqueArray_const_u8,
-) -> shared_ptr<NativeModuleWireBytesStorage, *mut NativeModuleWireBytesStorage> {
+) -> shared_ptr<NativeModuleWireBytesStorage> {
     __allocate_shared_impl_83ee(__a, __args)
 }
 
@@ -6530,18 +6560,18 @@ pub unsafe fn allocate_shared_SectionBuffer_218c(
     __args_3: u8,
     __args_4: usize,
     __args_5: base_Vector_d161b<u8>,
-) -> shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer> {
+) -> shared_ptr<StreamingDecoder_SectionBuffer> {
     __allocate_shared_impl_85b9(__a, __args, __args_3, __args_4, __args_5)
 }
 
-pub unsafe fn allocate_shared_WasmModule_f3ab(__a: allocator<WasmModule>) -> shared_ptr<WasmModule, *mut WasmModule> {
+pub unsafe fn allocate_shared_WasmModule_f3ab(__a: allocator<WasmModule>) -> shared_ptr<WasmModule> {
     __allocate_shared_impl_34fd(__a)
 }
 
 pub unsafe fn allocate_shared_35d7(
     __a: allocator<WasmModuleCoverageData>,
     __args: u32,
-) -> shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData> {
+) -> shared_ptr<WasmModuleCoverageData> {
     __allocate_shared_impl_19f2(__a, __args)
 }
 
@@ -6549,7 +6579,7 @@ pub unsafe fn allocate_shared_3374(
     __a: allocator<DefaultForegroundTaskRunner>,
     __args: IdleTaskSupport,
     __args_3: Option<unsafe fn() -> f64>,
-) -> shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner> {
+) -> shared_ptr<DefaultForegroundTaskRunner> {
     __allocate_shared_impl_ed1d(__a, __args, __args_3)
 }
 
@@ -6559,7 +6589,7 @@ pub unsafe fn allocate_shared_DefaultJobState_233b(
     __args_3: *mut __Cr_unique_ptr_JobTask_1a2db,
     __args_4: *mut TaskPriority,
     __args_5: *mut usize,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     __allocate_shared_impl_97ce(__a, __args, __args_3, __args_4, __args_5)
 }
 
@@ -6568,7 +6598,7 @@ pub unsafe fn allocate_shared_1b77(
     __args: i32,
     __args_3: Option<unsafe fn() -> f64>,
     __args_4: Thread_Priority,
-) -> shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner> {
+) -> shared_ptr<DefaultWorkerThreadsTaskRunner> {
     __allocate_shared_impl_95cd(__a, __args, __args_3, __args_4)
 }
 
@@ -6576,7 +6606,7 @@ pub unsafe fn allocate_shared_InjectedScript_95ba(
     __a: allocator<InjectedScript>,
     __args: *mut InspectedContext,
     __args_3: i32,
-) -> shared_ptr<InjectedScript, *mut InjectedScript> {
+) -> shared_ptr<InjectedScript> {
     __allocate_shared_impl_23ae(__a, __args, __args_3)
 }
 
@@ -6589,7 +6619,7 @@ pub unsafe fn allocate_shared_StackFrame_faaa(
     __args_6: i32,
     __args_7: bool,
     __args_8: bool,
-) -> shared_ptr<StackFrame, *mut StackFrame> {
+) -> shared_ptr<StackFrame> {
     __allocate_shared_impl_ba71(__a, __args, __args_3, __args_4, __args_5, __args_6, __args_7, __args_8)
 }
 
@@ -6597,17 +6627,17 @@ pub unsafe fn allocate_shared_7fa4(
     __a: allocator<V8DebuggerBarrier>,
     __args: *mut V8InspectorClient,
     __args_3: i32,
-) -> shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier> {
+) -> shared_ptr<V8DebuggerBarrier> {
     __allocate_shared_impl_edfa(__a, __args, __args_3)
 }
 
 pub unsafe fn allocate_shared_AsyncCallbacks_3967(
     __a: allocator<V8HeapProfilerAgentImpl_AsyncCallbacks>,
-) -> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks> {
+) -> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks> {
     __allocate_shared_impl_810b(__a)
 }
 
-pub unsafe fn make_shared_bool_bool_0(__args: bool) -> shared_ptr<bool, *mut bool> {
+pub unsafe fn make_shared_bool_bool_0(__args: bool) -> shared_ptr<bool> {
     allocate_shared_bool_allocator_bool_bool_0(rt::zeroed!(allocator<bool>), __args)
 }
 
@@ -6617,7 +6647,7 @@ pub unsafe fn make_shared_5f73(
     __args_3: UDateRelativeDateTimeFormatterStyle,
     __args_4: UDisplayContext,
     __args_5: *mut UErrorCode,
-) -> shared_ptr<RelativeDateTimeFormatter, *mut RelativeDateTimeFormatter> {
+) -> shared_ptr<RelativeDateTimeFormatter> {
     allocate_shared_0169(
         rt::zeroed!(allocator<RelativeDateTimeFormatter>),
         __args,
@@ -6628,65 +6658,54 @@ pub unsafe fn make_shared_5f73(
     )
 }
 
-pub unsafe fn make_shared_4656(
-    __args: *mut LocalizedNumberFormatter,
-) -> shared_ptr<LocalizedNumberFormatter, *mut LocalizedNumberFormatter> {
+pub unsafe fn make_shared_4656(__args: *mut LocalizedNumberFormatter) -> shared_ptr<LocalizedNumberFormatter> {
     allocate_shared_f8d6(rt::zeroed!(allocator<LocalizedNumberFormatter>), __args)
 }
 
-pub unsafe fn make_shared_string_0() -> shared_ptr<string, *mut string> {
-    allocate_shared_string_allocator_string_0(rt::zeroed!(allocator<string>))
+pub unsafe fn make_shared_string_0() -> shared_ptr<basic_string<i8>> {
+    allocate_shared_string_allocator_string_0(rt::zeroed!(allocator<basic_string<i8>>))
 }
 
-pub unsafe fn make_shared_vector_u8_0() -> shared_ptr<vector_JsType, *mut vector_JsType> {
+pub unsafe fn make_shared_vector_u8_0() -> shared_ptr<vector_JsType> {
     allocate_shared_vector_u8_allocator_vector_u8_0(rt::zeroed!(allocator<vector_JsType>))
 }
 
 pub unsafe fn make_shared_vector_u8_447d(
     __args: __wrap_iter<*const u8>,
     __args_2: __wrap_iter<*const u8>,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+) -> shared_ptr<vector_JsType> {
     allocate_shared_vector_u8_c94c(rt::zeroed!(allocator<vector_JsType>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_vector_u8_vector_u8_0(
-    __args: *mut vector_JsType,
-) -> shared_ptr<vector_JsType, *mut vector_JsType> {
+pub unsafe fn make_shared_vector_u8_vector_u8_0(__args: *mut vector_JsType) -> shared_ptr<vector_JsType> {
     allocate_shared_vector_u8_8b2e(rt::zeroed!(allocator<vector_JsType>), __args)
 }
 
-pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_ee18f()
--> shared_ptr<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677> {
+pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_ee18f() -> shared_ptr<__Cr_vector_Chunk_9d677> {
     allocate_shared_vector_Chunk_fd8c(rt::zeroed!(allocator<__Cr_vector_Chunk_9d677>))
 }
 
-pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_a175d()
--> shared_ptr<__Cr_vector_Chunk_a85c2, *mut __Cr_vector_Chunk_a85c2> {
+pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_a175d() -> shared_ptr<__Cr_vector_Chunk_a85c2> {
     allocate_shared_vector_Chunk_44f5(rt::zeroed!(allocator<__Cr_vector_Chunk_a85c2>))
 }
 
-pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_3a78b()
--> shared_ptr<__Cr_vector_Chunk_72ce0, *mut __Cr_vector_Chunk_72ce0> {
+pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_3a78b() -> shared_ptr<__Cr_vector_Chunk_72ce0> {
     allocate_shared_vector_Chunk_4e10(rt::zeroed!(allocator<__Cr_vector_Chunk_72ce0>))
 }
 
-pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_f355f()
--> shared_ptr<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac> {
+pub unsafe fn __Cr_make_shared_vector_Chunk_0_684_f355f() -> shared_ptr<__Cr_vector_Chunk_c13ac> {
     allocate_shared_vector_Chunk_3f6a(rt::zeroed!(allocator<__Cr_vector_Chunk_c13ac>))
 }
 
-pub unsafe fn make_shared_Global_Value_5f29(__args: *mut Isolate, __args_2: Local<Value>) -> shared_ptr_Global_Value {
+pub unsafe fn make_shared_Global_Value_5f29(__args: *mut Isolate, __args_2: Local<Value>) -> shared_ptr<Global<Value>> {
     allocate_shared_Global_Value_1d55(rt::zeroed!(allocator<Global<Value>>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_Resolver_0()
--> shared_ptr<WasmModuleCompilation_Impl_Resolver, *mut WasmModuleCompilation_Impl_Resolver> {
+pub unsafe fn make_shared_Resolver_0() -> shared_ptr<WasmModuleCompilation_Impl_Resolver> {
     allocate_shared_Resolver_allocator_Resolver_0(rt::zeroed!(allocator<WasmModuleCompilation_Impl_Resolver>))
 }
 
-pub unsafe fn make_shared_WasmStreaming_fe6d(
-    __args: *mut unique_ptr_WasmStreamingImpl,
-) -> shared_ptr<WasmStreaming, *mut WasmStreaming> {
+pub unsafe fn make_shared_WasmStreaming_fe6d(__args: *mut unique_ptr_WasmStreamingImpl) -> shared_ptr<WasmStreaming> {
     allocate_shared_WasmStreaming_ad4d(rt::zeroed!(allocator<WasmStreaming>), __args)
 }
 
@@ -6698,7 +6717,7 @@ pub unsafe fn make_shared_c6fe(
     __args: *mut Isolate,
     __args_2: Local<Context>,
     __args_3: Local<Promise_Resolver>,
-) -> shared_ptr<AsyncCompilationResolver, *mut AsyncCompilationResolver> {
+) -> shared_ptr<AsyncCompilationResolver> {
     allocate_shared_a1d8(rt::zeroed!(allocator<AsyncCompilationResolver>), __args, __args_2, __args_3)
 }
 
@@ -6707,7 +6726,7 @@ pub unsafe fn make_shared_7b50(
     __args_2: Local<Context>,
     __args_3: Local<Promise_Resolver>,
     __args_4: Local<Value>,
-) -> shared_ptr<AsyncInstantiateCompileResultResolver, *mut AsyncInstantiateCompileResultResolver> {
+) -> shared_ptr<AsyncInstantiateCompileResultResolver> {
     allocate_shared_db89(
         rt::zeroed!(allocator<AsyncInstantiateCompileResultResolver>),
         __args,
@@ -6717,34 +6736,29 @@ pub unsafe fn make_shared_7b50(
     )
 }
 
-pub unsafe fn make_shared_CodeCacheForTesting_0() -> shared_ptr<CodeCacheForTesting, *mut CodeCacheForTesting> {
+pub unsafe fn make_shared_CodeCacheForTesting_0() -> shared_ptr<CodeCacheForTesting> {
     allocate_shared_98bb(rt::zeroed!(allocator<CodeCacheForTesting>))
 }
 
-pub unsafe fn make_shared_804c(__args: *mut Platform) -> shared_ptr<CppgcPlatformAdapter, *mut CppgcPlatformAdapter> {
+pub unsafe fn make_shared_804c(__args: *mut Platform) -> shared_ptr<CppgcPlatformAdapter> {
     allocate_shared_d8a5(rt::zeroed!(allocator<CppgcPlatformAdapter>), __args)
 }
 
-pub unsafe fn make_shared_2b21(
-    __args: *mut Sandbox,
-) -> shared_ptr<DefaultInSandboxAllocator, *mut DefaultInSandboxAllocator> {
+pub unsafe fn make_shared_2b21(__args: *mut Sandbox) -> shared_ptr<DefaultInSandboxAllocator> {
     allocate_shared_8e3e(rt::zeroed!(allocator<DefaultInSandboxAllocator>), __args)
 }
 
 pub unsafe fn make_shared_Counters_Isolate_ptr_0(
     __args: *mut crate::src::execution::isolate::Isolate,
-) -> shared_ptr<Counters, *mut Counters> {
+) -> shared_ptr<Counters> {
     allocate_shared_Counters_692f(rt::zeroed!(allocator<Counters>), __args)
 }
 
-pub unsafe fn make_shared_FutexManagedObjectWaitList_0()
--> shared_ptr<FutexManagedObjectWaitList, *mut FutexManagedObjectWaitList> {
+pub unsafe fn make_shared_FutexManagedObjectWaitList_0() -> shared_ptr<FutexManagedObjectWaitList> {
     allocate_shared_d20a(rt::zeroed!(allocator<FutexManagedObjectWaitList>))
 }
 
-pub unsafe fn make_shared_74c5(
-    __args: *mut unique_ptr_BreakIterator,
-) -> shared_ptr<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText> {
+pub unsafe fn make_shared_74c5(__args: *mut unique_ptr_BreakIterator) -> shared_ptr<IcuBreakIteratorWithText> {
     allocate_shared_c686(rt::zeroed!(allocator<IcuBreakIteratorWithText>), __args)
 }
 
@@ -6752,31 +6766,29 @@ pub unsafe fn make_shared_adca(
     __args: *mut crate::src::execution::isolate::Isolate,
     __args_2: *mut unique_ptr_BreakIterator,
     __args_3: *mut DirectHandle<String_>,
-) -> shared_ptr<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText> {
+) -> shared_ptr<IcuBreakIteratorWithText> {
     allocate_shared_29ad(rt::zeroed!(allocator<IcuBreakIteratorWithText>), __args, __args_2, __args_3)
 }
 
-pub unsafe fn make_shared_OperationsBarrier_0() -> shared_ptr<OperationsBarrier, *mut OperationsBarrier> {
+pub unsafe fn make_shared_OperationsBarrier_0() -> shared_ptr<OperationsBarrier> {
     allocate_shared_eda5(rt::zeroed!(allocator<OperationsBarrier>))
 }
 
-pub unsafe fn make_shared_WasmDispatchTableData_0() -> shared_ptr<WasmDispatchTableData, *mut WasmDispatchTableData> {
+pub unsafe fn make_shared_WasmDispatchTableData_0() -> shared_ptr<WasmDispatchTableData> {
     allocate_shared_1211(rt::zeroed!(allocator<WasmDispatchTableData>))
 }
 
-pub unsafe fn make_shared_OsrHelper_d9a6(
-    __args: *mut OptimizedCompilationInfo,
-) -> shared_ptr<OsrHelper, *mut OsrHelper> {
+pub unsafe fn make_shared_OsrHelper_d9a6(__args: *mut OptimizedCompilationInfo) -> shared_ptr<OsrHelper> {
     allocate_shared_OsrHelper_f8f4(rt::zeroed!(allocator<OsrHelper>), __args)
 }
 
-pub unsafe fn make_shared_Recorder_0() -> shared_ptr<Recorder, *mut Recorder> {
+pub unsafe fn make_shared_Recorder_0() -> shared_ptr<Recorder> {
     allocate_shared_Recorder_allocator_Recorder_0(rt::zeroed!(allocator<Recorder>))
 }
 
 pub unsafe fn make_shared_61bc(
     __args: *mut shared_ptr_UniqueArray_const_u8,
-) -> shared_ptr<NativeModuleWireBytesStorage, *mut NativeModuleWireBytesStorage> {
+) -> shared_ptr<NativeModuleWireBytesStorage> {
     allocate_shared_4502(rt::zeroed!(allocator<NativeModuleWireBytesStorage>), __args)
 }
 
@@ -6785,7 +6797,7 @@ pub unsafe fn make_shared_SectionBuffer_2de4(
     __args_2: u8,
     __args_3: usize,
     __args_4: base_Vector_d161b<u8>,
-) -> shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer> {
+) -> shared_ptr<StreamingDecoder_SectionBuffer> {
     allocate_shared_SectionBuffer_218c(
         rt::zeroed!(allocator<StreamingDecoder_SectionBuffer>),
         __args,
@@ -6795,20 +6807,18 @@ pub unsafe fn make_shared_SectionBuffer_2de4(
     )
 }
 
-pub unsafe fn make_shared_WasmModule_0() -> shared_ptr<WasmModule, *mut WasmModule> {
+pub unsafe fn make_shared_WasmModule_0() -> shared_ptr<WasmModule> {
     allocate_shared_WasmModule_f3ab(rt::zeroed!(allocator<WasmModule>))
 }
 
-pub unsafe fn make_shared_WasmModuleCoverageData_u32_ref_0(
-    __args: u32,
-) -> shared_ptr<WasmModuleCoverageData, *mut WasmModuleCoverageData> {
+pub unsafe fn make_shared_WasmModuleCoverageData_u32_ref_0(__args: u32) -> shared_ptr<WasmModuleCoverageData> {
     allocate_shared_35d7(rt::zeroed!(allocator<WasmModuleCoverageData>), __args)
 }
 
 pub unsafe fn make_shared_5b27(
     __args: IdleTaskSupport,
     __args_2: Option<unsafe fn() -> f64>,
-) -> shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner> {
+) -> shared_ptr<DefaultForegroundTaskRunner> {
     allocate_shared_3374(rt::zeroed!(allocator<DefaultForegroundTaskRunner>), __args, __args_2)
 }
 
@@ -6817,7 +6827,7 @@ pub unsafe fn make_shared_DefaultJobState_0a29(
     __args_2: *mut __Cr_unique_ptr_JobTask_1a2db,
     __args_3: *mut TaskPriority,
     __args_4: *mut usize,
-) -> shared_ptr<DefaultJobState, *mut DefaultJobState> {
+) -> shared_ptr<DefaultJobState> {
     allocate_shared_DefaultJobState_233b(rt::zeroed!(allocator<DefaultJobState>), __args, __args_2, __args_3, __args_4)
 }
 
@@ -6825,14 +6835,14 @@ pub unsafe fn make_shared_a8b2(
     __args: i32,
     __args_2: Option<unsafe fn() -> f64>,
     __args_3: Thread_Priority,
-) -> shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner> {
+) -> shared_ptr<DefaultWorkerThreadsTaskRunner> {
     allocate_shared_1b77(rt::zeroed!(allocator<DefaultWorkerThreadsTaskRunner>), __args, __args_2, __args_3)
 }
 
 pub unsafe fn make_shared_InjectedScript_d95f(
     __args: *mut InspectedContext,
     __args_2: i32,
-) -> shared_ptr<InjectedScript, *mut InjectedScript> {
+) -> shared_ptr<InjectedScript> {
     allocate_shared_InjectedScript_95ba(rt::zeroed!(allocator<InjectedScript>), __args, __args_2)
 }
 
@@ -6844,7 +6854,7 @@ pub unsafe fn make_shared_StackFrame_3693(
     __args_5: i32,
     __args_6: bool,
     __args_7: bool,
-) -> shared_ptr<StackFrame, *mut StackFrame> {
+) -> shared_ptr<StackFrame> {
     allocate_shared_StackFrame_faaa(
         rt::zeroed!(allocator<StackFrame>),
         __args,
@@ -6857,15 +6867,11 @@ pub unsafe fn make_shared_StackFrame_3693(
     )
 }
 
-pub unsafe fn make_shared_9805(
-    __args: *mut V8InspectorClient,
-    __args_2: i32,
-) -> shared_ptr<V8DebuggerBarrier, *mut V8DebuggerBarrier> {
+pub unsafe fn make_shared_9805(__args: *mut V8InspectorClient, __args_2: i32) -> shared_ptr<V8DebuggerBarrier> {
     allocate_shared_7fa4(rt::zeroed!(allocator<V8DebuggerBarrier>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_AsyncCallbacks_0()
--> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks> {
+pub unsafe fn make_shared_AsyncCallbacks_0() -> shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks> {
     allocate_shared_AsyncCallbacks_3967(rt::zeroed!(allocator<V8HeapProfilerAgentImpl_AsyncCallbacks>))
 }
 
@@ -6873,10 +6879,10 @@ pub unsafe fn make_shared_AsyncCallbacks_0()
 // We don't backport because it is an evolutionary change.
 
 pub unsafe fn static_pointer_cast_LocalizedNumberFormatter_UMemory(
-    __r: *mut shared_ptr<UMemory, *mut UMemory>,
-) -> shared_ptr<LocalizedNumberFormatter, *mut LocalizedNumberFormatter> {
+    __r: *mut shared_ptr<UMemory>,
+) -> shared_ptr<LocalizedNumberFormatter> {
     let p_1 = (*__r).get();
-    shared_ptr::<LocalizedNumberFormatter, *mut LocalizedNumberFormatter>::new_shared_ptr_UMemory_ref(
+    <shared_ptr<LocalizedNumberFormatter>>::new_shared_ptr_UMemory_ref(
         __r,
         if p_1.is_null() {
             std::ptr::null_mut::<LocalizedNumberFormatter>()

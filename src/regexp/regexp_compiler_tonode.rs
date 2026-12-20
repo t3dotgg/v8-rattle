@@ -249,6 +249,15 @@ impl UnicodeRangeSplitter {
 
     pub unsafe fn AddRange(this: *mut Self, range: CharacterRange) {
         // Ends are all inclusive.
+        const { assert!(0 < kLeadSurrogateStart - 1) };
+        const { assert!(kLeadSurrogateStart - 1 + 1 == kLeadSurrogateStart) };
+        const { assert!(kLeadSurrogateStart < kLeadSurrogateEnd) };
+        const { assert!(kLeadSurrogateEnd + 1 == kTrailSurrogateStart) };
+        const { assert!(kTrailSurrogateStart < kTrailSurrogateEnd) };
+        const { assert!(kTrailSurrogateEnd + 1 == kTrailSurrogateEnd + 1) };
+        const { assert!(kTrailSurrogateEnd + 1 < kNonBmpStart - 1) };
+        const { assert!(kNonBmpStart - 1 + 1 == kNonBmpStart) };
+        const { assert!(kNonBmpStart < kNonBmpEnd) };
         let kTargets: [*mut SmallVector_CharacterRange_8; 5] = [
             &raw mut (*this).bmp_,
             &raw mut (*this).lead_surrogates_,
@@ -256,6 +265,13 @@ impl UnicodeRangeSplitter {
             &raw mut (*this).bmp_,
             &raw mut (*this).non_bmp_,
         ];
+        const {
+            assert!(
+                rt::len(UnicodeRangeSplitter_AddRange_kStarts.p()) as i32 as usize
+                    == rt::len(UnicodeRangeSplitter_AddRange_kEnds.p())
+            )
+        };
+        const { assert!(rt::len(UnicodeRangeSplitter_AddRange_kStarts.p()) as i32 as usize == size_of::<[i8; 5]>()) };
         for i in 0..UnicodeRangeSplitter_AddRange_kCount {
             if *(UnicodeRangeSplitter_AddRange_kStarts.p() as *const u32).offset(i as isize) > range.to() {
                 break;
@@ -792,7 +808,7 @@ impl ClassSetOperand {
                     zone,
                     zone,
                     Self::ranges(this),
-                    Flags::<u32, u32>::base_new_T_a7beb(ClassRanges::NO_CASE_FOLDING_NEEDED),
+                    <Flags<u32>>::base_new_T_a7beb(ClassRanges::NO_CASE_FOLDING_NEEDED),
                 ) as *mut Tree,
                 zone,
             );
@@ -1032,7 +1048,7 @@ pub unsafe fn CompareFirstChar(a: *const *mut Tree, b: *const *mut Tree) -> i32 
     0
 }
 
-pub unsafe fn CaseFoldingMode(flags: Flags<i32, i32>) -> CaseFolding_Mode {
+pub unsafe fn CaseFoldingMode(flags: Flags<i32>) -> CaseFolding_Mode {
     if IsEitherUnicode(flags) { case_folding_mode::kUnicode } else { case_folding_mode::kNonUnicode }
 }
 
@@ -1347,9 +1363,9 @@ impl Disjunction {
                         zone,
                     );
                 }
-                let mut class_ranges_flags = Flags::<u32, u32>::base_new_fa6b1();
+                let mut class_ranges_flags = <Flags<u32>>::base_new_fa6b1();
                 if IsEitherUnicode(flags) && contains_trail_surrogate {
-                    class_ranges_flags = Flags::<u32, u32>::base_new_T_a7beb(ClassRanges::CONTAINS_SPLIT_SURROGATE);
+                    class_ranges_flags = <Flags<u32>>::base_new_T_a7beb(ClassRanges::CONTAINS_SPLIT_SURROGATE);
                 }
                 *ZoneList::<*mut Tree>::at(alternatives, {
                     let v_4 = write_posn;
@@ -1708,7 +1724,7 @@ impl Empty {
 #[derive(Clone, Copy)]
 pub struct ModifiersScope {
     pub compiler_: *mut Compiler,
-    pub previous_flags_: Flags<i32, i32>,
+    pub previous_flags_: Flags<i32>,
 }
 
 impl rt::Destroy for ModifiersScope {
@@ -1718,7 +1734,7 @@ impl rt::Destroy for ModifiersScope {
 
 impl ModifiersScope {
     #[inline]
-    pub unsafe fn new(compiler: *mut Compiler, flags: Flags<i32, i32>) -> Self {
+    pub unsafe fn new(compiler: *mut Compiler, flags: Flags<i32>) -> Self {
         let this = Self { compiler_: compiler, previous_flags_: Compiler::flags(compiler) };
         Compiler::set_flags(compiler, flags);
         this
@@ -1949,7 +1965,7 @@ impl AssertionSequenceRewriter {
     pub unsafe fn AppendFlattenedAndFold(
         list: *mut ZoneList<*mut Tree>,
         term: *mut Tree,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         zone: *mut Zone,
         seen_assertions: *mut u32,
         sequence_start_idx: *mut i32,
@@ -1973,7 +1989,7 @@ impl AssertionSequenceRewriter {
                 );
                 ZoneList::<*mut Tree>::internal_Add_T_Zone_ptr_6ae47(
                     list,
-                    Zone::New_ClassRanges(zone, zone, ranges, Flags::<u32, u32>::base_new_fa6b1()) as *mut Tree,
+                    Zone::New_ClassRanges(zone, zone, ranges, <Flags<u32>>::base_new_fa6b1()) as *mut Tree,
                     zone,
                 );
                 return;

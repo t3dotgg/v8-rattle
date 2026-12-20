@@ -6,7 +6,7 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_PlatformEmbeddedFileWriterBase};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::common::globals::kSystemPointerSize;
@@ -89,8 +89,8 @@ pub unsafe fn ToEmbeddedTargetArch(s: *const i8) -> EmbeddedTargetArch {
     if s.is_null() {
         return DefaultEmbeddedTargetArch();
     }
-    rt::local!(string, string);
-    string::ctor_0(string, s, rt::zeroed!(allocator<i8>));
+    rt::local!(string, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(string, s, rt::zeroed!(allocator<i8>));
     let _string = rt::guard(string);
     if op_eq_i8_char_traits_i8_allocator_i8(string, c"arm".as_ptr()) {
         embedded_target_arch::kArm
@@ -111,8 +111,8 @@ pub unsafe fn ToEmbeddedTargetOs(s: *const i8) -> EmbeddedTargetOs {
     if s.is_null() {
         return DefaultEmbeddedTargetOs();
     }
-    rt::local!(string, string);
-    string::ctor_0(string, s, rt::zeroed!(allocator<i8>));
+    rt::local!(string, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(string, s, rt::zeroed!(allocator<i8>));
     let _string = rt::guard(string);
     // Python 3.9+ on IBM i returns os400 as sys.platform instead of aix
     if op_eq_i8_char_traits_i8_allocator_i8(string, c"aix".as_ptr())

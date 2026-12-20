@@ -39,7 +39,7 @@ use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::object_predicates::IsSmi_Tagged_Object;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Smi, internal_Tagged_c3d49};
 use crate::src::objects::type_hints::{BinaryOperationHint, CompareOperationHint};
 use crate::src::runtime::runtime::Runtime_FunctionId;
 use crate::src::utils::utils::FeedbackSlot;
@@ -85,7 +85,7 @@ impl BytecodeArrayIterator {
 
     pub unsafe fn ctor_Tagged_BytecodeArray(
         this: *mut Self,
-        bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        bytecode_array: internal_Tagged_c3d49<BytecodeArray>,
         initial_offset: i32,
         no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {

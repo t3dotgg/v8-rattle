@@ -18,6 +18,7 @@ use crate::src::codegen::x64::register_x64::kJSFunctionRegister;
 use crate::src::deoptimizer::deoptimizer::Deoptimizer_GetWasmStackSlotsCounts_DummyResultCollector;
 use crate::src::wasm::turboshaft_graph_interface::TurboshaftGraphBuildingInterface_GetLiftoffFrameSize_DummyResultCollector;
 use crate::src::wasm::value_type::{CanonicalSig, CanonicalValueType, ValueType, ValueTypeBase};
+use crate::src::wasm::wasm_limits::{kV8MaxWasmFunctionParams, kV8MaxWasmFunctionReturns};
 use crate::src::wasm::wasm_linkage::{
     LinkageLocationAllocator, kFpParamRegisters, kFpReturnRegisters, kGpParamRegisters, kGpReturnRegisters,
     kSimd128ParamRegisters, kSimd128ReturnRegisters,
@@ -984,6 +985,18 @@ pub struct SignatureHasher {
     pub params_: SignatureHasher_Counts,
     pub rets_: SignatureHasher_Counts,
 }
+// Make sure we can return the full result (params + results) in a uint64_t.
+const _: () = assert!(SignatureHasher::kTotalWidth * 2 <= 64);
+// Also, we use ~uint64_t{0} as an invalid signature marker, so make sure that
+// this can't be a valid signature.
+const _: () = assert!(SignatureHasher::kTotalWidth * 2 < 64);
+// Make sure we chose the bit fields large enough.
+const _: () = assert!(rt::len(kGpParamRegisters.p()) <= BitField_u32_0_3_usize::base_kNumValues_6749e);
+const _: () = assert!(rt::len(kGpParamRegisters.p()) <= BitField_u32_3_3_usize::base_kNumValues_4c86d);
+const _: () = assert!(rt::len(kGpReturnRegisters.p()) <= BitField_u32_0_3_usize::base_kNumValues_6749e);
+const _: () = assert!(rt::len(kGpReturnRegisters.p()) <= BitField_u32_3_3_usize::base_kNumValues_4c86d);
+const _: () = assert!(kV8MaxWasmFunctionParams <= BitField_u32_17_10_usize::base_kNumValues_45698);
+const _: () = assert!(kV8MaxWasmFunctionReturns <= BitField_u32_17_10_usize::base_kNumValues_45698);
 
 impl SignatureHasher {
     #[inline]

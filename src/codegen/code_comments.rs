@@ -6,7 +6,7 @@
 
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__vector::vector::vector_CodeCommentEntry;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_usize, V8_Fatal};
 use crate::src::base::memory::base_ReadUnalignedValue_usize_28_77a81;
 use crate::src::codegen::x64::assembler_x64::{Assembler, EnsureSpace};
@@ -22,7 +22,7 @@ pub const kOffsetToCommentString: u8 = (kOffsetToCommentSize as i32 + kUInt32Siz
 
 impl CodeCommentEntry {
     pub unsafe fn comment_length(this: *const Self) -> u32 {
-        string::__Cr_size_const_a6eef(&raw const (*this).comment).wrapping_add(1) as u32
+        <basic_string<i8>>::__Cr_size_const_a6eef(&raw const (*this).comment).wrapping_add(1) as u32
     }
 
     pub unsafe fn size(this: *const Self) -> u32 {
@@ -74,7 +74,9 @@ impl CodeCommentsWriter {
             Assembler::dd(assm, (*i.op_arrow()).pc_offset);
             Assembler::dd(assm, CodeCommentEntry::comment_length(i.op_arrow()));
             let range_1 = &raw mut (*i.op_arrow()).comment;
-            for c in rt::values(string::__Cr_begin_97e26(range_1).__i_, string::end(range_1).__i_) {
+            for c in
+                rt::values(<basic_string<i8>>::__Cr_begin_97e26(range_1).__i_, <basic_string<i8>>::end(range_1).__i_)
+            {
                 EnsureSpace::new(assm);
                 Assembler::db(assm, c as u8);
             }
@@ -83,10 +85,10 @@ impl CodeCommentsWriter {
         }
     }
 
-    pub unsafe fn Add(this: *mut Self, pc_offset: u32, comment: *mut string) {
+    pub unsafe fn Add(this: *mut Self, pc_offset: u32, comment: *mut basic_string<i8>) {
         let mut entry = rt::room!(CodeCommentEntry);
         entry.pc_offset = pc_offset;
-        string::__Cr_ctor_string_ref_c350e(&raw mut entry.comment, comment);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut entry.comment, comment);
         let _entry = rt::guard(&raw mut entry);
         let v_1 = CodeCommentEntry::size(&raw const entry);
         (*this).byte_count_ = (*this).byte_count_.wrapping_add(v_1);
@@ -115,7 +117,7 @@ impl CodeCommentsWriter {
 #[derive(Clone, Copy)]
 pub struct CodeCommentEntry {
     pub pc_offset: u32,
-    pub comment: string,
+    pub comment: basic_string<i8>,
 }
 
 impl rt::Destroy for CodeCommentEntry {
@@ -127,11 +129,11 @@ impl CodeCommentEntry {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).pc_offset = (*p1).pc_offset;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).comment, &raw mut (*p1).comment);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).comment, &raw mut (*p1).comment);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).comment); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).comment); }
 }
 
 #[repr(C)]

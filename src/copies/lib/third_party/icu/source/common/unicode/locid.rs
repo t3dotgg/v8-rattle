@@ -31,7 +31,7 @@
 // From third_party/icu/source/common/unicode/locid.h
 
 use crate::imports::{getUnicodeKeywordValue, toLanguageTag};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::bytestream::StringByteSink_string;
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
@@ -48,12 +48,12 @@ impl Locale {
     /// @return        the BCP47 language tag for this Locale.
     /// @stable ICU 63
     #[inline]
-    pub unsafe fn toLanguageTag_string(ret: *mut string, this: *const Self, status: *mut UErrorCode) {
+    pub unsafe fn toLanguageTag_string(ret: *mut basic_string<i8>, this: *const Self, status: *mut UErrorCode) {
         if U_FAILURE(*status) != 0 {
-            string::ctor(ret);
+            <basic_string<i8>>::ctor(ret);
             return;
         }
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _result = rt::guard(ret);
         let mut sink = StringByteSink_string::new(ret);
         let _sink = rt::guard(&raw mut sink);
@@ -75,16 +75,16 @@ impl Locale {
     /// @stable ICU 63
     #[inline]
     pub unsafe fn getUnicodeKeywordValue_string(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         keywordName: StringPiece,
         status: *mut UErrorCode,
     ) {
         if U_FAILURE(*status) != 0 {
-            string::ctor(ret);
+            <basic_string<i8>>::ctor(ret);
             return;
         }
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _result = rt::guard(ret);
         let mut sink = StringByteSink_string::new(ret);
         let _sink = rt::guard(&raw mut sink);

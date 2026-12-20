@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_04f0_f04f0, __Cr_unique_ptr_34b5_a34b5, __Cr_unique_ptr_4cfd_d4cfd, make_unique_T_712,
     unique_ptr_114e, unique_ptr_5b88, unique_ptr_5d4c, unique_ptr_9a8e, unique_ptr_Marker, unique_ptr_MarkerBase,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_usize, V8_Fatal};
 use crate::src::copies::base::macros::RoundUp_8_usize;
 use crate::src::copies::lib::__memory::unique_ptr::make_unique_Marker_0;
@@ -107,7 +107,7 @@ impl WeakContainerTest {
             is_forced_gc: marking_config_is_forced_gc::kNotForced,
         };
         {
-            rt::temp!(t_4, shared_ptr<TestPlatform, *mut TestPlatform>);
+            rt::temp!(t_4, shared_ptr<TestPlatform>);
             rt::temp!(t_5, unique_ptr_Marker);
             let p_1 =
                 Heap::AsBase(Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(this as *const TestWithHeap)));
@@ -331,11 +331,11 @@ pub static WeakContainerTest_TraceableGCedTraced_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WeakContainerTest_TraceableGCedTraced_Test_test_info_() {
     *WeakContainerTest_TraceableGCedTraced_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4cfd_d4cfd);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TraceableGCedTraced".as_ptr(),
@@ -345,7 +345,7 @@ pub unsafe fn start_WeakContainerTest_TraceableGCedTraced_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -497,11 +497,11 @@ pub static WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_: rt::Late
 
 pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_() {
     *WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d4c);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonTraceableGCedNotTraced".as_ptr(),
@@ -511,7 +511,7 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTraced_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -666,11 +666,11 @@ pub static WeakContainerTest_NonTraceableGCedNotTracedConservatively_Test_test_i
 
 pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTracedConservatively_Test_test_info_() {
     *WeakContainerTest_NonTraceableGCedNotTracedConservatively_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a8e);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NonTraceableGCedNotTracedConservatively".as_ptr(),
@@ -680,7 +680,7 @@ pub unsafe fn start_WeakContainerTest_NonTraceableGCedNotTracedConservatively_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -836,11 +836,11 @@ pub static WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Test_test_in
 
 pub unsafe fn start_WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Test_test_info_() {
     *WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_114e);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PreciseGCTracesWeakContainerWhenTraced".as_ptr(),
@@ -850,7 +850,7 @@ pub unsafe fn start_WeakContainerTest_PreciseGCTracesWeakContainerWhenTraced_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1005,11 +1005,11 @@ pub static WeakContainerTest_ConservativeGCTracesWeakContainer_Test_test_info_: 
 
 pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainer_Test_test_info_() {
     *WeakContainerTest_ConservativeGCTracesWeakContainer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b88);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCTracesWeakContainer".as_ptr(),
@@ -1019,7 +1019,7 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainer_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1174,11 +1174,11 @@ pub static WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test_test_inf
 
 pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test_test_info_() {
     *WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_34b5_a34b5);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConservativeGCTracesWeakContainerOnce".as_ptr(),
@@ -1188,7 +1188,7 @@ pub unsafe fn start_WeakContainerTest_ConservativeGCTracesWeakContainerOnce_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1391,11 +1391,11 @@ pub static WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_info_: rt
 
 pub unsafe fn start_WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_info_() {
     *WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_04f0_f04f0);
-        string::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakContainerWeakCallbackCalled".as_ptr(),
@@ -1405,7 +1405,7 @@ pub unsafe fn start_WeakContainerTest_WeakContainerWeakCallbackCalled_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/weak-container-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

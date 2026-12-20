@@ -33,7 +33,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_aa12, unique_ptr_c5af, unique_ptr_e659, unique_ptr_e811, unique_ptr_ffa6,
 };
 use crate::lib::__vector::vector::vector_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::copies::base::logging::CmpNEImpl_i32_i32;
 use crate::src::debug::debug::Debug;
@@ -47,8 +47,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_TestShadowRealmWithContext, GetTypeId_TestWithContext,
 };
 use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateMixin_dc3d,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithIsolateScopeMixin_fde5,
 };
 use crate::testing::gmock_support::{
     IsInt32MatcherP_i32, IsInt32_i32, IsStringMatcherP_const_i8_ptr, IsString_const_i8_ptr, IsUndefined,
@@ -64,8 +63,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestShadowRealmWithContext, SuiteApiResolver_TestWithContext, TestFactoryBase,
-    TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -77,7 +75,7 @@ pub unsafe fn UnreachableCallback(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_CachedAccessor_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -111,31 +109,22 @@ pub static AccessorTest_CachedAccessor_Test_VTABLE: rt::Const<(rt::VTable<Access
 impl AccessorTest_CachedAccessor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_CachedAccessor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Create 'foo' class, with a hidden property.
         let foo = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
-        let priv_ = Private::ForApi(
-            isolate,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Foo#draft".as_ptr(),
-            ),
-        );
+        let priv_ =
+            Private::ForApi(isolate, TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()));
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const foo) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft".as_ptr(),
             )),
             FunctionTemplate::NewWithCache(
@@ -153,9 +142,9 @@ impl AccessorTest_CachedAccessor_Test {
         // Create 'obj', instance of 'foo'.
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const foo),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         // Install the private property on the instance.
         rt::check!(
@@ -171,23 +160,19 @@ impl AccessorTest_CachedAccessor_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -196,7 +181,7 @@ impl AccessorTest_CachedAccessor_Test {
         // Access cached accessor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"obj.draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.draft".as_ptr()));
+            PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"obj.draft\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.draft".as_ptr()));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -221,19 +206,17 @@ impl AccessorTest_CachedAccessor_Test {
                 Local::<Object>::op_arrow(&raw const obj),
                 Isolate::GetCurrentContext(isolate),
                 priv_,
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"Shhh, I'm private!".as_ptr()
-                    )
-                )
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"Shhh, I'm private!".as_ptr()
+                ))
             )),
             V8_Fatal,
             c"obj->SetPrivate(isolate->GetCurrentContext(), priv, NewString(\"Shhh, I'm private!\")) .FromJust()"
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"obj.draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.draft".as_ptr()));
+            PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"obj.draft\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.draft".as_ptr()));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -255,7 +238,7 @@ impl AccessorTest_CachedAccessor_Test {
         // Stress the accessor to use the IC.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"var result = '';\" \"for (var i = 0; i < 10; ++i) { \" \"  result = obj.draft; \" \"} \" \"result; \")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var result = '';for (var i = 0; i < 10; ++i) {   result = obj.draft; } result; ".as_ptr()));
+            PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"Shhh, I'm private!".as_ptr())), c"RunJS(\"var result = '';\" \"for (var i = 0; i < 10; ++i) { \" \"  result = obj.draft; \" \"} \" \"result; \")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var result = '';for (var i = 0; i < 10; ++i) {   result = obj.draft; } result; ".as_ptr()));
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -281,11 +264,11 @@ pub static AccessorTest_CachedAccessor_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_AccessorTest_CachedAccessor_Test_test_info_() {
     *AccessorTest_CachedAccessor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57c6);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachedAccessor".as_ptr(),
@@ -295,7 +278,7 @@ pub unsafe fn start_AccessorTest_CachedAccessor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -307,11 +290,11 @@ pub unsafe fn start_AccessorTest_CachedAccessor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 34,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 34,
             ),
@@ -329,16 +312,14 @@ pub unsafe fn start_AccessorTest_CachedAccessor_Test_test_info_() {
 impl AccessorTest_CachedAccessor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_CachedAccessorTurboFan_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -373,35 +354,26 @@ pub static AccessorTest_CachedAccessorTurboFan_Test_VTABLE: rt::Const<(
 impl AccessorTest_CachedAccessorTurboFan_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_CachedAccessorTurboFan_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::isolate(this as *const TestWithIsolate);
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Create 'foo' class, with a hidden property.
         let foo = ObjectTemplate::New(isolate, Local::<FunctionTemplate>::new());
-        let priv_ = Private::ForApi(
-            isolate,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Foo#draft".as_ptr(),
-            ),
-        );
+        let priv_ =
+            Private::ForApi(isolate, TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()));
         // Install the private property on the template.
         // foo->SetPrivate(priv, v8::Undefined(isolate));
 
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const foo) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft".as_ptr(),
             )),
             FunctionTemplate::NewWithCache(
@@ -419,9 +391,9 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         // Create 'obj', instance of 'foo'.
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const foo),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         // Install the private property on the instance.
         rt::check!(
@@ -437,23 +409,19 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -462,7 +430,7 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         // Access surrogate accessor.
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"obj.draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.draft".as_ptr()));
+            PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"obj.draft\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.draft".as_ptr()));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -485,10 +453,8 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 priv_,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 123))
@@ -497,10 +463,10 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 123)) .FromJust()"
         );
         // Test ICs.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function f() {  var x;  for (var i = 0; i < 100; i++) {    x = obj.draft;  }  return x;};%PrepareFunctionForOptimization(f);".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function f() {  var x;  for (var i = 0; i < 100; i++) {    x = obj.draft;  }  return x;};%PrepareFunctionForOptimization(f);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(\"f()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"f()".as_ptr()));
+            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(\"f()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"f()".as_ptr()));
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -523,10 +489,8 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 priv_,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 456))
@@ -535,13 +499,10 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 456)) .FromJust()"
         );
         // Test TurboFan.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"%OptimizeFunctionOnNextCall(f);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(f);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"f()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"f()".as_ptr()));
+            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"f()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"f()".as_ptr()));
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -563,10 +524,8 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 priv_,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 456))
@@ -575,10 +534,10 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 456)) .FromJust()"
         );
         // Test non-global ICs.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function g() {  var x = obj;  var r = 0;  for (var i = 0; i < 100; i++) {    r = x.draft;  }  return r;};%PrepareFunctionForOptimization(g);".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function g() {  var x = obj;  var r = 0;  for (var i = 0; i < 100; i++) {    r = x.draft;  }  return r;};%PrepareFunctionForOptimization(g);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"g()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"g()".as_ptr()));
+            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"g()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"g()".as_ptr()));
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -601,10 +560,8 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
                 priv_,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(isolate, 789))
@@ -613,13 +570,10 @@ impl AccessorTest_CachedAccessorTurboFan_Test {
             c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate, 789)) .FromJust()"
         );
         // Test non-global access in TurboFan.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"%OptimizeFunctionOnNextCall(g);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(g);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(789)), c"RunJS(\"g()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"g()".as_ptr()));
+            PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(789)), c"RunJS(\"g()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"g()".as_ptr()));
             let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -646,11 +600,11 @@ pub static AccessorTest_CachedAccessorTurboFan_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_AccessorTest_CachedAccessorTurboFan_Test_test_info_() {
     *AccessorTest_CachedAccessorTurboFan_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e811);
-            string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CachedAccessorTurboFan".as_ptr(),
@@ -660,7 +614,7 @@ pub unsafe fn start_AccessorTest_CachedAccessorTurboFan_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -672,11 +626,11 @@ pub unsafe fn start_AccessorTest_CachedAccessorTurboFan_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                     78,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                     78,
                 ),
@@ -693,16 +647,14 @@ pub unsafe fn start_AccessorTest_CachedAccessorTurboFan_Test_test_info_() {
 impl AccessorTest_CachedAccessorTurboFan_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_CachedAccessorOnGlobalObject_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -738,22 +690,16 @@ pub static AccessorTest_CachedAccessorOnGlobalObject_Test_VTABLE: rt::Const<(
 impl AccessorTest_CachedAccessorOnGlobalObject_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_CachedAccessorOnGlobalObject_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -767,24 +713,17 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
         );
         let object_template = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ));
         let priv_ = Private::ForApi(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Foo#draft".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()),
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft".as_ptr(),
             )),
             FunctionTemplate::NewWithCache(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(UnreachableCallback),
                 priv_,
                 Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
@@ -796,9 +735,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             None_,
         );
         let ctx = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(object_template),
             MaybeLocal::<Value>::new(),
@@ -812,14 +749,10 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                 Local::<Object>::op_arrow(&raw const obj),
-                Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                )),
+                Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 priv_,
-                Local::<Value>::new_T_373::<Primitive>(Undefined(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
+                Local::<Value>::new_T_373::<Primitive>(Undefined(TestWithIsolate::isolate(
+                    this as *const TestWithIsolate
                 )))
             )),
             V8_Fatal,
@@ -832,7 +765,7 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             // Access surrogate accessor.
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"draft".as_ptr()));
+                PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(\"draft\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"draft".as_ptr()));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -855,16 +788,12 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     priv_,
                     Local::<Value>::new_T_373::<Integer>(Integer::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         123
                     ))
                 )),
@@ -872,10 +801,10 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                 c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate(), 123)) .FromJust()"
             );
             // Test ICs.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function f() {  var x;  for (var i = 0; i < 100; i++) {    x = draft;  }  return x;}%PrepareFunctionForOptimization(f);".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function f() {  var x;  for (var i = 0; i < 100; i++) {    x = draft;  }  return x;}%PrepareFunctionForOptimization(f);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(\"f()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"f()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(\"f()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"f()".as_ptr()));
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -898,16 +827,12 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     priv_,
                     Local::<Value>::new_T_373::<Integer>(Integer::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         456
                     ))
                 )),
@@ -915,13 +840,10 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                 c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate(), 456)) .FromJust()"
             );
             // Test TurboFan.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"%OptimizeFunctionOnNextCall(f);".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(f);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"f()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"f()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"f()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"f()".as_ptr()));
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -943,16 +865,12 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     priv_,
                     Local::<Value>::new_T_373::<Integer>(Integer::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         456
                     ))
                 )),
@@ -960,10 +878,10 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                 c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate(), 456)) .FromJust()"
             );
             // Test non-global ICs.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"var x = this;function g() {  var r = 0;  for (var i = 0; i < 100; i++) {    r = x.draft;  }  return r;}%PrepareFunctionForOptimization(g);".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var x = this;function g() {  var r = 0;  for (var i = 0; i < 100; i++) {    r = x.draft;  }  return r;}%PrepareFunctionForOptimization(g);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"g()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"g()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(456)), c"RunJS(\"g()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"g()".as_ptr()));
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -986,16 +904,12 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::SetPrivate(
                     Local::<Object>::op_arrow(&raw const obj),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
                     priv_,
                     Local::<Value>::new_T_373::<Integer>(Integer::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         789
                     ))
                 )),
@@ -1003,13 +917,10 @@ impl AccessorTest_CachedAccessorOnGlobalObject_Test {
                 c"obj->SetPrivate(context(), priv, v8::Integer::New(isolate(), 789)) .FromJust()"
             );
             // Test non-global access in TurboFan.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"%OptimizeFunctionOnNextCall(g);".as_ptr(),
-            );
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(g);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(789)), c"RunJS(\"g()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"g()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(789)), c"RunJS(\"g()\")".as_ptr(), &TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"g()".as_ptr()));
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1036,11 +947,11 @@ pub static AccessorTest_CachedAccessorOnGlobalObject_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObject_Test_test_info_() {
     *AccessorTest_CachedAccessorOnGlobalObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c5af);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachedAccessorOnGlobalObject".as_ptr(),
@@ -1050,7 +961,7 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObject_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1062,11 +973,11 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObject_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 161,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 161,
             ),
@@ -1083,9 +994,7 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObject_Test_test_info_() 
 impl AccessorTest_CachedAccessorOnGlobalObject_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1098,7 +1007,7 @@ pub unsafe fn CountingSetterCallback(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1134,22 +1043,16 @@ pub static AccessorTest_CachedAccessorOnGlobalObjectStore_Test_VTABLE: rt::Const
 impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_CachedAccessorOnGlobalObjectStore_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -1163,24 +1066,17 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
         );
         let object_template = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ));
         let priv_ = Private::ForApi(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Foo#draft".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()),
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft".as_ptr(),
             )),
             FunctionTemplate::NewWithCache(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(UnreachableCallback),
                 priv_,
                 Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
@@ -1189,9 +1085,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
                 side_effect_type::kHasSideEffect,
             ),
             FunctionTemplate::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(CountingSetterCallback),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
@@ -1206,9 +1100,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
             None_,
         );
         let ctx = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(object_template),
             MaybeLocal::<Value>::new(),
@@ -1227,9 +1119,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
                 ctx,
                 priv_,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     11
                 ))
             )),
@@ -1241,12 +1131,10 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
                 Local::<Object>::op_arrow(&raw const obj),
                 ctx,
                 priv_,
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"str".as_ptr()
-                    )
-                )
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"str".as_ptr()
+                ))
             )),
             V8_Fatal,
             c"obj->SetPrivate(ctx, priv, NewString(\"str\")).FromJust()"
@@ -1257,9 +1145,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
                 ctx,
                 priv_,
                 Local::<Value>::new_T_373::<Integer>(Integer::New(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     123
                 ))
             )),
@@ -1270,14 +1156,14 @@ impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, ctx);
             let _context_scope = rt::guard(context_scope);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"function f(v) { globalThis.draft = v; }%PrepareFunctionForOptimization(f);f(1); f(2);%OptimizeMaglevOnNextCall(f);f(3);%OptimizeFunctionOnNextCall(f);f(4);".as_ptr());
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"function f(v) { globalThis.draft = v; }%PrepareFunctionForOptimization(f);f(1); f(2);%OptimizeMaglevOnNextCall(f);f(3);%OptimizeFunctionOnNextCall(f);f(4);".as_ptr());
             // The setter must have been invoked for every store, and the private cache
             // value must be untouched by the stores.
             let _cmp = base_CmpEQImpl_T_T_424_52daf(4, *cached_accessor_setter_call_count.p());
             rt::check!(_cmp, V8_Fatal, c"4 == cached_accessor_setter_call_count");
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"draft\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"draft".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"draft\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"draft".as_ptr()));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1304,11 +1190,11 @@ pub static AccessorTest_CachedAccessorOnGlobalObjectStore_Test_test_info_: rt::L
 
 pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectStore_Test_test_info_() {
     *AccessorTest_CachedAccessorOnGlobalObjectStore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5756);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachedAccessorOnGlobalObjectStore".as_ptr(),
@@ -1318,7 +1204,7 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectStore_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1330,11 +1216,11 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectStore_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 250,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 250,
             ),
@@ -1351,16 +1237,14 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectStore_Test_test_inf
 impl AccessorTest_CachedAccessorOnGlobalObjectStore_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1397,9 +1281,7 @@ pub static AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test_VT
 impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1407,13 +1289,9 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -1427,18 +1305,11 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
         );
         let object_template = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ));
         let priv_ = Private::ForApi(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"Foo#draft".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"Foo#draft".as_ptr()),
         );
         let cached_getter = FunctionTemplate::NewWithCache(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(UnreachableCallback),
             priv_,
             Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
@@ -1450,17 +1321,15 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
             priv_,
             Local::<Data>::new_T_373::<Integer>(Integer::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 123,
             )),
             DontDelete,
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft".as_ptr(),
             )),
             cached_getter,
@@ -1469,8 +1338,8 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft2".as_ptr(),
             )),
             cached_getter,
@@ -1479,8 +1348,8 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"draft3".as_ptr(),
             )),
             cached_getter,
@@ -1489,8 +1358,8 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"keep".as_ptr(),
             )),
             cached_getter,
@@ -1498,9 +1367,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             DontDelete,
         );
         let ctx = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(object_template),
             MaybeLocal::<Value>::new(),
@@ -1513,10 +1380,10 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             rt::local!(context_scope, Context_Scope);
             Context_Scope::ctor(context_scope, ctx);
             let _context_scope = rt::guard(context_scope);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"function loadGlobal() { return draft; }function loadProp(o) { return o.draft; }function loadGlobal2() { return draft2; }function loadProp2(o) { return o.draft2; }function loadGlobal3() { return draft3; }function loadProp3(o) { return o.draft3; }function loadKeep() { return keep; }%PrepareFunctionForOptimization(loadGlobal);%PrepareFunctionForOptimization(loadProp);%PrepareFunctionForOptimization(loadGlobal2);%PrepareFunctionForOptimization(loadProp2);%PrepareFunctionForOptimization(loadGlobal3);%PrepareFunctionForOptimization(loadProp3);%PrepareFunctionForOptimization(loadKeep);for (let i = 0; i < 10; i++) {  loadGlobal(); loadProp(globalThis);  loadGlobal2(); loadProp2(globalThis);  loadGlobal3(); loadProp3(globalThis);  loadKeep();}%OptimizeFunctionOnNextCall(loadGlobal);%OptimizeFunctionOnNextCall(loadProp);%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);%OptimizeFunctionOnNextCall(loadKeep);".as_ptr());
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"function loadGlobal() { return draft; }function loadProp(o) { return o.draft; }function loadGlobal2() { return draft2; }function loadProp2(o) { return o.draft2; }function loadGlobal3() { return draft3; }function loadProp3(o) { return o.draft3; }function loadKeep() { return keep; }%PrepareFunctionForOptimization(loadGlobal);%PrepareFunctionForOptimization(loadProp);%PrepareFunctionForOptimization(loadGlobal2);%PrepareFunctionForOptimization(loadProp2);%PrepareFunctionForOptimization(loadGlobal3);%PrepareFunctionForOptimization(loadProp3);%PrepareFunctionForOptimization(loadKeep);for (let i = 0; i < 10; i++) {  loadGlobal(); loadProp(globalThis);  loadGlobal2(); loadProp2(globalThis);  loadGlobal3(); loadProp3(globalThis);  loadKeep();}%OptimizeFunctionOnNextCall(loadGlobal);%OptimizeFunctionOnNextCall(loadProp);%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);%OptimizeFunctionOnNextCall(loadKeep);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal()".as_ptr()));
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1537,7 +1404,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp(globalThis)".as_ptr()));
                 let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1558,7 +1425,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal2()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal2()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal2()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal2()".as_ptr()));
                 let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1579,7 +1446,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp2(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp2(globalThis)".as_ptr()));
                 let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1600,7 +1467,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal3()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal3()".as_ptr()));
                 let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1621,7 +1488,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp3(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp3(globalThis)".as_ptr()));
                 let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1642,7 +1509,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadKeep()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()));
                 let _gtest_ar_7 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1663,15 +1530,15 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             // Reconfiguring "draft" into a data property must invalidate cached loads
             // of "draft" while keeping "keep" intact.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(
+                this as *mut TestWithIsolate,
                 ctx,
                 c"Object.defineProperty(globalThis, 'draft', {  value: 42, configurable: true, writable: true});"
                     .as_ptr(),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(42)), c"RunJS(ctx, \"loadGlobal()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(42)), c"RunJS(ctx, \"loadGlobal()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal()".as_ptr()));
                 let _gtest_ar_8 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1692,7 +1559,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(42)), c"RunJS(ctx, \"loadProp(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(42)), c"RunJS(ctx, \"loadProp(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp(globalThis)".as_ptr()));
                 let _gtest_ar_9 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1713,7 +1580,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadKeep()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()));
                 let _gtest_ar_10 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1734,10 +1601,10 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             // Warm up loadGlobal2 and loadProp2 again after the first invalidation,
             // then delete "draft2".
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"for (let i = 0; i < 10; i++) {  loadGlobal2(); loadProp2(globalThis);}%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);".as_ptr());
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"for (let i = 0; i < 10; i++) {  loadGlobal2(); loadProp2(globalThis);}%OptimizeFunctionOnNextCall(loadGlobal2);%OptimizeFunctionOnNextCall(loadProp2);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal2()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal2()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal2()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal2()".as_ptr()));
                 let _gtest_ar_11 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1758,7 +1625,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp2(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp2(globalThis)".as_ptr()));
                 let _gtest_ar_12 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1777,14 +1644,14 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
                     }
                 }
             }
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(
+                this as *mut TestWithIsolate,
                 ctx,
                 c"delete globalThis.draft2;".as_ptr(),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp2(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsUndefinedMatcher>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_11974(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsUndefinedMatcher>(IsUndefined()), c"RunJS(ctx, \"loadProp2(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp2(globalThis)".as_ptr()));
                 let _gtest_ar_13 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1805,7 +1672,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"undefined".as_ptr())), c"RunJS(ctx, \"typeof draft2\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"typeof draft2".as_ptr()));
+                PredicateFormatterFromMatcher::<IsStringMatcherP_const_i8_ptr>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_f5b12(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsStringMatcherP_const_i8_ptr>(IsString_const_i8_ptr(c"undefined".as_ptr())), c"RunJS(ctx, \"typeof draft2\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"typeof draft2".as_ptr()));
                 let _gtest_ar_14 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1826,7 +1693,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadKeep()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()));
                 let _gtest_ar_15 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1847,10 +1714,10 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             // Warm up loadGlobal3 and loadProp3 again, then shadow "draft3" with a
             // top-level lexical declaration.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"for (let i = 0; i < 10; i++) {  loadGlobal3(); loadProp3(globalThis);}%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);".as_ptr());
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"for (let i = 0; i < 10; i++) {  loadGlobal3(); loadProp3(globalThis);}%OptimizeFunctionOnNextCall(loadGlobal3);%OptimizeFunctionOnNextCall(loadProp3);".as_ptr());
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal3()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal3()".as_ptr()));
                 let _gtest_ar_16 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1871,7 +1738,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp3(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp3(globalThis)".as_ptr()));
                 let _gtest_ar_17 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1890,14 +1757,14 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
                     }
                 }
             }
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::RunJS_Local_Context_i8_ptr(
+                this as *mut TestWithIsolate,
                 ctx,
                 c"let draft3 = 99;".as_ptr(),
             );
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(99)), c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadGlobal3()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(99)), c"RunJS(ctx, \"loadGlobal3()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadGlobal3()".as_ptr()));
                 let _gtest_ar_18 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1918,7 +1785,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadProp3(globalThis)".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadProp3(globalThis)\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadProp3(globalThis)".as_ptr()));
                 let _gtest_ar_19 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1939,7 +1806,7 @@ impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
             }
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
-                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS_Local_Context_i8_ptr(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, ctx, c"loadKeep()".as_ptr()));
+                PredicateFormatterFromMatcher::<IsInt32MatcherP_i32>::internal_call_Local_Value_i8_ptr_Local_Value_ref_const_1693_35c2a(&raw mut gtest_ar, &internal_MakePredicateFormatterFromMatcher_T_1737_827cb::<IsInt32MatcherP_i32>(IsInt32_i32(123)), c"RunJS(ctx, \"loadKeep()\")".as_ptr(), &TestWithIsolate::RunJS_Local_Context_i8_ptr(this as *mut TestWithIsolate, ctx, c"loadKeep()".as_ptr()));
                 let _gtest_ar_20 = rt::guard(&raw mut gtest_ar);
                 if !AssertionResult::to_bool(&raw const gtest_ar) {
                     {
@@ -1967,11 +1834,11 @@ pub static AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test_te
 
 pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test_test_info_() {
     *AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3ade_c3ade);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachedAccessorOnGlobalObjectReconfigureAndDelete".as_ptr(),
@@ -1981,7 +1848,7 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelet
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1993,11 +1860,11 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelet
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 296,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 296,
             ),
@@ -2016,9 +1883,7 @@ pub unsafe fn start_AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelet
 impl AccessorTest_CachedAccessorOnGlobalObjectReconfigureAndDelete_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2063,7 +1928,7 @@ pub unsafe fn EmptyCallback(info: *const FunctionCallbackInfo<Value>) {}
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_RedeclareAccessor_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2098,22 +1963,16 @@ pub static AccessorTest_RedeclareAccessor_Test_VTABLE: rt::Const<(
 impl AccessorTest_RedeclareAccessor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_RedeclareAccessor_Test_VTABLE.0.0.slots as *const rt::Table;
         // Re-declaration of non-configurable accessors should throw.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -2128,8 +1987,8 @@ impl AccessorTest_RedeclareAccessor_Test {
         let object_template = FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const templ));
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const object_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             None,
@@ -2140,9 +1999,7 @@ impl AccessorTest_RedeclareAccessor_Test {
             side_effect_type::kHasSideEffect,
         );
         let ctx = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(object_template),
             MaybeLocal::<Value>::new(),
@@ -2152,17 +2009,9 @@ impl AccessorTest_RedeclareAccessor_Test {
             DeserializeAPIWrapperCallback::new(None, std::ptr::null_mut::<rt::c_void>()),
         );
         // Declare function.
-        let code = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function foo() {};".as_ptr(),
-        );
+        let code = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"function foo() {};".as_ptr());
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         Script::Run(
             Local::<Script>::op_arrow(&MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
@@ -2181,11 +2030,11 @@ pub static AccessorTest_RedeclareAccessor_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_AccessorTest_RedeclareAccessor_Test_test_info_() {
     *AccessorTest_RedeclareAccessor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa12);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RedeclareAccessor".as_ptr(),
@@ -2195,7 +2044,7 @@ pub unsafe fn start_AccessorTest_RedeclareAccessor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2207,11 +2056,11 @@ pub unsafe fn start_AccessorTest_RedeclareAccessor_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 430,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 430,
             ),
@@ -2230,9 +2079,7 @@ pub unsafe fn start_AccessorTest_RedeclareAccessor_Test_test_info_() {
 impl AccessorTest_RedeclareAccessor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2374,7 +2221,7 @@ pub unsafe fn CheckSideEffectFreeAccesses(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorsWithSideEffects_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2409,66 +2256,53 @@ pub static AccessorTest_AccessorsWithSideEffects_Test_VTABLE: rt::Const<(
 impl AccessorTest_AccessorsWithSideEffects_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorsWithSideEffects_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
         let templ_with_sideffect = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(EmptyCallback),
             Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
             Local::<Signature>::new(),
@@ -2481,9 +2315,7 @@ impl AccessorTest_AccessorsWithSideEffects_Test {
             0,
         );
         let templ_no_sideffect = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(EmptyCallback),
             Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
             Local::<Signature>::new(),
@@ -2498,16 +2330,14 @@ impl AccessorTest_AccessorsWithSideEffects_Test {
         // Install non-native properties with side effects
         Object::SetAccessorProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"get".as_ptr(),
             )),
             MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ_with_sideffect),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
             Local::<Function>::new(),
@@ -2515,44 +2345,32 @@ impl AccessorTest_AccessorsWithSideEffects_Test {
         );
         Object::SetAccessorProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"set".as_ptr(),
             )),
             MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ_no_sideffect),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
             MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ_with_sideffect),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
             None_,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"function callGetter() { obj.get; }function callSetter() { obj.set = 123; }".as_ptr(),
         );
         CheckSideEffectFreeAccesses(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callGetter()".as_ptr(),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callSetter()".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callGetter()".as_ptr()),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callSetter()".as_ptr()),
         );
     }
 }
@@ -2561,11 +2379,11 @@ pub static AccessorTest_AccessorsWithSideEffects_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_AccessorTest_AccessorsWithSideEffects_Test_test_info_() {
     *AccessorTest_AccessorsWithSideEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e659);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessorsWithSideEffects".as_ptr(),
@@ -2575,7 +2393,7 @@ pub unsafe fn start_AccessorTest_AccessorsWithSideEffects_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2587,11 +2405,11 @@ pub unsafe fn start_AccessorTest_AccessorsWithSideEffects_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 496,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 496,
             ),
@@ -2608,16 +2426,14 @@ pub unsafe fn start_AccessorTest_AccessorsWithSideEffects_Test_test_info_() {
 impl AccessorTest_AccessorsWithSideEffects_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_TemplateAccessorsWithSideEffects_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2653,29 +2469,22 @@ pub static AccessorTest_TemplateAccessorsWithSideEffects_Test_VTABLE: rt::Const<
 impl AccessorTest_TemplateAccessorsWithSideEffects_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_TemplateAccessorsWithSideEffects_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ_with_sideffect = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(EmptyCallback),
             Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
             Local::<Signature>::new(),
@@ -2688,9 +2497,7 @@ impl AccessorTest_TemplateAccessorsWithSideEffects_Test {
             0,
         );
         let templ_no_sideffect = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(EmptyCallback),
             Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
             Local::<Signature>::new(),
@@ -2703,15 +2510,13 @@ impl AccessorTest_TemplateAccessorsWithSideEffects_Test {
             0,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"get".as_ptr(),
             )),
             templ_with_sideffect,
@@ -2720,8 +2525,8 @@ impl AccessorTest_TemplateAccessorsWithSideEffects_Test {
         );
         Template::SetAccessorProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"set".as_ptr(),
             )),
             templ_no_sideffect,
@@ -2730,51 +2535,39 @@ impl AccessorTest_TemplateAccessorsWithSideEffects_Test {
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"function callGetter() { obj.get; }function callSetter() { obj.set = 123; }".as_ptr(),
         );
         CheckSideEffectFreeAccesses(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callGetter()".as_ptr(),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callSetter()".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callGetter()".as_ptr()),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callSetter()".as_ptr()),
         );
     }
 }
@@ -2783,11 +2576,11 @@ pub static AccessorTest_TemplateAccessorsWithSideEffects_Test_test_info_: rt::La
 
 pub unsafe fn start_AccessorTest_TemplateAccessorsWithSideEffects_Test_test_info_() {
     *AccessorTest_TemplateAccessorsWithSideEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_37cc);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemplateAccessorsWithSideEffects".as_ptr(),
@@ -2797,7 +2590,7 @@ pub unsafe fn start_AccessorTest_TemplateAccessorsWithSideEffects_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2809,11 +2602,11 @@ pub unsafe fn start_AccessorTest_TemplateAccessorsWithSideEffects_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 537,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 537,
             ),
@@ -2830,16 +2623,14 @@ pub unsafe fn start_AccessorTest_TemplateAccessorsWithSideEffects_Test_test_info
 impl AccessorTest_TemplateAccessorsWithSideEffects_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_NativeTemplateAccessorWithSideEffects_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2876,35 +2667,28 @@ pub static AccessorTest_NativeTemplateAccessorWithSideEffects_Test_VTABLE: rt::C
 impl AccessorTest_NativeTemplateAccessorWithSideEffects_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_NativeTemplateAccessorWithSideEffects_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"get".as_ptr(),
             )),
             Some(Getter_plain),
@@ -2916,8 +2700,8 @@ impl AccessorTest_NativeTemplateAccessorWithSideEffects_Test {
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"set".as_ptr(),
             )),
             Some(Getter_plain),
@@ -2929,51 +2713,39 @@ impl AccessorTest_NativeTemplateAccessorWithSideEffects_Test {
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"function callGetter() { obj.get; }function callSetter() { obj.set = 123; }".as_ptr(),
         );
         CheckSideEffectFreeAccesses(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callGetter()".as_ptr(),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callSetter()".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callGetter()".as_ptr()),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callSetter()".as_ptr()),
         );
     }
 }
@@ -2983,11 +2755,11 @@ pub static AccessorTest_NativeTemplateAccessorWithSideEffects_Test_test_info_: r
 
 pub unsafe fn start_AccessorTest_NativeTemplateAccessorWithSideEffects_Test_test_info_() {
     *AccessorTest_NativeTemplateAccessorWithSideEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8276);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NativeTemplateAccessorWithSideEffects".as_ptr(),
@@ -2997,7 +2769,7 @@ pub unsafe fn start_AccessorTest_NativeTemplateAccessorWithSideEffects_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3009,11 +2781,11 @@ pub unsafe fn start_AccessorTest_NativeTemplateAccessorWithSideEffects_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 569,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 569,
             ),
@@ -3030,16 +2802,14 @@ pub unsafe fn start_AccessorTest_NativeTemplateAccessorWithSideEffects_Test_test
 impl AccessorTest_NativeTemplateAccessorWithSideEffects_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_NativeAccessorsWithSideEffects_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3075,49 +2845,39 @@ pub static AccessorTest_NativeAccessorsWithSideEffects_Test_VTABLE: rt::Const<(
 impl AccessorTest_NativeAccessorsWithSideEffects_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_NativeAccessorsWithSideEffects_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -3126,11 +2886,11 @@ impl AccessorTest_NativeAccessorsWithSideEffects_Test {
         // Install native data property with side effects.
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"get".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3142,11 +2902,11 @@ impl AccessorTest_NativeAccessorsWithSideEffects_Test {
         ));
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"set".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3156,22 +2916,14 @@ impl AccessorTest_NativeAccessorsWithSideEffects_Test {
             side_effect_type::kHasNoSideEffect,
             side_effect_type::kHasSideEffect,
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"function callGetter() { obj.get; }function callSetter() { obj.set = 123; }".as_ptr(),
         );
         CheckSideEffectFreeAccesses(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callGetter()".as_ptr(),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"callSetter()".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callGetter()".as_ptr()),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"callSetter()".as_ptr()),
         );
     }
 }
@@ -3180,11 +2932,11 @@ pub static AccessorTest_NativeAccessorsWithSideEffects_Test_test_info_: rt::Late
 
 pub unsafe fn start_AccessorTest_NativeAccessorsWithSideEffects_Test_test_info_() {
     *AccessorTest_NativeAccessorsWithSideEffects_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_032e);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NativeAccessorsWithSideEffects".as_ptr(),
@@ -3194,7 +2946,7 @@ pub unsafe fn start_AccessorTest_NativeAccessorsWithSideEffects_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3206,11 +2958,11 @@ pub unsafe fn start_AccessorTest_NativeAccessorsWithSideEffects_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 595,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 595,
             ),
@@ -3227,9 +2979,7 @@ pub unsafe fn start_AccessorTest_NativeAccessorsWithSideEffects_Test_test_info_(
 impl AccessorTest_NativeAccessorsWithSideEffects_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -3237,7 +2987,7 @@ impl AccessorTest_NativeAccessorsWithSideEffects_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorSetHasNoSideEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3272,58 +3022,47 @@ pub static AccessorTest_AccessorSetHasNoSideEffect_Test_VTABLE: rt::Const<(
 impl AccessorTest_AccessorSetHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorSetHasNoSideEffect_Test_VTABLE.0.0.slots as *const rt::Table;
         // Accessors can be allowlisted as side-effect-free via SetNativeDataProperty.
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -3331,11 +3070,11 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3345,14 +3084,14 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
         ));
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3363,45 +3102,28 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
             side_effect_type::kHasSideEffect,
         ));
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"obj.foo".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
         // Check that setter is not allowlisted.
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj.foo".as_ptr(),
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
                     evaluate_global_mode::kDefault,
                     false,
                 ))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -3415,11 +3137,11 @@ pub static AccessorTest_AccessorSetHasNoSideEffect_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_AccessorTest_AccessorSetHasNoSideEffect_Test_test_info_() {
     *AccessorTest_AccessorSetHasNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6682);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessorSetHasNoSideEffect".as_ptr(),
@@ -3429,7 +3151,7 @@ pub unsafe fn start_AccessorTest_AccessorSetHasNoSideEffect_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3441,11 +3163,11 @@ pub unsafe fn start_AccessorTest_AccessorSetHasNoSideEffect_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 621,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 621,
             ),
@@ -3462,9 +3184,7 @@ pub unsafe fn start_AccessorTest_AccessorSetHasNoSideEffect_Test_test_info_() {
 impl AccessorTest_AccessorSetHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -3473,7 +3193,7 @@ impl AccessorTest_AccessorSetHasNoSideEffect_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3510,9 +3230,7 @@ pub static AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test_VT
 impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3521,49 +3239,40 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -3571,11 +3280,11 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3585,16 +3294,11 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
             side_effect_type::kHasNoSideEffect,
             side_effect_type::kHasSideEffectToReceiver,
         ));
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false))), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"return value".as_ptr())))), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false))), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"return value".as_ptr())))), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *set_accessor_call_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == set_accessor_call_count");
@@ -3606,11 +3310,11 @@ pub static AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test_te
 
 pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test_test_info_() {
     *AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e65c_3e65c);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetNativeDataPropertySetSideEffectReceiverCheck1".as_ptr(),
@@ -3620,7 +3324,7 @@ pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3632,11 +3336,11 @@ pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 663,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 663,
             ),
@@ -3655,9 +3359,7 @@ pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck
 impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -3666,7 +3368,7 @@ pub unsafe fn ConstructCallback(info: *const FunctionCallbackInfo<Value>) {}
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3703,30 +3405,23 @@ pub static AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test_VT
 impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(ConstructCallback),
             Local::<Data>::new_T_373::<Value>(Local::<Value>::new()),
             Local::<Signature>::new(),
@@ -3742,8 +3437,8 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
             Local::<ObjectTemplate>::op_arrow(&FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(
                 &raw const templ,
             ))) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"bar".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3753,16 +3448,11 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
             side_effect_type::kHasSideEffectToReceiver,
             side_effect_type::kHasSideEffectToReceiver,
         );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>)))), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"f".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const templ), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>)))))), V8_Fatal, c"context() ->Global() ->Set(context(), NewString(\"f\"), templ->GetFunction(context()).ToLocalChecked()) .FromJust()");
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"new f().bar".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false))), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"return value".as_ptr())))), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"new f().bar\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>)))), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"f".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const templ), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>)))))), V8_Fatal, c"context() ->Global() ->Set(context(), NewString(\"f\"), templ->GetFunction(context()).ToLocalChecked()) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Value::Equals(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"new f().bar".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false))), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"return value".as_ptr())))), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"new f().bar\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .ToLocalChecked() ->Equals(context(), NewString(\"return value\")) .FromJust()");
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"new f().bar = 1".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"new f().bar = 1".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
@@ -3776,11 +3466,11 @@ pub static AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test_te
 
 pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test_test_info_() {
     *AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f12);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SetNativeDataPropertySetSideEffectReceiverCheck2".as_ptr(),
@@ -3790,7 +3480,7 @@ pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3802,11 +3492,11 @@ pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 696,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 696,
             ),
@@ -3825,9 +3515,7 @@ pub unsafe fn start_AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck
 impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -3835,7 +3523,7 @@ impl AccessorTest_SetNativeDataPropertySetSideEffectReceiverCheck2_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3872,9 +3560,7 @@ pub static AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test_VTABLE
 impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3882,49 +3568,40 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -3932,11 +3609,11 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3946,14 +3623,14 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
         ));
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetNativeDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -3964,45 +3641,28 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
             side_effect_type::kHasSideEffect,
         ));
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"obj.foo".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
         // Check that setter is not allowlisted.
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj.foo".as_ptr(),
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
                     evaluate_global_mode::kDefault,
                     false,
                 ))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -4015,11 +3675,11 @@ pub static AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test_test_i
 
 pub unsafe fn start_AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test_test_info_() {
     *AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_586e);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessorSetNativeDataPropertyHasNoSideEffect".as_ptr(),
@@ -4029,7 +3689,7 @@ pub unsafe fn start_AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4041,11 +3701,11 @@ pub unsafe fn start_AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Te
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 730,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 730,
             ),
@@ -4064,9 +3724,7 @@ pub unsafe fn start_AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Te
 impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4074,7 +3732,7 @@ impl AccessorTest_AccessorSetNativeDataPropertyHasNoSideEffect_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4111,9 +3769,7 @@ pub static AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test_VTABLE: 
 impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -4121,49 +3777,40 @@ impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
@@ -4171,11 +3818,11 @@ impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
         );
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetLazyDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -4184,14 +3831,14 @@ impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
             side_effect_type::kHasSideEffect,
             side_effect_type::kHasSideEffect,
         ));
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         Maybe::<bool>::v8_ToChecked_const_dd023(&Object::SetLazyDataProperty(
             Local::<Object>::op_arrow(&raw const obj),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -4201,45 +3848,28 @@ impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
             side_effect_type::kHasSideEffect,
         ));
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"obj.foo".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
         // Check that setter is not allowlisted.
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj.foo".as_ptr(),
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()),
                     evaluate_global_mode::kDefault,
                     false,
                 ))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -4252,11 +3882,11 @@ pub static AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test_test_inf
 
 pub unsafe fn start_AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test_test_info_() {
     *AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3bd4_23bd4);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccessorSetLazyDataPropertyHasNoSideEffect".as_ptr(),
@@ -4266,7 +3896,7 @@ pub unsafe fn start_AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4278,11 +3908,11 @@ pub unsafe fn start_AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 770,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 770,
             ),
@@ -4301,16 +3931,14 @@ pub unsafe fn start_AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test
 impl AccessorTest_AccessorSetLazyDataPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4347,36 +3975,29 @@ pub static AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test_
 impl AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(StringGetter_plain),
@@ -4388,8 +4009,8 @@ impl AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test {
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo2".as_ptr(),
             )),
             Some(StringGetter_plain),
@@ -4401,76 +4022,55 @@ impl AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test {
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"obj.foo2".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
         // Check that setter is not allowlisted.
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj.foo2".as_ptr(),
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
                     evaluate_global_mode::kDefault,
                     false,
                 ))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -4483,11 +4083,11 @@ pub static AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test_
 
 pub unsafe fn start_AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test_test_info_() {
     *AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7c8d);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectTemplateSetNativeDataPropertyHasNoSideEffect".as_ptr(),
@@ -4497,7 +4097,7 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEff
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4509,11 +4109,11 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEff
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 809,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 809,
             ),
@@ -4532,16 +4132,14 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEff
 impl AccessorTest_ObjectTemplateSetNativeDataPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4578,36 +4176,29 @@ pub static AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test_VTAB
 impl AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -4619,8 +4210,8 @@ impl AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test {
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo2".as_ptr(),
             )),
             Some(Getter_plain),
@@ -4632,76 +4223,55 @@ impl AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test {
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"obj.foo2".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
         // Check that setter is not allowlisted.
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj.foo2".as_ptr(),
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
                     evaluate_global_mode::kDefault,
                     false,
                 ))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -4714,11 +4284,11 @@ pub static AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test_test
 
 pub unsafe fn start_AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test_test_info_() {
     *AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_546d_f546d);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectTemplateSetNativePropertyHasNoSideEffect".as_ptr(),
@@ -4728,7 +4298,7 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4740,11 +4310,11 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 847,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 847,
             ),
@@ -4763,16 +4333,14 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_
 impl AccessorTest_ObjectTemplateSetNativePropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4809,36 +4377,29 @@ pub static AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test_VTABLE
 impl AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let i_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut crate::src::execution::isolate::Isolate;
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let i_isolate =
+            TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut crate::src::execution::isolate::Isolate;
         let mut delegate = NoopDelegate::new();
         Debug::SetDebugDelegate(
             crate::src::execution::isolate::Isolate::debug(i_isolate),
             &raw mut delegate as *mut DebugDelegate,
         );
         let templ = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::SetLazyDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(Getter_plain),
@@ -4849,8 +4410,8 @@ impl AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test {
         );
         Template::SetLazyDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const templ) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo2".as_ptr(),
             )),
             Some(Getter_plain),
@@ -4861,76 +4422,55 @@ impl AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test {
         );
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         rt::check!(
             Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                 Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate,
                 >::context::<
                     WithDefaultPlatformMixin<Test>,
                 >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    this as *const WithContextMixin<TestWithIsolate>
                 )))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>
                 ),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj".as_ptr()
-                    )
-                ),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"obj".as_ptr()
+                )),
                 Local::<Value>::new_T_373::<Object>(obj)
             )),
             V8_Fatal,
             c"context()->Global()->Set(context(), NewString(\"obj\"), obj).FromJust()"
         );
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"obj.foo2".as_ptr(),
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
             evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect,
             false,
         ));
         // Check that setter is not allowlisted.
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
-        rt::check!(EvaluateGlobal(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
+        rt::check!(EvaluateGlobal(TestWithIsolate::isolate(this as *const TestWithIsolate), TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2 = 1".as_ptr()), evaluate_global_mode::kDisableBreaksAndThrowOnSideEffect, false).IsEmpty(), V8_Fatal, c"v8::debug::EvaluateGlobal( isolate(), NewString(\"obj.foo2 = 1\"), v8::debug::EvaluateGlobalMode::kDisableBreaksAndThrowOnSideEffect) .IsEmpty()");
         rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
         let _cmp = CmpNEImpl_i32_i32(
             1,
             Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                 Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut EvaluateGlobal(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"obj.foo2".as_ptr(),
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"obj.foo2".as_ptr()),
                     evaluate_global_mode::kDefault,
                     false,
                 ))),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             )),
         );
@@ -4943,11 +4483,11 @@ pub static AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test_test_i
 
 pub unsafe fn start_AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test_test_info_() {
     *AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ffa6);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectTemplateSetLazyPropertyHasNoSideEffect".as_ptr(),
@@ -4957,7 +4497,7 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4969,11 +4509,11 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Te
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 885,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 885,
             ),
@@ -4992,9 +4532,7 @@ pub unsafe fn start_AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Te
 impl AccessorTest_ObjectTemplateSetLazyPropertyHasNoSideEffect_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5021,7 +4559,7 @@ pub unsafe fn FunctionNativeGetter(property: Local<Name>, info: *const PropertyC
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5058,23 +4596,17 @@ pub static AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_VTABLE: r
 impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Check that getter is called on Function.prototype.bind.
         {
             let templ = FunctionTemplate::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 None,
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
@@ -5088,12 +4620,10 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
             );
             Template::SetNativeDataProperty(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ) as *mut Template,
-                Local::<Name>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"name".as_ptr(),
-                    ),
-                ),
+                Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"name".as_ptr(),
+                )),
                 Some(FunctionNativeGetter_plain),
                 None,
                 Local::<Data>::new(),
@@ -5103,51 +4633,36 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
             );
             let func = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                     Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate,
                     >::context::<
                         WithDefaultPlatformMixin<Test>,
                     >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        this as *const WithContextMixin<TestWithIsolate>
                     )))),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"func".as_ptr()
-                        )
-                    ),
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"func".as_ptr()
+                    )),
                     Local::<Value>::new_T_373::<Function>(func)
                 )),
                 V8_Fatal,
                 c"context() ->Global() ->Set(context(), NewString(\"func\"), func) .FromJust()"
             );
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             rt::check!(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"func.bind()".as_ptr()
-                )
-                .IsEmpty(),
+                TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"func.bind()".as_ptr()).IsEmpty(),
                 V8_Fatal,
                 c"TryRunJS(\"func.bind()\").IsEmpty()"
             );
@@ -5156,9 +4671,7 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
         // Check that getter is called on Function.prototype.bind.
         {
             let templ = FunctionTemplate::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 None,
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
@@ -5172,12 +4685,10 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
             );
             Template::SetNativeDataProperty(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ) as *mut Template,
-                Local::<Name>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"length".as_ptr(),
-                    ),
-                ),
+                Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"length".as_ptr(),
+                )),
                 Some(FunctionNativeGetter_plain),
                 None,
                 Local::<Data>::new(),
@@ -5187,51 +4698,36 @@ impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
             );
             let func = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
                 Local::<FunctionTemplate>::op_arrow(&raw const templ),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             rt::check!(
                 Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
                     Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                        TestWithIsolate,
                     >::context::<
                         WithDefaultPlatformMixin<Test>,
                     >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        this as *const WithContextMixin<TestWithIsolate>
                     )))),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>
                     ),
-                    Local::<Value>::new_T_373::<String_>(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"func".as_ptr()
-                        )
-                    ),
+                    Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
+                        c"func".as_ptr()
+                    )),
                     Local::<Value>::new_T_373::<Function>(func)
                 )),
                 V8_Fatal,
                 c"context() ->Global() ->Set(context(), NewString(\"func\"), func) .FromJust()"
             );
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_2 = rt::guard(try_catch);
             rt::check!(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"func.bind()".as_ptr()
-                )
-                .IsEmpty(),
+                TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"func.bind()".as_ptr()).IsEmpty(),
                 V8_Fatal,
                 c"TryRunJS(\"func.bind()\").IsEmpty()"
             );
@@ -5245,11 +4741,11 @@ pub static AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_test_info
 
 pub unsafe fn start_AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_test_info_() {
     *AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88b8);
-        string::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BindFunctionTemplateSetNativeDataProperty".as_ptr(),
@@ -5259,7 +4755,7 @@ pub unsafe fn start_AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5271,11 +4767,11 @@ pub unsafe fn start_AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 932,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
                 932,
             ),
@@ -5294,9 +4790,7 @@ pub unsafe fn start_AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test_
 impl AccessorTest_BindFunctionTemplateSetNativeDataProperty_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5504,7 +4998,7 @@ pub struct TestHostCreateShadowRealmContextCallback_Lambda_997 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>,
+    pub base: WithContextMixin<WithIsolateScopeMixin_fde5>,
 }
 
 #[repr(C)]
@@ -5541,8 +5035,8 @@ pub static AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty
 impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>::v8_ctor_4fd15(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>,
+        WithContextMixin::<WithIsolateScopeMixin_fde5>::v8_ctor_4fd15(
+            this as *mut WithContextMixin<WithIsolateScopeMixin_fde5>,
         );
         *(this as *mut *const rt::Table) =
             &raw const AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test_VTABLE.0.0.slots
@@ -5552,27 +5046,20 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::check!((*v8_flags.p()).harmony_shadow_realm.to_bool(), V8_Fatal, c"i::v8_flags.harmony_shadow_realm");
         Isolate::SetHostCreateShadowRealmContextCallback(
-            WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-            ),
+            WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
             Some(TestHostCreateShadowRealmContextCallback_plain),
         );
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
+        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin_fde5::isolate(
+            this as *const WithIsolateScopeMixin_fde5,
         )));
         // Check that getter is called on WrappedFunctionCreate.
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-                ),
-            );
+            TryCatch::ctor(try_catch, WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5));
             let _try_catch = rt::guard(try_catch);
             rt::check!(
-                WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::TryRunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
+                WithIsolateScopeMixin_fde5::TryRunJS(
+                    this as *mut WithIsolateScopeMixin_fde5,
                     c"new ShadowRealm().evaluate('globalThis.func1')".as_ptr()
                 )
                 .IsEmpty(),
@@ -5580,22 +5067,24 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
                 c"TryRunJS(\"new ShadowRealm().evaluate('globalThis.func1')\").IsEmpty()"
             );
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::local!(message, string);
+            rt::local!(message, basic_string<i8>);
             {
                 rt::temp!(t_1, String__Utf8Value);
                 String__Utf8Value::ctor(
                     t_1.p(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-                    ),
+                    WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
                     TryCatch::Exception(try_catch),
                 );
-                string::ctor_0(message, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    message,
+                    String__Utf8Value::op_deref(t_1.live()),
+                    rt::zeroed!(allocator<i8>),
+                );
             }
             let _message = rt::guard(message);
             let _cmp: bool = {
-                rt::temp!(t_2, string);
-                string::ctor_0(
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_2.p(),
                     c"TypeError: Cannot wrap target callable (Error: side effect in getter)".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -5607,16 +5096,11 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
         // Check that getter is called on WrappedFunctionCreate.
         {
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-                ),
-            );
+            TryCatch::ctor(try_catch, WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5));
             let _try_catch_2 = rt::guard(try_catch);
             rt::check!(
-                WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::TryRunJS(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
+                WithIsolateScopeMixin_fde5::TryRunJS(
+                    this as *mut WithIsolateScopeMixin_fde5,
                     c"new ShadowRealm().evaluate('globalThis.func2')".as_ptr()
                 )
                 .IsEmpty(),
@@ -5624,22 +5108,24 @@ impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test 
                 c"TryRunJS(\"new ShadowRealm().evaluate('globalThis.func2')\").IsEmpty()"
             );
             rt::check!(TryCatch::HasCaught(try_catch), V8_Fatal, c"try_catch.HasCaught()");
-            rt::local!(message, string);
+            rt::local!(message, basic_string<i8>);
             {
                 rt::temp!(t_3, String__Utf8Value);
                 String__Utf8Value::ctor(
                     t_3.p(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_dc3d>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_dc3d>,
-                    ),
+                    WithIsolateScopeMixin_fde5::isolate(this as *const WithIsolateScopeMixin_fde5),
                     TryCatch::Exception(try_catch),
                 );
-                string::ctor_0(message, String__Utf8Value::op_deref(t_3.live()), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    message,
+                    String__Utf8Value::op_deref(t_3.live()),
+                    rt::zeroed!(allocator<i8>),
+                );
             }
             let _message_2 = rt::guard(message);
             let _cmp: bool = {
-                rt::temp!(t_4, string);
-                string::ctor_0(
+                rt::temp!(t_4, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_4.p(),
                     c"TypeError: Cannot wrap target callable (Error: side effect in getter)".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -5657,57 +5143,29 @@ pub static AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty
 
 pub unsafe fn start_AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test_test_info_() {
     *AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4103);
-        string::ctor_0(t_1.p(), c"AccessorTestWithShadowRealm".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"WrapFunctionTemplateSetNativeDataProperty".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    1013,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestShadowRealmWithContext(),
-            SuiteApiResolver_TestShadowRealmWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                1013,
-            ),
-            SuiteApiResolver_TestShadowRealmWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/api/accessor-unittest.cc".as_ptr(),
-                1013,
-            ),
-            unique_ptr_4103::release({
-                *t_4.p() = make_unique_T_712::<
-                    TestFactoryImpl<AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test>,
-                >(TestFactoryImpl::<
-                    AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test,
-                >::internal_new_fe659());
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"AccessorTestWithShadowRealm".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"WrapFunctionTemplateSetNativeDataProperty".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 1013);
+            t_2.live()
+        }, GetTypeId_TestShadowRealmWithContext(), SuiteApiResolver::<WithContextMixin<WithIsolateScopeMixin_fde5>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 1013), SuiteApiResolver::<WithContextMixin<WithIsolateScopeMixin_fde5>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/api/accessor-unittest.cc".as_ptr(), 1013), unique_ptr_4103::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test>>(TestFactoryImpl::<AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test>::internal_new_fe659());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl AccessorTestWithShadowRealm_WrapFunctionTemplateSetNativeDataProperty_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>::v8_dtor_edfee(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_dc3d>>,
+        WithContextMixin::<WithIsolateScopeMixin_fde5>::v8_dtor_edfee(
+            this as *mut WithContextMixin<WithIsolateScopeMixin_fde5>,
         );
     }
 }

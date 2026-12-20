@@ -5,16 +5,16 @@
 // From experimental/redline/core/component.cc, experimental/redline/core/component.h
 
 use crate::experimental::redline::base::log::StringPrintf;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_const_Component_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 /// Renders a stats table (one row per component) for logging.
 pub unsafe fn FormatStatsTable(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     title: basic_string_view<i8, char_traits_i8>,
     components: *const vector_const_Component_ptr,
 ) {
@@ -49,12 +49,12 @@ pub unsafe fn FormatStatsTable(
             continue;
         }
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringPrintf(
                 t_1.p(),
                 c"  %-26s %9llu %9llu %7llu %9llu %5.1f%% %6llu %6llu %6llu %6llu %7llu %9llu %8llu\n".as_ptr(),
                 rt::va!(
-                    string::__Cr_c_str_const_e0295(Component::name(component)),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(component)),
                     s.invocations as u64,
                     s.produced as u64,
                     s.invalid as u64,
@@ -69,7 +69,7 @@ pub unsafe fn FormatStatsTable(
                     (s.time_us / 1000) as u64
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
         }
     }
     core::mem::forget(_out);
@@ -82,48 +82,48 @@ pub unsafe fn FormatStatsTable(
 #[derive(Clone, Copy)]
 pub struct ComponentStats {
     /// times the component was asked
-    pub invocations: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub invocations: atomic_usize,
     /// ... and produced a result
-    pub produced: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub produced: atomic_usize,
     /// result rejected by the V8 parser
-    pub invalid: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub invalid: atomic_usize,
     /// results executed in the target
-    pub executed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub succeeded: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub failed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub timed_out: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-    pub crashed: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub executed: atomic_usize,
+    pub succeeded: atomic_usize,
+    pub failed: atomic_usize,
+    pub timed_out: atomic_usize,
+    pub crashed: atomic_usize,
     /// results with new deterministic edges
-    pub interesting: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub interesting: atomic_usize,
     /// time spent inside the component
-    pub time_us: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub time_us: atomic_usize,
     /// New deterministic edges of the corpus programs credited to the component.
-    pub new_edges: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub new_edges: atomic_usize,
     /// Change-based fuzzing: the target features among those new edges.
-    pub new_targets: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub new_targets: atomic_usize,
     /// All target executions the component caused: its results, the instrumented
     /// runs of a runtime-assisted mutator, and the determinism re-runs and
     /// minimizer probes of its candidates (the engine decides what it credits).
-    pub spent: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub spent: atomic_usize,
 }
 
 impl ComponentStats {
     #[inline]
     pub unsafe fn new() -> Self {
         Self {
-            invocations: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            produced: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            invalid: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            executed: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            succeeded: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            failed: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            timed_out: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            crashed: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            interesting: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            time_us: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            new_edges: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            new_targets: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
-            spent: __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0),
+            invocations: atomic_usize::__Cr_new_T_c444d(0),
+            produced: atomic_usize::__Cr_new_T_c444d(0),
+            invalid: atomic_usize::__Cr_new_T_c444d(0),
+            executed: atomic_usize::__Cr_new_T_c444d(0),
+            succeeded: atomic_usize::__Cr_new_T_c444d(0),
+            failed: atomic_usize::__Cr_new_T_c444d(0),
+            timed_out: atomic_usize::__Cr_new_T_c444d(0),
+            crashed: atomic_usize::__Cr_new_T_c444d(0),
+            interesting: atomic_usize::__Cr_new_T_c444d(0),
+            time_us: atomic_usize::__Cr_new_T_c444d(0),
+            new_edges: atomic_usize::__Cr_new_T_c444d(0),
+            new_targets: atomic_usize::__Cr_new_T_c444d(0),
+            spent: atomic_usize::__Cr_new_T_c444d(0),
         }
     }
 }
@@ -156,51 +156,51 @@ impl ComponentStats {
     #[inline]
     pub unsafe fn snapshot(this: *const Self) -> ComponentStats_Snapshot {
         ComponentStats_Snapshot {
-            invocations: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            invocations: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).invocations.base.base,
                 memory_order_seq_cst,
             ),
-            produced: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            produced: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).produced.base.base,
                 memory_order_seq_cst,
             ),
-            invalid: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            invalid: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).invalid.base.base,
                 memory_order_seq_cst,
             ),
-            executed: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            executed: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).executed.base.base,
                 memory_order_seq_cst,
             ),
-            succeeded: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            succeeded: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).succeeded.base.base,
                 memory_order_seq_cst,
             ),
-            failed: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            failed: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).failed.base.base,
                 memory_order_seq_cst,
             ),
-            timed_out: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            timed_out: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).timed_out.base.base,
                 memory_order_seq_cst,
             ),
-            crashed: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            crashed: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).crashed.base.base,
                 memory_order_seq_cst,
             ),
-            interesting: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            interesting: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).interesting.base.base,
                 memory_order_seq_cst,
             ),
-            time_us: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            time_us: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).time_us.base.base,
                 memory_order_seq_cst,
             ),
-            new_edges: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            new_edges: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).new_edges.base.base,
                 memory_order_seq_cst,
             ),
-            spent: __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            spent: <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).spent.base.base,
                 memory_order_seq_cst,
             ),
@@ -220,7 +220,7 @@ pub struct Component_vtable {
 #[derive(Clone, Copy)]
 pub struct Component {
     pub vptr: *const rt::Table,
-    pub name_: string,
+    pub name_: basic_string<i8>,
     pub stats_: ComponentStats,
 }
 
@@ -239,20 +239,20 @@ pub static Component_VTABLE: rt::Const<(rt::VTable<Component_vtable>,)> = rt::Co
 
 impl Component {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, name: *mut basic_string<i8>) {
         (*this).vptr = &raw const Component_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
         (*this).stats_ = ComponentStats::new();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const Component_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).name_ }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).name_ }
 
     #[inline]
     pub unsafe fn stats(this: *mut Self) -> *mut ComponentStats { &raw mut (*this).stats_ }

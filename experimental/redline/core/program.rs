@@ -10,13 +10,13 @@ use crate::experimental::redline::fast::parser::{ParseError, ParseOptions, Parse
 use crate::experimental::redline::fast::printer::{Print, PrintOptions};
 use crate::experimental::redline::fast::scope::ScopeAnalysis;
 use crate::experimental::redline::fast::tree::Tree;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_u32;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, unique_ptr_ScopeAnalysis, unique_ptr_Tree};
 use crate::lib::__mutex::once_flag::once_flag;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_BigO;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 impl Program {
@@ -32,14 +32,14 @@ impl Program {
     }
 
     /// Takes ownership of `tree`; prints it once to obtain the canonical source.
-    pub unsafe fn FromTree(mut tree: unique_ptr_Tree, lineage: *mut Lineage) -> shared_ptr<Self, *mut Self> {
+    pub unsafe fn FromTree(mut tree: unique_ptr_Tree, lineage: *mut Lineage) -> shared_ptr<Self> {
         let _tree = rt::guard(&raw mut tree);
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         Print(source, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
         let _source = rt::guard(source);
         {
             rt::temp!(t_1, Lineage);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Self::FromTree_string(
                 unique_ptr_Tree::new(&raw mut tree),
                 {
@@ -47,7 +47,7 @@ impl Program {
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_2.p(), source);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), source);
                     t_2.live()
                 },
             )
@@ -59,17 +59,17 @@ impl Program {
     pub unsafe fn FromTree_string(
         mut tree: unique_ptr_Tree,
         lineage: *mut Lineage,
-        source: *mut string,
-    ) -> shared_ptr<Self, *mut Self> {
+        source: *mut basic_string<i8>,
+    ) -> shared_ptr<Self> {
         let _tree = rt::guard(&raw mut tree);
         let p_1 = rt::operator_new(size_of::<Self>()) as *mut Self;
         Self::ctor(p_1);
-        let mut program = shared_ptr::<Self, *mut Self>::new_Program_0(p_1);
+        let mut program = <shared_ptr<Self>>::new_Program_0(p_1);
         let _program = rt::guard(&raw mut program);
         unique_ptr_Tree::op_assign_unique_ptr_Tree_ref(&raw mut (*program.op_arrow()).tree_, &raw mut tree);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*program.op_arrow()).source_, source);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*program.op_arrow()).source_, source);
         (*program.op_arrow()).hash_ =
-            Self::HashSource(string::to_string_view(&raw const (*program.op_arrow()).source_));
+            Self::HashSource(<basic_string<i8>>::to_string_view(&raw const (*program.op_arrow()).source_));
         (*program.op_arrow()).node_count_ =
             CountNodes(Tree::root((*program.op_arrow()).tree_.op_arrow()) as *const Node);
         Lineage::op_assign(&raw mut (*program.op_arrow()).lineage_, lineage);
@@ -81,8 +81,8 @@ impl Program {
     pub unsafe fn Parse(
         source: basic_string_view<i8, char_traits_i8>,
         lineage: *mut Lineage,
-        error: *mut string,
-    ) -> shared_ptr<Self, *mut Self> {
+        error: *mut basic_string<i8>,
+    ) -> shared_ptr<Self> {
         rt::local!(parse_error, ParseError);
         ParseError::ctor(parse_error);
         let _parse_error = rt::guard(parse_error);
@@ -90,9 +90,9 @@ impl Program {
         let _tree = rt::guard(&raw mut tree);
         if op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
             if !error.is_null() {
-                string::__Cr_op_assign_string_ref_d0e05(error, &raw const (*parse_error).message);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(error, &raw const (*parse_error).message);
             }
-            return shared_ptr::<Self, *mut Self>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
+            return <shared_ptr<Self>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>());
         }
         {
             rt::temp!(t_1, Lineage);
@@ -134,9 +134,9 @@ impl Program_scopes_Lambda {
 #[derive(Clone, Copy)]
 pub struct Lineage {
     /// "import", "generate", or the name of the mutator that produced it.
-    pub origin: string,
+    pub origin: basic_string<i8>,
     /// For imports: the file path. For mutations: the mutator parameters.
-    pub detail: string,
+    pub detail: basic_string<i8>,
     /// The immediate parent (which may be an intermediate program of a chain
     /// of consecutive mutations that never entered the corpus) ...
     pub parent_hash: usize,
@@ -158,8 +158,8 @@ impl rt::Destroy for Lineage {
 impl Lineage {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).origin);
-        string::ctor(&raw mut (*this).detail);
+        <basic_string<i8>>::ctor(&raw mut (*this).origin);
+        <basic_string<i8>>::ctor(&raw mut (*this).detail);
         (*this).parent_hash = 0;
         (*this).parent_id = 0;
         (*this).chain = 0;
@@ -170,8 +170,8 @@ impl Lineage {
 
     #[inline]
     pub unsafe fn redline_ctor_Lineage_ref_fa2f5(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).origin, &raw const (*p1).origin);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).detail, &raw const (*p1).detail);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).origin, &raw const (*p1).origin);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).detail, &raw const (*p1).detail);
         (*this).parent_hash = (*p1).parent_hash;
         (*this).parent_id = (*p1).parent_id;
         (*this).chain = (*p1).chain;
@@ -182,8 +182,8 @@ impl Lineage {
 
     #[inline]
     pub unsafe fn redline_ctor_Lineage_ref_fcd03(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).origin, &raw mut (*p1).origin);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).detail, &raw mut (*p1).detail);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).origin, &raw mut (*p1).origin);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).detail, &raw mut (*p1).detail);
         (*this).parent_hash = (*p1).parent_hash;
         (*this).parent_id = (*p1).parent_id;
         (*this).chain = (*p1).chain;
@@ -194,8 +194,8 @@ impl Lineage {
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).origin, &raw mut (*p1).origin);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).detail, &raw mut (*p1).detail);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).origin, &raw mut (*p1).origin);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).detail, &raw mut (*p1).detail);
         (*this).parent_hash = (*p1).parent_hash;
         (*this).parent_id = (*p1).parent_id;
         (*this).chain = (*p1).chain;
@@ -207,8 +207,8 @@ impl Lineage {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).detail);
-        string::__Cr_dtor_8796b(&raw mut (*this).origin);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).detail);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).origin);
     }
 }
 
@@ -237,11 +237,11 @@ pub struct Program {
     pub age: f64,
     /// --- scheduler feedback (updated concurrently by workers) ---
     /// Times this program was picked as a parent for mutation.
-    pub picks: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub picks: atomic_u32,
     /// Mutations of this program that produced a new corpus program.
-    pub children: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub children: atomic_u32,
     pub tree_: unique_ptr_Tree,
-    pub source_: string,
+    pub source_: basic_string<i8>,
     pub hash_: usize,
     pub node_count_: usize,
     pub lineage_: Lineage,
@@ -254,7 +254,7 @@ impl Program {
     pub unsafe fn dtor(this: *mut Self) {
         unique_ptr_ScopeAnalysis::__Cr_dtor_e7687(&raw mut (*this).scopes_);
         Lineage::dtor(&raw mut (*this).lineage_);
-        string::__Cr_dtor_8796b(&raw mut (*this).source_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source_);
         unique_ptr_Tree::__Cr_dtor_78677(&raw mut (*this).tree_);
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).rare_edges);
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).hit_edges);
@@ -265,7 +265,7 @@ impl Program {
     pub unsafe fn tree(this: *const Self) -> *const Tree { (*this).tree_.op_deref() }
 
     #[inline]
-    pub unsafe fn source(this: *const Self) -> *const string { &raw const (*this).source_ }
+    pub unsafe fn source(this: *const Self) -> *const basic_string<i8> { &raw const (*this).source_ }
 
     #[inline]
     pub unsafe fn hash(this: *const Self) -> usize { (*this).hash_ }
@@ -290,10 +290,10 @@ impl Program {
         (*this).hit_edges = vector_BigO::new();
         (*this).rare_edges = vector_BigO::new();
         (*this).age = 0.0;
-        (*this).picks = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
-        (*this).children = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).picks = atomic_u32::__Cr_new_T_c444d(0);
+        (*this).children = atomic_u32::__Cr_new_T_c444d(0);
         (*this).tree_ = unique_ptr_Tree::new_157();
-        string::ctor(&raw mut (*this).source_);
+        <basic_string<i8>>::ctor(&raw mut (*this).source_);
         (*this).hash_ = 0;
         (*this).node_count_ = 0;
         Lineage::ctor(&raw mut (*this).lineage_);

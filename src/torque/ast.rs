@@ -21,7 +21,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_t};
 use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_AnnotationParameter_0, __optional_move_base_string_0,
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_AnnotationParameter_0, optional_string,
 };
 use crate::lib::__vector::vector::{
     GenericParameters, LabelAndTypesVector, __Cr_vector_Entry_27391, __Cr_vector_Expression_ptr_8aae8,
@@ -32,7 +32,7 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::map::map_SourceId_set_SourceId;
 use crate::lib::set::set_SourceId;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 use crate::src::base::logging::{CmpEQImpl_bool_bool, FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
@@ -444,7 +444,7 @@ pub static NamespaceDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::Typ
 pub struct NamespaceDeclaration {
     pub base: Declaration,
     pub declarations: vector_Declaration_ptr,
-    pub name: string,
+    pub name: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -471,7 +471,7 @@ impl NamespaceDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const NamespaceDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
         vector_Declaration_ptr::__Cr_dtor_29b11(&raw mut (*this).declarations);
         Declaration::dtor(this as *mut Declaration);
     }
@@ -496,7 +496,7 @@ impl NamespaceDeclaration {
     pub unsafe fn ctor(
         this: *mut Self,
         pos: SourcePosition,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         declarations: *mut vector_Declaration_ptr,
     ) {
         *(this as *mut Declaration) = Declaration::new(Self::kKind, pos);
@@ -504,7 +504,7 @@ impl NamespaceDeclaration {
         (*this).base.base.vptr = &raw const NamespaceDeclaration_VTABLE.0.0.slots as *const rt::Table;
         (*this).declarations = vector_Declaration_ptr::__Cr_new_T_8c437(declarations);
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, name);
     }
 }
 
@@ -512,8 +512,8 @@ impl NamespaceDeclaration {
 #[derive(Clone, Copy)]
 pub struct EnumDescription {
     pub pos: SourcePosition,
-    pub name: string,
-    pub constexpr_generates: string,
+    pub name: basic_string<i8>,
+    pub constexpr_generates: basic_string<i8>,
     pub is_open: bool,
     pub entries: __Cr_vector_Entry_27391,
 }
@@ -527,8 +527,11 @@ impl EnumDescription {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
         (*this).pos = (*p1).pos;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).constexpr_generates, &raw mut (*p1).constexpr_generates);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).constexpr_generates,
+            &raw mut (*p1).constexpr_generates,
+        );
         (*this).is_open = (*p1).is_open;
         (*this).entries = __Cr_vector_Entry_27391::__Cr_new_T_8c437(&raw mut (*p1).entries);
     }
@@ -536,36 +539,36 @@ impl EnumDescription {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         __Cr_vector_Entry_27391::__Cr_dtor_0fcbc(&raw mut (*this).entries);
-        string::__Cr_dtor_8796b(&raw mut (*this).constexpr_generates);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).constexpr_generates);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct EnumDescription_Entry {
-    pub name: string,
-    pub alias_entry: string,
+    pub name: basic_string<i8>,
+    pub alias_entry: basic_string<i8>,
 }
 
 impl EnumDescription_Entry {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).alias_entry, &raw mut (*p1).alias_entry);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).alias_entry, &raw mut (*p1).alias_entry);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).alias_entry);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).alias_entry);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, name: *mut string, alias_entry: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+    pub unsafe fn ctor_string(this: *mut Self, name: *mut basic_string<i8>, alias_entry: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).alias_entry, alias_entry);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).alias_entry, alias_entry);
     }
 }
 
@@ -574,15 +577,15 @@ impl EnumDescription {
     pub unsafe fn ctor_SourcePosition(
         this: *mut Self,
         pos: SourcePosition,
-        name: *mut string,
-        constexpr_generates: *mut string,
+        name: *mut basic_string<i8>,
+        constexpr_generates: *mut basic_string<i8>,
         is_open: bool,
         entries: *mut __Cr_vector_Entry_27391,
     ) {
         (*this).pos = pos;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).constexpr_generates, constexpr_generates);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).constexpr_generates, constexpr_generates);
 
         (*this).is_open = is_open;
         (*this).entries = __Cr_vector_Entry_27391::__Cr_new_T_8c437(entries);
@@ -1002,8 +1005,8 @@ impl Ast {
 
     #[inline]
     pub unsafe fn AddEnumDescription(this: *mut Self, description: *mut EnumDescription) {
-        rt::local!(name, string);
-        string::__Cr_ctor_string_ref_366d5(name, &raw const (*description).name);
+        rt::local!(name, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(name, &raw const (*description).name);
         let _name = rt::guard(name);
         // Suppress unused in release.
         vector_EnumDescription::push_back_EnumDescription_ref(&raw mut (*this).enum_descriptions_, description);
@@ -1025,7 +1028,7 @@ pub static Identifier_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
 #[derive(Clone, Copy)]
 pub struct Identifier {
     pub base: AstNode,
-    pub value: string,
+    pub value: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -1051,18 +1054,18 @@ impl Identifier {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const Identifier_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).value);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value);
         AstNode::dtor(this as *mut AstNode);
     }
 
     pub const kKind: AstNode_Kind = ast_node_kind::kIdentifier;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, pos: SourcePosition, identifier: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, pos: SourcePosition, identifier: *mut basic_string<i8>) {
         *(this as *mut AstNode) = AstNode::new(Self::kKind, pos);
 
         (*this).base.vptr = &raw const Identifier_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).value, identifier);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).value, identifier);
     }
 }
 
@@ -1972,7 +1975,7 @@ pub static StringLiteralExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::
 #[derive(Clone, Copy)]
 pub struct StringLiteralExpression {
     pub base: Expression,
-    pub literal: string,
+    pub literal: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -2002,7 +2005,7 @@ impl StringLiteralExpression {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const StringLiteralExpression_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).literal);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).literal);
         Expression::dtor(this as *mut Expression);
     }
 
@@ -2012,11 +2015,11 @@ impl StringLiteralExpression {
     pub const kKind: AstNode_Kind = ast_node_kind::kStringLiteralExpression;
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, pos: SourcePosition, literal: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, pos: SourcePosition, literal: *mut basic_string<i8>) {
         *(this as *mut Expression) = Expression::new(Self::kKind, pos);
 
         (*this).base.base.vptr = &raw const StringLiteralExpression_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).literal, literal);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).literal, literal);
     }
 
     #[inline]
@@ -2427,7 +2430,7 @@ pub static AssignmentExpression_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::Typ
 pub struct AssignmentExpression {
     pub base: Expression,
     pub location: *mut Expression,
-    pub op: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub op: optional_string,
     pub value: *mut Expression,
 }
 
@@ -2463,7 +2466,7 @@ impl AssignmentExpression {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const AssignmentExpression_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).op);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).op);
         Expression::dtor(this as *mut Expression);
     }
 
@@ -2478,10 +2481,7 @@ impl AssignmentExpression {
             this,
             pos,
             location,
-            &mut rt::scoped(__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(
-                nullopt,
-            ))
-            .0,
+            &mut rt::scoped(optional_string::__Cr_new_nullopt_t_77985(nullopt)).0,
             value,
         );
     }
@@ -2491,17 +2491,14 @@ impl AssignmentExpression {
         this: *mut Self,
         pos: SourcePosition,
         location: *mut Expression,
-        op: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        op: *mut optional_string,
         value: *mut Expression,
     ) {
         *(this as *mut Expression) = Expression::new(Self::kKind, pos);
 
         (*this).base.base.vptr = &raw const AssignmentExpression_VTABLE.0.0.slots as *const rt::Table;
         (*this).location = location;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).op,
-            op,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).op, op);
         (*this).value = value;
     }
 
@@ -2810,7 +2807,7 @@ pub struct ParameterList {
     pub implicit_kind_pos: SourcePosition,
     pub implicit_count: usize,
     pub has_varargs: bool,
-    pub arguments_variable: string,
+    pub arguments_variable: basic_string<i8>,
 }
 
 impl rt::Destroy for ParameterList {
@@ -2829,7 +2826,7 @@ impl ParameterList {
         (*this).implicit_kind_pos = SourcePosition::Invalid();
         (*this).implicit_count = 0;
         (*this).has_varargs = false;
-        string::ctor_0(&raw mut (*this).arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*this).arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
@@ -2842,7 +2839,10 @@ impl ParameterList {
         (*this).implicit_kind_pos = (*p1).implicit_kind_pos;
         (*this).implicit_count = (*p1).implicit_count;
         (*this).has_varargs = (*p1).has_varargs;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).arguments_variable, &raw const (*p1).arguments_variable);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).arguments_variable,
+            &raw const (*p1).arguments_variable,
+        );
     }
 
     #[inline]
@@ -2853,12 +2853,15 @@ impl ParameterList {
         (*this).implicit_kind_pos = (*p1).implicit_kind_pos;
         (*this).implicit_count = (*p1).implicit_count;
         (*this).has_varargs = (*p1).has_varargs;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).arguments_variable, &raw mut (*p1).arguments_variable);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).arguments_variable,
+            &raw mut (*p1).arguments_variable,
+        );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).arguments_variable);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).arguments_variable);
         vector_TypeExpression_ptr::__Cr_dtor_29b11(&raw mut (*this).types);
         __Cr_vector_Identifier_ptr_91199::__Cr_dtor_29b11(&raw mut (*this).names);
     }
@@ -2874,7 +2877,11 @@ impl ParameterList {
             (*ret).implicit_kind_pos = SourcePosition::Invalid();
             (*ret).implicit_count = 0;
             (*ret).has_varargs = false;
-            string::ctor_0(&raw mut (*ret).arguments_variable, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                &raw mut (*ret).arguments_variable,
+                rt::EMPTY.as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
         }
     }
 }
@@ -2952,7 +2959,7 @@ impl BasicTypeExpression {
         let mut this = Self {
             base: TypeExpression::new(Self::kKind, pos),
             namespace_qualification: vector_string::__Cr_new_T_8c437(namespace_qualification),
-            is_constexpr: IsConstexprName(string::to_string_view(&raw const (*name).value)),
+            is_constexpr: IsConstexprName(<basic_string<i8>>::to_string_view(&raw const (*name).value)),
             name,
             generic_arguments: vector_TypeExpression_ptr::__Cr_new_T_8c437(generic_arguments),
         };
@@ -3461,7 +3468,7 @@ pub struct AssertStatement {
     pub base: Statement,
     pub kind: AssertStatement_AssertKind,
     pub expression: *mut Expression,
-    pub source: string,
+    pub source: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -3487,7 +3494,7 @@ impl AssertStatement {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const AssertStatement_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).source);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).source);
         Statement::dtor(this as *mut Statement);
     }
 
@@ -3512,14 +3519,14 @@ impl AssertStatement {
         pos: SourcePosition,
         kind: AssertStatement_AssertKind,
         expression: *mut Expression,
-        source: *mut string,
+        source: *mut basic_string<i8>,
     ) {
         *(this as *mut Statement) = Statement::new(Self::kKind, pos);
 
         (*this).base.base.vptr = &raw const AssertStatement_VTABLE.0.0.slots as *const rt::Table;
         (*this).kind = kind;
         (*this).expression = expression;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).source, source);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).source, source);
     }
 }
 
@@ -4178,9 +4185,9 @@ pub static AbstractTypeDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::
 #[derive(Clone, Copy)]
 pub struct AbstractTypeDeclaration {
     pub base: TypeDeclaration,
-    pub flags: Flags<i32, i32>,
+    pub flags: Flags<i32>,
     pub extends: __Cr_optional_15d95<*mut TypeExpression>,
-    pub generates: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub generates: optional_string,
 }
 
 #[repr(C)]
@@ -4207,7 +4214,7 @@ impl AbstractTypeDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const AbstractTypeDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).generates);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).generates);
         TypeDeclaration::dtor(this as *mut TypeDeclaration);
     }
 
@@ -4221,22 +4228,19 @@ impl AbstractTypeDeclaration {
         this: *mut Self,
         pos: SourcePosition,
         name: *mut Identifier,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         extends: __Cr_optional_15d95<*mut TypeExpression>,
-        generates: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        generates: *mut optional_string,
     ) {
         *(this as *mut TypeDeclaration) = TypeDeclaration::new(Self::kKind, pos, name);
 
         *(this as *mut *const rt::Table) = &raw const AbstractTypeDeclaration_VTABLE.0.0.slots as *const rt::Table;
         (*this).flags = flags;
         (*this).extends = extends;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).generates,
-            generates,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).generates, generates);
 
         let _cmp: bool = CmpEQImpl_bool_bool(
-            IsConstexprName(string::to_string_view(&raw const (*name).value)),
+            IsConstexprName(<basic_string<i8>>::to_string_view(&raw const (*name).value)),
             !base_op_and_T_T_10d27(flags, abstract_type_flag::kConstexpr).base_op_lnot_const_daed5(),
         );
         rt::check!(_cmp, V8_Fatal, c"IsConstexprName(name->value) == !!(flags & AbstractTypeFlag::kConstexpr)");
@@ -4357,7 +4361,7 @@ pub mod conditional_annotation_type {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConditionalAnnotation {
-    pub condition: string,
+    pub condition: basic_string<i8>,
     pub type_: ConditionalAnnotationType,
 }
 
@@ -4369,31 +4373,31 @@ impl rt::Destroy for ConditionalAnnotation {
 impl ConditionalAnnotation {
     #[inline]
     pub unsafe fn torque_ctor_ConditionalAnnotation_ref_8a171(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, &raw const (*p1).condition);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).condition, &raw const (*p1).condition);
         (*this).type_ = (*p1).type_;
     }
 
     #[inline]
     pub unsafe fn torque_ctor_ConditionalAnnotation_ref_7c107(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).condition, &raw mut (*p1).condition);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).condition, &raw mut (*p1).condition);
         (*this).type_ = (*p1).type_;
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).condition, &raw const (*p1).condition);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).condition, &raw const (*p1).condition);
         (*this).type_ = (*p1).type_;
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).condition); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).condition); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AnnotationParameter {
-    pub string_value: string,
+    pub string_value: basic_string<i8>,
     pub int_value: i32,
     pub is_int: bool,
 }
@@ -4406,20 +4410,20 @@ impl rt::Destroy for AnnotationParameter {
 impl AnnotationParameter {
     #[inline]
     pub unsafe fn torque_ctor_AnnotationParameter_ref_8320a(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_value, &raw const (*p1).string_value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).string_value, &raw const (*p1).string_value);
         (*this).int_value = (*p1).int_value;
         (*this).is_int = (*p1).is_int;
     }
 
     #[inline]
     pub unsafe fn torque_ctor_AnnotationParameter_ref_89cdd(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).string_value, &raw mut (*p1).string_value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).string_value, &raw mut (*p1).string_value);
         (*this).int_value = (*p1).int_value;
         (*this).is_int = (*p1).is_int;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).string_value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).string_value); }
 }
 
 #[repr(C)]
@@ -4625,7 +4629,7 @@ pub static MacroDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInf
 #[derive(Clone, Copy)]
 pub struct MacroDeclaration {
     pub base: CallableDeclaration,
-    pub op: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub op: optional_string,
 }
 
 #[repr(C)]
@@ -4656,7 +4660,7 @@ impl MacroDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const MacroDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).op);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).op);
         CallableDeclaration::dtor(this as *mut CallableDeclaration);
     }
 
@@ -4678,7 +4682,7 @@ impl MacroDeclaration {
         pos: SourcePosition,
         transitioning: bool,
         name: *mut Identifier,
-        op: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        op: *mut optional_string,
         parameters: *mut ParameterList,
         return_type: *mut TypeExpression,
         labels: *mut LabelAndTypesVector,
@@ -4705,10 +4709,7 @@ impl MacroDeclaration {
         }
 
         *(this as *mut *const rt::Table) = &raw const MacroDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).op,
-            op,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).op, op);
 
         if (*parameters).implicit_kind == implicit_kind::kJSImplicit {
             {
@@ -4739,7 +4740,7 @@ pub static ExternalMacroDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt:
 #[derive(Clone, Copy)]
 pub struct ExternalMacroDeclaration {
     pub base: MacroDeclaration,
-    pub external_assembler_name: string,
+    pub external_assembler_name: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -4766,7 +4767,7 @@ impl ExternalMacroDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const ExternalMacroDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).external_assembler_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).external_assembler_name);
         MacroDeclaration::dtor(this as *mut MacroDeclaration);
     }
 
@@ -4780,15 +4781,15 @@ impl ExternalMacroDeclaration {
         this: *mut Self,
         pos: SourcePosition,
         transitioning: bool,
-        external_assembler_name: *mut string,
+        external_assembler_name: *mut basic_string<i8>,
         name: *mut Identifier,
-        op: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        op: *mut optional_string,
         parameters: *mut ParameterList,
         return_type: *mut TypeExpression,
         labels: *mut LabelAndTypesVector,
     ) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             rt::temp!(t_2, ParameterList);
             rt::temp!(t_3, LabelAndTypesVector);
             MacroDeclaration::ctor(
@@ -4798,10 +4799,7 @@ impl ExternalMacroDeclaration {
                 transitioning,
                 name,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                        t_1.p(),
-                        op,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_1.p(), op);
                     t_1.live()
                 },
                 {
@@ -4817,7 +4815,10 @@ impl ExternalMacroDeclaration {
         }
 
         *(this as *mut *const rt::Table) = &raw const ExternalMacroDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).external_assembler_name, external_assembler_name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
+            &raw mut (*this).external_assembler_name,
+            external_assembler_name,
+        );
     }
 }
 
@@ -4977,7 +4978,7 @@ impl TorqueMacroDeclaration {
         pos: SourcePosition,
         transitioning: bool,
         name: *mut Identifier,
-        op: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        op: *mut optional_string,
         parameters: *mut ParameterList,
         return_type: *mut TypeExpression,
         labels: *mut LabelAndTypesVector,
@@ -4986,7 +4987,7 @@ impl TorqueMacroDeclaration {
         body: __Cr_optional_15d95<*mut Statement>,
     ) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             rt::temp!(t_2, ParameterList);
             rt::temp!(t_3, LabelAndTypesVector);
             MacroDeclaration::ctor(
@@ -4996,10 +4997,7 @@ impl TorqueMacroDeclaration {
                 transitioning,
                 name,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                        t_1.p(),
-                        op,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_1.p(), op);
                     t_1.live()
                 },
                 {
@@ -5205,7 +5203,7 @@ pub struct TorqueBuiltinDeclaration {
     pub javascript_linkage: bool,
     pub has_custom_interface_descriptor: bool,
     pub supports_tsa: bool,
-    pub use_counter_name: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub use_counter_name: optional_string,
     pub body: __Cr_optional_15d95<*mut Statement>,
 }
 
@@ -5233,9 +5231,7 @@ impl TorqueBuiltinDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const TorqueBuiltinDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(
-            &raw mut (*this).use_counter_name,
-        );
+        optional_string::__Cr_dtor_32709(&raw mut (*this).use_counter_name);
         BuiltinDeclaration::dtor(this as *mut BuiltinDeclaration);
     }
 
@@ -5266,7 +5262,7 @@ impl TorqueBuiltinDeclaration {
         return_type: *mut TypeExpression,
         has_custom_interface_descriptor: bool,
         supports_tsa: bool,
-        use_counter_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        use_counter_name: *mut optional_string,
         body: __Cr_optional_15d95<*mut Statement>,
     ) {
         {
@@ -5289,10 +5285,7 @@ impl TorqueBuiltinDeclaration {
         *(this as *mut *const rt::Table) = &raw const TorqueBuiltinDeclaration_VTABLE.0.0.slots as *const rt::Table;
         (*this).has_custom_interface_descriptor = has_custom_interface_descriptor;
         (*this).supports_tsa = supports_tsa;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-            &raw mut (*this).use_counter_name,
-            use_counter_name,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_c1eb7(&raw mut (*this).use_counter_name, use_counter_name);
         (*this).body = body;
     }
 }
@@ -5664,7 +5657,7 @@ pub struct ExternConstDeclaration {
     pub base: Declaration,
     pub name: *mut Identifier,
     pub type_: *mut TypeExpression,
-    pub literal: string,
+    pub literal: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -5691,7 +5684,7 @@ impl ExternConstDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const ExternConstDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).literal);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).literal);
         Declaration::dtor(this as *mut Declaration);
     }
 
@@ -5706,14 +5699,14 @@ impl ExternConstDeclaration {
         pos: SourcePosition,
         name: *mut Identifier,
         type_: *mut TypeExpression,
-        literal: *mut string,
+        literal: *mut basic_string<i8>,
     ) {
         *(this as *mut Declaration) = Declaration::new(Self::kKind, pos);
 
         (*this).base.base.vptr = &raw const ExternConstDeclaration_VTABLE.0.0.slots as *const rt::Table;
         (*this).name = name;
         (*this).type_ = type_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).literal, literal);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).literal, literal);
     }
 }
 
@@ -5727,7 +5720,7 @@ pub static StructDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeIn
 #[derive(Clone, Copy)]
 pub struct StructDeclaration {
     pub base: TypeDeclaration,
-    pub flags: Flags<i32, i32>,
+    pub flags: Flags<i32>,
     pub methods: vector_Declaration_ptr,
     pub fields: vector_StructFieldExpression,
 }
@@ -5780,7 +5773,7 @@ impl StructDeclaration {
     #[inline]
     pub unsafe fn new(
         pos: SourcePosition,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         name: *mut Identifier,
         methods: *mut vector_Declaration_ptr,
         fields: *mut vector_StructFieldExpression,
@@ -5811,7 +5804,7 @@ pub struct BitFieldStructDeclaration {
     /// C++ scope (class or nested struct) where the hand-written
     /// `base::BitField<...>` typedefs live, harvested from `@cppScope('...')`.
     /// Empty means no C++ counterpart; Torque emits no drift asserts.
-    pub cpp_scope: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub cpp_scope: optional_string,
 }
 
 #[repr(C)]
@@ -5838,7 +5831,7 @@ impl BitFieldStructDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const BitFieldStructDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).cpp_scope);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).cpp_scope);
         vector_BitFieldDeclaration::__Cr_dtor_29b11(&raw mut (*this).fields);
         TypeDeclaration::dtor(this as *mut TypeDeclaration);
     }
@@ -5866,7 +5859,7 @@ impl BitFieldStructDeclaration {
         name: *mut Identifier,
         parent: *mut TypeExpression,
         fields: *mut vector_BitFieldDeclaration,
-        cpp_scope: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        cpp_scope: *mut optional_string,
     ) {
         *(this as *mut TypeDeclaration) = TypeDeclaration::new(Self::kKind, pos, name);
 
@@ -5874,10 +5867,7 @@ impl BitFieldStructDeclaration {
         (*this).parent = parent;
         (*this).fields = vector_BitFieldDeclaration::__Cr_new_T_8c437(fields);
 
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).cpp_scope,
-            cpp_scope,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).cpp_scope, cpp_scope);
     }
 }
 
@@ -5948,9 +5938,9 @@ pub static ClassDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInf
 #[derive(Clone, Copy)]
 pub struct ClassDeclaration {
     pub base: TypeDeclaration,
-    pub flags: Flags<i32, i32>,
+    pub flags: Flags<i32>,
     pub super_: *mut TypeExpression,
-    pub generates: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub generates: optional_string,
     pub methods: vector_Declaration_ptr,
     pub fields: vector_ClassFieldExpression,
     pub instance_type_constraints: InstanceTypeConstraints,
@@ -5981,7 +5971,7 @@ impl ClassDeclaration {
         *(this as *mut *const rt::Table) = &raw const ClassDeclaration_VTABLE.0.0.slots as *const rt::Table;
         vector_ClassFieldExpression::__Cr_dtor_c5cec(&raw mut (*this).fields);
         vector_Declaration_ptr::__Cr_dtor_29b11(&raw mut (*this).methods);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).generates);
+        optional_string::__Cr_dtor_32709(&raw mut (*this).generates);
         TypeDeclaration::dtor(this as *mut TypeDeclaration);
     }
 
@@ -6006,9 +5996,9 @@ impl ClassDeclaration {
         this: *mut Self,
         pos: SourcePosition,
         name: *mut Identifier,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         super_: *mut TypeExpression,
-        generates: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        generates: *mut optional_string,
         methods: *mut vector_Declaration_ptr,
         fields: *mut vector_ClassFieldExpression,
         instance_type_constraints: InstanceTypeConstraints,
@@ -6018,10 +6008,7 @@ impl ClassDeclaration {
         *(this as *mut *const rt::Table) = &raw const ClassDeclaration_VTABLE.0.0.slots as *const rt::Table;
         (*this).flags = flags;
         (*this).super_ = super_;
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-            &raw mut (*this).generates,
-            generates,
-        );
+        optional_string::__Cr_ctor_optional_string_ref_aba3b(&raw mut (*this).generates, generates);
 
         (*this).methods = vector_Declaration_ptr::__Cr_new_T_8c437(methods);
 
@@ -6047,7 +6034,7 @@ pub static CppIncludeDeclaration_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::Ty
 #[derive(Clone, Copy)]
 pub struct CppIncludeDeclaration {
     pub base: Declaration,
-    pub include_path: string,
+    pub include_path: basic_string<i8>,
     pub include_selector: IncludeSelector,
 }
 
@@ -6075,7 +6062,7 @@ impl CppIncludeDeclaration {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.base.vptr = &raw const CppIncludeDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).include_path);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).include_path);
         Declaration::dtor(this as *mut Declaration);
     }
 
@@ -6088,13 +6075,13 @@ impl CppIncludeDeclaration {
     pub unsafe fn ctor(
         this: *mut Self,
         pos: SourcePosition,
-        include_path: *mut string,
+        include_path: *mut basic_string<i8>,
         include_selector: IncludeSelector,
     ) {
         *(this as *mut Declaration) = Declaration::new(Self::kKind, pos);
 
         (*this).base.base.vptr = &raw const CppIncludeDeclaration_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).include_path, include_path);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).include_path, include_path);
         (*this).include_selector = include_selector;
     }
 }
@@ -6184,9 +6171,9 @@ pub struct CurrentAst {
 
 pub unsafe fn MakeNode_f8e1(
     args: *mut Identifier,
-    args_2: Flags<i32, i32>,
+    args_2: Flags<i32>,
     args_3: __Cr_optional_15d95<*mut TypeExpression>,
-    args_4: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_4: *mut optional_string,
 ) -> *mut AbstractTypeDeclaration {
     Ast::AddNode::<AbstractTypeDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6202,9 +6189,9 @@ pub unsafe fn MakeNode_f8e1(
 
 pub unsafe fn MakeNode_27a7(
     args: *mut Identifier,
-    args_2: Flags<i32, i32>,
+    args_2: Flags<i32>,
     args_3: *mut TypeExpression,
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) -> *mut AbstractTypeDeclaration {
     Ast::AddNode::<AbstractTypeDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6240,7 +6227,7 @@ pub unsafe fn MakeNode_f2ba(
     args: *mut Identifier,
     args_2: AbstractTypeFlag,
     args_3: __Cr_optional_15d95<*mut TypeExpression>,
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) -> *mut AbstractTypeDeclaration {
     Ast::AddNode::<AbstractTypeDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6276,7 +6263,7 @@ pub unsafe fn MakeNode_2410(
     args: *mut Identifier,
     args_2: AbstractTypeFlag,
     args_3: *mut TypeExpression,
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) -> *mut AbstractTypeDeclaration {
     Ast::AddNode::<AbstractTypeDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6293,7 +6280,7 @@ pub unsafe fn MakeNode_2410(
 pub unsafe fn MakeNode_AssertStatement_20bb(
     args: AssertStatement_AssertKind,
     args_2: *mut Expression,
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
 ) -> *mut AssertStatement {
     Ast::AddNode::<AssertStatement>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6308,7 +6295,7 @@ pub unsafe fn MakeNode_AssertStatement_20bb(
 
 pub unsafe fn MakeNode_7ce7(
     args: *mut Expression,
-    args_2: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_2: *mut optional_string,
     mut args_3: *mut Expression,
 ) -> *mut AssignmentExpression {
     Ast::AddNode::<AssignmentExpression>(
@@ -6363,7 +6350,7 @@ pub unsafe fn MakeNode_0864(
     args: *mut Identifier,
     args_2: *mut TypeExpression,
     args_3: *mut vector_BitFieldDeclaration,
-    args_4: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_4: *mut optional_string,
 ) -> *mut BitFieldStructDeclaration {
     Ast::AddNode::<BitFieldStructDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6455,9 +6442,9 @@ pub unsafe fn MakeNode_ClassBody_9ec4(
 
 pub unsafe fn MakeNode_ClassDeclaration_5d6a(
     args: *mut Identifier,
-    args_2: Flags<i32, i32>,
+    args_2: Flags<i32>,
     args_3: *mut TypeExpression,
-    args_4: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_4: *mut optional_string,
     args_5: *mut vector_Declaration_ptr,
     args_6: *mut vector_ClassFieldExpression,
     mut args_7: InstanceTypeConstraints,
@@ -6532,7 +6519,7 @@ pub unsafe fn MakeNode_ContinueStatement() -> *mut ContinueStatement {
     )
 }
 
-pub unsafe fn MakeNode_2dbc(args: *mut string, mut args_2: IncludeSelector) -> *mut CppIncludeDeclaration {
+pub unsafe fn MakeNode_2dbc(args: *mut basic_string<i8>, mut args_2: IncludeSelector) -> *mut CppIncludeDeclaration {
     Ast::AddNode::<CppIncludeDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
         make_unique_b8e4(
@@ -6594,7 +6581,7 @@ pub unsafe fn MakeNode_09e3(args: *mut Expression) -> *mut ExpressionStatement {
 pub unsafe fn MakeNode_2755(
     args: *mut Identifier,
     args_2: *mut BasicTypeExpression,
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
 ) -> *mut ExternConstDeclaration {
     Ast::AddNode::<ExternConstDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6610,7 +6597,7 @@ pub unsafe fn MakeNode_2755(
 pub unsafe fn MakeNode_261a(
     args: *mut Identifier,
     args_2: *mut TypeExpression,
-    args_3: *mut string,
+    args_3: *mut basic_string<i8>,
 ) -> *mut ExternConstDeclaration {
     Ast::AddNode::<ExternConstDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
@@ -6645,9 +6632,9 @@ pub unsafe fn MakeNode_0b0f(
 
 pub unsafe fn MakeNode_ef22(
     args: bool,
-    args_2: *mut string,
+    args_2: *mut basic_string<i8>,
     mut args_3: *mut Identifier,
-    args_4: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_4: *mut optional_string,
     args_5: *mut ParameterList,
     mut args_6: *mut TypeExpression,
     args_7: *mut LabelAndTypesVector,
@@ -6783,7 +6770,7 @@ pub unsafe fn MakeNode_Identifier_const_i8_ptr(args: *const i8) -> *mut Identifi
     )
 }
 
-pub unsafe fn MakeNode_Identifier_string(args: *mut string) -> *mut Identifier {
+pub unsafe fn MakeNode_Identifier_string(args: *mut basic_string<i8>) -> *mut Identifier {
     Ast::AddNode::<Identifier>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
         make_unique_Identifier_8a2e(
@@ -6924,7 +6911,10 @@ pub unsafe fn MakeNode_1fed(args: *mut Expression, args_2: *mut Expression) -> *
     )
 }
 
-pub unsafe fn MakeNode_f048(args: *mut string, args_2: *mut vector_Declaration_ptr) -> *mut NamespaceDeclaration {
+pub unsafe fn MakeNode_f048(
+    args: *mut basic_string<i8>,
+    args_2: *mut vector_Declaration_ptr,
+) -> *mut NamespaceDeclaration {
     Ast::AddNode::<NamespaceDeclaration>(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
         make_unique_40a9(ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(), args, args_2),
@@ -7063,7 +7053,7 @@ pub unsafe fn MakeNode_b79f(args: *mut Statement) -> *mut StatementExpression {
     )
 }
 
-pub unsafe fn MakeNode_StringLiteralExpression_string(args: *mut string) -> *mut StringLiteralExpression {
+pub unsafe fn MakeNode_StringLiteralExpression_string(args: *mut basic_string<i8>) -> *mut StringLiteralExpression {
     Ast::AddNode_StringLiteralExpression(
         ContextualVariable::<CurrentAst, Ast>::base_Get_55196(),
         make_unique_43bf(ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(), args),
@@ -7071,7 +7061,7 @@ pub unsafe fn MakeNode_StringLiteralExpression_string(args: *mut string) -> *mut
 }
 
 pub unsafe fn MakeNode_a499(
-    args: Flags<i32, i32>,
+    args: Flags<i32>,
     args_2: *mut Identifier,
     args_3: *mut vector_Declaration_ptr,
     args_4: *mut vector_StructFieldExpression,
@@ -7117,7 +7107,7 @@ pub unsafe fn MakeNode_731c(
     mut args_5: *mut TypeExpression,
     mut args_6: bool,
     mut args_7: bool,
-    args_8: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_8: *mut optional_string,
     mut args_9: __Cr_optional_15d95<*mut Statement>,
 ) -> *mut TorqueBuiltinDeclaration {
     Ast::AddNode::<TorqueBuiltinDeclaration>(
@@ -7140,7 +7130,7 @@ pub unsafe fn MakeNode_731c(
 pub unsafe fn MakeNode_e5f5(
     args: bool,
     args_2: *mut Identifier,
-    args_3: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_3: *mut optional_string,
     args_4: *mut ParameterList,
     mut args_5: *mut TypeExpression,
     args_6: *mut LabelAndTypesVector,
@@ -7168,7 +7158,7 @@ pub unsafe fn MakeNode_e5f5(
 pub unsafe fn MakeNode_30a5(
     args: bool,
     args_2: *mut Identifier,
-    args_3: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    args_3: *mut optional_string,
     args_4: *mut ParameterList,
     mut args_5: *mut TypeExpression,
     args_6: *mut LabelAndTypesVector,
@@ -7358,12 +7348,15 @@ pub unsafe fn MakeNode_WhileStatement_ef41(args: *mut Expression, args_2: *mut S
 }
 
 #[inline]
-pub unsafe fn MakeFieldAccessExpression(object: *mut Expression, field: *mut string) -> *mut FieldAccessExpression {
-    rt::temp!(t_1, string);
+pub unsafe fn MakeFieldAccessExpression(
+    object: *mut Expression,
+    field: *mut basic_string<i8>,
+) -> *mut FieldAccessExpression {
+    rt::temp!(t_1, basic_string<i8>);
     MakeNode_8cf2(
         object,
         MakeNode_Identifier_string({
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), field);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), field);
             t_1.live()
         }),
     )
@@ -7372,11 +7365,11 @@ pub unsafe fn MakeFieldAccessExpression(object: *mut Expression, field: *mut str
 #[inline]
 pub unsafe fn MakeIdentifierExpression_vector_string(
     namespace_qualification: *mut vector_string,
-    name: *mut string,
+    name: *mut basic_string<i8>,
     args: *mut vector_TypeExpression_ptr,
 ) -> *mut IdentifierExpression {
     rt::temp!(t_2, vector_string);
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     rt::temp!(t_3, vector_TypeExpression_ptr);
     MakeNode_d077(
         {
@@ -7384,7 +7377,7 @@ pub unsafe fn MakeIdentifierExpression_vector_string(
             t_2.live()
         },
         MakeNode_Identifier_string({
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             t_1.live()
         }),
         {
@@ -7395,9 +7388,9 @@ pub unsafe fn MakeIdentifierExpression_vector_string(
 }
 
 #[inline]
-pub unsafe fn MakeIdentifierExpression(name: *mut string) -> *mut IdentifierExpression {
+pub unsafe fn MakeIdentifierExpression(name: *mut basic_string<i8>) -> *mut IdentifierExpression {
     rt::temp!(t_2, vector_string);
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     rt::temp!(t_3, vector_TypeExpression_ptr);
     MakeIdentifierExpression_vector_string(
         {
@@ -7405,7 +7398,7 @@ pub unsafe fn MakeIdentifierExpression(name: *mut string) -> *mut IdentifierExpr
             t_2.live()
         },
         {
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             t_1.live()
         },
         {
@@ -7430,16 +7423,16 @@ pub unsafe fn MakeCallExpression_IdentifierExpression_ptr(
 
 #[inline]
 pub unsafe fn MakeCallExpression(
-    callee: *mut string,
+    callee: *mut basic_string<i8>,
     arguments: *mut __Cr_vector_Expression_ptr_8aae8,
     labels: *mut __Cr_vector_Identifier_ptr_91199,
 ) -> *mut CallExpression {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     rt::temp!(t_2, __Cr_vector_Expression_ptr_8aae8);
     rt::temp!(t_3, __Cr_vector_Identifier_ptr_91199);
     MakeCallExpression_IdentifierExpression_ptr(
         MakeIdentifierExpression({
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), callee);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), callee);
             t_1.live()
         }),
         {
@@ -7455,14 +7448,14 @@ pub unsafe fn MakeCallExpression(
 
 #[inline]
 pub unsafe fn MakeConstDeclarationStatement(
-    name: *mut string,
+    name: *mut basic_string<i8>,
     initializer: *mut Expression,
 ) -> *mut VarDeclarationStatement {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     MakeNode_1904(
         /* const_qualified= */ true,
         MakeNode_Identifier_string({
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             t_1.live()
         }),
         __Cr_optional_15d95::<*mut TypeExpression>::__Cr_new_192e9(),

@@ -13,13 +13,12 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_WasmModuleSourceMap,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmModuleSourceMapTest;
 use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithZoneMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -39,7 +38,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmModuleSourceMapTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -73,13 +72,17 @@ pub static WasmModuleSourceMapTest_VTABLE: rt::Const<(rt::VTable<WasmModuleSourc
 impl WasmModuleSourceMapTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmModuleSourceMapTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -120,11 +123,8 @@ pub static WasmModuleSourceMapTest_InvalidSourceMap_Test_VTABLE: rt::Const<(
 
 impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
     pub unsafe fn TestBody(this: *mut Self) {
-        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let i_isolate = WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<TestWithIsolate>,
         );
         let v8_isolate = i_isolate as *mut Isolate;
         // Incomplete source map without "sources" entry.
@@ -152,7 +152,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -165,7 +165,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         34,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -203,7 +203,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -216,7 +216,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -254,7 +254,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -267,7 +267,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         58,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -305,7 +305,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -318,7 +318,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         70,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -358,7 +358,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -371,7 +371,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -411,7 +411,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -424,7 +424,7 @@ impl WasmModuleSourceMapTest_InvalidSourceMap_Test {
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -453,11 +453,11 @@ pub static WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_() {
     *WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e2c);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvalidSourceMap".as_ptr(),
@@ -467,7 +467,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_InvalidSourceMap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -542,11 +542,8 @@ impl WasmModuleSourceMapTest_HasSource_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let i_isolate = WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<TestWithIsolate>,
         );
         let v8_isolate = i_isolate as *mut Isolate;
         let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -568,7 +565,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -581,7 +578,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -609,7 +606,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -622,7 +619,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -650,7 +647,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -663,7 +660,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -691,7 +688,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -704,7 +701,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         113,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -732,7 +729,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -745,7 +742,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         114,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -773,7 +770,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -786,7 +783,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         115,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -814,7 +811,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -827,7 +824,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         116,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -855,7 +852,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -868,7 +865,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         117,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -896,7 +893,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -909,7 +906,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         118,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -937,7 +934,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -950,7 +947,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -978,7 +975,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -991,7 +988,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1019,7 +1016,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_46, Message);
-                    rt::temp!(t_49, string);
+                    rt::temp!(t_49, basic_string<i8>);
                     rt::temp!(t_48, AssertHelper);
                     Message::ctor(t_46.p());
                     let a_47 = t_46.live() as *const Message;
@@ -1032,7 +1029,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_49.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1060,7 +1057,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -1073,7 +1070,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1101,7 +1098,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_54, Message);
-                    rt::temp!(t_57, string);
+                    rt::temp!(t_57, basic_string<i8>);
                     rt::temp!(t_56, AssertHelper);
                     Message::ctor(t_54.p());
                     let a_55 = t_54.live() as *const Message;
@@ -1114,7 +1111,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_57.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1142,7 +1139,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_58, Message);
-                    rt::temp!(t_61, string);
+                    rt::temp!(t_61, basic_string<i8>);
                     rt::temp!(t_60, AssertHelper);
                     Message::ctor(t_58.p());
                     let a_59 = t_58.live() as *const Message;
@@ -1155,7 +1152,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         124,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_61.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1183,7 +1180,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_62, Message);
-                    rt::temp!(t_65, string);
+                    rt::temp!(t_65, basic_string<i8>);
                     rt::temp!(t_64, AssertHelper);
                     Message::ctor(t_62.p());
                     let a_63 = t_62.live() as *const Message;
@@ -1196,7 +1193,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         125,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_65.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1224,7 +1221,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_66, Message);
-                    rt::temp!(t_69, string);
+                    rt::temp!(t_69, basic_string<i8>);
                     rt::temp!(t_68, AssertHelper);
                     Message::ctor(t_66.p());
                     let a_67 = t_66.live() as *const Message;
@@ -1237,7 +1234,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_69.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1265,7 +1262,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_70, Message);
-                    rt::temp!(t_73, string);
+                    rt::temp!(t_73, basic_string<i8>);
                     rt::temp!(t_72, AssertHelper);
                     Message::ctor(t_70.p());
                     let a_71 = t_70.live() as *const Message;
@@ -1278,7 +1275,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_73.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1306,7 +1303,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_74, Message);
-                    rt::temp!(t_77, string);
+                    rt::temp!(t_77, basic_string<i8>);
                     rt::temp!(t_76, AssertHelper);
                     Message::ctor(t_74.p());
                     let a_75 = t_74.live() as *const Message;
@@ -1319,7 +1316,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_77.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1347,7 +1344,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_78, Message);
-                    rt::temp!(t_81, string);
+                    rt::temp!(t_81, basic_string<i8>);
                     rt::temp!(t_80, AssertHelper);
                     Message::ctor(t_78.p());
                     let a_79 = t_78.live() as *const Message;
@@ -1360,7 +1357,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_81.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1388,7 +1385,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_82, Message);
-                    rt::temp!(t_85, string);
+                    rt::temp!(t_85, basic_string<i8>);
                     rt::temp!(t_84, AssertHelper);
                     Message::ctor(t_82.p());
                     let a_83 = t_82.live() as *const Message;
@@ -1401,7 +1398,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_85.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1429,7 +1426,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_86, Message);
-                    rt::temp!(t_89, string);
+                    rt::temp!(t_89, basic_string<i8>);
                     rt::temp!(t_88, AssertHelper);
                     Message::ctor(t_86.p());
                     let a_87 = t_86.live() as *const Message;
@@ -1442,7 +1439,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_89.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1470,7 +1467,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_90, Message);
-                    rt::temp!(t_93, string);
+                    rt::temp!(t_93, basic_string<i8>);
                     rt::temp!(t_92, AssertHelper);
                     Message::ctor(t_90.p());
                     let a_91 = t_90.live() as *const Message;
@@ -1483,7 +1480,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         132,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_93.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1511,7 +1508,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_94, Message);
-                    rt::temp!(t_97, string);
+                    rt::temp!(t_97, basic_string<i8>);
                     rt::temp!(t_96, AssertHelper);
                     Message::ctor(t_94.p());
                     let a_95 = t_94.live() as *const Message;
@@ -1524,7 +1521,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         133,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_97.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1552,7 +1549,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_98, Message);
-                    rt::temp!(t_101, string);
+                    rt::temp!(t_101, basic_string<i8>);
                     rt::temp!(t_100, AssertHelper);
                     Message::ctor(t_98.p());
                     let a_99 = t_98.live() as *const Message;
@@ -1565,7 +1562,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_101.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1593,7 +1590,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_102, Message);
-                    rt::temp!(t_105, string);
+                    rt::temp!(t_105, basic_string<i8>);
                     rt::temp!(t_104, AssertHelper);
                     Message::ctor(t_102.p());
                     let a_103 = t_102.live() as *const Message;
@@ -1606,7 +1603,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_105.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1634,7 +1631,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_106, Message);
-                    rt::temp!(t_109, string);
+                    rt::temp!(t_109, basic_string<i8>);
                     rt::temp!(t_108, AssertHelper);
                     Message::ctor(t_106.p());
                     let a_107 = t_106.live() as *const Message;
@@ -1647,7 +1644,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         136,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_109.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1675,7 +1672,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_110, Message);
-                    rt::temp!(t_113, string);
+                    rt::temp!(t_113, basic_string<i8>);
                     rt::temp!(t_112, AssertHelper);
                     Message::ctor(t_110.p());
                     let a_111 = t_110.live() as *const Message;
@@ -1688,7 +1685,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_113.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1716,7 +1713,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_114, Message);
-                    rt::temp!(t_117, string);
+                    rt::temp!(t_117, basic_string<i8>);
                     rt::temp!(t_116, AssertHelper);
                     Message::ctor(t_114.p());
                     let a_115 = t_114.live() as *const Message;
@@ -1729,7 +1726,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_117.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1757,7 +1754,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_118, Message);
-                    rt::temp!(t_121, string);
+                    rt::temp!(t_121, basic_string<i8>);
                     rt::temp!(t_120, AssertHelper);
                     Message::ctor(t_118.p());
                     let a_119 = t_118.live() as *const Message;
@@ -1770,7 +1767,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_121.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1798,7 +1795,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_122, Message);
-                    rt::temp!(t_125, string);
+                    rt::temp!(t_125, basic_string<i8>);
                     rt::temp!(t_124, AssertHelper);
                     Message::ctor(t_122.p());
                     let a_123 = t_122.live() as *const Message;
@@ -1811,7 +1808,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_125.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1839,7 +1836,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_126, Message);
-                    rt::temp!(t_129, string);
+                    rt::temp!(t_129, basic_string<i8>);
                     rt::temp!(t_128, AssertHelper);
                     Message::ctor(t_126.p());
                     let a_127 = t_126.live() as *const Message;
@@ -1852,7 +1849,7 @@ impl WasmModuleSourceMapTest_HasSource_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_129.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1882,11 +1879,11 @@ pub static WasmModuleSourceMapTest_HasSource_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmModuleSourceMapTest_HasSource_Test_test_info_() {
     *WasmModuleSourceMapTest_HasSource_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_549b);
-            string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HasSource".as_ptr(),
@@ -1896,7 +1893,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_HasSource_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1971,11 +1968,8 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let i_isolate = WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<TestWithIsolate>,
         );
         let v8_isolate = i_isolate as *mut Isolate;
         let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -1997,7 +1991,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2010,7 +2004,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         156,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2038,7 +2032,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -2051,7 +2045,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         158,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2079,7 +2073,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -2092,7 +2086,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         159,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2120,7 +2114,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2133,7 +2127,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         160,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2161,7 +2155,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2174,7 +2168,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2202,7 +2196,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -2215,7 +2209,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2243,7 +2237,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -2256,7 +2250,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2284,7 +2278,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -2297,7 +2291,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2325,7 +2319,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -2338,7 +2332,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2366,7 +2360,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_38, Message);
-                    rt::temp!(t_41, string);
+                    rt::temp!(t_41, basic_string<i8>);
                     rt::temp!(t_40, AssertHelper);
                     Message::ctor(t_38.p());
                     let a_39 = t_38.live() as *const Message;
@@ -2379,7 +2373,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_41.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2407,7 +2401,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_42, Message);
-                    rt::temp!(t_45, string);
+                    rt::temp!(t_45, basic_string<i8>);
                     rt::temp!(t_44, AssertHelper);
                     Message::ctor(t_42.p());
                     let a_43 = t_42.live() as *const Message;
@@ -2420,7 +2414,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         167,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_45.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2448,7 +2442,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_46, Message);
-                    rt::temp!(t_49, string);
+                    rt::temp!(t_49, basic_string<i8>);
                     rt::temp!(t_48, AssertHelper);
                     Message::ctor(t_46.p());
                     let a_47 = t_46.live() as *const Message;
@@ -2461,7 +2455,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         168,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_49.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2489,7 +2483,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_50, Message);
-                    rt::temp!(t_53, string);
+                    rt::temp!(t_53, basic_string<i8>);
                     rt::temp!(t_52, AssertHelper);
                     Message::ctor(t_50.p());
                     let a_51 = t_50.live() as *const Message;
@@ -2502,7 +2496,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         169,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_53.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2530,7 +2524,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_54, Message);
-                    rt::temp!(t_57, string);
+                    rt::temp!(t_57, basic_string<i8>);
                     rt::temp!(t_56, AssertHelper);
                     Message::ctor(t_54.p());
                     let a_55 = t_54.live() as *const Message;
@@ -2543,7 +2537,7 @@ impl WasmModuleSourceMapTest_HasValidEntry_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_57.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2572,11 +2566,11 @@ pub static WasmModuleSourceMapTest_HasValidEntry_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_WasmModuleSourceMapTest_HasValidEntry_Test_test_info_() {
     *WasmModuleSourceMapTest_HasValidEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6588);
-        string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HasValidEntry".as_ptr(),
@@ -2586,7 +2580,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_HasValidEntry_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2661,11 +2655,8 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let i_isolate = WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<TestWithIsolate>,
         );
         let v8_isolate = i_isolate as *mut Isolate;
         let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -2687,7 +2678,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -2700,7 +2691,7 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2718,13 +2709,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"./test.h\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x47A).c_str()".as_ptr(),
                     c"./test.h".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_6.p(), src_map_ptr.op_arrow(), 0x47A);
                         t_6.live()
                     }),
@@ -2751,13 +2742,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"./test.h\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x4A9).c_str()".as_ptr(),
                     c"./test.h".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_10.p(), src_map_ptr.op_arrow(), 0x4A9);
                         t_10.live()
                     }),
@@ -2784,13 +2775,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_14, string);
+                rt::temp!(t_14, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x500).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_14.p(), src_map_ptr.op_arrow(), 0x500);
                         t_14.live()
                     }),
@@ -2817,13 +2808,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_18, string);
+                rt::temp!(t_18, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x521).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_18.p(), src_map_ptr.op_arrow(), 0x521);
                         t_18.live()
                     }),
@@ -2850,13 +2841,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_22, string);
+                rt::temp!(t_22, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x541).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_22.p(), src_map_ptr.op_arrow(), 0x541);
                         t_22.live()
                     }),
@@ -2883,13 +2874,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_26, string);
+                rt::temp!(t_26, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x560).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_26.p(), src_map_ptr.op_arrow(), 0x560);
                         t_26.live()
                     }),
@@ -2916,13 +2907,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_30, string);
+                rt::temp!(t_30, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x57D).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_30.p(), src_map_ptr.op_arrow(), 0x57D);
                         t_30.live()
                     }),
@@ -2949,13 +2940,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_34, string);
+                rt::temp!(t_34, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x597).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_34.p(), src_map_ptr.op_arrow(), 0x597);
                         t_34.live()
                     }),
@@ -2982,13 +2973,13 @@ impl WasmModuleSourceMapTest_GetFilename_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_38, string);
+                rt::temp!(t_38, basic_string<i8>);
                 CmpHelperSTREQ(
                     &raw mut gtest_ar,
                     c"\"main.cpp\"".as_ptr(),
                     c"src_map_ptr->GetFilename(0x5B7).c_str()".as_ptr(),
                     c"main.cpp".as_ptr(),
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         WasmModuleSourceMap::GetFilename(t_38.p(), src_map_ptr.op_arrow(), 0x5B7);
                         t_38.live()
                     }),
@@ -3027,11 +3018,11 @@ pub static WasmModuleSourceMapTest_GetFilename_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_WasmModuleSourceMapTest_GetFilename_Test_test_info_() {
     *WasmModuleSourceMapTest_GetFilename_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_1fd0_a1fd0);
-            string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GetFilename".as_ptr(),
@@ -3041,7 +3032,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_GetFilename_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3116,11 +3107,8 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
         let mut src_map: [i8; 190] = const {
             rt::chars(b"{\"version\":3,\"sources\":[\"./test.h\",\"main.cpp\"],\"names\":[],\"mappings\":\"6/BAGA,0DAIA,2DAIA,IAEA,+BACA,wCADA,mBAGA,4CCXA,6BACA,IACA,4BACA,gBADA,mBAIA,4BACA,QADA,mBAIA,4BACA,gBADA,mBAVA,mBAcA\"}")
         };
-        let i_isolate = WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(
-            this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        let i_isolate = WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            this as *const WithInternalIsolateMixin<TestWithIsolate>,
         );
         let v8_isolate = i_isolate as *mut Isolate;
         let src_map_str = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
@@ -3142,7 +3130,7 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -3155,7 +3143,7 @@ impl WasmModuleSourceMapTest_SourceLine_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3428,11 +3416,11 @@ pub static WasmModuleSourceMapTest_SourceLine_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmModuleSourceMapTest_SourceLine_Test_test_info_() {
     *WasmModuleSourceMapTest_SourceLine_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3c9a);
-            string::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmModuleSourceMapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SourceLine".as_ptr(),
@@ -3442,7 +3430,7 @@ pub unsafe fn start_WasmModuleSourceMapTest_SourceLine_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/wasm-module-sourcemap-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -11,7 +11,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_Global, vector_JsType, vector_WasmSignature};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
@@ -346,9 +346,12 @@ pub unsafe fn EncodeF64(buf: *mut vector_JsType, value: f64) {
     }
 }
 
-pub unsafe fn EncodeString(buf: *mut vector_JsType, str_: *const string) {
-    EncodeU32(buf, string::__Cr_size_const_a6eef(str_) as u32);
-    for c in rt::values(string::__Cr_begin_const_a7072(str_).__i_, string::__Cr_end_const_83253(str_).__i_) {
+pub unsafe fn EncodeString(buf: *mut vector_JsType, str_: *const basic_string<i8>) {
+    EncodeU32(buf, <basic_string<i8>>::__Cr_size_const_a6eef(str_) as u32);
+    for c in rt::values(
+        <basic_string<i8>>::__Cr_begin_const_a7072(str_).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(str_).__i_,
+    ) {
         vector_JsType::__Cr_push_back_T_780bf(buf, c as u8);
     }
 }
@@ -472,13 +475,13 @@ impl WasmBuilder {
             EncodeU32(&raw mut sec, num_imports as u32);
             for i in 0..num_imports {
                 {
-                    rt::temp!(t_1, string);
-                    string::ctor_0(t_1.p(), c"m".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"m".as_ptr(), rt::zeroed!(allocator<i8>));
                     EncodeString(&raw mut sec, t_1.live());
                 }
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_2.p(), c"f".as_ptr(), {
                         to_string_usize(t_3.p(), i);
                         t_3.live()
@@ -578,8 +581,8 @@ impl WasmBuilder {
             EncodeU32(&raw mut sec, num_exports);
             for i in 0..num_funcs {
                 {
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3740(t_4.p(), c"e".as_ptr(), {
                         to_string_usize(t_5.p(), i);
                         t_5.live()
@@ -591,8 +594,8 @@ impl WasmBuilder {
             }
             if (*ret).memory {
                 {
-                    rt::temp!(t_6, string);
-                    string::ctor_0(t_6.p(), c"mem".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_6, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"mem".as_ptr(), rt::zeroed!(allocator<i8>));
                     EncodeString(&raw mut sec, t_6.live());
                 }
                 vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 2);
@@ -600,8 +603,8 @@ impl WasmBuilder {
             }
             if (*ret).table {
                 {
-                    rt::temp!(t_7, string);
-                    string::ctor_0(t_7.p(), c"tab".as_ptr(), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_7, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_7.p(), c"tab".as_ptr(), rt::zeroed!(allocator<i8>));
                     EncodeString(&raw mut sec, t_7.live());
                 }
                 vector_JsType::__Cr_push_back_T_780bf(&raw mut sec, 1);
@@ -615,8 +618,8 @@ impl WasmBuilder {
             ) {
                 if (*g).mut_ {
                     {
-                        rt::temp!(t_9, string);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_9, basic_string<i8>);
+                        rt::temp!(t_8, basic_string<i8>);
                         op_add_i8_char_traits_i8_allocator_i8_3740(t_8.p(), c"g".as_ptr(), {
                             to_string_usize(t_9.p(), g_exp);
                             t_9.live()

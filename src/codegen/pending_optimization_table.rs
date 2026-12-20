@@ -30,7 +30,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::True;
 use crate::src::objects::oddball_predicates::{IsTheHole, IsUndefined};
 use crate::src::objects::shared_function_info::{IsCompiledScope, SharedFunctionInfo};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl ManualOptimizationTable {
@@ -98,7 +98,7 @@ impl ManualOptimizationTable {
     /// function.
     pub unsafe fn IsMarkedForManualOptimization(
         isolate: *mut Isolate,
-        function: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<JSFunction>,
     ) -> bool {
         let table = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Heap::functions_marked_for_manual_optimization(Isolate::heap(isolate)),
@@ -174,7 +174,7 @@ impl ManualOptimizationTable {
     /// function.
     pub unsafe fn IsMarkedForDisabledEagerInlining(
         isolate: *mut LocalIsolate,
-        function: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        function: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) -> bool {
         if !(*v8_flags.p()).allow_natives_syntax.to_bool() {
             return false;

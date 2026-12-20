@@ -24,6 +24,7 @@ use crate::src::builtins::builtins_descriptors::{
     Builtin_DebugBreakTrampoline_InterfaceDescriptor_ParameterIndices, Builtin_ReturnReceiver_InterfaceDescriptor,
     Builtin_ReturnReceiver_InterfaceDescriptor_ParameterIndices,
 };
+use crate::src::builtins::builtins_utils::BuiltinArguments;
 use crate::src::builtins::copies::lib::source_location::{
     __Cr_source_location___impl_value_06dbc, __Cr_source_location___impl_value_0d835,
     __Cr_source_location___impl_value_1271f, __Cr_source_location___impl_value_174ad,
@@ -100,14 +101,13 @@ use crate::src::codegen::tnode::{
 };
 use crate::src::codegen::x64::macro_assembler_x64::MacroAssembler;
 use crate::src::common::globals::{
-    JSParameterCount, SaveFPRegsMode, argv_mode, branch_hint, goto_hint, isolate_marking_flag, kEnumerationOrder,
-    kSystemPointerSizeLog2, kTaggedAligned, kTaggedSizeLog2, language_mode, save_fp_regs_mode,
+    JSParameterCount, LanguageModeSize, SaveFPRegsMode, argv_mode, branch_hint, goto_hint, isolate_marking_flag,
+    kDontAdaptArgumentsSentinel, kEnumerationOrder, kSystemPointerSizeLog2, kTaggedAligned, kTaggedSizeLog2,
+    language_mode, save_fp_regs_mode,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode_34a6,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAnyNotSmi_1,
-    CodeAssembler_CheckedNode_Object_0, CodeAssembler_CheckedNode_Object_1, CodeAssembler_MessageWithSourceLocation,
-    TypedCodeAssemblerVariable, check_bounds,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
+    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable, check_bounds,
 };
 use crate::src::copies::base::flags::op_or_Flags_Flag_usize_ref;
 use crate::src::execution::frame_constants::BuiltinExitFrameConstants;
@@ -204,19 +204,20 @@ impl CopyFastSmiOrObjectElementsAssembler {
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_95122.p() }),
         );
         // Load the {object}s elements.
-        let source = CodeAssembler_CheckedNode_Object_1::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast_T::<Object>(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeStubAssembler::LoadObjectField(
-                this as *mut CodeStubAssembler,
-                TNode::<HeapObject>::new_T::<JSObject>(js_object),
-                offset_of!(JSObject, elements_) as i32,
-            ),
-            rt::EMPTY.as_ptr(),
-        ));
+        let source =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_FixedArrayBase(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                CodeStubAssembler::LoadObjectField(
+                    this as *mut CodeStubAssembler,
+                    TNode::<HeapObject>::new_T::<JSObject>(js_object),
+                    offset_of!(JSObject, elements_) as i32,
+                ),
+                rt::EMPTY.as_ptr(),
+            ));
         let target = CodeStubAssembler::CloneFixedArray(
             this as *mut CodeStubAssembler,
             source,
-            Flags::<i32, i32>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kFixedArrays),
+            <Flags<i32>>::base_new_T_a7beb(code_stub_assembler_extract_fixed_array_flag::kFixedArrays),
         );
         CodeStubAssembler::StoreObjectField_TNode_Object(
             this as *mut CodeStubAssembler,
@@ -557,8 +558,8 @@ impl DebugBreakTrampolineAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::isolate_address(),
         );
-        let shared =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_SharedFunctionInfo(&mut CodeAssembler::Cast_T::<Object>(
+        let shared = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_SharedFunctionInfo(
+            &mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 CodeStubAssembler::LoadObjectField(
                     this as *mut CodeStubAssembler,
@@ -566,8 +567,9 @@ impl DebugBreakTrampolineAssembler {
                     offset_of!(JSFunction, shared_function_info_) as i32,
                 ),
                 rt::EMPTY.as_ptr(),
-            ));
-        let result = CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+            ),
+        );
+        let result = <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_1647::<ExternalReference, SharedFunctionInfo>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -2135,7 +2137,7 @@ impl DeletePropertyBaseAssembler {
             goto_hint::kNone,
         );
         let new_properties =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 CodeAssembler::CallRuntime_FunctionId_TNode_Object_T_1410::<NameDictionary, Object>(
                     &raw mut (*this).base.base.base_CodeAssembler,
@@ -2331,7 +2333,7 @@ impl DeletePropertyAssembler {
         );
         let receiver_map = CodeStubAssembler::LoadMap(
             &raw mut (*this).base.base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -2422,23 +2424,26 @@ impl DeletePropertyAssembler {
                 receiver_map,
                 __Cr_optional_15d95::<TNode<Uint32T>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             );
-            let properties = CodeAssembler_CheckedNode_HeapObject_1::to_TNode_NameDictionary(
-                &mut CodeAssembler::Cast_T::<HeapObject>(
+            let properties =
+                <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_NameDictionary(&mut CodeAssembler::Cast_T::<
+                    HeapObject,
+                >(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     CodeStubAssembler::LoadSlowProperties(
                         &raw mut (*this).base.base.base,
-                        CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+                        <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<
+                            Object,
+                        >(
                             &raw mut (*this).base.base.base.base_CodeAssembler,
                             receiver,
                             rt::EMPTY.as_ptr(),
                         )),
                     ),
                     rt::EMPTY.as_ptr(),
-                ),
-            );
+                ));
             DeletePropertyBaseAssembler::DeleteDictionaryProperty_NameDictionary(
                 this as *mut DeletePropertyBaseAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base.base.base_CodeAssembler,
                     receiver,
                     rt::EMPTY.as_ptr(),
@@ -2450,6 +2455,7 @@ impl DeletePropertyAssembler {
                 if_notfound,
             );
             CodeStubAssembler::Bind(&raw mut (*this).base.base.base, dont_delete);
+            const { assert!(LanguageModeSize == 2) };
             CodeAssembler::GotoIf(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::SmiNotEqual(
@@ -2475,7 +2481,7 @@ impl DeletePropertyAssembler {
         // have a property with that name.
         CodeStubAssembler::TryInternalizeString(
             &raw mut (*this).base.base.base,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
                 key,
                 rt::EMPTY.as_ptr(),
@@ -2493,7 +2499,7 @@ impl DeletePropertyAssembler {
             TNode::<Object>::new_T::<ReadOnly<True>>(CodeStubAssembler::TrueConstant(&raw mut (*this).base.base.base)),
         );
         CodeStubAssembler::Bind(&raw mut (*this).base.base.base, if_proxy);
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+        let name = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base.base.base_CodeAssembler,
             CodeAssembler::CallBuiltin::<Object>(
                 &raw mut (*this).base.base.base.base_CodeAssembler,
@@ -2581,7 +2587,7 @@ impl SetOrCopyDataPropertiesAssembler {
     pub unsafe fn AllocateJsObjectTarget(this: *mut Self, context: TNode<Context>) -> TNode<JSObject> {
         let native_context = CodeStubAssembler::LoadNativeContext(this as *mut CodeStubAssembler, context);
         let object_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSFunction(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 TorqueGeneratedExportedMacrosAssembler::LoadContextElementNoCell(
                     &raw mut (*this).base.base_TorqueGeneratedExportedMacrosAssembler,
@@ -2590,19 +2596,19 @@ impl SetOrCopyDataPropertiesAssembler {
                 ),
                 rt::EMPTY.as_ptr(),
             ));
-        let map = CodeAssembler_CheckedNode_34a6::to_TNode_Map(&mut CodeAssembler::Cast_T::<
-            Union_JSReceiver_Map_Tuple2_TheHole,
-        >(
-            &raw mut (*this).base.base_CodeAssembler,
-            CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(this as *mut CodeStubAssembler, object_function),
-            rt::EMPTY.as_ptr(),
-        ));
+        let map = <CodeAssembler_CheckedNode<Union_JSReceiver_Map_Tuple2_TheHole, true>>::to_TNode_Map(
+            &mut CodeAssembler::Cast_T::<Union_JSReceiver_Map_Tuple2_TheHole>(
+                &raw mut (*this).base.base_CodeAssembler,
+                CodeStubAssembler::LoadJSFunctionPrototypeOrInitialMap(this as *mut CodeStubAssembler, object_function),
+                rt::EMPTY.as_ptr(),
+            ),
+        );
         let target = CodeStubAssembler::AllocateJSObjectFromMap(
             this as *mut CodeStubAssembler,
             map,
             __Cr_optional_15d95::<TNode<HeapObject>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             __Cr_optional_15d95::<TNode<FixedArray>>::__Cr_new_nullopt_t_7c9c5(nullopt),
-            Flags::<u8, u8>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
+            <Flags<u8>>::base_new_T_a7beb(code_stub_assembler_allocation_flag::kNone),
             CodeStubAssembler::kNoSlackTracking,
         );
         target
@@ -2652,7 +2658,7 @@ impl SetOrCopyDataPropertiesAssembler {
         // to testing for non-empty strings below.
         let source_map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 source,
                 rt::EMPTY.as_ptr(),
@@ -2670,7 +2676,7 @@ impl SetOrCopyDataPropertiesAssembler {
         );
         let source_elements = CodeStubAssembler::LoadElements(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 source,
                 rt::EMPTY.as_ptr(),
@@ -2726,7 +2732,7 @@ impl SetOrCopyDataPropertiesAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     source_map,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         source,
                         rt::EMPTY.as_ptr(),
@@ -2754,7 +2760,7 @@ impl SetOrCopyDataPropertiesAssembler {
                     this as *mut CodeStubAssembler,
                     context,
                     source_map,
-                    CodeAssembler_CheckedNode_Object_1::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
+                    <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSObject(&mut CodeAssembler::Cast_T::<Object>(
                         &raw mut (*this).base.base_CodeAssembler,
                         source,
                         rt::EMPTY.as_ptr(),
@@ -2802,7 +2808,7 @@ impl SetOrCopyDataPropertiesAssembler {
         );
         let source_length = CodeStubAssembler::LoadStringLengthAsWord32(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 source,
                 rt::EMPTY.as_ptr(),
@@ -3961,6 +3967,7 @@ impl CppBuiltinsAdaptorAssembler {
         // JSTypedLowering::ReduceJSCall{Function,Construct}. Keep these in sync.
 
         // Make sure we operate in the context of the called function.
+        const { assert!(kDontAdaptArgumentsSentinel as i32 == 0) };
         // The code below relies on |actual_argc| to include receiver.
         rt::local!(pushed_argc, TypedCodeAssemblerVariable<Int32T>);
         TypedCodeAssemblerVariable::<Int32T>::ctor_T::<{ PhiMachineRepresentationOf }>(
@@ -4015,6 +4022,8 @@ impl CppBuiltinsAdaptorAssembler {
         let builtin_exit_frame = true;
         let switch_to_central_stack = false;
         let centry = Builtins::CEntry(1, argv_mode::kStack, builtin_exit_frame, switch_to_central_stack);
+        const { assert!(BuiltinArguments::kNewTargetIndex == 0) };
+        const { assert!(BuiltinArguments::kTargetIndex == 1) };
         // Code generator will take care of pushing padding on arm64.
         // Unconditionally push argc, target and new target as extra stack arguments.
         // They will be used by stack frame iterators when constructing stack trace.
@@ -5036,7 +5045,9 @@ impl GetPropertyAssembler_GenerateGetPropertyImpl_Lambda_1573 {
             (*this).this_ as *mut CodeStubAssembler,
             (*this).context,
             TNode::<JSAny>::new_T::<JSAnyNotSmi>(receiver),
-            CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+            <CodeAssembler_CheckedNode<JSAnyNotSmi, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<
+                JSAnyNotSmi,
+            >(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 holder,
                 rt::EMPTY.as_ptr(),
@@ -5225,7 +5236,7 @@ impl GetPropertyWithReceiverAssembler {
         );
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_proxy);
         // Convert the {key} to a Name first.
-        let name = CodeAssembler_CheckedNode_Object_1::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
+        let name = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Name(&mut CodeAssembler::Cast_T::<Object>(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallBuiltin::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -5335,7 +5346,9 @@ impl GetPropertyWithReceiverAssembler_GenerateGetPropertyWithReceiverImpl_Lambda
             (*this).this_ as *mut CodeStubAssembler,
             (*this).context,
             TNode::<JSAny>::new_T::<JSAnyNotSmi>(receiver),
-            CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+            <CodeAssembler_CheckedNode<JSAnyNotSmi, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<
+                JSAnyNotSmi,
+            >(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 holder,
                 rt::EMPTY.as_ptr(),
@@ -5981,9 +5994,12 @@ impl CheckMaglevTypeAssembler {
             is_smi,
             goto_hint::kNone,
         );
-        let heap_object = CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(
-            &mut CodeAssembler::Cast_T::<Object>(&raw mut (*this).base.base_CodeAssembler, object, rt::EMPTY.as_ptr()),
-        );
+        let heap_object =
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                &raw mut (*this).base.base_CodeAssembler,
+                object,
+                rt::EMPTY.as_ptr(),
+            ));
         let map = CodeStubAssembler::LoadMap(this as *mut CodeStubAssembler, heap_object);
         let instance_type = CodeStubAssembler::LoadMapInstanceType(this as *mut CodeStubAssembler, map);
         let bit_field = CodeStubAssembler::LoadMapBitField(this as *mut CodeStubAssembler, map);

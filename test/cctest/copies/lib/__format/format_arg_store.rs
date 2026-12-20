@@ -11,12 +11,12 @@
 
 use crate::lib::__format::format_arg::{__arg_t_, __basic_format_arg_value_format_context, basic_format_arg_format_context};
 use crate::lib::__format::format_arg_store::{
-    __create_packed_storage_format_context_a35a_Lambda, __create_packed_storage_format_context_e0a1_Lambda,
+    __create_packed_storage_Lambda, __create_packed_storage_format_context_e0a1_Lambda,
     __create_packed_storage_format_context_string_string_Lambda, __format_arg_store,
-    __format_arg_store_format_context_de11, __packed_format_arg_store,
+    __format_arg_store_format_context_de11, __format_arg_store_format_context_string_string, __packed_format_arg_store,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 /// Pseudo constuctor for basic_format_arg
@@ -39,16 +39,16 @@ pub unsafe fn __create_packed_storage_format_context_a35a(
     __args_4: *mut *const i8,
 ) {
     let mut shift: i32 = 0;
-    let t_1 = __create_packed_storage_format_context_a35a_Lambda {
+    let t_1 = __create_packed_storage_Lambda::<*const i8, *const i8, *const i8> {
         __args,
         __shift: &raw mut shift,
         __types,
         __values: &raw mut __values,
         _of: std::marker::PhantomData,
     };
-    __create_packed_storage_format_context_a35a_Lambda::__format_call_const_d7a6b(&raw const t_1);
-    __create_packed_storage_format_context_a35a_Lambda::__format_call_const_d7a6b(
-        &__create_packed_storage_format_context_a35a_Lambda {
+    <__create_packed_storage_Lambda<*const i8, *const i8>>::__format_call_const_d7a6b(&raw const t_1);
+    <__create_packed_storage_Lambda<*const i8, *const i8>>::__format_call_const_d7a6b(
+        &__create_packed_storage_Lambda::<*const i8, *const i8, *const i8> {
             __args: __args_4,
             __shift: &raw mut shift,
             __types,
@@ -61,8 +61,8 @@ pub unsafe fn __create_packed_storage_format_context_a35a(
 pub unsafe fn __create_packed_storage_format_context_string_string(
     __types: *mut usize,
     mut __values: *mut __basic_format_arg_value_format_context,
-    __args: *mut string,
-    __args_4: *mut string,
+    __args: *mut basic_string<i8>,
+    __args_4: *mut basic_string<i8>,
 ) {
     let mut shift: i32 = 0;
     let t_1 = __create_packed_storage_format_context_string_string_Lambda {
@@ -123,9 +123,9 @@ impl __format_arg_store<*const i8, *const i8> {
     }
 }
 
-impl __format_arg_store<string, string> {
+impl __format_arg_store_format_context_string_string {
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, __args: *mut string, __args_2: *mut string) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, __args: *mut basic_string<i8>, __args_2: *mut basic_string<i8>) {
         (*this).__storage = __packed_format_arg_store::<2>::new();
         __create_packed_storage_format_context_string_string(
             &raw mut (*this).__storage.__types_,

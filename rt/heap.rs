@@ -1,29 +1,30 @@
-//! `malloc`, `free`, `new` and `delete` from the heap that Rattle's own programs have, in place of the one that a C++ program brings along (V8 has PartitionAlloc).
-//! The program's C and C++ libraries use it too, through native/heap, so either side can free what the other made.
+//! `malloc`, `free`, `new` and `delete` in place of those that a C++ program brings along (V8 has PartitionAlloc).
+//! The program's C and C++ libraries use them too, through native/heap, so either side can free what the other made.
+//!
+//! A block of up to 8 KB is from the heap that Rattle's own programs have (library/heap), one of up to 2 MB from runs.rs, and a larger one has a mapping of its own.
 //!
 //! PERF: a small block takes 25 instructions and 30 when it is freed. PartitionAlloc's take 150 and 165, which was 3% of the time of V8's first runs. Each thread has a
 //! heap of its own, and the machine code is in the program, where the optimizer sees it.
 //!
-//! That heap asks for a block's size when it is freed, which C doesn't say. For a block of a page, the page's own header has it (`Page` and `Segment` in
-//! library/heap/src). So such a block has nothing in front of it: with 16 bytes more, V8's zones, which ask for 8 or 16 KB, would each take a block of the next size.
-//! A larger block has a mapping of its own, and says there what it is.
+//! That heap asks for a block's size when it is freed, which C doesn't say. The header of the block's page has it (`Page` and `Segment` in library/heap/src). So such a
+//! block has nothing in front of it.
 
 use ::heap;
 use core::alloc::Layout;
 use std::alloc;
 
-use crate::{Global, c_void, direct, fn_address, trap};
+use crate::{Global, c_void, direct, errno, fn_address, libc, runs, trap};
 
 /// What every block is aligned to.
 const ALIGN: usize = 16;
-/// The largest block of a page (`MAX_BLOCK`).
-const MOST: usize = 258048;
+/// The largest block of the thread's heap. This is `MAX_SMALL` there: for a larger size a heap has pages of 512 KB and more, which it keeps for itself.
+const SMALL: usize = 8192;
 /// Blocks of a page whose size is a multiple of this or of a part of it are aligned to that.
 const NATURAL: usize = 256;
 
 /// The heap's pages lie in segments of this size, each aligned to it.
 const SEGMENT: usize = 2 << 20;
-/// A segment has its header first, so no block of a page is this near to its start.
+/// A segment has its header first, so no block of a page or of runs.rs is this near to its start.
 const BEFORE: usize = 4096;
 /// The places of `Segment::page_shift` and `Segment::pages`, the size of a `Page`, and the place of its `block_size`.
 const PAGE_SHIFT: usize = 24;
@@ -31,8 +32,8 @@ const PAGES: usize = 128;
 const PAGE: usize = 128;
 const BLOCK_SIZE: usize = 88;
 
-/// What a block with its own mapping has in front of it. It begins up to `BEFORE` bytes behind the start of a segment. If `align` is 0 it is one of heap.c's from before the
-/// program began, which stay.
+/// What a block with its own mapping has in front of it. Such a block begins up to `BEFORE` bytes behind the start of a segment. If `align` is 0 it is one of heap.c's from
+/// before the program began, which stay.
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct Large {
@@ -45,6 +46,8 @@ struct Large {
 unsafe extern "C" {
     /// native/heap/heap.c: where the doors for C find the functions below. `begin` gives a thread that C started its thread locals.
     fn rt_heap_functions(begin: extern "C" fn() -> usize) -> *mut usize;
+    /// native/thread.c. Threads that C starts get their thread locals as those that we start do, and this has to have been called before.
+    fn rt_look_at_runtime(begin: extern "C" fn() -> usize);
 }
 
 #[inline(always)]
@@ -52,7 +55,7 @@ fn layout(size: usize, align: usize) -> Layout {
     unsafe { Layout::from_size_align_unchecked(size, align) }
 }
 
-/// Of a block that a page has.
+/// Of a block that a page has. One of runs.rs has a size here that is larger than `SMALL`, and isn't its own.
 #[inline(always)]
 unsafe fn size_of_block(block: *const c_void) -> usize {
     let address = block as usize;
@@ -61,7 +64,7 @@ unsafe fn size_of_block(block: *const c_void) -> usize {
     *(segment.wrapping_add(page.wrapping_mul(PAGE)).wrapping_add(PAGES + BLOCK_SIZE) as *const usize)
 }
 
-/// Not a block of a page, but null or a large one.
+/// Whether it is null or a block with a mapping of its own.
 #[inline(always)]
 fn is_other(block: *const c_void) -> bool {
     block as usize & (SEGMENT - 1) <= BEFORE
@@ -69,7 +72,7 @@ fn is_other(block: *const c_void) -> bool {
 
 /// A page's header is where we look for it. If the library changes, this ends each program at its start.
 unsafe fn check() {
-    for size in [1, 16, 24, 1024, 1025, 8192, 16384, 32768, 65536, MOST] {
+    for size in [1, 16, 24, 256, 1024, 1025, 3000, SMALL] {
         let block = malloc(size);
         if is_other(block) || size_of_block(block) < size || size_of_block(block) > size + size / 4 + ALIGN {
             trap();
@@ -95,32 +98,128 @@ pub(crate) fn prepare() {
             *functions.add(4) = code(fn_address(aligned as unsafe fn(usize, usize) -> *mut c_void));
             *functions.add(5) = code(fn_address(malloc_usable_size as unsafe fn(*mut c_void) -> usize));
             *functions = code(fn_address(malloc as unsafe fn(usize) -> *mut c_void));
+            runs::prepare();
+            rt_look_at_runtime(crate::begin_thread);
         }
     }
+}
+
+crate::thread_local! {
+    /// The largest size that this thread takes from its heap: 0 before its first block, and again once the heap has ended.
+    static LIMIT: usize;
+    static HAS_ENDED: bool;
+}
+
+/// The thread's heap ends with it, and `library/heap` doesn't take another request from the thread then. C can still have some, and frees.
+struct End;
+
+impl Drop for End {
+    fn drop(&mut self) {
+        unsafe {
+            *HAS_ENDED.p() = true;
+            *LIMIT.p() = 0;
+        }
+    }
+}
+
+std::thread_local! {
+    static END: End = const { End };
 }
 
 /// Null if there is no room.
 #[inline(never)]
 pub unsafe fn malloc(size: usize) -> *mut c_void {
-    if size > MOST {
-        return large(size, ALIGN, false);
-    }
     let size = if size == 0 { 1 } else { size };
+    if size > *LIMIT.p() {
+        return other(size, ALIGN, false);
+    }
     let block = heap::allocate(size, ALIGN);
     if block.is_null() {
-        return alloc::alloc(layout(size, ALIGN)).cast();  // the library gives back what it has kept, and tries again
+        return refused(size, false);
     }
+    *mark_of(block.cast()) = 0;
     block.cast()
 }
 
+/// The second word of a small block, where `free` leaves something that no program has there, until `malloc` gives the block out again. So a second `free` of the same
+/// block ends the program, as with PartitionAlloc. (The library has the address of the next free block in the first word.)
+#[inline(always)]
+fn mark_of(block: *mut c_void) -> *mut usize {
+    block.cast::<usize>().wrapping_add(1)
+}
+
 pub use {malloc as new, malloc as new_nothrow, free as delete, free as delete_aligned};
+
+/// A block that isn't one of the thread's heap, or its first one. `size` isn't 0, and `align` is at least `ALIGN`.
+#[cold]
+#[inline(never)]
+unsafe fn other(size: usize, align: usize, is_zeroed: bool) -> *mut c_void {
+    if *LIMIT.p() == 0 && !*HAS_ENDED.p() {
+        END.with(|_| ());
+        *LIMIT.p() = SMALL;
+        if size <= SMALL && align <= NATURAL {
+            return if is_zeroed { calloc(1, size) } else { malloc(size) };
+        }
+    }
+    let block = anywhere(size, align, is_zeroed);
+    if !block.is_null() {
+        return block;
+    }
+    trim();
+    let block = anywhere(size, align, is_zeroed);
+    if block.is_null() {
+        *errno() = libc::ENOMEM;
+    }
+    block
+}
+
+unsafe fn anywhere(size: usize, align: usize, is_zeroed: bool) -> *mut c_void {
+    if size <= runs::MOST {
+        let block = runs::allocate(size, align, is_zeroed);
+        if !block.is_null() {
+            return block;
+        }
+    }
+    large(size, align)
+}
+
+/// The kernel has no memory for the thread's heap.
+#[cold]
+#[inline(never)]
+unsafe fn refused(size: usize, is_zeroed: bool) -> *mut c_void {
+    trim();
+    let layout = layout(size, ALIGN);
+    let block = if is_zeroed { alloc::alloc_zeroed(layout) } else { alloc::alloc(layout) };
+    if block.is_null() {
+        *errno() = libc::ENOMEM;
+        return core::ptr::null_mut();
+    }
+    *mark_of(block.cast()) = 0;
+    block.cast()
+}
+
+/// Gives back what is free.
+unsafe fn trim() {
+    runs::trim();
+    heap::trim();
+}
 
 #[inline(never)]
 pub unsafe fn free(block: *mut c_void) {
     if is_other(block) {
         return free_other(block);
     }
-    heap::deallocate(block.cast(), size_of_block(block), ALIGN);
+    let size = size_of_block(block);
+    // Most of what isn't a block at all has 0 there.
+    if size.wrapping_sub(1) >= SMALL {
+        return runs::free(block);
+    }
+    let mark = mark_of(block);
+    if *mark == !(block as usize) {
+        trap();
+    }
+    *mark = !(block as usize);
+    heap::deallocate(block.cast(), size, ALIGN);
 }
 
 #[cold]
@@ -129,24 +228,39 @@ unsafe fn free_other(block: *mut c_void) {
     if !block.is_null() {
         let it = *block.cast::<Large>().sub(1);
         if it.align != 0 {
-            alloc::dealloc(it.start, layout(it.whole, it.align));
+            let before = *errno();
+            libc::munmap(it.start.cast(), it.whole);
+            *errno() = before;
         }
     }
 }
 
 #[inline(never)]
 pub unsafe fn calloc(count: usize, size: usize) -> *mut c_void {
-    let Some(size) = count.checked_mul(size) else { return core::ptr::null_mut() };
-    if size > MOST {
-        return large(size, ALIGN, true);
+    let Some(size) = count.checked_mul(size) else {
+        *errno() = libc::ENOMEM;
+        return core::ptr::null_mut();
+    };
+    let size = if size == 0 { 1 } else { size };
+    if size > *LIMIT.p() {
+        return other(size, ALIGN, true);
     }
-    alloc::alloc_zeroed(layout(if size == 0 { 1 } else { size }, ALIGN)).cast()
+    let block = alloc::alloc_zeroed(layout(size, ALIGN));
+    if block.is_null() {
+        return refused(size, true);
+    }
+    *mark_of(block.cast()) = 0;
+    block.cast()
 }
 
 /// How much fits there, which may be more than somebody asked for.
 #[inline]
 pub unsafe fn malloc_usable_size(block: *mut c_void) -> usize {
-    if is_other(block) { size_of_other(block) } else { size_of_block(block) }
+    if is_other(block) {
+        return size_of_other(block);
+    }
+    let size = size_of_block(block);
+    if size > SMALL { runs::room_of(block) } else { size }
 }
 
 #[cold]
@@ -168,10 +282,15 @@ pub unsafe fn realloc(block: *mut c_void, size: usize) -> *mut c_void {
     if size <= old && size >= old / 2 {
         return block;
     }
-    if is_other(block) && size > MOST {
-        return resize(block, size);
+    if is_other(block) {
+        if size > runs::MOST {
+            return resize(block, size);
+        }
+    } else if old > SMALL && size > SMALL && size <= runs::MOST && runs::resize(block, size) {
+        return block;
     }
-    let new = malloc(size);
+    // One that grows by small steps is copied for each eighth, and not for each step.
+    let new = malloc(if size > old && size > SMALL { size.saturating_add(size / 8) } else { size });
     if !new.is_null() {
         direct::memcpy(new, block, if old < size { old } else { size });
         free(block);
@@ -182,40 +301,56 @@ pub unsafe fn realloc(block: *mut c_void, size: usize) -> *mut c_void {
 /// `size` bytes at a multiple of `align`, a power of two.
 #[inline(never)]
 pub unsafe fn aligned(size: usize, align: usize) -> *mut c_void {
-    let align = if align < ALIGN { ALIGN } else { align };
-    let rounded = size.wrapping_add(align - 1) & !(align - 1);
-    if align <= NATURAL && size <= MOST - NATURAL {
-        return alloc::alloc(layout(if rounded == 0 { align } else { rounded }, ALIGN)).cast();
+    let size = if size == 0 { 1 } else { size };
+    if align <= ALIGN {
+        return malloc(size);
     }
-    large(size, align, false)
+    if align <= NATURAL && size <= SMALL {
+        return malloc((size + align - 1) & !(align - 1));
+    }
+    other(size, align, false)
 }
 
 pub use {aligned as new_aligned, aligned as new_aligned_nothrow};
 
-/// A block with a mapping of its own. It begins a little behind the start of a segment, by which `is_other` knows it, or right there if it has to be aligned to more than
-/// the header is long.
+/// How far behind the start of its mapping a large block begins, and at a multiple of what: near the start of a segment, by which `is_other` knows it, or right there
+/// if it has to be aligned to more than that.
+fn place(align: usize) -> (usize, usize) {
+    if align > BEFORE {
+        (HOST_PAGE, if align < SEGMENT { SEGMENT } else { align })
+    } else {
+        (if align < 64 { 64 } else { align }, SEGMENT)
+    }
+}
+
+/// The size of a mapping, or 0 if there can't be one.
+fn whole(size: usize, before: usize) -> usize {
+    if size >> 47 != 0 { 0 } else { (size + before + HOST_PAGE - 1) & !(HOST_PAGE - 1) }
+}
+
+/// The kernel's.
+const HOST_PAGE: usize = 4096;
+
+/// A block with a mapping of its own.
 #[cold]
 #[inline(never)]
-unsafe fn large(size: usize, align: usize, is_zeroed: bool) -> *mut c_void {
-    let before = if align <= 64 {
-        64
-    } else if align <= BEFORE {
-        align
-    } else if align <= SEGMENT {
-        SEGMENT
-    } else {
-        align
-    };
-    let (whole, align) = (before.wrapping_add(size), if align < SEGMENT { SEGMENT } else { align });
-    if whole < size || whole >> 47 != 0 {
+unsafe fn large(size: usize, align: usize) -> *mut c_void {
+    let (before, multiple) = place(align);
+    let whole = whole(size, before);
+    if whole == 0 || multiple >> 47 != 0 {
         return core::ptr::null_mut();
     }
-    let start = if is_zeroed { alloc::alloc_zeroed(layout(whole, align)) } else { alloc::alloc(layout(whole, align)) };
+    let start = runs::map_aligned(whole, if align > BEFORE { before } else { 0 }, multiple);
     if start.is_null() {
         return start.cast();
     }
+    begin(start, whole, align)
+}
+
+unsafe fn begin(start: *mut u8, whole: usize, align: usize) -> *mut c_void {
+    let (before, _) = place(align);
     let block = start.add(before);
-    *block.cast::<Large>().sub(1) = Large { start, whole, align, size };
+    *block.cast::<Large>().sub(1) = Large { start, whole, align, size: whole - before };
     block.cast()
 }
 
@@ -231,16 +366,25 @@ unsafe fn resize(block: *mut c_void, size: usize) -> *mut c_void {
         }
         return new;
     }
-    let before = block as usize - it.start as usize;
-    let whole = before.wrapping_add(size);
-    if whole < size || whole >> 47 != 0 {
+    let (before, multiple) = place(it.align);
+    let whole = whole(size, before);
+    let mut start = libc::MAP_FAILED;
+    if whole != 0 {
+        start = libc::mremap(it.start.cast(), it.whole, whole, 0, core::ptr::null_mut());
+        if start == libc::MAP_FAILED {
+            // Its pages move, and not the bytes in them.
+            let to = runs::map_aligned(whole, if it.align > BEFORE { before } else { 0 }, multiple);
+            if !to.is_null() {
+                start = libc::mremap(it.start.cast(), it.whole, whole, libc::MREMAP_MAYMOVE | libc::MREMAP_FIXED, to.cast());
+                if start == libc::MAP_FAILED {
+                    libc::munmap(to.cast(), whole);
+                }
+            }
+        }
+    }
+    if start == libc::MAP_FAILED {
+        *errno() = libc::ENOMEM;
         return core::ptr::null_mut();
     }
-    let start = alloc::realloc(it.start, layout(it.whole, it.align), whole);
-    if start.is_null() {
-        return start.cast();
-    }
-    let block = start.add(before);
-    *block.cast::<Large>().sub(1) = Large { start, whole, align: it.align, size };
-    block.cast()
+    begin(start.cast(), whole, it.align)
 }

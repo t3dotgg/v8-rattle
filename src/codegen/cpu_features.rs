@@ -6,6 +6,7 @@
 
 use crate::src::base::enum_set::EnumSet;
 use crate::src::codegen::assembler::{CpuFeatures_initialized_, CpuFeatures_supported_};
+use crate::src::common::globals::kBitsPerInt;
 
 /// CPU feature flags.
 pub type CpuFeature = u32;
@@ -49,6 +50,7 @@ pub struct CpuFeatures {
 impl CpuFeatures {
     #[inline]
     pub unsafe fn Probe(cross_compile: bool) {
+        const { assert!(NUMBER_OF_CPU_FEATURES as i32 <= kBitsPerInt) };
         if *CpuFeatures_initialized_.p() {
             return;
         }
@@ -57,7 +59,7 @@ impl CpuFeatures {
     }
 
     #[inline]
-    pub unsafe fn SupportedFeatures() -> EnumSet<u32, u32> {
+    pub unsafe fn SupportedFeatures() -> EnumSet<u32> {
         Self::Probe(false);
         *CpuFeatures_supported_.p()
     }
@@ -66,22 +68,20 @@ impl CpuFeatures {
     pub unsafe fn IsSupported(f: CpuFeature) -> bool { (*CpuFeatures_supported_.p()).contains_CpuFeature(f) }
 
     #[inline]
-    pub unsafe fn SetSupported(f: CpuFeature) { EnumSet::<u32, u32>::Add_CpuFeature(CpuFeatures_supported_.p(), f); }
+    pub unsafe fn SetSupported(f: CpuFeature) { <EnumSet<u32>>::Add_CpuFeature(CpuFeatures_supported_.p(), f); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn SetSupported_CpuFeatureSet(f_set: EnumSet<u32, u32>) {
-        EnumSet::<u32, u32>::Add_CpuFeatureSet(CpuFeatures_supported_.p(), f_set);
+    pub unsafe fn SetSupported_CpuFeatureSet(f_set: EnumSet<u32>) {
+        <EnumSet<u32>>::Add_CpuFeatureSet(CpuFeatures_supported_.p(), f_set);
     }
 
     #[inline]
-    pub unsafe fn SetUnsupported(f: CpuFeature) {
-        EnumSet::<u32, u32>::Remove_CpuFeature(CpuFeatures_supported_.p(), f);
-    }
+    pub unsafe fn SetUnsupported(f: CpuFeature) { <EnumSet<u32>>::Remove_CpuFeature(CpuFeatures_supported_.p(), f); }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn SetUnsupported_CpuFeatureSet(f_set: EnumSet<u32, u32>) {
-        EnumSet::<u32, u32>::Remove_CpuFeatureSet(CpuFeatures_supported_.p(), f_set);
+    pub unsafe fn SetUnsupported_CpuFeatureSet(f_set: EnumSet<u32>) {
+        <EnumSet<u32>>::Remove_CpuFeatureSet(CpuFeatures_supported_.p(), f_set);
     }
 }

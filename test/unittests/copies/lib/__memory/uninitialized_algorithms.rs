@@ -24,19 +24,19 @@ use crate::lib::__algorithm::unwrap_range::{
     __Cr___unwrap_range_T_T_35_4158b, __Cr___unwrap_range_T_T_35_8a49b, __Cr___unwrap_range_T_T_35_8c377,
 };
 use crate::lib::__filesystem::path::path;
-use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter, __wrap_iter_const_DictionaryEntry_string_ptr};
 use crate::lib::__memory::allocator::{
     allocator, allocator_375c, allocator_3db1, allocator_75ea, allocator_77ff, allocator_AnyInvocable_fn,
-    allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr, allocator_Matcher_u16_ref,
-    allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_ce71, allocator_pair_vector_i32_vector_i32,
-    allocator_string_view, allocator_tuple_CopyableAny_CopyableAny, allocator_tuple_tuple_CopyableAny,
+    allocator_DictionaryEntry_string, allocator_Matcher_BasicBlock_ptr_ref, allocator_Matcher_Node_ptr_ref,
+    allocator_Matcher_u16_ref, allocator_Matcher_u32_ref, allocator_Matcher_u8_ref, allocator_ce71,
+    allocator_optional_ASTNode, allocator_pair_vector_i32_vector_i32, allocator_string_view, allocator_tuple_string,
+    allocator_tuple_tuple_CopyableAny,
 };
 use crate::lib::__memory::allocator_traits::{
-    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_DictionaryEntry_string,
-    allocator_traits_allocator_Matcher_Node_ptr_ref, allocator_traits_allocator_TracedReference_Object,
-    allocator_traits_allocator_optional_ASTNode, allocator_traits_allocator_tuple_CopyableAny,
-    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_allocator_tuple_string, allocator_traits_b670,
-    allocator_traits_f702, allocator_traits_ff4b,
+    allocator_traits, allocator_traits_00ca, allocator_traits_allocator_Matcher_Node_ptr,
+    allocator_traits_allocator_TracedReference_Object, allocator_traits_allocator_tuple_CopyableAny,
+    allocator_traits_allocator_tuple_list_CopyableAny, allocator_traits_b670, allocator_traits_f702,
+    allocator_traits_ff4b,
 };
 use crate::lib::__memory::destroy::{
     __Cr___allocator_destroy_T_T_T_48_1470d, __Cr___allocator_destroy_T_T_T_48_79ddb,
@@ -102,16 +102,17 @@ use crate::lib::list::{
     list_tuple_string_CopyableAny,
 };
 use crate::lib::map::map_i32_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_split_internal::Splitter_ByChar_AllowEmpty_string_view_ConvertToContainer_vector_string_view_string_view_call_raw_view;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018,
-    tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_aefe,
-    tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
-    tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string, tuple_vector_i32_i32,
+    __Cr_tuple_39ed7, tuple_1705, tuple_292b, tuple_4b37, tuple_5abf, tuple_5bd2, tuple_7018, tuple_8356, tuple_8723,
+    tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda, tuple_CopyableAny_CopyableAny,
+    tuple_CopyableAny_aefe, tuple_b38f, tuple_c20e, tuple_d73d, tuple_fff1, tuple_i32_i32_vector_u8,
+    tuple_i32_i32_vector_u8_bool, tuple_list_i32_list_i32, tuple_string_CopyableAny, tuple_string_string,
+    tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486, variant_d3fa, variant_e1d0,
@@ -143,7 +144,6 @@ use crate::test_::unittests::copies::lib::__memory::destroy::{
     __allocator_destroy_f48b, __allocator_destroy_f6e9, __allocator_destroy_fcda, __allocator_destroy_fe3c,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest_matchers::{
     Matcher_TryAbortResult_ref, Matcher_i32_ref,
 };
@@ -157,7 +157,9 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{FieldType, M
 use crate::test_::unittests::wasm::wasm_breakpoints_unittest::{
     BreakHandler_BreakPoint, CollectValuesBreakHandler_BreakpointValues,
 };
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::FlatHashSetPolicy;
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{
+    FlatHashSetPolicy, FlatHashSetPolicy_DictionaryEntry_string,
+};
 use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_ne_iterator_ref_iterator_ref_2bc3d, raw_hash_set_2a54_iterator,
     raw_hash_set_FlatHashSetPolicy_u32_iterator, raw_hash_set_FlatHashSetPolicy_u8_iterator,
@@ -716,11 +718,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_0db0(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_4128(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
+    __alloc: *mut allocator_DictionaryEntry_string,
     mut __first1: raw_hash_set_2a54_iterator,
     __last1: raw_hash_set_2a54_iterator,
-    mut __first2: *mut DictionaryEntry<string>,
-) -> *mut DictionaryEntry<string> {
+    mut __first2: *mut DictionaryEntry<basic_string<i8>>,
+) -> *mut DictionaryEntry<basic_string<i8>> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_d96f>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_d96f>(
@@ -728,13 +730,13 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4128(
         _AllocatorDestroyRangeReverse_d96f::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while container_internal_op_ne_iterator_ref_iterator_ref_2bc3d::<
-        FlatHashSetPolicy<DictionaryEntry<string>>,
-        DictionaryEntry<string>,
+        FlatHashSetPolicy_DictionaryEntry_string,
+        DictionaryEntry<basic_string<i8>>,
     >(&raw const __first1, &raw const __last1)
     {
         let a_2 = __first2;
         let a_3 = raw_hash_set_2a54_iterator::container_internal_op_deref_const_e3293(&raw const __first1);
-        allocator_traits_allocator_DictionaryEntry_string::construct_b5e4(*__alloc, a_2, a_3);
+        allocator_traits::<allocator_DictionaryEntry_string>::construct_b5e4(*__alloc, a_2, a_3);
         raw_hash_set_2a54_iterator::op_inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
@@ -744,11 +746,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4128(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_d13e(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
-    mut __first1: *const DictionaryEntry<string>,
-    __last1: *const DictionaryEntry<string>,
-    mut __first2: *mut DictionaryEntry<string>,
-) -> *mut DictionaryEntry<string> {
+    __alloc: *mut allocator_DictionaryEntry_string,
+    mut __first1: *const DictionaryEntry<basic_string<i8>>,
+    __last1: *const DictionaryEntry<basic_string<i8>>,
+    mut __first2: *mut DictionaryEntry<basic_string<i8>>,
+) -> *mut DictionaryEntry<basic_string<i8>> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_d96f>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_d96f>(
@@ -756,7 +758,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_d13e(
         _AllocatorDestroyRangeReverse_d96f::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits_allocator_DictionaryEntry_string::construct_b5e4(*__alloc, __first2, __first1);
+        allocator_traits::<allocator_DictionaryEntry_string>::construct_b5e4(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1201,11 +1203,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_4e7c(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_fe52(
-    __alloc: *mut allocator_tuple_CopyableAny_CopyableAny,
-    mut __first1: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __last1: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    mut __first2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
+    __alloc: *mut allocator<tuple_CopyableAny_CopyableAny>,
+    mut __first1: *const tuple_CopyableAny_CopyableAny,
+    __last1: *const tuple_CopyableAny_CopyableAny,
+    mut __first2: *mut tuple_CopyableAny_CopyableAny,
+) -> *mut tuple_CopyableAny_CopyableAny {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_620e>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_620e>(
@@ -1213,7 +1215,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_fe52(
         _AllocatorDestroyRangeReverse_620e::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::construct_d7bd(*__alloc, __first2, __first1);
+        allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::construct_d7bd(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -1689,11 +1691,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_77f2(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_8e43(
-    __alloc: *mut allocator<__Cr_tuple_39ed7<string>>,
-    mut __first1: *const __Cr_tuple_39ed7<string>,
-    __last1: *const __Cr_tuple_39ed7<string>,
-    mut __first2: *mut __Cr_tuple_39ed7<string>,
-) -> *mut __Cr_tuple_39ed7<string> {
+    __alloc: *mut allocator_tuple_string,
+    mut __first1: *const __Cr_tuple_39ed7<basic_string<i8>>,
+    __last1: *const __Cr_tuple_39ed7<basic_string<i8>>,
+    mut __first2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_906e>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_906e>(
@@ -1701,7 +1703,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_8e43(
         _AllocatorDestroyRangeReverse_906e::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits_allocator_tuple_string::construct_tuple_string_tuple_string_ref_0(
+        allocator_traits::<allocator_tuple_string>::construct_tuple_string_tuple_string_ref_0(
             *__alloc, __first2, __first1,
         );
         __first1 = __first1.add(1);
@@ -1981,11 +1983,11 @@ pub unsafe fn __uninitialized_allocator_copy_impl_14e9(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_00a2(
-    __alloc: *mut allocator_Matcher_Node_ptr,
-    mut __first1: *const Matcher<*mut Node, *mut Node>,
-    __last1: *const Matcher<*mut Node, *mut Node>,
-    mut __first2: *mut Matcher<*mut Node, *mut Node>,
-) -> *mut Matcher<*mut Node, *mut Node> {
+    __alloc: *mut allocator<Matcher<*mut Node>>,
+    mut __first1: *const Matcher<*mut Node>,
+    __last1: *const Matcher<*mut Node>,
+    mut __first2: *mut Matcher<*mut Node>,
+) -> *mut Matcher<*mut Node> {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_770f>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_770f>(
@@ -1993,7 +1995,7 @@ pub unsafe fn __uninitialized_allocator_copy_impl_00a2(
         _AllocatorDestroyRangeReverse_770f::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
     while __first1 != __last1 {
-        allocator_traits::<allocator_Matcher_Node_ptr>::construct_Matcher_Node_ptr_cd36(*__alloc, __first2, __first1);
+        allocator_traits_allocator_Matcher_Node_ptr::construct_Matcher_Node_ptr_cd36(*__alloc, __first2, __first1);
         __first1 = __first1.add(1);
         __first2 = __first2.add(1);
     }
@@ -2269,53 +2271,55 @@ pub unsafe fn __uninitialized_allocator_copy_9e25(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_d5bf(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
+    __alloc: *mut allocator_DictionaryEntry_string,
     __first1: raw_hash_set_2a54_iterator,
     __last1: raw_hash_set_2a54_iterator,
-    __first2: *mut DictionaryEntry<string>,
-) -> *mut DictionaryEntry<string> {
+    __first2: *mut DictionaryEntry<basic_string<i8>>,
+) -> *mut DictionaryEntry<basic_string<i8>> {
     let unwrapped_range = __Cr___unwrap_range_T_T_35_8a49b::<raw_hash_set_2a54_iterator>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_4128(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<string>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<basic_string<i8>>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<string>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_25bf(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
-    __first1: *const DictionaryEntry<string>,
-    __last1: *const DictionaryEntry<string>,
-    __first2: *mut DictionaryEntry<string>,
-) -> *mut DictionaryEntry<string> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const DictionaryEntry<string>>(__first1, __last1);
+    __alloc: *mut allocator_DictionaryEntry_string,
+    __first1: *const DictionaryEntry<basic_string<i8>>,
+    __last1: *const DictionaryEntry<basic_string<i8>>,
+    __first2: *mut DictionaryEntry<basic_string<i8>>,
+) -> *mut DictionaryEntry<basic_string<i8>> {
+    let unwrapped_range =
+        __Cr___unwrap_range_T_T_35_8c377::<*const DictionaryEntry<basic_string<i8>>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_d13e(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<string>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<basic_string<i8>>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<string>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__first2, result)
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_8949(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
-    __first1: __wrap_iter<*const DictionaryEntry<string>>,
-    __last1: __wrap_iter<*const DictionaryEntry<string>>,
-    __first2: *mut DictionaryEntry<string>,
-) -> *mut DictionaryEntry<string> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_4158b::<*const DictionaryEntry<string>>(__first1, __last1);
+    __alloc: *mut allocator_DictionaryEntry_string,
+    __first1: __wrap_iter_const_DictionaryEntry_string_ptr,
+    __last1: __wrap_iter_const_DictionaryEntry_string_ptr,
+    __first2: *mut DictionaryEntry<basic_string<i8>>,
+) -> *mut DictionaryEntry<basic_string<i8>> {
+    let unwrapped_range =
+        __Cr___unwrap_range_T_T_35_4158b::<*const DictionaryEntry<basic_string<i8>>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_d13e(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<string>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut DictionaryEntry<basic_string<i8>>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<string>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<DictionaryEntry<basic_string<i8>>>(__first2, result)
 }
 
 #[inline]
@@ -2650,21 +2654,19 @@ pub unsafe fn __uninitialized_allocator_copy_ea13(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_7539(
-    __alloc: *mut allocator_tuple_CopyableAny_CopyableAny,
-    __first1: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __last1: *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __first2: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-) -> *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<
-        *const __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    >(__first1, __last1);
+    __alloc: *mut allocator<tuple_CopyableAny_CopyableAny>,
+    __first1: *const tuple_CopyableAny_CopyableAny,
+    __last1: *const tuple_CopyableAny_CopyableAny,
+    __first2: *mut tuple_CopyableAny_CopyableAny,
+) -> *mut tuple_CopyableAny_CopyableAny {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const tuple_CopyableAny_CopyableAny>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_fe52(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut tuple_CopyableAny_CopyableAny>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<tuple_CopyableAny_CopyableAny>(__first2, result)
 }
 
 #[inline]
@@ -3029,19 +3031,20 @@ pub unsafe fn __uninitialized_allocator_copy_012a(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_ed09(
-    __alloc: *mut allocator<__Cr_tuple_39ed7<string>>,
-    __first1: *const __Cr_tuple_39ed7<string>,
-    __last1: *const __Cr_tuple_39ed7<string>,
-    __first2: *mut __Cr_tuple_39ed7<string>,
-) -> *mut __Cr_tuple_39ed7<string> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const __Cr_tuple_39ed7<string>>(__first1, __last1);
+    __alloc: *mut allocator_tuple_string,
+    __first1: *const __Cr_tuple_39ed7<basic_string<i8>>,
+    __last1: *const __Cr_tuple_39ed7<basic_string<i8>>,
+    __first2: *mut __Cr_tuple_39ed7<basic_string<i8>>,
+) -> *mut __Cr_tuple_39ed7<basic_string<i8>> {
+    let unwrapped_range =
+        __Cr___unwrap_range_T_T_35_8c377::<*const __Cr_tuple_39ed7<basic_string<i8>>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_8e43(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut __Cr_tuple_39ed7<string>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut __Cr_tuple_39ed7<basic_string<i8>>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<__Cr_tuple_39ed7<string>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<__Cr_tuple_39ed7<basic_string<i8>>>(__first2, result)
 }
 
 #[inline]
@@ -3251,19 +3254,19 @@ pub unsafe fn __uninitialized_allocator_copy_e004(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_4f41(
-    __alloc: *mut allocator_Matcher_Node_ptr,
-    __first1: *const Matcher<*mut Node, *mut Node>,
-    __last1: *const Matcher<*mut Node, *mut Node>,
-    __first2: *mut Matcher<*mut Node, *mut Node>,
-) -> *mut Matcher<*mut Node, *mut Node> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const Matcher<*mut Node, *mut Node>>(__first1, __last1);
+    __alloc: *mut allocator<Matcher<*mut Node>>,
+    __first1: *const Matcher<*mut Node>,
+    __last1: *const Matcher<*mut Node>,
+    __first2: *mut Matcher<*mut Node>,
+) -> *mut Matcher<*mut Node> {
+    let unwrapped_range = __Cr___unwrap_range_T_T_35_8c377::<*const Matcher<*mut Node>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_00a2(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut Matcher<*mut Node, *mut Node>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut Matcher<*mut Node>>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<Matcher<*mut Node, *mut Node>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<Matcher<*mut Node>>(__first2, result)
 }
 
 #[inline]
@@ -3677,10 +3680,10 @@ pub unsafe fn __uninitialized_allocator_relocate_2a24(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_d140(
-    __alloc: *mut allocator<DictionaryEntry<string>>,
-    __first: *mut DictionaryEntry<string>,
-    __last: *mut DictionaryEntry<string>,
-    mut __result: *mut DictionaryEntry<string>,
+    __alloc: *mut allocator_DictionaryEntry_string,
+    __first: *mut DictionaryEntry<basic_string<i8>>,
+    __last: *mut DictionaryEntry<basic_string<i8>>,
+    mut __result: *mut DictionaryEntry<basic_string<i8>>,
 ) {
     {
         let mut destruct_first = __result;
@@ -3691,7 +3694,7 @@ pub unsafe fn __uninitialized_allocator_relocate_d140(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_DictionaryEntry_string::construct_f609(*__alloc, __result, iter);
+            allocator_traits::<allocator_DictionaryEntry_string>::construct_f609(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -4097,7 +4100,7 @@ pub unsafe fn __uninitialized_allocator_relocate_f5ad(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_82c8(
-    __alloc: *mut allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>,
+    __alloc: *mut allocator_optional_ASTNode,
     __first: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     __last: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
     mut __result: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
@@ -4111,7 +4114,7 @@ pub unsafe fn __uninitialized_allocator_relocate_82c8(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_optional_ASTNode::construct_optional_ASTNode_148b(*__alloc, __result, iter);
+            allocator_traits::<allocator_optional_ASTNode>::construct_optional_ASTNode_148b(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -4172,10 +4175,10 @@ pub unsafe fn __uninitialized_allocator_relocate_22b7(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_91fc(
-    __alloc: *mut allocator_tuple_CopyableAny_CopyableAny,
-    __first: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    __last: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
-    mut __result: *mut __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>,
+    __alloc: *mut allocator<tuple_CopyableAny_CopyableAny>,
+    __first: *mut tuple_CopyableAny_CopyableAny,
+    __last: *mut tuple_CopyableAny_CopyableAny,
+    mut __result: *mut tuple_CopyableAny_CopyableAny,
 ) {
     {
         let mut destruct_first = __result;
@@ -4186,7 +4189,7 @@ pub unsafe fn __uninitialized_allocator_relocate_91fc(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator_tuple_CopyableAny_CopyableAny>::construct_584c(*__alloc, __result, iter);
+            allocator_traits::<allocator<tuple_CopyableAny_CopyableAny>>::construct_584c(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
@@ -5112,10 +5115,10 @@ pub unsafe fn __uninitialized_allocator_relocate_d7bd(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_6c1a(
-    __alloc: *mut allocator_Matcher_Node_ptr,
-    __first: *mut Matcher<*mut Node, *mut Node>,
-    __last: *mut Matcher<*mut Node, *mut Node>,
-    mut __result: *mut Matcher<*mut Node, *mut Node>,
+    __alloc: *mut allocator<Matcher<*mut Node>>,
+    __first: *mut Matcher<*mut Node>,
+    __last: *mut Matcher<*mut Node>,
+    mut __result: *mut Matcher<*mut Node>,
 ) {
     {
         let mut destruct_first = __result;
@@ -5126,18 +5129,18 @@ pub unsafe fn __uninitialized_allocator_relocate_6c1a(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits::<allocator_Matcher_Node_ptr>::construct_Matcher_Node_ptr_2f10(*__alloc, __result, iter);
+            allocator_traits_allocator_Matcher_Node_ptr::construct_Matcher_Node_ptr_2f10(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }
         __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_770f>::__complete(&raw mut guard);
-        __Cr___allocator_destroy_T_T_T_48_1470d::<Matcher<*mut Node, *mut Node>, *mut Node>(__alloc, __first, __last);
+        __Cr___allocator_destroy_T_T_T_48_1470d::<Matcher<*mut Node>, *mut Node>(__alloc, __first, __last);
     }
 }
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_relocate_3db4(
-    __alloc: *mut allocator<Matcher<*const *mut Node, *mut Node>>,
+    __alloc: *mut allocator_Matcher_Node_ptr_ref,
     __first: *mut Matcher<*const *mut Node, *mut Node>,
     __last: *mut Matcher<*const *mut Node, *mut Node>,
     mut __result: *mut Matcher<*const *mut Node, *mut Node>,
@@ -5151,7 +5154,7 @@ pub unsafe fn __uninitialized_allocator_relocate_3db4(
         );
         let mut iter = __first;
         while iter != __last {
-            allocator_traits_allocator_Matcher_Node_ptr_ref::construct_bf79(*__alloc, __result, iter);
+            allocator_traits::<allocator_Matcher_Node_ptr_ref>::construct_bf79(*__alloc, __result, iter);
             iter = iter.add(1);
             __result = __result.add(1);
         }

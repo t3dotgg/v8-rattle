@@ -22,10 +22,8 @@ use crate::src::base::iterator::{Reversed_Vector_LogEntry_ref, base_Reversed_T_1
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::vector::{
     VectorOf_265, base_VectorOf_T_usize_249_128b5, base_VectorOf_T_usize_249_a1b3f, base_Vector_02473,
-    base_Vector_const_Snapshot_16db9, base_Vector_const_Snapshot_215e4, base_Vector_const_Snapshot_413f4,
     base_Vector_const_Snapshot_7996d, base_Vector_const_Snapshot_c0b00, base_Vector_const_Snapshot_d349a,
-    base_Vector_const_Snapshot_dcefe, base_Vector_const_Snapshot_df2df, base_Vector_const_Snapshot_e95c6,
-    base_Vector_const_Snapshot_f9634, base_Vector_d161b,
+    base_Vector_const_Snapshot_df2df, base_Vector_const_Snapshot_e95c6, base_Vector_d161b,
 };
 use crate::src::compiler::turboshaft::assembler::{
     EmitProjectionReducer, EmitProjectionReducer_06b8, EmitProjectionReducer_1d91, EmitProjectionReducer_3688,
@@ -231,7 +229,7 @@ pub const turboshaft_kNoMergedPredecessor_fd0a0: u32 = u32::MAX;
 /// have pointer-size and are cheap to copy.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTableKey<Value, KeyData, T> {
+pub struct SnapshotTableKey<Value, KeyData, T = turboshaft_SnapshotTableEntry_0c7b9<Value>> {
     pub entry_: *mut T,
     pub _of: std::marker::PhantomData<(Value, KeyData)>,
 }
@@ -243,11 +241,6 @@ pub type SnapshotTableKey_bool_KeyData = SnapshotTableKey<
     turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-pub type SnapshotTableKey_bool_NoKeyData = SnapshotTableKey<bool, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<bool>>;
-
-pub type SnapshotTableKey_const_ValueNode_ptr_NoKeyData =
-    SnapshotTableKey<*const ValueNode, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<*const ValueNode>>;
-
 #[cfg(feature = "unittests")]
 pub type SnapshotTableKey_i32_Data = SnapshotTableKey<
     i32,
@@ -257,11 +250,10 @@ pub type SnapshotTableKey_i32_Data = SnapshotTableKey<
 
 pub type SnapshotTableKey_i32_NoKeyData = SnapshotTableKey<i32, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<i32>>;
 
-pub type SnapshotTableKey_MapMaskAndOr_NoKeyData =
-    SnapshotTableKey<MapMaskAndOr, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<MapMaskAndOr>>;
-
 pub type turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776 =
     SnapshotTableKey<OpIndex, KeyData, turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
+
+pub type Variable = SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>;
 
 pub type turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6 = SnapshotTableKey<
     OpIndex,
@@ -278,16 +270,8 @@ pub type SnapshotTableKey_0019 = SnapshotTableKey<
     turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>,
 >;
 
-pub type SnapshotTableKey_Type_NoKeyData = SnapshotTableKey<Type, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Type>>;
-
-pub type SnapshotTableKey_ValueNode_ptr_NoKeyData =
-    SnapshotTableKey<*mut ValueNode, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<*mut ValueNode>>;
-
 pub type Key =
     SnapshotTableKey<*mut ValueNode, ObjectField, turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
-
-pub type SnapshotTableKey_ValueType_NoKeyData =
-    SnapshotTableKey<ValueType, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<ValueType>>;
 
 impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTableKey<Value, KeyData, T> {
     #[inline]
@@ -310,7 +294,7 @@ impl<Value: Copy, KeyData: Copy> SnapshotTableKey<Value, KeyData, turboshaft_Sna
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTable<Value, KeyData, T> {
+pub struct SnapshotTable<Value, KeyData = NoKeyData, T = turboshaft_SnapshotTableEntry_0c7b9<Value>> {
     pub zone_: *mut Zone,
     pub table_: ZoneDeque<T>,
     pub snapshots_: ZoneDeque<SnapshotTable_SnapshotData<Value, KeyData>>,
@@ -413,11 +397,6 @@ impl<Value: Copy, KeyData: Copy, T: Copy> SnapshotTable<Value, KeyData, T> {
     }
 }
 
-pub type SnapshotTable_bool = SnapshotTable<bool, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<bool>>;
-
-pub type SnapshotTable_const_ValueNode_ptr =
-    SnapshotTable<*const ValueNode, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<*const ValueNode>>;
-
 #[cfg(feature = "unittests")]
 pub type SnapshotTable_i32_Data = SnapshotTable<
     i32,
@@ -426,9 +405,6 @@ pub type SnapshotTable_i32_Data = SnapshotTable<
 >;
 
 pub type SnapshotTable_i32 = SnapshotTable<i32, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<i32>>;
-
-pub type SnapshotTable_MapMaskAndOr =
-    SnapshotTable<MapMaskAndOr, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<MapMaskAndOr>>;
 
 pub type turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b =
     SnapshotTable<OpIndex, KeyData, turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
@@ -451,19 +427,12 @@ pub type SnapshotTable_8e6a = SnapshotTable<
     turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>,
 >;
 
-pub type SnapshotTable_Type = SnapshotTable<Type, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Type>>;
-
-pub type SnapshotTable_ValueNode_ptr =
-    SnapshotTable<*mut ValueNode, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<*mut ValueNode>>;
-
 pub type FieldValuesTable =
     SnapshotTable<*mut ValueNode, ObjectField, turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>>;
 
-pub type SnapshotTable_ValueType = SnapshotTable<ValueType, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<ValueType>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTable_Snapshot<Value, KeyData> {
+pub struct SnapshotTable_Snapshot<Value, KeyData = NoKeyData> {
     pub data_: *mut SnapshotTable_SnapshotData<Value, KeyData>,
     pub _of: std::marker::PhantomData<(Value, KeyData)>,
 }
@@ -482,7 +451,7 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable_Snapshot<Value, KeyData> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTable_MaybeSnapshot<Value, KeyData> {
+pub struct SnapshotTable_MaybeSnapshot<Value, KeyData = NoKeyData> {
     pub data_: *mut SnapshotTable_SnapshotData<Value, KeyData>,
     pub _of: std::marker::PhantomData<(Value, KeyData)>,
 }
@@ -510,9 +479,9 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable_MaybeSnapshot<Value, KeyData> {
     }
 }
 
-impl SnapshotTable_MaybeSnapshot<*const ValueNode, NoKeyData> {
+impl SnapshotTable_MaybeSnapshot<*const ValueNode> {
     #[inline]
-    pub unsafe fn Set(this: *mut Self, snapshot: SnapshotTable_Snapshot<*const ValueNode, NoKeyData>) {
+    pub unsafe fn Set(this: *mut Self, snapshot: SnapshotTable_Snapshot<*const ValueNode>) {
         (*this).data_ = snapshot.data_;
     }
 }
@@ -692,18 +661,18 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
     #[inline]
     pub unsafe fn StartNewSnapshot_Vector_const_Snapshot_NoChangeCallback_ref_152(
         this: *mut Self,
-        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Value, NoKeyData>>,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Value>>,
         change_callback: *const NoChangeCallback,
     ) where
         __split_buffer__ConstructTransaction<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
-            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value>>,
+            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value, NoKeyData>>>,
-            SnapshotTable_SnapshotData<Value, NoKeyData>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value>>>,
+            SnapshotTable_SnapshotData<Value>,
         >: rt::Destroy,
     {
         Self::MoveToNewSnapshot_NoChangeCallback_ref(this, predecessors, change_callback);
@@ -712,23 +681,23 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
     #[inline]
     pub unsafe fn StartNewSnapshot_initializer_list_Snapshot(
         this: *mut Self,
-        predecessors: initializer_list<SnapshotTable_Snapshot<Value, NoKeyData>>,
+        predecessors: initializer_list<SnapshotTable_Snapshot<Value>>,
         change_callback: *const NoChangeCallback,
     ) where
         __split_buffer__ConstructTransaction<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
-            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value>>,
+            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value, NoKeyData>>>,
-            SnapshotTable_SnapshotData<Value, NoKeyData>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value>>>,
+            SnapshotTable_SnapshotData<Value>,
         >: rt::Destroy,
     {
         Self::StartNewSnapshot_Vector_const_Snapshot_NoChangeCallback_ref_152(
             this,
-            VectorOf_265::<SnapshotTable_Snapshot<Value, NoKeyData>>(predecessors),
+            VectorOf_265::<SnapshotTable_Snapshot<Value>>(predecessors),
             change_callback,
         );
     }
@@ -736,25 +705,25 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
     #[inline]
     pub unsafe fn StartNewSnapshot(
         this: *mut Self,
-        parent: SnapshotTable_Snapshot<Value, NoKeyData>,
+        parent: SnapshotTable_Snapshot<Value>,
         change_callback: *const NoChangeCallback,
     ) where
         __split_buffer__ConstructTransaction<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
-            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value>>,
+            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value, NoKeyData>>>,
-            SnapshotTable_SnapshotData<Value, NoKeyData>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value>>>,
+            SnapshotTable_SnapshotData<Value>,
         >: rt::Destroy,
     {
         Self::StartNewSnapshot_initializer_list_Snapshot(
             this,
-            initializer_list::<SnapshotTable_Snapshot<Value, NoKeyData>> {
-                __begin_: &[parent] as *const [SnapshotTable_Snapshot<Value, NoKeyData>; 1]
-                    as *const SnapshotTable_Snapshot<Value, NoKeyData>,
+            initializer_list::<SnapshotTable_Snapshot<Value>> {
+                __begin_: &[parent] as *const [SnapshotTable_Snapshot<Value>; 1]
+                    as *const SnapshotTable_Snapshot<Value>,
                 __size_: 1,
             },
             change_callback,
@@ -762,8 +731,8 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
     }
 
     #[inline]
-    pub unsafe fn turboshaft_Seal_94597(this: *mut Self) -> SnapshotTable_Snapshot<Value, NoKeyData> {
-        SnapshotTable_SnapshotData::<Value, NoKeyData>::Seal(
+    pub unsafe fn turboshaft_Seal_94597(this: *mut Self) -> SnapshotTable_Snapshot<Value> {
+        <SnapshotTable_SnapshotData<Value>>::Seal(
             (*this).current_snapshot_,
             ZoneVector::<SnapshotTable_LogEntry<Value, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Value>>>::size(
                 &raw const (*this).log_,
@@ -786,13 +755,11 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
         // use its parent instead.
         if (*(*this).current_snapshot_).log_begin == (*(*this).current_snapshot_).log_end {
             let parent = (*(*this).current_snapshot_).parent;
-            __Cr_deque_ed089::<SnapshotTable_SnapshotData<Value, NoKeyData>>::pop_back::<16>(
-                &raw mut (*this).snapshots_.base,
-            );
+            __Cr_deque_ed089::<SnapshotTable_SnapshotData<Value>>::pop_back::<16>(&raw mut (*this).snapshots_.base);
             (*this).current_snapshot_ = parent;
-            return SnapshotTable_Snapshot::<Value, NoKeyData>::new_SnapshotData_ref(parent);
+            return <SnapshotTable_Snapshot<Value>>::new_SnapshotData_ref(parent);
         }
-        SnapshotTable_Snapshot::<Value, NoKeyData>::new_SnapshotData_ref((*this).current_snapshot_)
+        <SnapshotTable_Snapshot<Value>>::new_SnapshotData_ref((*this).current_snapshot_)
     }
 
     #[inline]
@@ -856,32 +823,6 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
     }
 
     #[inline]
-    pub unsafe fn turboshaft_NewKey_NoKeyData_T_c58b9<const N: usize>(
-        this: *mut Self,
-        data: NoKeyData,
-        initial_value: Value,
-    ) -> SnapshotTableKey<Value, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Value>>
-    where
-        __split_buffer__ConstructTransaction<
-            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
-            RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
-            __Cr___split_buffer_f8d29<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
-        >: rt::Destroy,
-        __Cr_unique_ptr_b539b<
-            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
-            __allocator_destructor<RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_0c7b9<Value>>>,
-            turboshaft_SnapshotTableEntry_0c7b9<Value>,
-        >: rt::Destroy,
-    {
-        SnapshotTableKey::<Value, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Value>>::new_T(
-            __Cr_deque_ed089::<turboshaft_SnapshotTableEntry_0c7b9<Value>>::__Cr_emplace_back_T_1636_b7905::<N>(
-                &raw mut (*this).table_.base,
-                &mut turboshaft_SnapshotTableEntry_0c7b9::<Value>::new(initial_value, data),
-            ),
-        )
-    }
-
-    #[inline]
     pub unsafe fn turboshaft_NewKey_T_ba651<const N: usize>(
         this: *mut Self,
         initial_value: Value,
@@ -899,26 +840,6 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
         >: rt::Destroy,
     {
         Self::turboshaft_NewKey_NoKeyData_T_ad137::<N>(this, NoKeyData { _empty: 0 }, initial_value)
-    }
-
-    #[inline]
-    pub unsafe fn turboshaft_NewKey_T_88b99<const N: usize>(
-        this: *mut Self,
-        initial_value: Value,
-    ) -> SnapshotTableKey<Value, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Value>>
-    where
-        __split_buffer__ConstructTransaction<
-            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
-            RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
-            __Cr___split_buffer_f8d29<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
-        >: rt::Destroy,
-        __Cr_unique_ptr_b539b<
-            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
-            __allocator_destructor<RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_0c7b9<Value>>>,
-            turboshaft_SnapshotTableEntry_0c7b9<Value>,
-        >: rt::Destroy,
-    {
-        Self::turboshaft_NewKey_NoKeyData_T_c58b9::<N>(this, NoKeyData { _empty: 0 }, initial_value)
     }
 
     #[inline]
@@ -946,7 +867,7 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
     #[inline]
     pub unsafe fn ReplaySnapshot_NoChangeCallback_ref(
         this: *mut Self,
-        snapshot: *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
+        snapshot: *mut SnapshotTable_SnapshotData<Value>,
         change_callback: *const NoChangeCallback,
     ) {
         let range_1 = Self::LogEntries(this, snapshot);
@@ -1002,57 +923,53 @@ impl<Value: Copy> SnapshotTable<Value, NoKeyData, turboshaft_SnapshotTableEntry_
 
     pub unsafe fn MoveToNewSnapshot_NoChangeCallback_ref(
         this: *mut Self,
-        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Value, NoKeyData>>,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Value>>,
         change_callback: *const NoChangeCallback,
-    ) -> *mut SnapshotTable_SnapshotData<Value, NoKeyData>
+    ) -> *mut SnapshotTable_SnapshotData<Value>
     where
         __split_buffer__ConstructTransaction<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
-            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            RecyclingZoneAllocator<*mut SnapshotTable_SnapshotData<Value>>,
+            __Cr___split_buffer_f8d29<*mut SnapshotTable_SnapshotData<Value>>,
         >: rt::Destroy,
         __Cr_unique_ptr_b539b<
-            *mut SnapshotTable_SnapshotData<Value, NoKeyData>,
-            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value, NoKeyData>>>,
-            SnapshotTable_SnapshotData<Value, NoKeyData>,
+            *mut SnapshotTable_SnapshotData<Value>,
+            __allocator_destructor<RecyclingZoneAllocator<SnapshotTable_SnapshotData<Value>>>,
+            SnapshotTable_SnapshotData<Value>,
         >: rt::Destroy,
     {
-        let mut common_ancestor: *mut SnapshotTable_SnapshotData<Value, NoKeyData>;
+        let mut common_ancestor: *mut SnapshotTable_SnapshotData<Value>;
         if predecessors.empty() {
             common_ancestor = (*this).root_snapshot_;
         } else {
             common_ancestor = (*predecessors.front()).data_;
             let range_1 = predecessors.SubVectorFrom(1);
             for s in rt::values(range_1.begin(), range_1.end()) {
-                common_ancestor =
-                    SnapshotTable_SnapshotData::<Value, NoKeyData>::CommonAncestor(common_ancestor, s.data_);
+                common_ancestor = <SnapshotTable_SnapshotData<Value>>::CommonAncestor(common_ancestor, s.data_);
             }
         }
         let go_back_to =
-            SnapshotTable_SnapshotData::<Value, NoKeyData>::CommonAncestor(common_ancestor, (*this).current_snapshot_);
+            <SnapshotTable_SnapshotData<Value>>::CommonAncestor(common_ancestor, (*this).current_snapshot_);
         while (*this).current_snapshot_ != go_back_to {
             Self::RevertCurrentSnapshot_NoChangeCallback_ref(this, change_callback);
         }
         // Replay to common_ancestor.
-        ZoneVector::<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>::internal_clear_b4641(&raw mut (*this).path_);
+        ZoneVector::<*mut SnapshotTable_SnapshotData<Value>>::internal_clear_b4641(&raw mut (*this).path_);
         let mut s = common_ancestor;
         while s != go_back_to {
-            ZoneVector::<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>::internal_push_back_T_8c5cf(
+            ZoneVector::<*mut SnapshotTable_SnapshotData<Value>>::internal_push_back_T_8c5cf(
                 &raw mut (*this).path_,
                 &raw const s,
             );
             s = (*s).parent;
         }
-        let range_2 =
-            base_Reversed_T_104_4e1c9::<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>(&raw mut (*this).path_);
+        let range_2 = base_Reversed_T_104_4e1c9::<*mut SnapshotTable_SnapshotData<Value>>(&raw mut (*this).path_);
         let mut begin_2 = range_2.base_begin_const_9c209();
         let end_2 = range_2.base_end_const_3780d();
-        while __Cr_op_ne_T_T_222_178e3::<*mut SnapshotTable_SnapshotData<Value, NoKeyData>>(begin_2, end_2) {
+        while __Cr_op_ne_T_T_222_178e3::<*mut SnapshotTable_SnapshotData<Value>>(begin_2, end_2) {
             let mut s = *begin_2.__Cr_op_deref_const_71233();
             Self::ReplaySnapshot_NoChangeCallback_ref(this, s, change_callback);
-            reverse_iterator::<*mut *mut SnapshotTable_SnapshotData<Value, NoKeyData>>::__Cr_op_inc_a5871(
-                &raw mut begin_2,
-            );
+            reverse_iterator::<*mut *mut SnapshotTable_SnapshotData<Value>>::__Cr_op_inc_a5871(&raw mut begin_2);
         }
         let new_snapshot = Self::NewSnapshot(this, common_ancestor);
         (*this).current_snapshot_ = new_snapshot;
@@ -1065,7 +982,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_152_68b41(
         this: *mut Self,
         predecessors: base_Vector_const_Snapshot_e95c6,
-        change_callback: *const ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda,
+        change_callback: *const ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex>,
     ) {
         Self::turboshaft_MoveToNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_428_b59d7(
             this,
@@ -1117,7 +1034,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
     #[inline]
     pub unsafe fn turboshaft_RevertCurrentSnapshot_const_Lambda_Lambda_ref_300_e2e72(
         this: *mut Self,
-        change_callback: *const ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda,
+        change_callback: *const ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex>,
     ) {
         let log_entries = Self::LogEntries(this, (*this).current_snapshot_);
         let range_1 =
@@ -1129,7 +1046,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
         while __Cr_op_ne_T_T_222_178e3::<turboshaft_SnapshotTable_OpIndex_KeyData_LogEntry_a86e3>(begin_1, end_1) {
             let entry =
                 begin_1.__Cr_op_deref_const_71233() as *const turboshaft_SnapshotTable_OpIndex_KeyData_LogEntry_a86e3;
-            ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda::turboshaft_call_SnapshotTableKey_OpIndex_KeyData_OpIndex_ref_Op_4bb8a(change_callback, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new_T((*entry).table_entry), (*entry).new_value, (*entry).old_value);
+            <ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex>>::turboshaft_call_SnapshotTableKey_OpIndex_KeyData_OpIndex_ref_Op_4bb8a(change_callback, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new_T((*entry).table_entry), (*entry).new_value, (*entry).old_value);
             (*(*entry).table_entry).value = (*entry).old_value;
             reverse_iterator::<*mut turboshaft_SnapshotTable_OpIndex_KeyData_LogEntry_a86e3>::__Cr_op_inc_a5871(
                 &raw mut begin_1,
@@ -1142,11 +1059,11 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
     pub unsafe fn turboshaft_ReplaySnapshot_const_Lambda_SnapshotData_ptr_Lambda_ref_314_1fc15(
         this: *mut Self,
         snapshot: *mut SnapshotTable_SnapshotData<OpIndex, KeyData>,
-        change_callback: *const ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda,
+        change_callback: *const ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex>,
     ) {
         let range_1 = Self::LogEntries(this, snapshot);
         for entry in rt::each(range_1.begin(), range_1.end()) {
-            ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda::turboshaft_call_SnapshotTableKey_OpIndex_KeyData_OpIndex_ref_Op_4bb8a(change_callback, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new_T((*entry).table_entry), (*entry).old_value, (*entry).new_value);
+            <ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex>>::turboshaft_call_SnapshotTableKey_OpIndex_KeyData_OpIndex_ref_Op_4bb8a(change_callback, turboshaft_SnapshotTableKey_OpIndex_KeyData_0e776::new_T((*entry).table_entry), (*entry).old_value, (*entry).new_value);
             (*(*entry).table_entry).value = (*entry).new_value;
         }
         (*this).current_snapshot_ = snapshot;
@@ -1155,7 +1072,7 @@ impl turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b {
     pub unsafe fn turboshaft_MoveToNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_428_b59d7(
         this: *mut Self,
         predecessors: base_Vector_const_Snapshot_e95c6,
-        change_callback: *const ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda,
+        change_callback: *const ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex>,
     ) -> *mut SnapshotTable_SnapshotData<OpIndex, KeyData> {
         let mut common_ancestor: *mut SnapshotTable_SnapshotData<OpIndex, KeyData>;
         if predecessors.empty() {
@@ -2035,7 +1952,12 @@ impl SnapshotTable_OpIndex_VariableData {
         let end_1 = range_1.base_end_const_3780d();
         while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
             let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-            ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda::call(change_callback, SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new_T((*entry).table_entry), (*entry).new_value, (*entry).old_value);
+            ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda::call(
+                change_callback,
+                Variable::new_T((*entry).table_entry),
+                (*entry).new_value,
+                (*entry).old_value,
+            );
             (*(*entry).table_entry).value = (*entry).old_value;
             reverse_iterator::<*mut SnapshotTable_OpIndex_VariableData_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
         }
@@ -2050,7 +1972,12 @@ impl SnapshotTable_OpIndex_VariableData {
     ) {
         let range_1 = Self::LogEntries(this, snapshot);
         for entry in rt::each(range_1.begin(), range_1.end()) {
-            ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda::call(change_callback, SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new_T((*entry).table_entry), (*entry).old_value, (*entry).new_value);
+            ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda::call(
+                change_callback,
+                Variable::new_T((*entry).table_entry),
+                (*entry).old_value,
+                (*entry).new_value,
+            );
             (*(*entry).table_entry).value = (*entry).new_value;
         }
         (*this).current_snapshot_ = snapshot;
@@ -2161,11 +2088,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<TypedOptimizationsReducer_5b99>::turboshaft_call_Variable_Vector_const_OpIndex_const_5d783(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2233,11 +2156,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_e806_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_146dd(
                 merge_fun,
                 key,
@@ -2312,11 +2231,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_2da5_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_0b0fa(
                 merge_fun,
                 key,
@@ -2391,11 +2306,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<AssertTypesReducer_be4f>::turboshaft_call_Variable_Vector_const_OpIndex_const_447b5(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2463,11 +2374,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<EmitProjectionReducer_cfa1>::turboshaft_call_Variable_Vector_const_OpIndex_const_9c214(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2535,11 +2442,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<LoopOptimizationReducer_e641>::turboshaft_call_Variable_Vector_const_OpIndex_const_46e83(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2607,11 +2510,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::turboshaft_call_Variable_Vector_const_OpIndex_const_4eb99(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2679,11 +2578,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<EmitProjectionReducer_e842>::turboshaft_call_Variable_Vector_const_OpIndex_const_bb691(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2751,11 +2646,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_6376_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_79302(
                 merge_fun,
                 key,
@@ -2830,11 +2721,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<WasmShuffleReducer_c6d1>::turboshaft_call_Variable_Vector_const_OpIndex_const_51748(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2902,11 +2789,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<MachineOptimizationReducer_4207>::turboshaft_call_Variable_Vector_const_OpIndex_const_333f1(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -2974,11 +2857,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<EmitProjectionReducer_06b8>::turboshaft_call_Variable_Vector_const_OpIndex_const_d6488(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3046,11 +2925,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_71aa_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_49884(
                 merge_fun,
                 key,
@@ -3125,11 +3000,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<WasmRevecReducer_77c2>::turboshaft_call_Variable_Vector_const_OpIndex_const_867a6(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3197,11 +3068,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_call_Variable_Vector_const_OpIndex_const_62398(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3269,11 +3136,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<BlockInstrumentationReducer_813f>::turboshaft_call_Variable_Vector_const_OpIndex_const_db881(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3341,11 +3204,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::turboshaft_call_Variable_Vector_const_OpIndex_const_b6c94(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3413,11 +3272,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_17bd_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_b5714(
                 merge_fun,
                 key,
@@ -3492,11 +3347,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_call_Variable_Vector_const_OpIndex_const_f3489(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3564,11 +3415,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<LateEscapeAnalysisReducer_fa49>::turboshaft_call_Variable_Vector_const_OpIndex_const_ccd09(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3636,11 +3483,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<MachineOptimizationReducer_de0b>::turboshaft_call_Variable_Vector_const_OpIndex_const_4ca0a(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3708,11 +3551,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<MaglevAssertTypesReducer_48ed>::turboshaft_call_Variable_Vector_const_OpIndex_const_9f793(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3780,11 +3619,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_60fb_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_4ab43(
                 merge_fun,
                 key,
@@ -3859,11 +3694,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<WasmInJSInliningReducer_25a5>::turboshaft_call_Variable_Vector_const_OpIndex_const_9bd60(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -3931,11 +3762,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<EmitProjectionReducer<ValueNumberingReducer_ed69>>::turboshaft_call_Variable_Vector_const_OpIndex_const_426fc(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -4003,11 +3830,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<EmitProjectionReducer_a479>::turboshaft_call_Variable_Vector_const_OpIndex_const_aad54(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -4075,11 +3898,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<LoopPeelingReducer_c5ed>::turboshaft_call_Variable_Vector_const_OpIndex_const_31a3c(merge_fun, key, base_VectorOf_T_usize_249_128b5::<OpIndex>(ZoneVector::<OpIndex>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             let old_value = (*entry).value;
             if Self::Set(this, key, value) {
@@ -4147,11 +3966,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_44b5_Bind_Lambda::turboshaft_call_Variable_Vector_const_OpIndex_const_f79e4(
                 merge_fun,
                 key,
@@ -4230,7 +4045,14 @@ impl SnapshotTable_OpIndex_VariableData {
         let end_1 = range_1.base_end_const_3780d();
         while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_OpIndex_VariableData_LogEntry>(begin_1, end_1) {
             let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_OpIndex_VariableData_LogEntry;
-            ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_544::<VariableReducer_VariableTable<T>, OpIndex, VariableData, VariableReducer_Bind_Lambda<T>>::call(change_callback, SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new_T((*entry).table_entry), (*entry).new_value, (*entry).old_value);
+            ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_544::<
+                VariableReducer_VariableTable<T>,
+                OpIndex,
+                VariableData,
+                VariableReducer_Bind_Lambda<T>,
+            >::call(
+                change_callback, Variable::new_T((*entry).table_entry), (*entry).new_value, (*entry).old_value
+            );
             (*(*entry).table_entry).value = (*entry).old_value;
             reverse_iterator::<*mut SnapshotTable_OpIndex_VariableData_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
         }
@@ -4250,7 +4072,14 @@ impl SnapshotTable_OpIndex_VariableData {
     ) {
         let range_1 = Self::LogEntries(this, snapshot);
         for entry in rt::each(range_1.begin(), range_1.end()) {
-            ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_544::<VariableReducer_VariableTable<T>, OpIndex, VariableData, VariableReducer_Bind_Lambda<T>>::call(change_callback, SnapshotTableKey::<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>::new_T((*entry).table_entry), (*entry).old_value, (*entry).new_value);
+            ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_544::<
+                VariableReducer_VariableTable<T>,
+                OpIndex,
+                VariableData,
+                VariableReducer_Bind_Lambda<T>,
+            >::call(
+                change_callback, Variable::new_T((*entry).table_entry), (*entry).old_value, (*entry).new_value
+            );
             (*(*entry).table_entry).value = (*entry).new_value;
         }
         (*this).current_snapshot_ = snapshot;
@@ -4367,11 +4196,7 @@ impl SnapshotTable_OpIndex_VariableData {
             ZoneVector_2125::begin(&raw mut (*this).merging_entries_),
             ZoneVector_2125::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey::<
-                OpIndex,
-                VariableData,
-                turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>,
-            >::new_T(entry);
+            let key = Variable::new_T(entry);
             let value = VariableReducer_Bind_Lambda::<T>::turboshaft_call_Variable_Vector_const_OpIndex_const_e246b(
                 merge_fun,
                 key,
@@ -5225,11 +5050,11 @@ impl FieldValuesTable {
     }
 }
 
-impl SnapshotTable_bool {
+impl SnapshotTable<bool> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_e0eba(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<false>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5240,7 +5065,7 @@ impl SnapshotTable_bool {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_7bed4(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<true>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5251,7 +5076,7 @@ impl SnapshotTable_bool {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_00471(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<false>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5262,7 +5087,7 @@ impl SnapshotTable_bool {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_b851f(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<true>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5273,15 +5098,15 @@ impl SnapshotTable_bool {
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_bool_NoKeyData(
         this: *mut Self,
-        key: SnapshotTableKey_bool_NoKeyData,
+        key: SnapshotTableKey<bool, NoKeyData>,
         new_value: bool,
     ) -> bool {
         if (*key.entry_).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTable_bool_LogEntry>::internal_push_back_T_ed28d(
+        ZoneVector::<SnapshotTable_LogEntry<bool>>::internal_push_back_T_ed28d(
             &raw mut (*this).log_,
-            &mut SnapshotTable_bool_LogEntry {
+            &mut SnapshotTable_LogEntry::<bool, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<bool>> {
                 table_entry: key.entry_,
                 old_value: (*key.entry_).value,
                 new_value,
@@ -5294,7 +5119,7 @@ impl SnapshotTable_bool {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_fd03d(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<false>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5321,8 +5146,8 @@ impl SnapshotTable_bool {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_bool_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_bool_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<bool>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<bool>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5330,7 +5155,7 @@ impl SnapshotTable_bool {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_bool_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<bool>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5341,7 +5166,7 @@ impl SnapshotTable_bool {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_bool_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<bool, NoKeyData>>::new_T(entry);
             let value = LateLoadEliminationAnalyzer_BeginBlock_Lambda_807::<false>::turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_28e93(merge_fun, key, base_VectorOf_T_usize_249_128b5::<bool>(ZoneVector::<bool>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_bool_NoKeyData(this, key, value);
         }
@@ -5349,7 +5174,7 @@ impl SnapshotTable_bool {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_ee6f1(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_807<true>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5376,8 +5201,8 @@ impl SnapshotTable_bool {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_bool_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_bool_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<bool>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<bool>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5385,7 +5210,7 @@ impl SnapshotTable_bool {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_bool_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<bool>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5396,7 +5221,7 @@ impl SnapshotTable_bool {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_bool_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<bool, NoKeyData>>::new_T(entry);
             let value = LateLoadEliminationAnalyzer_BeginBlock_Lambda_807::<true>::turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_32125(merge_fun, key, base_VectorOf_T_usize_249_128b5::<bool>(ZoneVector::<bool>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_bool_NoKeyData(this, key, value);
         }
@@ -5404,7 +5229,7 @@ impl SnapshotTable_bool {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_b12d9(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<false>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5431,8 +5256,8 @@ impl SnapshotTable_bool {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_bool_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_bool_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<bool>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<bool>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5440,7 +5265,7 @@ impl SnapshotTable_bool {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_bool_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<bool>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5451,7 +5276,7 @@ impl SnapshotTable_bool {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_bool_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<bool, NoKeyData>>::new_T(entry);
             let value = WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672::<false>::turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_2ebd8(merge_fun, key, base_VectorOf_T_usize_249_128b5::<bool>(ZoneVector::<bool>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_bool_NoKeyData(this, key, value);
         }
@@ -5459,7 +5284,7 @@ impl SnapshotTable_bool {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_314bc(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_16db9,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<bool>>,
         merge_fun: *const WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672<true>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5486,8 +5311,8 @@ impl SnapshotTable_bool {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_bool_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_bool_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<bool>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<bool>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5495,7 +5320,7 @@ impl SnapshotTable_bool {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_bool_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<bool>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5506,18 +5331,18 @@ impl SnapshotTable_bool {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<bool>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_bool_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<bool, NoKeyData>>::new_T(entry);
             let value = WasmLoadEliminationAnalyzer_BeginBlock_Lambda_672::<true>::turboshaft_call_SnapshotTableKey_bool_NoKeyData_Vector_const_bo_f2069(merge_fun, key, base_VectorOf_T_usize_249_128b5::<bool>(ZoneVector::<bool>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_bool_NoKeyData(this, key, value);
         }
     }
 }
 
-impl SnapshotTable_MapMaskAndOr {
+impl SnapshotTable<MapMaskAndOr> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_dfa20(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_413f4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<MapMaskAndOr>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<true>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5528,7 +5353,7 @@ impl SnapshotTable_MapMaskAndOr {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_c2d2b(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_413f4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<MapMaskAndOr>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<false>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5539,15 +5364,15 @@ impl SnapshotTable_MapMaskAndOr {
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_MapMaskAndOr_NoKeyData(
         this: *mut Self,
-        key: SnapshotTableKey_MapMaskAndOr_NoKeyData,
+        key: SnapshotTableKey<MapMaskAndOr, NoKeyData>,
         new_value: MapMaskAndOr,
     ) -> bool {
         if (*key.entry_).value.op_eq(new_value) {
             return false;
         }
-        ZoneVector::<SnapshotTable_MapMaskAndOr_LogEntry>::internal_push_back_T_ed28d(
+        ZoneVector::<SnapshotTable_LogEntry<MapMaskAndOr>>::internal_push_back_T_ed28d(
             &raw mut (*this).log_,
-            &mut SnapshotTable_MapMaskAndOr_LogEntry {
+            &mut SnapshotTable_LogEntry::<MapMaskAndOr, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<MapMaskAndOr>> {
                 table_entry: key.entry_,
                 old_value: (*key.entry_).value,
                 new_value,
@@ -5560,7 +5385,7 @@ impl SnapshotTable_MapMaskAndOr {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_b4930(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_413f4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<MapMaskAndOr>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<true>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5589,8 +5414,8 @@ impl SnapshotTable_MapMaskAndOr {
                 >(log_entries);
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_MapMaskAndOr_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_MapMaskAndOr_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<MapMaskAndOr>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<MapMaskAndOr>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5598,7 +5423,7 @@ impl SnapshotTable_MapMaskAndOr {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_MapMaskAndOr_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<MapMaskAndOr>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5613,7 +5438,7 @@ impl SnapshotTable_MapMaskAndOr {
                 &raw mut (*this).merging_entries_,
             ),
         ) {
-            let key = SnapshotTableKey_MapMaskAndOr_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<MapMaskAndOr, NoKeyData>>::new_T(entry);
             let value = LateLoadEliminationAnalyzer_BeginBlock_Lambda_821::<true>::turboshaft_call_SnapshotTableKey_MapMaskAndOr_NoKeyData_Vector__6d66a(merge_fun, key, base_VectorOf_T_usize_249_128b5::<MapMaskAndOr>(ZoneVector::<MapMaskAndOr>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_MapMaskAndOr_NoKeyData(this, key, value);
         }
@@ -5621,7 +5446,7 @@ impl SnapshotTable_MapMaskAndOr {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_637ea(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_413f4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<MapMaskAndOr>>,
         merge_fun: *const LateLoadEliminationAnalyzer_BeginBlock_Lambda_821<false>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5650,8 +5475,8 @@ impl SnapshotTable_MapMaskAndOr {
                 >(log_entries);
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_MapMaskAndOr_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_MapMaskAndOr_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<MapMaskAndOr>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<MapMaskAndOr>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5659,7 +5484,7 @@ impl SnapshotTable_MapMaskAndOr {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_MapMaskAndOr_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<MapMaskAndOr>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5674,7 +5499,7 @@ impl SnapshotTable_MapMaskAndOr {
                 &raw mut (*this).merging_entries_,
             ),
         ) {
-            let key = SnapshotTableKey_MapMaskAndOr_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<MapMaskAndOr, NoKeyData>>::new_T(entry);
             let value = LateLoadEliminationAnalyzer_BeginBlock_Lambda_821::<false>::turboshaft_call_SnapshotTableKey_MapMaskAndOr_NoKeyData_Vector__fca60(merge_fun, key, base_VectorOf_T_usize_249_128b5::<MapMaskAndOr>(ZoneVector::<MapMaskAndOr>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_MapMaskAndOr_NoKeyData(this, key, value);
         }
@@ -5875,11 +5700,11 @@ impl SnapshotTable_8e6a {
     }
 }
 
-impl SnapshotTable_Type {
+impl SnapshotTable<Type> {
     #[inline]
     pub unsafe fn StartNewSnapshot_Vector_const_Snapshot_Lambda_ref_NoChangeCallba<const N: bool>(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_dcefe,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Type>>,
         merge_fun: *const TypeInferenceAnalysis_ProcessBlock_Lambda<N>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5889,7 +5714,7 @@ impl SnapshotTable_Type {
 
     pub unsafe fn MergePredecessors_NoChangeCallback_ref<const N: bool>(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_dcefe,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Type>>,
         merge_fun: *const TypeInferenceAnalysis_ProcessBlock_Lambda<N>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5916,8 +5741,8 @@ impl SnapshotTable_Type {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_Type_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_Type_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<Type>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<Type>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -5925,7 +5750,7 @@ impl SnapshotTable_Type {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_Type_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<Type>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -5936,7 +5761,7 @@ impl SnapshotTable_Type {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_Type_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<Type, NoKeyData>>::new_T(entry);
             let value = TypeInferenceAnalysis_ProcessBlock_Lambda::<N>::call(
                 merge_fun,
                 key,
@@ -5945,14 +5770,14 @@ impl SnapshotTable_Type {
                     predecessor_count as usize,
                 ),
             );
-            SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(this, key, value);
+            <SnapshotTable<Type>>::Set_SnapshotTableKey_Type_NoKeyData(this, key, value);
         }
     }
 
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_23a69(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_dcefe,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Type>>,
         merge_fun: *const TypeInferenceReducer_Bind_Lambda<EmitProjectionReducer_511d>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5963,7 +5788,7 @@ impl SnapshotTable_Type {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_1e646(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_dcefe,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Type>>,
         merge_fun: *const TypeInferenceReducer_7c92_Bind_Lambda,
         change_callback: *const NoChangeCallback,
     ) {
@@ -5974,15 +5799,15 @@ impl SnapshotTable_Type {
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_Type_NoKeyData(
         this: *mut Self,
-        key: SnapshotTableKey_Type_NoKeyData,
+        key: SnapshotTableKey<Type, NoKeyData>,
         new_value: Type,
     ) -> bool {
         if op_eq(&raw const (*key.entry_).value, &raw const new_value) {
             return false;
         }
-        ZoneVector::<SnapshotTable_Type_LogEntry>::internal_push_back_T_ed28d(
+        ZoneVector::<SnapshotTable_LogEntry<Type>>::internal_push_back_T_ed28d(
             &raw mut (*this).log_,
-            &mut SnapshotTable_Type_LogEntry {
+            &mut SnapshotTable_LogEntry::<Type, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Type>> {
                 table_entry: key.entry_,
                 old_value: (*key.entry_).value,
                 new_value,
@@ -5995,7 +5820,7 @@ impl SnapshotTable_Type {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_d02ef(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_dcefe,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Type>>,
         merge_fun: *const TypeInferenceReducer_Bind_Lambda<EmitProjectionReducer_511d>,
         change_callback: *const NoChangeCallback,
     ) {
@@ -6022,8 +5847,8 @@ impl SnapshotTable_Type {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_Type_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_Type_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<Type>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<Type>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -6031,7 +5856,7 @@ impl SnapshotTable_Type {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_Type_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<Type>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -6042,7 +5867,7 @@ impl SnapshotTable_Type {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_Type_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<Type, NoKeyData>>::new_T(entry);
             let value = TypeInferenceReducer_Bind_Lambda::<EmitProjectionReducer_511d>::turboshaft_call_SnapshotTableKey_Type_NoKeyData_Vector_const_Ty_f641e(merge_fun, key, base_VectorOf_T_usize_249_128b5::<Type>(ZoneVector::<Type>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_Type_NoKeyData(this, key, value);
         }
@@ -6050,7 +5875,7 @@ impl SnapshotTable_Type {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_e6798(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_dcefe,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<Type>>,
         merge_fun: *const TypeInferenceReducer_7c92_Bind_Lambda,
         change_callback: *const NoChangeCallback,
     ) {
@@ -6077,8 +5902,8 @@ impl SnapshotTable_Type {
                 );
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_Type_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_Type_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<Type>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<Type>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -6086,7 +5911,7 @@ impl SnapshotTable_Type {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_Type_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<Type>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -6097,18 +5922,18 @@ impl SnapshotTable_Type {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<Type>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_Type_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<Type, NoKeyData>>::new_T(entry);
             let value = TypeInferenceReducer_7c92_Bind_Lambda::turboshaft_call_SnapshotTableKey_Type_NoKeyData_Vector_const_Ty_5fc45(merge_fun, key, base_VectorOf_T_usize_249_128b5::<Type>(ZoneVector::<Type>::op_index(&raw mut (*this).merge_values_, (*entry).merge_offset as usize), predecessor_count as usize));
             Self::Set_SnapshotTableKey_Type_NoKeyData(this, key, value);
         }
     }
 }
 
-impl SnapshotTable_ValueNode_ptr {
+impl SnapshotTable<*mut ValueNode> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_af356(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_f9634,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<*mut ValueNode>>,
         merge_fun: *const MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1829,
         change_callback: *const NoChangeCallback,
     ) {
@@ -6119,15 +5944,19 @@ impl SnapshotTable_ValueNode_ptr {
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_ValueNode_ptr_NoKeyData(
         this: *mut Self,
-        key: SnapshotTableKey_ValueNode_ptr_NoKeyData,
+        key: SnapshotTableKey<*mut ValueNode, NoKeyData>,
         new_value: *mut ValueNode,
     ) -> bool {
         if (*key.entry_).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTable_ValueNode_ptr_LogEntry>::internal_push_back_T_ed28d(
+        ZoneVector::<SnapshotTable_LogEntry<*mut ValueNode>>::internal_push_back_T_ed28d(
             &raw mut (*this).log_,
-            &mut SnapshotTable_ValueNode_ptr_LogEntry {
+            &mut SnapshotTable_LogEntry::<
+                *mut ValueNode,
+                NoKeyData,
+                turboshaft_SnapshotTableEntry_0c7b9<*mut ValueNode>,
+            > {
                 table_entry: key.entry_,
                 old_value: (*key.entry_).value,
                 new_value,
@@ -6140,7 +5969,7 @@ impl SnapshotTable_ValueNode_ptr {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_7f401(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_f9634,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<*mut ValueNode>>,
         merge_fun: *const MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1829,
         change_callback: *const NoChangeCallback,
     ) {
@@ -6169,8 +5998,8 @@ impl SnapshotTable_ValueNode_ptr {
                 >(log_entries);
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_ValueNode_ptr_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_ValueNode_ptr_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<*mut ValueNode>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<*mut ValueNode>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -6178,7 +6007,9 @@ impl SnapshotTable_ValueNode_ptr {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_ValueNode_ptr_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<*mut ValueNode>>::__Cr_op_inc_a5871(
+                        &raw mut begin_1,
+                    );
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -6193,7 +6024,7 @@ impl SnapshotTable_ValueNode_ptr {
                 &raw mut (*this).merging_entries_,
             ),
         ) {
-            let key = SnapshotTableKey_ValueNode_ptr_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<*mut ValueNode, NoKeyData>>::new_T(entry);
             let value = MaglevPhiRepresentationSelector_PreparePhiTaggings_Lambda_1829::call(
                 merge_fun,
                 key,
@@ -6210,11 +6041,11 @@ impl SnapshotTable_ValueNode_ptr {
     }
 }
 
-impl SnapshotTable_ValueType {
+impl SnapshotTable<ValueType> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_ef887(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_215e4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<ValueType>>,
         merge_fun: *const WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda,
         change_callback: *const NoChangeCallback,
     ) {
@@ -6225,15 +6056,15 @@ impl SnapshotTable_ValueType {
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_ValueType_NoKeyData(
         this: *mut Self,
-        key: SnapshotTableKey_ValueType_NoKeyData,
+        key: SnapshotTableKey<ValueType, NoKeyData>,
         new_value: ValueType,
     ) -> bool {
         if (*key.entry_).value.op_eq(new_value) {
             return false;
         }
-        ZoneVector::<SnapshotTable_ValueType_LogEntry>::internal_push_back_T_ed28d(
+        ZoneVector::<SnapshotTable_LogEntry<ValueType>>::internal_push_back_T_ed28d(
             &raw mut (*this).log_,
-            &mut SnapshotTable_ValueType_LogEntry {
+            &mut SnapshotTable_LogEntry::<ValueType, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<ValueType>> {
                 table_entry: key.entry_,
                 old_value: (*key.entry_).value,
                 new_value,
@@ -6246,7 +6077,7 @@ impl SnapshotTable_ValueType {
 
     pub unsafe fn turboshaft_MergePredecessors_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_cd935(
         this: *mut Self,
-        predecessors: base_Vector_const_Snapshot_215e4,
+        predecessors: base_Vector_d161b<SnapshotTable_Snapshot<ValueType>>,
         merge_fun: *const WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda,
         change_callback: *const NoChangeCallback,
     ) {
@@ -6275,8 +6106,8 @@ impl SnapshotTable_ValueType {
                 >(log_entries);
                 let mut begin_1 = range_1.base_begin_const_9c209();
                 let end_1 = range_1.base_end_const_3780d();
-                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_ValueType_LogEntry>(begin_1, end_1) {
-                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_ValueType_LogEntry;
+                while __Cr_op_ne_T_T_222_178e3::<SnapshotTable_LogEntry<ValueType>>(begin_1, end_1) {
+                    let entry = begin_1.__Cr_op_deref_const_71233() as *const SnapshotTable_LogEntry<ValueType>;
                     Self::turboshaft_RecordMergeValue_T_T_u32_u32_2f1c1(
                         this,
                         (*entry).table_entry,
@@ -6284,7 +6115,7 @@ impl SnapshotTable_ValueType {
                         i,
                         predecessor_count,
                     );
-                    reverse_iterator::<*mut SnapshotTable_ValueType_LogEntry>::__Cr_op_inc_a5871(&raw mut begin_1);
+                    reverse_iterator::<*mut SnapshotTable_LogEntry<ValueType>>::__Cr_op_inc_a5871(&raw mut begin_1);
                 }
                 predecessor = (*predecessor).parent;
             }
@@ -6295,7 +6126,7 @@ impl SnapshotTable_ValueType {
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<ValueType>>::begin(&raw mut (*this).merging_entries_),
             ZoneVector::<*mut turboshaft_SnapshotTableEntry_0c7b9<ValueType>>::end(&raw mut (*this).merging_entries_),
         ) {
-            let key = SnapshotTableKey_ValueType_NoKeyData::new_T(entry);
+            let key = <SnapshotTableKey<ValueType, NoKeyData>>::new_T(entry);
             let value = WasmGCTypeAnalyzer_CreateMergeSnapshot_Lambda::call(
                 merge_fun,
                 key,
@@ -6463,19 +6294,23 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable<Value, KeyData, turboshaft_Snapsh
     }
 }
 
-impl SnapshotTable_const_ValueNode_ptr {
+impl SnapshotTable<*const ValueNode> {
     #[inline]
     pub unsafe fn Set_SnapshotTableKey_const_ValueNode_ptr_NoKeyData(
         this: *mut Self,
-        key: SnapshotTableKey_const_ValueNode_ptr_NoKeyData,
+        key: SnapshotTableKey<*const ValueNode, NoKeyData>,
         new_value: *const ValueNode,
     ) -> bool {
         if (*key.entry_).value == new_value {
             return false;
         }
-        ZoneVector::<SnapshotTable_const_ValueNode_ptr_LogEntry>::internal_push_back_T_ed28d(
+        ZoneVector::<SnapshotTable_LogEntry<*const ValueNode>>::internal_push_back_T_ed28d(
             &raw mut (*this).log_,
-            &mut SnapshotTable_const_ValueNode_ptr_LogEntry {
+            &mut SnapshotTable_LogEntry::<
+                *const ValueNode,
+                NoKeyData,
+                turboshaft_SnapshotTableEntry_0c7b9<*const ValueNode>,
+            > {
                 table_entry: key.entry_,
                 old_value: (*key.entry_).value,
                 new_value,
@@ -6503,13 +6338,61 @@ impl<KeyData: Copy> SnapshotTable<OpIndex, KeyData, turboshaft_SnapshotTableEntr
     }
 }
 
+impl<Value: Copy> SnapshotTable<Value> {
+    #[inline]
+    pub unsafe fn turboshaft_NewKey_NoKeyData_T_c58b9<const N: usize>(
+        this: *mut Self,
+        data: NoKeyData,
+        initial_value: Value,
+    ) -> SnapshotTableKey<Value, NoKeyData>
+    where
+        __split_buffer__ConstructTransaction<
+            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
+            RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
+            __Cr___split_buffer_f8d29<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
+        >: rt::Destroy,
+        __Cr_unique_ptr_b539b<
+            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
+            __allocator_destructor<RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_0c7b9<Value>>>,
+            turboshaft_SnapshotTableEntry_0c7b9<Value>,
+        >: rt::Destroy,
+    {
+        <SnapshotTableKey<Value, NoKeyData>>::new_T(
+            __Cr_deque_ed089::<turboshaft_SnapshotTableEntry_0c7b9<Value>>::__Cr_emplace_back_T_1636_b7905::<N>(
+                &raw mut (*this).table_.base,
+                &mut turboshaft_SnapshotTableEntry_0c7b9::<Value>::new(initial_value, data),
+            ),
+        )
+    }
+
+    #[inline]
+    pub unsafe fn turboshaft_NewKey_T_88b99<const N: usize>(
+        this: *mut Self,
+        initial_value: Value,
+    ) -> SnapshotTableKey<Value, NoKeyData>
+    where
+        __split_buffer__ConstructTransaction<
+            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
+            RecyclingZoneAllocator<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
+            __Cr___split_buffer_f8d29<*mut turboshaft_SnapshotTableEntry_0c7b9<Value>>,
+        >: rt::Destroy,
+        __Cr_unique_ptr_b539b<
+            *mut turboshaft_SnapshotTableEntry_0c7b9<Value>,
+            __allocator_destructor<RecyclingZoneAllocator<turboshaft_SnapshotTableEntry_0c7b9<Value>>>,
+            turboshaft_SnapshotTableEntry_0c7b9<Value>,
+        >: rt::Destroy,
+    {
+        Self::turboshaft_NewKey_NoKeyData_T_c58b9::<N>(this, NoKeyData { _empty: 0 }, initial_value)
+    }
+}
+
 pub const turboshaft_kNoMergeOffset_1e07f: u32 = u32::MAX;
 
 pub const turboshaft_kNoMergedPredecessor_e1da5: u32 = u32::MAX;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTable_LogEntry<Value, KeyData, T> {
+pub struct SnapshotTable_LogEntry<Value, KeyData = NoKeyData, T = turboshaft_SnapshotTableEntry_0c7b9<Value>> {
     pub table_entry: *mut T,
     pub old_value: Value,
     pub new_value: Value,
@@ -6523,12 +6406,6 @@ pub type SnapshotTable_bool_KeyData_LogEntry = SnapshotTable_LogEntry<
     turboshaft_SnapshotTableEntry_13633<bool, SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData>,
 >;
 
-pub type SnapshotTable_bool_LogEntry =
-    SnapshotTable_LogEntry<bool, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<bool>>;
-
-pub type SnapshotTable_const_ValueNode_ptr_LogEntry =
-    SnapshotTable_LogEntry<*const ValueNode, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<*const ValueNode>>;
-
 #[cfg(feature = "unittests")]
 pub type SnapshotTable_i32_Data_LogEntry = SnapshotTable_LogEntry<
     i32,
@@ -6537,9 +6414,6 @@ pub type SnapshotTable_i32_Data_LogEntry = SnapshotTable_LogEntry<
 >;
 
 pub type SnapshotTable_i32_LogEntry = SnapshotTable_LogEntry<i32, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<i32>>;
-
-pub type SnapshotTable_MapMaskAndOr_LogEntry =
-    SnapshotTable_LogEntry<MapMaskAndOr, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<MapMaskAndOr>>;
 
 pub type turboshaft_SnapshotTable_OpIndex_KeyData_LogEntry_a86e3 =
     SnapshotTable_LogEntry<OpIndex, KeyData, turboshaft_SnapshotTableEntry_13633<OpIndex, KeyData>>;
@@ -6562,24 +6436,15 @@ pub type SnapshotTable_8e6a_LogEntry = SnapshotTable_LogEntry<
     turboshaft_SnapshotTableEntry_13633<StoreObservability, MaybeRedundantStoresKeyData>,
 >;
 
-pub type SnapshotTable_Type_LogEntry =
-    SnapshotTable_LogEntry<Type, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<Type>>;
-
-pub type SnapshotTable_ValueNode_ptr_LogEntry =
-    SnapshotTable_LogEntry<*mut ValueNode, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<*mut ValueNode>>;
-
 pub type FieldValuesTable_LogEntry = SnapshotTable_LogEntry<
     *mut ValueNode,
     ObjectField,
     turboshaft_SnapshotTableEntry_13633<*mut ValueNode, ObjectField>,
 >;
 
-pub type SnapshotTable_ValueType_LogEntry =
-    SnapshotTable_LogEntry<ValueType, NoKeyData, turboshaft_SnapshotTableEntry_0c7b9<ValueType>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct SnapshotTable_SnapshotData<Value, KeyData> {
+pub struct SnapshotTable_SnapshotData<Value, KeyData = NoKeyData> {
     pub parent: *mut SnapshotTable_SnapshotData<Value, KeyData>,
     pub depth: u32,
     pub log_begin: usize,
@@ -6629,7 +6494,7 @@ impl<Value: Copy, KeyData: Copy> SnapshotTable_SnapshotData<Value, KeyData> {
 /// in test/unittests/compiler/turboshaft/snapshot-table-unittest.cc.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ChangeTrackingSnapshotTable<Derived, Value, KeyData> {
+pub struct ChangeTrackingSnapshotTable<Derived, Value, KeyData = VariableData> {
     pub base: SnapshotTable<Value, KeyData, turboshaft_SnapshotTableEntry_13633<Value, KeyData>>,
     pub _of: std::marker::PhantomData<Derived>,
 }
@@ -6698,212 +6563,167 @@ pub type ChangeTrackingSnapshotTable_eb02 =
 pub type ChangeTrackingSnapshotTable_24f2 = ChangeTrackingSnapshotTable<MemoryContentTable, OpIndex, KeyData>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_2643 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<AssertTypesReducer_be4f>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<AssertTypesReducer_be4f>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_4a28 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<BlockInstrumentationReducer_813f>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<BlockInstrumentationReducer_813f>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_f1da = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<BranchEliminationReducer<EmitProjectionReducer_a72d>>,
     OpIndex,
-    VariableData,
 >;
-
-#[cfg(feature = "unittests")]
-pub type ChangeTrackingSnapshotTable_VariableTable_140a =
-    ChangeTrackingSnapshotTable<VariableReducer_2c3b_VariableTable, OpIndex, VariableData>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_22e3 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<DeadCodeEliminationReducer<EmitProjectionReducer_6aec>>,
     OpIndex,
-    VariableData,
 >;
-
-pub type ChangeTrackingSnapshotTable_VariableTable_ad6a =
-    ChangeTrackingSnapshotTable<VariableReducer_17bd_VariableTable, OpIndex, VariableData>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_bcb9 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<DuplicationOptimizationReducer<EmitProjectionReducer_1d92>>,
     OpIndex,
-    VariableData,
 >;
 
 #[cfg(feature = "builtins")]
 pub type ChangeTrackingSnapshotTable_VariableTable_54a4 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_5904>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_5904>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_db39 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_cfa1>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_cfa1>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_cca1 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_e842>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_e842>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_ec9e =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_06b8>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_06b8>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_0ed4 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_a479>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_a479>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_913f =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_dbf2>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<EmitProjectionReducer_dbf2>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_801d = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<EmitProjectionReducer<ValueNumberingReducer_ed69>>,
     OpIndex,
-    VariableData,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_1d70 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<EmitProjectionReducer<ValueNumberingReducer_c194>>,
     OpIndex,
-    VariableData,
 >;
 
-pub type ChangeTrackingSnapshotTable_VariableTable_8d08 = ChangeTrackingSnapshotTable<
-    VariableReducer_VariableTable<IfElseCascadeToSwitchReducer_84c6>,
-    OpIndex,
-    VariableData,
->;
+pub type ChangeTrackingSnapshotTable_VariableTable_8d08 =
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<IfElseCascadeToSwitchReducer_84c6>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_02e0 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<InstructionSelectionNormalizationReducer<EmitProjectionReducer_3397>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_a88b =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LateEscapeAnalysisReducer_fa49>, OpIndex, VariableData>;
-
-pub type ChangeTrackingSnapshotTable_VariableTable_2a62 =
-    ChangeTrackingSnapshotTable<VariableReducer_60fb_VariableTable, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LateEscapeAnalysisReducer_fa49>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_b9b5 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<turboshaft_LateLoadEliminationReducer_5058f<EmitProjectionReducer_6235>>,
     OpIndex,
-    VariableData,
 >;
-
-pub type ChangeTrackingSnapshotTable_VariableTable_76bf =
-    ChangeTrackingSnapshotTable<VariableReducer_2da5_VariableTable, OpIndex, VariableData>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_dede = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<LoadStoreSimplificationReducer<EmitProjectionReducer_5868>>,
     OpIndex,
-    VariableData,
 >;
 
-pub type ChangeTrackingSnapshotTable_VariableTable_da33 =
-    ChangeTrackingSnapshotTable<VariableReducer_6376_VariableTable, OpIndex, VariableData>;
-
 pub type ChangeTrackingSnapshotTable_VariableTable_688f =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LoopOptimizationReducer_e641>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LoopOptimizationReducer_e641>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_8625 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LoopPeelingReducer_ec23>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LoopPeelingReducer_ec23>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_0662 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LoopPeelingReducer_c5ed>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<LoopPeelingReducer_c5ed>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_35ce = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_bacf = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>,
     OpIndex,
-    VariableData,
 >;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_5dca = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<MachineLoweringReducer<EmitProjectionReducer_4497>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_4206 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<MachineOptimizationReducer_4207>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<MachineOptimizationReducer_4207>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_a73b = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<MachineOptimizationReducer<EmitProjectionReducer_c39a>>,
     OpIndex,
-    VariableData,
 >;
 
-pub type ChangeTrackingSnapshotTable_VariableTable_937e =
-    ChangeTrackingSnapshotTable<VariableReducer_e806_VariableTable, OpIndex, VariableData>;
-
 pub type ChangeTrackingSnapshotTable_VariableTable_ca29 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<MachineOptimizationReducer_de0b>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<MachineOptimizationReducer_de0b>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_9f26 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<MaglevAssertTypesReducer_48ed>, OpIndex, VariableData>;
-
-pub type ChangeTrackingSnapshotTable_VariableTable_b62e =
-    ChangeTrackingSnapshotTable<VariableReducer_44b5_VariableTable, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<MaglevAssertTypesReducer_48ed>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_ee6a = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<SelectLoweringReducer<EmitProjectionReducer_31bb>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_bf93 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<SelectLoweringReducer_4c77>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<SelectLoweringReducer_4c77>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_80a0 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<StoreStoreEliminationReducer<EmitProjectionReducer_89b7>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_d2b5 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<TypedOptimizationsReducer_5b99>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<TypedOptimizationsReducer_5b99>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_a790 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<WasmInJSInliningReducer_25a5>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<WasmInJSInliningReducer_25a5>, OpIndex>;
 
 #[cfg(feature = "unittests")]
 pub type ChangeTrackingSnapshotTable_VariableTable_e49d = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<WasmLoadEliminationReducer<EmitProjectionReducer_a2c5>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_f16b = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>,
     OpIndex,
-    VariableData,
 >;
-
-pub type ChangeTrackingSnapshotTable_VariableTable_23fe =
-    ChangeTrackingSnapshotTable<VariableReducer_71aa_VariableTable, OpIndex, VariableData>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_88c8 = ChangeTrackingSnapshotTable<
     VariableReducer_VariableTable<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>,
     OpIndex,
-    VariableData,
 >;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_7b85 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<WasmRevecReducer_77c2>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<WasmRevecReducer_77c2>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_VariableTable_c906 =
-    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<WasmShuffleReducer_c6d1>, OpIndex, VariableData>;
+    ChangeTrackingSnapshotTable<VariableReducer_VariableTable<WasmShuffleReducer_c6d1>, OpIndex>;
 
 pub type ChangeTrackingSnapshotTable_cc27 = ChangeTrackingSnapshotTable<
     WasmMemoryContentTable,
@@ -6917,7 +6737,7 @@ impl ChangeTrackingSnapshotTable_24f2 {
         this: *mut Self,
         predecessors: base_Vector_const_Snapshot_e95c6,
     ) {
-        turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_152_68b41(this as *mut turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b, predecessors, &ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda { this_: this, _of: std::marker::PhantomData });
+        turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b::turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_152_68b41(this as *mut turboshaft_SnapshotTable_OpIndex_KeyData_c8e9b, predecessors, &ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529::<MemoryContentTable, OpIndex, KeyData> { this_: this, _of: std::marker::PhantomData });
     }
 
     #[inline]
@@ -7179,7 +6999,11 @@ impl ChangeTrackingSnapshotTable_cc27 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<Derived, Value, KeyData> {
+pub struct ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<
+    Derived,
+    Value,
+    KeyData = crate::src::compiler::turboshaft::late_load_elimination_reducer::KeyData,
+> {
     pub this_: *mut ChangeTrackingSnapshotTable<Derived, Value, KeyData>,
     pub _of: std::marker::PhantomData<Derived>,
 }
@@ -7206,10 +7030,7 @@ pub type ChangeTrackingSnapshotTable_Table_bool_KeyData_StartNewSnapshot_Lambda 
         SnapshotTableTest_ChangeTrackingSnapshotTable_Test_TestBody_KeyData,
     >;
 
-pub type ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda =
-    ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex, KeyData>;
-
-impl ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda {
+impl ChangeTrackingSnapshotTable_StartNewSnapshot_Lambda_529<MemoryContentTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_OpIndex_KeyData_OpIndex_ref_Op_4bb8a(
         this: *const Self,
@@ -7223,12 +7044,7 @@ impl ChangeTrackingSnapshotTable_24f2_StartNewSnapshot_Lambda {
 
 impl ChangeTrackingSnapshotTable_VariableTable_bacf_StartNewSnapshot_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        key: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        old_value: OpIndex,
-        new_value: OpIndex,
-    ) {
+    pub unsafe fn call(this: *const Self, key: Variable, old_value: OpIndex, new_value: OpIndex) {
         VariableReducer_VariableTable::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::OnValueChange(
             (*this).this_
                 as *mut VariableReducer_VariableTable<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>,
@@ -7310,7 +7126,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_4a28 {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_ad6a {
+impl ChangeTrackingSnapshotTable<VariableReducer_17bd_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_709cc(
         this: *mut Self,
@@ -7398,7 +7214,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_a88b {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_2a62 {
+impl ChangeTrackingSnapshotTable<VariableReducer_60fb_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_a6874(
         this: *mut Self,
@@ -7409,7 +7225,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_2a62 {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_76bf {
+impl ChangeTrackingSnapshotTable<VariableReducer_2da5_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_ae1d3(
         this: *mut Self,
@@ -7420,7 +7236,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_76bf {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_da33 {
+impl ChangeTrackingSnapshotTable<VariableReducer_6376_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_6f936(
         this: *mut Self,
@@ -7475,7 +7291,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_4206 {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_937e {
+impl ChangeTrackingSnapshotTable<VariableReducer_e806_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_a0ef9(
         this: *mut Self,
@@ -7508,7 +7324,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_9f26 {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_b62e {
+impl ChangeTrackingSnapshotTable<VariableReducer_44b5_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_860da(
         this: *mut Self,
@@ -7519,7 +7335,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_b62e {
     }
 }
 
-impl<T: Copy> ChangeTrackingSnapshotTable<VariableReducer_VariableTable<T>, OpIndex, VariableData> {
+impl<T: Copy> ChangeTrackingSnapshotTable<VariableReducer_VariableTable<T>, OpIndex> {
     #[inline]
     pub unsafe fn StartNewSnapshot_Vector_const_Snapshot_Lambda_ref_538(
         this: *mut Self,
@@ -7543,11 +7359,7 @@ impl<T: Copy> ChangeTrackingSnapshotTable<VariableReducer_VariableTable<T>, OpIn
     }
 
     #[inline]
-    pub unsafe fn Set(
-        this: *mut Self,
-        key: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        new_value: OpIndex,
-    ) {
+    pub unsafe fn Set(this: *mut Self, key: Variable, new_value: OpIndex) {
         let old_value = *SnapshotTable_OpIndex_VariableData::turboshaft_Get_T_const_6e83d(
             this as *const SnapshotTable_OpIndex_VariableData,
             key,
@@ -7599,7 +7411,7 @@ impl ChangeTrackingSnapshotTable_VariableTable_f16b {
     }
 }
 
-impl ChangeTrackingSnapshotTable_VariableTable_23fe {
+impl ChangeTrackingSnapshotTable<VariableReducer_71aa_VariableTable, OpIndex> {
     #[inline]
     pub unsafe fn turboshaft_StartNewSnapshot_Lambda_Vector_const_Snapshot_Lambda_ref_538_7efa7(
         this: *mut Self,
@@ -8166,12 +7978,7 @@ impl<T: Copy>
     >
 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        key: SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>>,
-        old_value: OpIndex,
-        new_value: OpIndex,
-    ) {
+    pub unsafe fn call(this: *const Self, key: Variable, old_value: OpIndex, new_value: OpIndex) {
         VariableReducer_VariableTable::<T>::OnValueChange(
             (*this).this_ as *mut VariableReducer_VariableTable<T>,
             key,

@@ -185,7 +185,7 @@ impl<T: Copy> PersistentBase<T> {
     pub unsafe fn SetWeak_T<P: Copy>(
         this: *mut Self,
         parameter: *mut P,
-        callback: Option<unsafe fn(*const WeakCallbackInfo<P, P>)>,
+        callback: Option<unsafe fn(*const WeakCallbackInfo<P>)>,
         type_: WeakCallbackType,
     ) {
         MakeWeak_usize_ptr(

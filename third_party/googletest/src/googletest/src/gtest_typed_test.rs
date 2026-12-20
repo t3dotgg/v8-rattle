@@ -34,7 +34,7 @@ use crate::lib::__iterator::wrap_iter::{__wrap_iter, op_eq_194};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::vector_string;
 use crate::lib::set::set_string;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, GetPrefixUntilComma, SkipComma, TypedTestSuitePState, TypedTestSuitePState_RegisteredTest,
@@ -60,8 +60,8 @@ pub unsafe fn SplitIntoTestNames(ret: *mut vector_string, mut src: *const i8) {
     src = SkipSpaces(src);
     while !src.is_null() {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             StripTrailingSpaces(t_1.p(), {
                 GetPrefixUntilComma(t_2.p(), src);
                 t_2.live()
@@ -85,12 +85,12 @@ impl TypedTestSuitePState {
         registered_tests: *const i8,
     ) -> *const i8 {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, CodeLocation);
             CodeLocation::ctor_string(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), file, rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), file, rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 line,
@@ -107,8 +107,8 @@ impl TypedTestSuitePState {
         rt::local!(tests, set_string);
         set_string::ctor(tests);
         let _tests = rt::guard(tests);
-        let mut name_it = __wrap_iter::<*const string>::new_T_56(vector_string::begin(name_vec));
-        while !op_eq_194::<string>(name_it, vector_string::end(name_vec)) {
+        let mut name_it = __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::begin(name_vec));
+        while !op_eq_194::<basic_string<i8>>(name_it, vector_string::end(name_vec)) {
             'next: {
                 let name = name_it.op_deref();
                 if set_string::count_string_ref(tests, name) != 0 {
@@ -133,13 +133,13 @@ impl TypedTestSuitePState {
                     );
                 }
             }
-            __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut name_it);
+            __wrap_iter::<*const basic_string<i8>>::__Cr_op_inc_9f5ff(&raw mut name_it);
         }
         let mut it = (*this).registered_tests_ as *const TypedTestSuitePState_RegisteredTest;
         while !it.is_null() {
             if {
-                rt::temp!(t_3, string);
-                string::ctor_0(t_3.p(), (*it).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_3, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_3.p(), (*it).name, rt::zeroed!(allocator<i8>));
                 set_string::count_string_ref(tests, t_3.live()) == 0
             } {
                 Message::op_shl_i8_array_ref::<3>(
@@ -155,21 +155,21 @@ impl TypedTestSuitePState {
             }
             it = (*it).next;
         }
-        rt::local!(errors_str, string);
+        rt::local!(errors_str, basic_string<i8>);
         Message::GetString(errors_str, errors);
         let _errors_str = rt::guard(errors_str);
-        if !string::__Cr_empty_const_672c8(errors_str) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(errors_str) {
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::fprintf(
                     *stderr.p(),
                     c"%s %s".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             FormatFileLocation(t_4.p(), file, line);
                             t_4.live()
                         }),
-                        string::__Cr_c_str_const_e0295(errors_str)
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(errors_str)
                     ),
                 );
             }

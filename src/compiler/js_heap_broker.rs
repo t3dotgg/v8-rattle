@@ -20,9 +20,9 @@ use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_41b7};
 use crate::lib::__utility::pair::{pair, pair_const_MapRef_ZoneVector_MapRef};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_MapRef_3bac};
-use crate::lib::span::span_DirectHandle_Map;
+use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{
     __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, unordered_map_FeedbackSource_0edb, unordered_map_e2e3,
 };
@@ -64,7 +64,7 @@ use crate::src::compiler::refs_map::{AddressMatcher, RefsMap};
 use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::local_isolate::LocalIsolate;
 use crate::src::flags::flags::{FlagValues, v8_flags};
-use crate::src::handles::handles::{DirectHandle, Handle, MapHandles};
+use crate::src::handles::handles::{DirectHandle, DirectHandleSmallVector, Handle};
 use crate::src::handles::maybe_handles::MaybeObjectDirectHandle;
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
@@ -1296,7 +1296,7 @@ impl JSHeapBroker {
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 op_shl::<StdoutStream>(
                     op_shl_i8_array_ref::<StdoutStream, 25>(
@@ -1318,7 +1318,7 @@ impl JSHeapBroker {
         unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
     }
 
-    pub unsafe fn Trace(ret: *mut string, this: *const Self) {
+    pub unsafe fn Trace(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(oss, ostringstream);
         ostringstream::ctor(oss);
         let _oss = rt::guard(oss);
@@ -1367,7 +1367,7 @@ impl JSHeapBroker {
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 op_shl::<StdoutStream>(
                     op_shl_i8_array_ref::<StdoutStream, 23>(
@@ -1390,7 +1390,7 @@ impl JSHeapBroker {
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 op_shl::<StdoutStream>(
                     op_shl_i8_array_ref::<StdoutStream, 9>(
@@ -1445,7 +1445,7 @@ impl JSHeapBroker {
     }
 
     /// Never returns nullptr.
-    pub unsafe fn GetOrCreateData(this: *mut Self, object: Handle<Object>, flags: Flags<u32, u32>) -> *mut ObjectData {
+    pub unsafe fn GetOrCreateData(this: *mut Self, object: Handle<Object>, flags: Flags<u32>) -> *mut ObjectData {
         let return_value = Self::TryGetOrCreateData(this, object, base_op_or_T_T_bc933(flags, kCrashOnError));
         return_value
     }
@@ -13076,7 +13076,7 @@ impl JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda {
         let maybe_map_ref = TryMakeRef_Map_Tagged_Map(
             (*this).this_,
             map_handle.internal_op_deref_const_6bcd5(),
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         if !maybe_map_ref.has_value() {
             return;
@@ -13095,10 +13095,8 @@ impl JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda {
             if maybe_map.base.base.base.base.base.__Cr_has_value_const_bef97() {
                 let maybe_updated_ref = TryMakeRef_Map_Tagged_Map(
                     (*this).this_,
-                    *__Cr_optional_15d95::<internal_Tagged_c3d49<Map, Tagged_HeapObject>>::__Cr_value_f7c19(
-                        &raw mut maybe_map,
-                    ),
-                    Flags::<u32, u32>::base_new_fa6b1(),
+                    *__Cr_optional_15d95::<internal_Tagged_c3d49<Map>>::__Cr_value_f7c19(&raw mut maybe_map),
+                    <Flags<u32>>::base_new_fa6b1(),
                 );
                 if !maybe_updated_ref.has_value() {
                     return;
@@ -13124,7 +13122,7 @@ impl JSHeapBroker_ReadFeedbackForPropertyAccess_Lambda {
             handler = TryMakeRef_Object_Tagged_Object(
                 (*this).this_,
                 handler_obj.object().internal_op_deref_const_1a7e3(),
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             );
         }
         ZoneVector::<OptionalRef<ObjectRef>>::internal_push_back_T_8c5cf((*this).handlers, &raw const handler);
@@ -13322,7 +13320,7 @@ impl JSHeapBroker {
             optional_constructor = TryMakeRef_JSObject_Tagged_JSObject(
                 this,
                 constructor.internal_op_deref_const_6bcd5(),
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             );
         }
         Zone::New_InstanceOfFeedback(Self::zone(this), optional_constructor, FeedbackNexus::kind(nexus))
@@ -13376,7 +13374,7 @@ impl JSHeapBroker {
                 object,
                 SourceLocation::CurrentIfDebug(),
             ),
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         if !site.has_value() {
             return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
@@ -13449,7 +13447,7 @@ impl JSHeapBroker {
                 object,
                 SourceLocation::CurrentIfDebug(),
             ),
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         if !array.has_value() {
             return Self::NewInsufficientFeedback(this, FeedbackNexus::kind(nexus));
@@ -13496,8 +13494,7 @@ impl JSHeapBroker {
                     kRelaxedLoad,
                 ) != 0)
         {
-            target_ref =
-                TryMakeRef_HeapObject_Tagged_HeapObject(this, target_object, Flags::<u32, u32>::base_new_fa6b1());
+            target_ref = TryMakeRef_HeapObject_Tagged_HeapObject(this, target_object, <Flags<u32>>::base_new_fa6b1());
         }
         let frequency = FeedbackNexus::ComputeCallFrequency(nexus);
         let mode = FeedbackNexus::GetSpeculationMode(nexus);
@@ -13740,16 +13737,19 @@ impl JSHeapBroker {
         slot_kind: FeedbackSlotKind,
     ) -> *const ElementAccessFeedback {
         // Collect possible transition targets.
-        rt::local!(possible_transition_targets, MapHandles);
-        MapHandles::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(possible_transition_targets, Self::isolate(this));
+        rt::local!(possible_transition_targets, DirectHandleSmallVector<Map, 4>);
+        <DirectHandleSmallVector<Map, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
+            possible_transition_targets,
+            Self::isolate(this),
+        );
         let _possible_transition_targets = rt::guard(possible_transition_targets);
-        MapHandles::reserve(possible_transition_targets, ZoneVector::<MapRef>::size(maps));
+        <DirectHandleSmallVector<Map, 4>>::reserve(possible_transition_targets, ZoneVector::<MapRef>::size(maps));
         for map in rt::each(ZoneVector::<MapRef>::begin(maps), ZoneVector::<MapRef>::end(maps)) {
             if MapRef::CanInlineElementAccess(map)
                 && IsFastElementsKind(MapRef::elements_kind(map))
                 && GetInitialFastElementsKind() != MapRef::elements_kind(map)
             {
-                MapHandles::push_back(
+                <DirectHandleSmallVector<Map, 4>>::push_back(
                     possible_transition_targets,
                     DirectHandle::<Map>::internal_new_T_674_f08ef(MapRef::object(map)),
                 );
@@ -13760,7 +13760,7 @@ impl JSHeapBroker {
         let _transition_groups = rt::guard(transition_groups);
         // Separate the actual receiver maps and the possible transition sources.
         for map in rt::values(ZoneVector::<MapRef>::begin(maps), ZoneVector::<MapRef>::end(maps)) {
-            let mut transition_target = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new();
+            let mut transition_target = <internal_Tagged_c3d49<Map>>::new();
             // Don't generate elements kind transitions from stable maps.
             if !MapRef::is_stable(&raw const map) {
                 // The lock is needed for UnusedPropertyFields (called deep inside
@@ -13771,7 +13771,7 @@ impl JSHeapBroker {
                 transition_target = Map::FindElementsKindTransitionedMap(
                     MapRef::object(&raw const map).internal_op_arrow_const_e867b().op_arrow(),
                     Self::isolate(this),
-                    span_DirectHandle_Map::new_MapHandles_ref(possible_transition_targets),
+                    <__Cr_span_af3c9<DirectHandle<Map>>>::new_MapHandles_ref(possible_transition_targets),
                     concurrency_mode::kConcurrent,
                 );
             }
@@ -13876,7 +13876,7 @@ impl JSHeapBroker {
         if Self::tracing_enabled(this) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 op_shl::<StdoutStream>(
                     op_shl_StdoutStream_MapRef_0(
@@ -14072,8 +14072,8 @@ pub const kCrashOnError: GetOrCreateDataFlag = 1 << 0;
 pub const kAssumeMemoryFence: GetOrCreateDataFlag = 1 << 1;
 
 #[inline]
-pub unsafe fn op_or(lhs: GetOrCreateDataFlag, rhs: GetOrCreateDataFlag) -> Flags<u32, u32> {
-    base_op_or_T_T_bc933(Flags::<u32, u32>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn op_or(lhs: GetOrCreateDataFlag, rhs: GetOrCreateDataFlag) -> Flags<u32> {
+    base_op_or_T_T_bc933(<Flags<u32>>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[repr(C)]
@@ -15234,7 +15234,7 @@ impl JSHeapBroker {
     pub unsafe fn GetOrCreateData_HeapObject(
         this: *mut Self,
         object: Tagged_HeapObject,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::GetOrCreateData(
             this,
@@ -15248,8 +15248,8 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn GetOrCreateData_Map(
         this: *mut Self,
-        object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        flags: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<Map>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::GetOrCreateData(
             this,
@@ -15261,19 +15261,15 @@ impl JSHeapBroker {
     }
 
     #[inline]
-    pub unsafe fn GetOrCreateData_Object(
-        this: *mut Self,
-        object: Tagged_Object,
-        flags: Flags<u32, u32>,
-    ) -> *mut ObjectData {
+    pub unsafe fn GetOrCreateData_Object(this: *mut Self, object: Tagged_Object, flags: Flags<u32>) -> *mut ObjectData {
         Self::GetOrCreateData(this, Self::CanonicalPersistentHandle_Object_Tagged_Object(this, object), flags)
     }
 
     #[inline]
     pub unsafe fn GetOrCreateData_eb42(
         this: *mut Self,
-        object: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole, Tagged_HeapObject>,
-        flags: Flags<u32, u32>,
+        object: internal_Tagged_351e1<Union_JSReceiver_Map_Tuple2_TheHole>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::GetOrCreateData(
             this,
@@ -15289,8 +15285,8 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        flags: Flags<u32, u32>,
+        object: internal_Tagged_c3d49<T>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::TryGetOrCreateData(
             this,
@@ -15302,8 +15298,8 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_8bad7<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_351e1<T, Tagged_HeapObject>,
-        flags: Flags<u32, u32>,
+        object: internal_Tagged_351e1<T>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::TryGetOrCreateData(
             this,
@@ -15316,7 +15312,7 @@ impl JSHeapBroker {
     pub unsafe fn compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_8e20b<T: Copy>(
         this: *mut Self,
         object: internal_Tagged_351e1<T, Tagged_Object>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::TryGetOrCreateData(
             this,
@@ -15335,7 +15331,7 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn compiler_CanonicalPersistentHandle_T_293_084a3<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<T>,
     ) -> Handle<T> {
         let mut heap_object = Tagged_HeapObject::new();
         if internal_TryCast_T_Tagged_HeapObject_ptr_281_30717::<T>(object, &raw mut heap_object) {
@@ -15374,7 +15370,7 @@ impl JSHeapBroker {
     #[inline]
     pub unsafe fn compiler_CanonicalPersistentHandle_T_293_9c983<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_351e1<T, Tagged_HeapObject>,
+        object: internal_Tagged_351e1<T>,
     ) -> Handle<T> {
         let mut heap_object = Tagged_HeapObject::new();
         if internal_TryCast_T_Tagged_HeapObject_ptr_281_6120f::<T>(object, &raw mut heap_object) {
@@ -15459,7 +15455,7 @@ impl JSHeapBroker {
     pub unsafe fn TryGetOrCreateData_HeapObject(
         this: *mut Self,
         object: Tagged_HeapObject,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::TryGetOrCreateData(
             this,
@@ -15474,17 +15470,13 @@ impl JSHeapBroker {
     pub unsafe fn TryGetOrCreateData_Object(
         this: *mut Self,
         object: Tagged_Object,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
     ) -> *mut ObjectData {
         Self::TryGetOrCreateData(this, Self::CanonicalPersistentHandle_Object_Tagged_Object(this, object), flags)
     }
 
     #[inline]
-    pub unsafe fn TryGetOrCreateData_Smi(
-        this: *mut Self,
-        object: Tagged_Smi,
-        flags: Flags<u32, u32>,
-    ) -> *mut ObjectData {
+    pub unsafe fn TryGetOrCreateData_Smi(this: *mut Self, object: Tagged_Smi, flags: Flags<u32>) -> *mut ObjectData {
         Self::TryGetOrCreateData(
             this,
             Handle::<Object>::new_T_172::<Smi>(Self::CanonicalPersistentHandle_Smi(this, object)),
@@ -15799,7 +15791,7 @@ impl TraceScope {
         if JSHeapBroker::tracing_enabled(this.broker_) && (*v8_flags.p()).trace_heap_broker_verbose.to_bool() {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 op_shl::<StdoutStream>(
                     op_shl_StdoutStream_void_ptr_0(
@@ -16395,8 +16387,8 @@ pub unsafe fn TryMakeRefFromData_WeakHomomorphicFixedArray(
 ///  FooRef ref = MakeRef(broker, o);
 pub unsafe fn TryMakeRef_AllocationSite(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<AllocationSite>,
+    flags: Flags<u32>,
 ) -> OptionalRef<AllocationSiteRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<AllocationSite>(
         broker, object, flags,
@@ -16405,7 +16397,7 @@ pub unsafe fn TryMakeRef_AllocationSite(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16446,8 +16438,8 @@ pub unsafe fn TryMakeRef_AllocationSite(
 
 pub unsafe fn TryMakeRef_BytecodeArray_Tagged_BytecodeArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<BytecodeArray>,
+    flags: Flags<u32>,
 ) -> OptionalRef<BytecodeArrayRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<BytecodeArray>(
         broker, object, flags,
@@ -16456,7 +16448,7 @@ pub unsafe fn TryMakeRef_BytecodeArray_Tagged_BytecodeArray(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16497,8 +16489,8 @@ pub unsafe fn TryMakeRef_BytecodeArray_Tagged_BytecodeArray(
 
 pub unsafe fn TryMakeRef_Cell_Tagged_Cell(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Cell, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<Cell>,
+    flags: Flags<u32>,
 ) -> OptionalRef<CellRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<Cell>(broker, object, flags);
@@ -16506,7 +16498,7 @@ pub unsafe fn TryMakeRef_Cell_Tagged_Cell(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16547,8 +16539,8 @@ pub unsafe fn TryMakeRef_Cell_Tagged_Cell(
 
 pub unsafe fn TryMakeRef_ClosureFeedbackCellArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
+    flags: Flags<u32>,
 ) -> OptionalRef<HeapObjectRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<ClosureFeedbackCellArray>(
         broker, object, flags,
@@ -16557,7 +16549,7 @@ pub unsafe fn TryMakeRef_ClosureFeedbackCellArray(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16598,8 +16590,8 @@ pub unsafe fn TryMakeRef_ClosureFeedbackCellArray(
 
 pub unsafe fn TryMakeRef_Code(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<Code>,
+    flags: Flags<u32>,
 ) -> OptionalRef<CodeRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<Code>(broker, object, flags);
@@ -16607,7 +16599,7 @@ pub unsafe fn TryMakeRef_Code(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16648,8 +16640,8 @@ pub unsafe fn TryMakeRef_Code(
 
 pub unsafe fn TryMakeRef_Context_Tagged_Context(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<Context>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ContextRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<Context>(broker, object, flags);
@@ -16657,7 +16649,7 @@ pub unsafe fn TryMakeRef_Context_Tagged_Context(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16698,8 +16690,8 @@ pub unsafe fn TryMakeRef_Context_Tagged_Context(
 
 pub unsafe fn TryMakeRef_DescriptorArray_Tagged_DescriptorArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<DescriptorArray>,
+    flags: Flags<u32>,
 ) -> OptionalRef<DescriptorArrayRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<DescriptorArray>(
         broker, object, flags,
@@ -16708,7 +16700,7 @@ pub unsafe fn TryMakeRef_DescriptorArray_Tagged_DescriptorArray(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16749,8 +16741,8 @@ pub unsafe fn TryMakeRef_DescriptorArray_Tagged_DescriptorArray(
 
 pub unsafe fn TryMakeRef_FeedbackCell_Tagged_FeedbackCell(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<FeedbackCell>,
+    flags: Flags<u32>,
 ) -> OptionalRef<FeedbackCellRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<FeedbackCell>(
         broker, object, flags,
@@ -16759,7 +16751,7 @@ pub unsafe fn TryMakeRef_FeedbackCell_Tagged_FeedbackCell(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16800,8 +16792,8 @@ pub unsafe fn TryMakeRef_FeedbackCell_Tagged_FeedbackCell(
 
 pub unsafe fn TryMakeRef_FixedArray_Tagged_FixedArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<FixedArray>,
+    flags: Flags<u32>,
 ) -> OptionalRef<FixedArrayRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<FixedArray>(broker, object, flags);
@@ -16809,7 +16801,7 @@ pub unsafe fn TryMakeRef_FixedArray_Tagged_FixedArray(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16850,8 +16842,8 @@ pub unsafe fn TryMakeRef_FixedArray_Tagged_FixedArray(
 
 pub unsafe fn TryMakeRef_FixedArrayBase(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<FixedArrayBase>,
+    flags: Flags<u32>,
 ) -> OptionalRef<FixedArrayBaseRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<FixedArrayBase>(
         broker, object, flags,
@@ -16860,7 +16852,7 @@ pub unsafe fn TryMakeRef_FixedArrayBase(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16901,8 +16893,8 @@ pub unsafe fn TryMakeRef_FixedArrayBase(
 
 pub unsafe fn TryMakeRef_FunctionTemplateInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<FunctionTemplateInfo>,
+    flags: Flags<u32>,
 ) -> OptionalRef<FunctionTemplateInfoRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<FunctionTemplateInfo>(
         broker, object, flags,
@@ -16911,7 +16903,7 @@ pub unsafe fn TryMakeRef_FunctionTemplateInfo(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -16953,14 +16945,14 @@ pub unsafe fn TryMakeRef_FunctionTemplateInfo(
 pub unsafe fn TryMakeRef_HeapObject_Tagged_HeapObject(
     broker: *mut JSHeapBroker,
     object: Tagged_HeapObject,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<HeapObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData_HeapObject(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17001,8 +16993,8 @@ pub unsafe fn TryMakeRef_HeapObject_Tagged_HeapObject(
 
 pub unsafe fn TryMakeRef_InternalizedString_Tagged_InternalizedString(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<InternalizedString>,
+    flags: Flags<u32>,
 ) -> OptionalRef<InternalizedStringRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<InternalizedString>(
         broker, object, flags,
@@ -17011,7 +17003,7 @@ pub unsafe fn TryMakeRef_InternalizedString_Tagged_InternalizedString(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17052,8 +17044,8 @@ pub unsafe fn TryMakeRef_InternalizedString_Tagged_InternalizedString(
 
 pub unsafe fn TryMakeRef_JSArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<JSArray>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSArrayRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<JSArray>(broker, object, flags);
@@ -17061,7 +17053,7 @@ pub unsafe fn TryMakeRef_JSArray(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17102,8 +17094,8 @@ pub unsafe fn TryMakeRef_JSArray(
 
 pub unsafe fn TryMakeRef_JSFunction_Tagged_JSFunction(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<JSFunction>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSFunctionRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<JSFunction>(broker, object, flags);
@@ -17111,7 +17103,7 @@ pub unsafe fn TryMakeRef_JSFunction_Tagged_JSFunction(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17152,8 +17144,8 @@ pub unsafe fn TryMakeRef_JSFunction_Tagged_JSFunction(
 
 pub unsafe fn TryMakeRef_JSGlobalObject(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<JSGlobalObject>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSGlobalObjectRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<JSGlobalObject>(
         broker, object, flags,
@@ -17162,7 +17154,7 @@ pub unsafe fn TryMakeRef_JSGlobalObject(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17203,8 +17195,8 @@ pub unsafe fn TryMakeRef_JSGlobalObject(
 
 pub unsafe fn TryMakeRef_JSGlobalProxy(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<JSGlobalProxy>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSGlobalProxyRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<JSGlobalProxy>(
         broker, object, flags,
@@ -17213,7 +17205,7 @@ pub unsafe fn TryMakeRef_JSGlobalProxy(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17254,8 +17246,8 @@ pub unsafe fn TryMakeRef_JSGlobalProxy(
 
 pub unsafe fn TryMakeRef_JSObject_Tagged_JSObject(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<JSObject>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSObjectRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<JSObject>(broker, object, flags);
@@ -17263,7 +17255,7 @@ pub unsafe fn TryMakeRef_JSObject_Tagged_JSObject(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17304,15 +17296,15 @@ pub unsafe fn TryMakeRef_JSObject_Tagged_JSObject(
 
 pub unsafe fn TryMakeRef_Map_Tagged_Map(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<Map>,
+    flags: Flags<u32>,
 ) -> OptionalRef<MapRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<Map>(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17353,8 +17345,8 @@ pub unsafe fn TryMakeRef_Map_Tagged_Map(
 
 pub unsafe fn TryMakeRef_Name_Tagged_Name(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<Name>,
+    flags: Flags<u32>,
 ) -> OptionalRef<NameRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<Name>(broker, object, flags);
@@ -17362,7 +17354,7 @@ pub unsafe fn TryMakeRef_Name_Tagged_Name(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17403,8 +17395,8 @@ pub unsafe fn TryMakeRef_Name_Tagged_Name(
 
 pub unsafe fn TryMakeRef_NativeContext(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<NativeContext>,
+    flags: Flags<u32>,
 ) -> OptionalRef<NativeContextRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<NativeContext>(
         broker, object, flags,
@@ -17413,7 +17405,7 @@ pub unsafe fn TryMakeRef_NativeContext(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17455,14 +17447,14 @@ pub unsafe fn TryMakeRef_NativeContext(
 pub unsafe fn TryMakeRef_Object_Tagged_Object(
     broker: *mut JSHeapBroker,
     object: Tagged_Object,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData_Object(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17503,8 +17495,8 @@ pub unsafe fn TryMakeRef_Object_Tagged_Object(
 
 pub unsafe fn TryMakeRef_PropertyCell_Tagged_PropertyCell(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<PropertyCell, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<PropertyCell>,
+    flags: Flags<u32>,
 ) -> OptionalRef<PropertyCellRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<PropertyCell>(
         broker, object, flags,
@@ -17513,7 +17505,7 @@ pub unsafe fn TryMakeRef_PropertyCell_Tagged_PropertyCell(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17554,8 +17546,8 @@ pub unsafe fn TryMakeRef_PropertyCell_Tagged_PropertyCell(
 
 pub unsafe fn TryMakeRef_RegExpBoilerplateDescription(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<RegExpBoilerplateDescription, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<RegExpBoilerplateDescription>,
+    flags: Flags<u32>,
 ) -> OptionalRef<RegExpBoilerplateDescriptionRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<RegExpBoilerplateDescription>(
         broker, object, flags,
@@ -17564,7 +17556,7 @@ pub unsafe fn TryMakeRef_RegExpBoilerplateDescription(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17605,8 +17597,8 @@ pub unsafe fn TryMakeRef_RegExpBoilerplateDescription(
 
 pub unsafe fn TryMakeRef_ScopeInfo_Tagged_ScopeInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<ScopeInfo>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ScopeInfoRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<ScopeInfo>(broker, object, flags);
@@ -17614,7 +17606,7 @@ pub unsafe fn TryMakeRef_ScopeInfo_Tagged_ScopeInfo(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17655,8 +17647,8 @@ pub unsafe fn TryMakeRef_ScopeInfo_Tagged_ScopeInfo(
 
 pub unsafe fn TryMakeRef_ScriptContextTable(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<ScriptContextTable>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ScriptContextTableRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<ScriptContextTable>(
         broker, object, flags,
@@ -17665,7 +17657,7 @@ pub unsafe fn TryMakeRef_ScriptContextTable(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17706,8 +17698,8 @@ pub unsafe fn TryMakeRef_ScriptContextTable(
 
 pub unsafe fn TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<SharedFunctionInfo>,
+    flags: Flags<u32>,
 ) -> OptionalRef<SharedFunctionInfoRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<SharedFunctionInfo>(
         broker, object, flags,
@@ -17716,7 +17708,7 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17758,14 +17750,14 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
 pub unsafe fn TryMakeRef_Smi(
     broker: *mut JSHeapBroker,
     object: Tagged_Smi,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData_Smi(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17806,8 +17798,8 @@ pub unsafe fn TryMakeRef_Smi(
 
 pub unsafe fn TryMakeRef_String__Tagged_String_(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<String_>,
+    flags: Flags<u32>,
 ) -> OptionalRef<StringRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<String_>(broker, object, flags);
@@ -17815,7 +17807,7 @@ pub unsafe fn TryMakeRef_String__Tagged_String_(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17856,8 +17848,8 @@ pub unsafe fn TryMakeRef_String__Tagged_String_(
 
 pub unsafe fn TryMakeRef_JSCallable(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_351e1<JSCallable, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_351e1<JSCallable>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSReceiverRef> {
     let data =
         JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_8bad7::<JSCallable>(broker, object, flags);
@@ -17865,7 +17857,7 @@ pub unsafe fn TryMakeRef_JSCallable(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17906,15 +17898,15 @@ pub unsafe fn TryMakeRef_JSCallable(
 
 pub unsafe fn compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb<T: Copy>(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_351e1<T, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_351e1<T>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ObjectRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_8bad7::<T>(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -17956,14 +17948,14 @@ pub unsafe fn compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b
 pub unsafe fn compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1013<T: Copy>(
     broker: *mut JSHeapBroker,
     object: internal_Tagged_351e1<T, Tagged_Object>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ObjectRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_8e20b::<T>(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18004,8 +17996,8 @@ pub unsafe fn compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_d1
 
 pub unsafe fn TryMakeRef_WeakHomomorphicFixedArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<WeakHomomorphicFixedArray, Tagged_HeapObject>,
-    flags: Flags<u32, u32>,
+    object: internal_Tagged_c3d49<WeakHomomorphicFixedArray>,
+    flags: Flags<u32>,
 ) -> OptionalRef<WeakHomomorphicFixedArrayRef> {
     let data = JSHeapBroker::compiler_TryGetOrCreateData_T_GetOrCreateDataFlags_206_ef045::<WeakHomomorphicFixedArray>(
         broker, object, flags,
@@ -18014,7 +18006,7 @@ pub unsafe fn TryMakeRef_WeakHomomorphicFixedArray(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18056,14 +18048,14 @@ pub unsafe fn TryMakeRef_WeakHomomorphicFixedArray(
 pub unsafe fn TryMakeRef_645<T: Copy>(
     broker: *mut JSHeapBroker,
     object: Handle<T>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<HeapObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<T>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18105,7 +18097,7 @@ pub unsafe fn TryMakeRef_645<T: Copy>(
 pub unsafe fn TryMakeRef_ArrayBoilerplateDescription(
     broker: *mut JSHeapBroker,
     object: Handle<ArrayBoilerplateDescription>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ArrayBoilerplateDescriptionRef> {
     let data = JSHeapBroker::TryGetOrCreateData(
         broker,
@@ -18116,7 +18108,7 @@ pub unsafe fn TryMakeRef_ArrayBoilerplateDescription(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18158,14 +18150,14 @@ pub unsafe fn TryMakeRef_ArrayBoilerplateDescription(
 pub unsafe fn TryMakeRef_BytecodeArray(
     broker: *mut JSHeapBroker,
     object: Handle<BytecodeArray>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<BytecodeArrayRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<BytecodeArray>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18207,14 +18199,14 @@ pub unsafe fn TryMakeRef_BytecodeArray(
 pub unsafe fn TryMakeRef_Cell(
     broker: *mut JSHeapBroker,
     object: Handle<Cell>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<CellRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<Cell>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18256,14 +18248,14 @@ pub unsafe fn TryMakeRef_Cell(
 pub unsafe fn TryMakeRef_Context(
     broker: *mut JSHeapBroker,
     object: Handle<Context>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ContextRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<Context>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18305,14 +18297,14 @@ pub unsafe fn TryMakeRef_Context(
 pub unsafe fn TryMakeRef_ContextCell(
     broker: *mut JSHeapBroker,
     object: Handle<ContextCell>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ContextCellRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<ContextCell>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18354,14 +18346,14 @@ pub unsafe fn TryMakeRef_ContextCell(
 pub unsafe fn TryMakeRef_DescriptorArray(
     broker: *mut JSHeapBroker,
     object: Handle<DescriptorArray>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<DescriptorArrayRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<DescriptorArray>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18403,14 +18395,14 @@ pub unsafe fn TryMakeRef_DescriptorArray(
 pub unsafe fn TryMakeRef_FeedbackCell(
     broker: *mut JSHeapBroker,
     object: Handle<FeedbackCell>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<FeedbackCellRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<FeedbackCell>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18452,14 +18444,14 @@ pub unsafe fn TryMakeRef_FeedbackCell(
 pub unsafe fn TryMakeRef_FixedArray(
     broker: *mut JSHeapBroker,
     object: Handle<FixedArray>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<FixedArrayRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<FixedArray>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18501,14 +18493,14 @@ pub unsafe fn TryMakeRef_FixedArray(
 pub unsafe fn TryMakeRef_HeapNumber(
     broker: *mut JSHeapBroker,
     object: Handle<HeapNumber>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<HeapNumberRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<HeapNumber>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18550,14 +18542,14 @@ pub unsafe fn TryMakeRef_HeapNumber(
 pub unsafe fn TryMakeRef_HeapObject(
     broker: *mut JSHeapBroker,
     object: Handle<HeapObject>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<HeapObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<HeapObject>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18599,7 +18591,7 @@ pub unsafe fn TryMakeRef_HeapObject(
 pub unsafe fn TryMakeRef_InternalizedString(
     broker: *mut JSHeapBroker,
     object: Handle<InternalizedString>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<InternalizedStringRef> {
     let data =
         JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<InternalizedString>(object), flags);
@@ -18607,7 +18599,7 @@ pub unsafe fn TryMakeRef_InternalizedString(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18649,14 +18641,14 @@ pub unsafe fn TryMakeRef_InternalizedString(
 pub unsafe fn TryMakeRef_JSFunction(
     broker: *mut JSHeapBroker,
     object: Handle<JSFunction>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSFunctionRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<JSFunction>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18698,14 +18690,14 @@ pub unsafe fn TryMakeRef_JSFunction(
 pub unsafe fn TryMakeRef_JSObject(
     broker: *mut JSHeapBroker,
     object: Handle<JSObject>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<JSObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<JSObject>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18744,17 +18736,13 @@ pub unsafe fn TryMakeRef_JSObject(
     TryMakeRefFromData_JSObject(broker, data)
 }
 
-pub unsafe fn TryMakeRef_Map(
-    broker: *mut JSHeapBroker,
-    object: Handle<Map>,
-    flags: Flags<u32, u32>,
-) -> OptionalRef<MapRef> {
+pub unsafe fn TryMakeRef_Map(broker: *mut JSHeapBroker, object: Handle<Map>, flags: Flags<u32>) -> OptionalRef<MapRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<Map>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18796,14 +18784,14 @@ pub unsafe fn TryMakeRef_Map(
 pub unsafe fn TryMakeRef_Name(
     broker: *mut JSHeapBroker,
     object: Handle<Name>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<NameRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<Name>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18845,14 +18833,14 @@ pub unsafe fn TryMakeRef_Name(
 pub unsafe fn TryMakeRef_Object(
     broker: *mut JSHeapBroker,
     object: Handle<Object>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ObjectRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, object, flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18894,7 +18882,7 @@ pub unsafe fn TryMakeRef_Object(
 pub unsafe fn TryMakeRef_ObjectBoilerplateDescription(
     broker: *mut JSHeapBroker,
     object: Handle<ObjectBoilerplateDescription>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ObjectBoilerplateDescriptionRef> {
     let data = JSHeapBroker::TryGetOrCreateData(
         broker,
@@ -18905,7 +18893,7 @@ pub unsafe fn TryMakeRef_ObjectBoilerplateDescription(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18947,14 +18935,14 @@ pub unsafe fn TryMakeRef_ObjectBoilerplateDescription(
 pub unsafe fn TryMakeRef_PropertyCell(
     broker: *mut JSHeapBroker,
     object: Handle<PropertyCell>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<PropertyCellRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<PropertyCell>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -18996,14 +18984,14 @@ pub unsafe fn TryMakeRef_PropertyCell(
 pub unsafe fn TryMakeRef_ScopeInfo(
     broker: *mut JSHeapBroker,
     object: Handle<ScopeInfo>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<ScopeInfoRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<ScopeInfo>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -19045,7 +19033,7 @@ pub unsafe fn TryMakeRef_ScopeInfo(
 pub unsafe fn TryMakeRef_SharedFunctionInfo(
     broker: *mut JSHeapBroker,
     object: Handle<SharedFunctionInfo>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<SharedFunctionInfoRef> {
     let data =
         JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<SharedFunctionInfo>(object), flags);
@@ -19053,7 +19041,7 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -19095,14 +19083,14 @@ pub unsafe fn TryMakeRef_SharedFunctionInfo(
 pub unsafe fn TryMakeRef_String_(
     broker: *mut JSHeapBroker,
     object: Handle<String_>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<StringRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<String_>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -19144,14 +19132,14 @@ pub unsafe fn TryMakeRef_String_(
 pub unsafe fn TryMakeRef_Symbol(
     broker: *mut JSHeapBroker,
     object: Handle<Symbol>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<SymbolRef> {
     let data = JSHeapBroker::TryGetOrCreateData(broker, Handle::<Object>::new_T_172::<Symbol>(object), flags);
     if data.is_null() {
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -19193,7 +19181,7 @@ pub unsafe fn TryMakeRef_Symbol(
 pub unsafe fn TryMakeRef_TemplateObjectDescription(
     broker: *mut JSHeapBroker,
     object: Handle<TemplateObjectDescription>,
-    flags: Flags<u32, u32>,
+    flags: Flags<u32>,
 ) -> OptionalRef<TemplateObjectDescriptionRef> {
     let data = JSHeapBroker::TryGetOrCreateData(
         broker,
@@ -19204,7 +19192,7 @@ pub unsafe fn TryMakeRef_TemplateObjectDescription(
         if JSHeapBroker::tracing_enabled(broker) {
             {
                 rt::temp!(t_1, StdoutStream);
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StdoutStream::ctor(t_1.p());
                 ostream::__Cr_op_shl_fn_54236(
                     op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -19245,17 +19233,17 @@ pub unsafe fn TryMakeRef_TemplateObjectDescription(
 
 pub unsafe fn MakeRef_Context_Tagged_Context(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<Context>,
 ) -> ContextRef {
-    TryMakeRef_Context_Tagged_Context(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
+    TryMakeRef_Context_Tagged_Context(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError))
         .compiler_value_const_d41bc()
 }
 
 pub unsafe fn MakeRef_FeedbackCell_Tagged_FeedbackCell(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<FeedbackCell>,
 ) -> FeedbackCellRef {
-    TryMakeRef_FeedbackCell_Tagged_FeedbackCell(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
+    TryMakeRef_FeedbackCell_Tagged_FeedbackCell(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError))
         .compiler_value_const_fb2b3()
 }
 
@@ -19263,101 +19251,90 @@ pub unsafe fn MakeRef_HeapObject_Tagged_HeapObject(
     broker: *mut JSHeapBroker,
     object: Tagged_HeapObject,
 ) -> HeapObjectRef {
-    TryMakeRef_HeapObject_Tagged_HeapObject(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
+    TryMakeRef_HeapObject_Tagged_HeapObject(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError))
         .compiler_value_const_186cd()
 }
 
-pub unsafe fn MakeRef_Map_Tagged_Map(
-    broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> MapRef {
-    TryMakeRef_Map_Tagged_Map(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
+pub unsafe fn MakeRef_Map_Tagged_Map(broker: *mut JSHeapBroker, object: internal_Tagged_c3d49<Map>) -> MapRef {
+    TryMakeRef_Map_Tagged_Map(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError))
         .compiler_value_const_c8d05()
 }
 
 pub unsafe fn MakeRef_NativeContext(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<NativeContext>,
 ) -> NativeContextRef {
-    TryMakeRef_NativeContext(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_e8b33()
+    TryMakeRef_NativeContext(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_e8b33()
 }
 
 pub unsafe fn MakeRef_Object_Tagged_Object(broker: *mut JSHeapBroker, object: Tagged_Object) -> ObjectRef {
-    TryMakeRef_Object_Tagged_Object(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
+    TryMakeRef_Object_Tagged_Object(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError))
         .compiler_value_const_89a8a()
 }
 
 pub unsafe fn MakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<SharedFunctionInfo>,
 ) -> SharedFunctionInfoRef {
     TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(
         broker,
         object,
-        Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError),
+        <Flags<u32>>::base_new_T_a7beb(kCrashOnError),
     )
     .compiler_value_const_23901()
 }
 
 pub unsafe fn MakeRef_BytecodeArray(broker: *mut JSHeapBroker, object: Handle<BytecodeArray>) -> BytecodeArrayRef {
-    TryMakeRef_BytecodeArray(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_fe64a()
+    TryMakeRef_BytecodeArray(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_fe64a()
 }
 
 pub unsafe fn MakeRef_Context(broker: *mut JSHeapBroker, object: Handle<Context>) -> ContextRef {
-    TryMakeRef_Context(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_d41bc()
+    TryMakeRef_Context(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_d41bc()
 }
 
 pub unsafe fn MakeRef_FeedbackCell(broker: *mut JSHeapBroker, object: Handle<FeedbackCell>) -> FeedbackCellRef {
-    TryMakeRef_FeedbackCell(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_fb2b3()
+    TryMakeRef_FeedbackCell(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_fb2b3()
 }
 
 pub unsafe fn MakeRef_FixedArray(broker: *mut JSHeapBroker, object: Handle<FixedArray>) -> FixedArrayRef {
-    TryMakeRef_FixedArray(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_286ff()
+    TryMakeRef_FixedArray(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_286ff()
 }
 
 pub unsafe fn MakeRef_HeapNumber(broker: *mut JSHeapBroker, object: Handle<HeapNumber>) -> HeapNumberRef {
-    TryMakeRef_HeapNumber(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_ae610()
+    TryMakeRef_HeapNumber(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_ae610()
 }
 
 pub unsafe fn MakeRef_HeapObject(broker: *mut JSHeapBroker, object: Handle<HeapObject>) -> HeapObjectRef {
-    TryMakeRef_HeapObject(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_186cd()
+    TryMakeRef_HeapObject(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_186cd()
 }
 
 pub unsafe fn MakeRef_JSFunction(broker: *mut JSHeapBroker, object: Handle<JSFunction>) -> JSFunctionRef {
-    TryMakeRef_JSFunction(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_ac41e()
+    TryMakeRef_JSFunction(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_ac41e()
 }
 
 pub unsafe fn MakeRef_Map(broker: *mut JSHeapBroker, object: Handle<Map>) -> MapRef {
-    TryMakeRef_Map(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_c8d05()
+    TryMakeRef_Map(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_c8d05()
 }
 
 pub unsafe fn MakeRef_Object(broker: *mut JSHeapBroker, object: Handle<Object>) -> ObjectRef {
-    TryMakeRef_Object(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_89a8a()
+    TryMakeRef_Object(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_89a8a()
 }
 
 pub unsafe fn MakeRef_PropertyCell(broker: *mut JSHeapBroker, object: Handle<PropertyCell>) -> PropertyCellRef {
-    TryMakeRef_PropertyCell(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
-        .compiler_value_const_20ea4()
+    TryMakeRef_PropertyCell(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError)).compiler_value_const_20ea4()
 }
 
 pub unsafe fn MakeRef_SharedFunctionInfo(
     broker: *mut JSHeapBroker,
     object: Handle<SharedFunctionInfo>,
 ) -> SharedFunctionInfoRef {
-    TryMakeRef_SharedFunctionInfo(broker, object, Flags::<u32, u32>::base_new_T_a7beb(kCrashOnError))
+    TryMakeRef_SharedFunctionInfo(broker, object, <Flags<u32>>::base_new_T_a7beb(kCrashOnError))
         .compiler_value_const_23901()
 }
 
 pub unsafe fn MakeRefAssumeMemoryFence_BytecodeArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<BytecodeArray>,
 ) -> BytecodeArrayRef {
     TryMakeRef_BytecodeArray_Tagged_BytecodeArray(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_fe64a()
@@ -19365,7 +19342,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_BytecodeArray(
 
 pub unsafe fn MakeRefAssumeMemoryFence_ClosureFeedbackCellArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<ClosureFeedbackCellArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<ClosureFeedbackCellArray>,
 ) -> HeapObjectRef {
     TryMakeRef_ClosureFeedbackCellArray(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_186cd()
@@ -19373,7 +19350,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_ClosureFeedbackCellArray(
 
 pub unsafe fn MakeRefAssumeMemoryFence_Context(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<Context>,
 ) -> ContextRef {
     TryMakeRef_Context_Tagged_Context(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_d41bc()
@@ -19381,7 +19358,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_Context(
 
 pub unsafe fn MakeRefAssumeMemoryFence_DescriptorArray_Tagged_DescriptorArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<DescriptorArray>,
 ) -> DescriptorArrayRef {
     TryMakeRef_DescriptorArray_Tagged_DescriptorArray(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_ac7a4()
@@ -19389,7 +19366,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_DescriptorArray_Tagged_DescriptorArray(
 
 pub unsafe fn MakeRefAssumeMemoryFence_FeedbackCell_Tagged_FeedbackCell(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<FeedbackCell>,
 ) -> FeedbackCellRef {
     TryMakeRef_FeedbackCell_Tagged_FeedbackCell(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_fb2b3()
@@ -19397,7 +19374,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_FeedbackCell_Tagged_FeedbackCell(
 
 pub unsafe fn MakeRefAssumeMemoryFence_FixedArray_Tagged_FixedArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<FixedArray>,
 ) -> FixedArrayRef {
     TryMakeRef_FixedArray_Tagged_FixedArray(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_286ff()
@@ -19405,7 +19382,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_FixedArray_Tagged_FixedArray(
 
 pub unsafe fn MakeRefAssumeMemoryFence_FunctionTemplateInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<FunctionTemplateInfo>,
 ) -> FunctionTemplateInfoRef {
     TryMakeRef_FunctionTemplateInfo(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_3c399()
@@ -19421,7 +19398,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_HeapObject_Tagged_HeapObject(
 
 pub unsafe fn MakeRefAssumeMemoryFence_InternalizedString_Tagged_InternalizedString(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<InternalizedString>,
 ) -> InternalizedStringRef {
     TryMakeRef_InternalizedString_Tagged_InternalizedString(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_73e30()
@@ -19429,7 +19406,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_InternalizedString_Tagged_InternalizedStr
 
 pub unsafe fn MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSFunction, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSFunction>,
 ) -> JSFunctionRef {
     TryMakeRef_JSFunction_Tagged_JSFunction(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_ac41e()
@@ -19437,21 +19414,21 @@ pub unsafe fn MakeRefAssumeMemoryFence_JSFunction_Tagged_JSFunction(
 
 pub unsafe fn MakeRefAssumeMemoryFence_JSGlobalObject(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSGlobalObject>,
 ) -> JSGlobalObjectRef {
     TryMakeRef_JSGlobalObject(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_387f5()
 }
 
 pub unsafe fn MakeRefAssumeMemoryFence_JSGlobalProxy(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSGlobalProxy, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSGlobalProxy>,
 ) -> JSGlobalProxyRef {
     TryMakeRef_JSGlobalProxy(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_30054()
 }
 
 pub unsafe fn MakeRefAssumeMemoryFence_JSObject(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<JSObject>,
 ) -> JSObjectRef {
     TryMakeRef_JSObject_Tagged_JSObject(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_7dc3a()
@@ -19459,21 +19436,21 @@ pub unsafe fn MakeRefAssumeMemoryFence_JSObject(
 
 pub unsafe fn MakeRefAssumeMemoryFence_Map_Tagged_Map(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<Map>,
 ) -> MapRef {
     TryMakeRef_Map_Tagged_Map(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_c8d05()
 }
 
 pub unsafe fn MakeRefAssumeMemoryFence_Name_Tagged_Name(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<Name, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<Name>,
 ) -> NameRef {
     TryMakeRef_Name_Tagged_Name(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_191ad()
 }
 
 pub unsafe fn MakeRefAssumeMemoryFence_NativeContext(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<NativeContext>,
 ) -> NativeContextRef {
     TryMakeRef_NativeContext(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_e8b33()
 }
@@ -19488,7 +19465,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_Object_Tagged_Object(
 
 pub unsafe fn MakeRefAssumeMemoryFence_RegExpBoilerplateDescription(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<RegExpBoilerplateDescription, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<RegExpBoilerplateDescription>,
 ) -> RegExpBoilerplateDescriptionRef {
     TryMakeRef_RegExpBoilerplateDescription(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_ee333()
@@ -19496,7 +19473,7 @@ pub unsafe fn MakeRefAssumeMemoryFence_RegExpBoilerplateDescription(
 
 pub unsafe fn MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<ScopeInfo>,
 ) -> ScopeInfoRef {
     TryMakeRef_ScopeInfo_Tagged_ScopeInfo(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_3367b()
@@ -19504,14 +19481,14 @@ pub unsafe fn MakeRefAssumeMemoryFence_ScopeInfo_Tagged_ScopeInfo(
 
 pub unsafe fn MakeRefAssumeMemoryFence_ScriptContextTable(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<ScriptContextTable>,
 ) -> ScriptContextTableRef {
     TryMakeRef_ScriptContextTable(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_38377()
 }
 
 pub unsafe fn MakeRefAssumeMemoryFence_SharedFunctionInfo_Tagged_SharedFunctionInfo(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<SharedFunctionInfo>,
 ) -> SharedFunctionInfoRef {
     TryMakeRef_SharedFunctionInfo_Tagged_SharedFunctionInfo(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_23901()
@@ -19523,14 +19500,14 @@ pub unsafe fn MakeRefAssumeMemoryFence_Smi(broker: *mut JSHeapBroker, object: Ta
 
 pub unsafe fn MakeRefAssumeMemoryFence_JSCallable(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_351e1<JSCallable, Tagged_HeapObject>,
+    object: internal_Tagged_351e1<JSCallable>,
 ) -> JSReceiverRef {
     TryMakeRef_JSCallable(broker, object, op_or(kAssumeMemoryFence, kCrashOnError)).compiler_value_const_77a4d()
 }
 
 pub unsafe fn compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_0684f<T: Copy>(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_351e1<T, Tagged_HeapObject>,
+    object: internal_Tagged_351e1<T>,
 ) -> ObjectRef {
     compiler_TryMakeRef_JSHeapBroker_ptr_T_GetOrCreateDataFlags_633_1b8eb::<T>(
         broker,
@@ -19554,7 +19531,7 @@ pub unsafe fn compiler_MakeRefAssumeMemoryFence_JSHeapBroker_ptr_T_672_6f233<T: 
 
 pub unsafe fn MakeRefAssumeMemoryFence_WeakHomomorphicFixedArray(
     broker: *mut JSHeapBroker,
-    object: internal_Tagged_c3d49<WeakHomomorphicFixedArray, Tagged_HeapObject>,
+    object: internal_Tagged_c3d49<WeakHomomorphicFixedArray>,
 ) -> WeakHomomorphicFixedArrayRef {
     TryMakeRef_WeakHomomorphicFixedArray(broker, object, op_or(kAssumeMemoryFence, kCrashOnError))
         .compiler_value_const_13d38()

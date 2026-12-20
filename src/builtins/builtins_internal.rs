@@ -36,11 +36,10 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_IllegalInvocationThrower(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIllegalInvocation)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kIllegalInvocation)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -80,11 +79,10 @@ pub unsafe fn Builtin_Impl_EmptyFunction1(args: BuiltinArguments, isolate: *mut 
 
 pub unsafe fn Builtin_Impl_UnsupportedThrower(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewError(Isolate::factory(isolate_2), message_template::kUnsupported)
+            Factory::NewError(Isolate::factory(isolate), message_template::kUnsupported)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -103,11 +101,10 @@ impl CppBuiltin {
 
 pub unsafe fn Builtin_Impl_StrictPoisonPillThrower(args: BuiltinArguments, isolate: *mut Isolate) -> Tagged_Object {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kStrictPoisonPill)
+            Factory::NewTypeError(Isolate::factory(isolate), message_template::kStrictPoisonPill)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,

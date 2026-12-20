@@ -11,7 +11,7 @@ use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_4eb0f, pair_span_const_
 use crate::lib::__vector::vector::{vector_4495, vector_pair_span_const_u8_span_const_u8};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::make_unique_TestObject_i8_array_ref_0;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -110,14 +110,14 @@ impl FindByFirst_SpanBySpan_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"\"bar1\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
                     c"bar1".as_ptr() as *const [i8; 5],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_1.p(),
                             result.begin(),
                             result.__Cr_end_const_2c54d(),
@@ -153,14 +153,14 @@ impl FindByFirst_SpanBySpan_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<5>(
                     &raw mut gtest_ar,
                     c"\"bar3\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
                     c"bar3".as_ptr() as *const [i8; 5],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_5.p(),
                             result.begin(),
                             result.__Cr_end_const_2c54d(),
@@ -196,14 +196,14 @@ impl FindByFirst_SpanBySpan_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<10>(
                     &raw mut gtest_ar,
                     c"\"not_found\"".as_ptr(),
                     c"std::string(result.begin(), result.end())".as_ptr(),
                     c"not_found".as_ptr() as *const [i8; 10],
                     {
-                        string::ctor___wrap_iter_const_u8_ptr_0(
+                        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                             t_9.p(),
                             result.begin(),
                             result.__Cr_end_const_2c54d(),
@@ -238,11 +238,11 @@ pub static FindByFirst_SpanBySpan_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_FindByFirst_SpanBySpan_Test_test_info_() {
     *FindByFirst_SpanBySpan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec08);
-        string::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpanBySpan".as_ptr(),
@@ -252,7 +252,7 @@ pub unsafe fn start_FindByFirst_SpanBySpan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -291,20 +291,20 @@ impl FindByFirst_SpanBySpan_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestObject {
-    pub message_: string,
+    pub message_: basic_string<i8>,
 }
 
 impl TestObject {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message_); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, message: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, message);
+    pub unsafe fn ctor(this: *mut Self, message: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, message);
     }
 
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const string { &raw const (*this).message_ }
+    pub unsafe fn message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).message_ }
 }
 
 #[repr(C)]
@@ -385,7 +385,7 @@ impl FindByFirst_ObjectBySpan_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -398,7 +398,7 @@ impl FindByFirst_ObjectBySpan_Test {
                             _of: std::marker::PhantomData,
                         },
                         61,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -452,7 +452,7 @@ impl FindByFirst_ObjectBySpan_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -465,7 +465,7 @@ impl FindByFirst_ObjectBySpan_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -519,7 +519,7 @@ impl FindByFirst_ObjectBySpan_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -532,7 +532,7 @@ impl FindByFirst_ObjectBySpan_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -555,11 +555,11 @@ pub static FindByFirst_ObjectBySpan_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_FindByFirst_ObjectBySpan_Test_test_info_() {
     *FindByFirst_ObjectBySpan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5200);
-        string::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FindByFirst".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectBySpan".as_ptr(),
@@ -569,7 +569,7 @@ pub unsafe fn start_FindByFirst_ObjectBySpan_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../third_party/inspector_protocol/crdtp/find_by_first_test.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

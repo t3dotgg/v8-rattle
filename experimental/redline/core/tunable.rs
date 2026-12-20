@@ -15,8 +15,8 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_Tunable_ptr, vector_const_Tunable_ptr};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::lib::string_view::{
     __Cr_op_cmp_i8_char_traits_i8_string_view_string_view_766_26d96, basic_string_view, op_eq_i8_char_traits_i8_1,
@@ -89,7 +89,7 @@ impl TunableRegistry {
         this: *mut Self,
         name: basic_string_view<i8, char_traits_i8>,
         value: f64,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         for t in rt::values(
             vector_Tunable_ptr::begin(&raw mut (*this).tunables_).__i_,
@@ -100,13 +100,13 @@ impl TunableRegistry {
             }
             if !isfinite_f64(value) || value < Tunable::min(t) || value > Tunable::max(t) {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringPrintf(
                         t_1.p(),
                         c"tunable '%.*s': %g is outside its range [%g, %g]".as_ptr(),
                         rt::va!(name.size() as i32, name.data(), value, Tunable::min(t), Tunable::max(t)),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
@@ -114,13 +114,13 @@ impl TunableRegistry {
             return true;
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             StringPrintf(
                 t_2.p(),
                 c"unknown tunable '%.*s' (redline fuzz --help-tunables lists them)".as_ptr(),
                 rt::va!(name.size() as i32, name.data()),
             );
-            string::__Cr_op_assign_string_ref_7549b(error, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_2.live());
         }
         false
     }
@@ -129,7 +129,7 @@ impl TunableRegistry {
     pub unsafe fn SetFromList(
         this: *mut Self,
         list: basic_string_view<i8, char_traits_i8>,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         let mut start: usize = 0;
         while start < list.size() {
@@ -145,9 +145,9 @@ impl TunableRegistry {
             let eq = item.find(b'=' as i8, 0);
             if eq == usize::MAX {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_1.p(),
                         {
@@ -155,7 +155,7 @@ impl TunableRegistry {
                                 t_2.p(),
                                 c"--tunable expects NAME=VALUE, got '".as_ptr(),
                                 {
-                                    string::ctor_string_view_0(t_3.p(), item, rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_string_view_0(t_3.p(), item, rt::zeroed!(allocator<i8>));
                                     t_3.live()
                                 },
                             );
@@ -163,23 +163,23 @@ impl TunableRegistry {
                         },
                         c"'".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
             let mut end: *mut i8 = std::ptr::null_mut::<i8>();
-            rt::local!(text, string);
-            string::ctor_string_view_0(
+            rt::local!(text, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(
                 text,
                 item.__Cr_substr_usize_usize_const_620df(eq.wrapping_add(1), usize::MAX),
                 rt::zeroed!(allocator<i8>),
             );
             let _text = rt::guard(text);
-            let value = strtod(string::__Cr_c_str_const_e0295(text), &raw mut end);
-            if end as *const i8 == string::__Cr_c_str_const_e0295(text) || *end != 0 {
+            let value = strtod(<basic_string<i8>>::__Cr_c_str_const_e0295(text), &raw mut end);
+            if end as *const i8 == <basic_string<i8>>::__Cr_c_str_const_e0295(text) || *end != 0 {
                 {
-                    rt::temp!(t_5, string);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_5, basic_string<i8>);
+                    rt::temp!(t_4, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_4.p(),
                         {
@@ -188,7 +188,7 @@ impl TunableRegistry {
                         },
                         c"' is not a number".as_ptr(),
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_4.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_4.live());
                 }
                 return false;
             }
@@ -244,8 +244,8 @@ impl TunableRegistry_All_Lambda {
 
 impl TunableRegistry {
     /// One line per tunable: name = value (default, range)  doc.
-    pub unsafe fn Help(ret: *mut string, this: *const Self) {
-        string::ctor(ret);
+    pub unsafe fn Help(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::ctor(ret);
         let _out = rt::guard(ret);
         {
             rt::local!(range_1, vector_const_Tunable_ptr);
@@ -255,7 +255,7 @@ impl TunableRegistry {
                 rt::values(vector_const_Tunable_ptr::begin(range_1).__i_, vector_const_Tunable_ptr::end(range_1).__i_)
             {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     StringPrintf(
                         t_1.p(),
                         c"  %-52.*s = %-8g (default %g, range %g..%g)  %.*s\n".as_ptr(),
@@ -270,7 +270,7 @@ impl TunableRegistry {
                             Tunable::doc(t).data()
                         ),
                     );
-                    string::op_add_assign_string_ref(ret, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
                 }
             }
         }
@@ -278,7 +278,7 @@ impl TunableRegistry {
     }
 
     /// {"name": value} of the tunables that differ from their default.
-    pub unsafe fn NonDefaultsJson(ret: *mut string, this: *const Self) {
+    pub unsafe fn NonDefaultsJson(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
         let _o = rt::guard(o);
@@ -298,7 +298,7 @@ impl TunableRegistry {
     }
 
     /// {"name": value} of all tunables (the full configuration dump).
-    pub unsafe fn AllJson(ret: *mut string, this: *const Self) {
+    pub unsafe fn AllJson(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(o, JsonObject);
         JsonObject::ctor(o);
         let _o = rt::guard(o);

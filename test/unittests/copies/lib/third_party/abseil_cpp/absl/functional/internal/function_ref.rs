@@ -18,15 +18,13 @@ use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphSpec;
 use crate::lib::__functional::bind_front::__bind_front_t;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
-use crate::lib::__vector::vector::{
-    vector_FuzzBinopOp, vector_JsType, vector_Module, vector_ValueType, vector_i32, vector_u16,
-};
+use crate::lib::__utility::pair::pair_const_string_Value;
+use crate::lib::__vector::vector::{vector_FuzzBinopOp, vector_JsType, vector_Module, vector_i32, vector_u16};
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::json::value::Value;
 use crate::lib::list::{list_98dd, list_CopyableAny, list_c7b7, list_c801, list_i32};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
@@ -47,6 +45,7 @@ use crate::lib::tuple::{
     tuple_fff1, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool, tuple_set_i32_set_i32,
     tuple_string_Flags_vector_u16, tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
 };
+use crate::src::base::flags::Flags;
 use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
 use crate::src::wasm::value_type::ValueType;
@@ -102,7 +101,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of
     SequenceContainerOfImpl_vector_ValType_dc8a, SequenceContainerOfImpl_vector_i32_InRangeImpl_i32,
     SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::{Domain, Domain_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImplCorpusType,
 };
@@ -305,7 +304,7 @@ pub unsafe fn InvokeObject_Lambda_ref_8908_plain(
     p1: usize,
     p2: basic_string_view<i8, char_traits_i8>,
     p3: usize,
-    p4: *mut string,
+    p4: *mut basic_string<i8>,
 ) {
     InvokeObject_Lambda_ref_8908(p0, rt::same_bytes(p1), p2, rt::same_bytes(p3), p4)
 }
@@ -315,7 +314,7 @@ pub unsafe fn InvokeObject_Lambda_ref_8908(
     ptr: VoidPtr,
     args: basic_string_view<i8, char_traits_i8>,
     args_3: __Cr_optional_15d95<i32>,
-    args_4: *mut string,
+    args_4: *mut basic_string<i8>,
 ) {
     invoke_Lambda_ref_9b20(ret, ptr.obj as *mut FuzzTestFuzzerImpl_ForEachInput_Lambda, args, args_3, args_4);
 }
@@ -473,7 +472,7 @@ pub unsafe fn InvokeObject_Lambda_ref_void_02d8_plain(
     functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
         NumType,
         1,
-        ElementOfImpl<ValueType, vector_ValueType>,
+        ElementOfImpl<ValueType>,
         ElementOfImplCorpusType,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
@@ -562,11 +561,11 @@ pub unsafe fn InvokeObject_Lambda_ref_void_dfaa_plain(
     p3: basic_string_view<i8, char_traits_i8>,
 ) {
     functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_3fb7b::<
-        pair<string, Value>,
+        pair_const_string_Value,
         0,
         ArbitraryImpl_string,
         Domain<Value>,
-        string,
+        basic_string<i8>,
         CopyableAny,
         __tuple_impl_2773,
         __tuple_impl_0955,
@@ -594,10 +593,10 @@ pub unsafe fn InvokeObject_Lambda_ref_void_b9c0_plain(
     p3: basic_string_view<i8, char_traits_i8>,
 ) {
     functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
-        __Cr_tuple_39ed7<string>,
+        __Cr_tuple_39ed7<basic_string<i8>>,
         0,
         ArbitraryImpl_string,
-        string,
+        basic_string<i8>,
     >(rt::same_bytes(p0), p1, p2, p3)
 }
 
@@ -666,7 +665,7 @@ pub unsafe fn InvokeObject_Lambda_ref_void_c602_plain(
     functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
         tuple_string_Flags_vector_u16,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<vector_u16>,
         ASTNode,
         CopyableAny,
@@ -765,7 +764,7 @@ pub unsafe fn InvokeObject_Lambda_ref_void_0500_plain(
     p3: basic_string_view<i8, char_traits_i8>,
 ) {
     functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_ce603::<
-        __Cr_tuple_39ed7<string>,
+        __Cr_tuple_39ed7<basic_string<i8>>,
         0,
         MapImpl_fn_Domain_Value,
         __Cr_tuple_39ed7<CopyableAny>,
@@ -843,7 +842,7 @@ pub unsafe fn InvokeObject_Lambda_ref_void_e0a8_plain(
     functional_internal_InvokeObject_VoidPtr_FormatRawSink_usize_string_view_73_2d677::<
         tuple_string_Flags_vector_u8,
         InGrammarImpl_PatternNode,
-        Domain_Flags,
+        Domain<Flags<i32>>,
         Domain<vector_JsType>,
         ASTNode,
         CopyableAny,
@@ -881,8 +880,8 @@ pub unsafe fn InvokeObject_Lambda_ref_void_b83d_plain(
         0,
         SequenceContainerOfImpl_string_InRangeImpl_i8,
         SequenceContainerOfImpl_string_InRangeImpl_i8,
-        string,
-        string,
+        basic_string<i8>,
+        basic_string<i8>,
         __tuple_impl_188b,
         __tuple_impl_6ce4,
     >(rt::same_bytes(p0), p1, p2, p3)
@@ -1003,7 +1002,7 @@ pub unsafe fn InvokeObject_e66b(ptr: VoidPtr, args: usize) -> usize {
 pub unsafe fn InvokeObject_b572_plain(
     p0: usize,
     p1: basic_string_view<i8, char_traits_i8>,
-    p2: Span<string, *const string>,
+    p2: Span<basic_string<i8>>,
 ) {
     InvokeObject_b572(rt::same_bytes(p0), p1, p2)
 }
@@ -1011,7 +1010,7 @@ pub unsafe fn InvokeObject_b572_plain(
 pub unsafe fn InvokeObject_b572(
     ptr: VoidPtr,
     args: basic_string_view<i8, char_traits_i8>,
-    args_3: Span<string, *const string>,
+    args_3: Span<basic_string<i8>>,
 ) {
     invoke_5cd5(ptr.obj as *const AnyInvocable<Impl<CoreImpl_0_void_ce91>>, args, args_3);
 }

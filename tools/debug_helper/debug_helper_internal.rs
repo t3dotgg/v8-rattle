@@ -10,7 +10,7 @@ use crate::lib::__vector::vector::{
     vector_ObjectProperty_ptr, vector_StructProperty_ptr, vector_const_i8_ptr, vector_string,
     vector_unique_ptr_ObjectProperty, vector_unique_ptr_StructProperty,
 };
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::src::common::ptr_compr::{MainCage, V8HeapCompressionSchemeImpl};
 use crate::tools::debug_helper::debug_helper::{
     MemoryAccessResult, PropertyKind, TypeCheckResult, memory_access_result, property_kind,
@@ -80,21 +80,21 @@ pub struct Value<TValue> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PropertyBase {
-    pub name_: string,
-    pub type_: string,
+    pub name_: basic_string<i8>,
+    pub type_: basic_string<i8>,
 }
 
 impl PropertyBase {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).type_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string, type_: *mut string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, type_);
+    pub unsafe fn ctor(this: *mut Self, name: *mut basic_string<i8>, type_: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, type_);
     }
 
     #[inline]
@@ -102,8 +102,8 @@ impl PropertyBase {
         this: *mut Self,
         public_view: *mut crate::tools::debug_helper::debug_helper::PropertyBase,
     ) {
-        (*public_view).name = string::__Cr_c_str_const_e0295(&raw const (*this).name_);
-        (*public_view).type_ = string::__Cr_c_str_const_e0295(&raw const (*this).type_);
+        (*public_view).name = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).name_);
+        (*public_view).type_ = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).type_);
     }
 }
 
@@ -125,18 +125,18 @@ impl StructProperty {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        name: *mut string,
-        type_: *mut string,
+        name: *mut basic_string<i8>,
+        type_: *mut basic_string<i8>,
         offset: usize,
         num_bits: u8,
         shift_bits: u8,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             PropertyBase::ctor(this as *mut PropertyBase, t_1.live(), {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), type_);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), type_);
                 t_2.live()
             });
         }
@@ -183,8 +183,8 @@ impl ObjectProperty {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        name: *mut string,
-        type_: *mut string,
+        name: *mut basic_string<i8>,
+        type_: *mut basic_string<i8>,
         address: usize,
         num_values: usize,
         size: usize,
@@ -192,11 +192,11 @@ impl ObjectProperty {
         kind: PropertyKind,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             PropertyBase::ctor(this as *mut PropertyBase, t_1.live(), {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), type_);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), type_);
                 t_2.live()
             });
         }
@@ -248,8 +248,8 @@ pub struct ObjectPropertiesResultExtended {
 #[derive(Clone, Copy)]
 pub struct ObjectPropertiesResult {
     pub type_check_result_: TypeCheckResult,
-    pub brief_: string,
-    pub type_: string,
+    pub brief_: basic_string<i8>,
+    pub type_: basic_string<i8>,
     pub properties_: vector_unique_ptr_ObjectProperty,
     pub guessed_types_: vector_string,
     pub public_view_: ObjectPropertiesResultExtended,
@@ -264,15 +264,20 @@ impl ObjectPropertiesResult {
         vector_ObjectProperty_ptr::__Cr_dtor_6810b(&raw mut (*this).properties_raw_);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).guessed_types_);
         vector_unique_ptr_ObjectProperty::__Cr_dtor_fd458(&raw mut (*this).properties_);
-        string::__Cr_dtor_8796b(&raw mut (*this).type_);
-        string::__Cr_dtor_8796b(&raw mut (*this).brief_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).brief_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, type_check_result: TypeCheckResult, brief: *mut string, type_: *mut string) {
+    pub unsafe fn ctor(
+        this: *mut Self,
+        type_check_result: TypeCheckResult,
+        brief: *mut basic_string<i8>,
+        type_: *mut basic_string<i8>,
+    ) {
         (*this).type_check_result_ = type_check_result;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).brief_, brief);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).brief_, brief);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, type_);
         (*this).properties_ = vector_unique_ptr_ObjectProperty::new();
         (*this).guessed_types_ = vector_string::new();
         (*this).properties_raw_ = vector_ObjectProperty_ptr::new();
@@ -283,17 +288,17 @@ impl ObjectPropertiesResult {
     pub unsafe fn ctor_vector_unique_ptr_ObjectProperty(
         this: *mut Self,
         type_check_result: TypeCheckResult,
-        brief: *mut string,
-        type_: *mut string,
+        brief: *mut basic_string<i8>,
+        type_: *mut basic_string<i8>,
         properties: *mut vector_unique_ptr_ObjectProperty,
         guessed_types: *mut vector_string,
     ) {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
-            string::__Cr_ctor_string_ref_366d5(t_1.p(), brief);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), brief);
             Self::ctor(this, type_check_result, t_1.live(), {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), type_);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), type_);
                 t_2.live()
             });
         }
@@ -307,9 +312,9 @@ impl ObjectPropertiesResult {
     #[inline]
     pub unsafe fn Prepend(this: *mut Self, prefix: *const i8) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), prefix, &raw const (*this).brief_);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).brief_, t_1.live());
         }
     }
 
@@ -318,8 +323,8 @@ impl ObjectPropertiesResult {
         this: *mut Self,
     ) -> *mut crate::tools::debug_helper::debug_helper::ObjectPropertiesResult {
         (*this).public_view_.base_.type_check_result = (*this).type_check_result_;
-        (*this).public_view_.base_.brief = string::__Cr_c_str_const_e0295(&raw const (*this).brief_);
-        (*this).public_view_.base_.type_ = string::__Cr_c_str_const_e0295(&raw const (*this).type_);
+        (*this).public_view_.base_.brief = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).brief_);
+        (*this).public_view_.base_.type_ = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).type_);
         (*this).public_view_.base_.num_properties =
             vector_unique_ptr_ObjectProperty::size(&raw const (*this).properties_);
         vector_ObjectProperty_ptr::__Cr_clear_b473f(&raw mut (*this).properties_raw_);
@@ -341,7 +346,7 @@ impl ObjectPropertiesResult {
         ) {
             vector_const_i8_ptr::__Cr_push_back_T_780bf(
                 &raw mut (*this).guessed_types_raw_,
-                string::__Cr_c_str_const_e0295(guess),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(guess),
             );
         }
         (*this).public_view_.base_.guessed_types = vector_const_i8_ptr::data(&raw mut (*this).guessed_types_raw_);

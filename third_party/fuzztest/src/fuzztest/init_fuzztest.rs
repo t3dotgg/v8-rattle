@@ -12,14 +12,12 @@ use crate::lib::__functional::function::__Cr_function_fn_d0930;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_FuzzTestFuzzer;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0, __optional_storage_base_string,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_string, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{
     vector_UnrecognizedFlag, vector_const_TestInfo_ptr, vector_const_string_ptr, vector_i8_ptr, vector_string,
 };
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::flags::flag::{
     GetFlag, GetFlag_TimeBudgetType, GetFlag_bool, GetFlag_optional_bool, GetFlag_optional_string, GetFlag_string,
@@ -32,11 +30,10 @@ use crate::lib::third_party::abseil_cpp::absl::flags::internal::flag::{
     DefaultArg_optional_string_6ea2, DefaultArg_optional_string_9047, DefaultArg_optional_string_9931,
     DefaultArg_optional_string_d29e, DefaultArg_optional_usize_b621, DefaultArg_string_86cd, DefaultArg_string_98a1,
     DefaultArg_string_AbslFlagDefaultGenForfuzz, DefaultArg_usize_14fb, DefaultArg_usize_7997, DefaultArg_usize_c629,
-    FixedCharArray, Flag, FlagRegistrar, FlagRegistrarEmpty, FlagRegistrar_Duration_1, FlagRegistrar_TimeBudgetType_1,
-    FlagRegistrar_bool_1, FlagRegistrar_optional_bool_1, FlagRegistrar_optional_string_1,
-    FlagRegistrar_optional_usize_1, FlagRegistrar_string_1, FlagValue_usize_1, Flag_Duration, Flag_TimeBudgetType,
-    Flag_bool, Flag_optional_bool, Flag_optional_string, Flag_optional_usize, Flag_string, HelpArg, InitDefaultValue,
-    InitDefaultValue_optional_string, InitDefaultValue_string,
+    FixedCharArray, Flag, FlagRegistrar, FlagRegistrarEmpty, FlagRegistrar_Duration_1, FlagRegistrar_optional_string_1,
+    FlagRegistrar_optional_usize_1, FlagRegistrar_string_1, FlagValue_usize_1, Flag_Duration, Flag_optional_string,
+    Flag_optional_usize, Flag_string, HelpArg, InitDefaultValue, InitDefaultValue_optional_string,
+    InitDefaultValue_string,
 };
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -52,9 +49,9 @@ use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::numbers::SimpleAtoi_usize;
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings::str_format::{FPrintF, FPrintF_string};
 use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::time::time::Seconds_i32_0;
-use crate::third_party::abseil_cpp::absl::container::flat_hash_set::{FlatHashSetPolicy, flat_hash_set_string_46e1};
+use crate::third_party::abseil_cpp::absl::container::flat_hash_set::flat_hash_set_string_46e1;
 use crate::third_party::abseil_cpp::absl::container::internal::hash_function_defaults::{StringEq, StringHash};
-use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::container_internal_raw_hash_set_60269;
+use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::raw_hash_set_FlatHashSetPolicy_string;
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::{
     Configuration, Configuration_Lambda, TimeBudgetType, time_budget_type,
 };
@@ -75,10 +72,10 @@ pub struct AbslFlagDefaultGenForlist_fuzz_tests {
 
 pub static FLAGS_help_storage_list_fuzz_tests: rt::Const<FixedCharArray<162>> = rt::Const::new(FixedCharArray::<162> { value: rt::chars(b"Prints (to stdout) the list of all available FUZZ_TEST-s in the binary and exits. I.e., prints the test names that can be run with the flag `--fuzz=<test name>`.") });
 
-pub static FLAGS_list_fuzz_tests: rt::Global<Flag_bool> = rt::Global::zeroed();
+pub static FLAGS_list_fuzz_tests: rt::Global<Flag<bool>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_list_fuzz_tests() {
-    *FLAGS_list_fuzz_tests.p() = Flag_bool::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
+    *FLAGS_list_fuzz_tests.p() = <Flag<bool>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
         c"list_fuzz_tests".as_ptr(),
         c"bool".as_ptr(),
         c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -91,13 +88,13 @@ pub static FLAGS_nolist_fuzz_tests: rt::Global<FlagRegistrarEmpty> = rt::Global:
 
 pub unsafe fn start_FLAGS_nolist_fuzz_tests() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_bool_1);
-        FlagRegistrar_bool_1::ctor(
+        rt::local!(t_1, FlagRegistrar<bool>);
+        <FlagRegistrar<bool>>::ctor(
             t_1,
             FLAGS_list_fuzz_tests.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
         );
-        FlagRegistrar_bool_1::OnUpdate(t_1, Lambda_48::to_fn(&Lambda_48 { _empty: 0 })).to_FlagRegistrarEmpty()
+        <FlagRegistrar<bool>>::OnUpdate(t_1, Lambda_48::to_fn(&Lambda_48 { _empty: 0 })).to_FlagRegistrarEmpty()
     };
 }
 
@@ -130,7 +127,7 @@ pub static kUnspecified: rt::Const<basic_string_view<i8, char_traits_i8>> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForfuzz {
-    pub value: string,
+    pub value: basic_string<i8>,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForfuzz {
@@ -142,18 +139,18 @@ impl AbslFlagDefaultGenForfuzz {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut string;
+            let p_1 = absl_flag_default_loc as *mut basic_string<i8>;
             let v_3 = t_2.p();
-            string::ctor_string_view_0(t_4.p(), *kUnspecified.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_string_view_0(t_4.p(), *kUnspecified.p(), rt::zeroed!(allocator<i8>));
             InitDefaultValue_string(&raw mut (*v_3).value, t_4.live());
-            string::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
 }
 
 pub static FLAGS_fuzz: rt::Global<Flag_string> = rt::Global::zeroed();
@@ -232,7 +229,7 @@ pub unsafe fn start_FLAGS_nofuzz_for() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForcorpus_database {
-    pub value: string,
+    pub value: basic_string<i8>,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForcorpus_database {
@@ -246,18 +243,18 @@ impl AbslFlagDefaultGenForcorpus_database {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut string;
+            let p_1 = absl_flag_default_loc as *mut basic_string<i8>;
             let v_3 = t_2.p();
-            string::ctor_0(t_4.p(), c"~/.cache/fuzztest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"~/.cache/fuzztest".as_ptr(), rt::zeroed!(allocator<i8>));
             InitDefaultValue_string(&raw mut (*v_3).value, t_4.live());
-            string::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
 }
 
 pub static FLAGS_corpus_database: rt::Global<Flag_string> = rt::Global::zeroed();
@@ -306,8 +303,8 @@ pub static FLAGS_noreproduce_findings_as_separate_tests: rt::Global<FlagRegistra
 
 pub unsafe fn start_FLAGS_noreproduce_findings_as_separate_tests() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_bool_1);
-        FlagRegistrar_bool_1::ctor(
+        rt::local!(t_1, FlagRegistrar<bool>);
+        <FlagRegistrar<bool>>::ctor(
             t_1,
             FLAGS_reproduce_findings_as_separate_tests.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -316,11 +313,11 @@ pub unsafe fn start_FLAGS_noreproduce_findings_as_separate_tests() {
     };
 }
 
-pub static FLAGS_reproduce_findings_as_separate_tests: rt::Global<Flag_bool> = rt::Global::zeroed();
+pub static FLAGS_reproduce_findings_as_separate_tests: rt::Global<Flag<bool>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_reproduce_findings_as_separate_tests() {
     *FLAGS_reproduce_findings_as_separate_tests.p() =
-        Flag_bool::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
+        <Flag<bool>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
             c"reproduce_findings_as_separate_tests".as_ptr(),
             c"bool".as_ptr(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -332,7 +329,7 @@ pub unsafe fn start_FLAGS_reproduce_findings_as_separate_tests() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForreplay_corpus {
-    pub value: string,
+    pub value: basic_string<i8>,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForreplay_corpus {
@@ -344,18 +341,18 @@ impl AbslFlagDefaultGenForreplay_corpus {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut string;
+            let p_1 = absl_flag_default_loc as *mut basic_string<i8>;
             let v_3 = t_2.p();
-            string::ctor_string_view_0(t_4.p(), *kUnspecified.p(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_string_view_0(t_4.p(), *kUnspecified.p(), rt::zeroed!(allocator<i8>));
             InitDefaultValue_string(&raw mut (*v_3).value, t_4.live());
-            string::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).value); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).value); }
 }
 
 pub static FLAGS_help_storage_replay_corpus: rt::Const<FixedCharArray<846>> = rt::Const::new(FixedCharArray::<846> { value: rt::chars(b"Runs a single FUZZ_TEST in corpus replay mode. E.g., `--replay_corpus=MySuite.MyFuzzTest` replays the corpus from the corpus database for the given FUZZ_TEST. You can also provide just a part of the name, e.g., `--replay_corpus=MyFuzz`, if it matches only a single FUZZ_TEST. If you have only one fuzz test in your binary, you can also use `--replay_corpus=` to run it in the corpus replay mode (i.e., by setting the flag to empty string). In corpus replay mode the selected test replays the inputs that exercise unique coverage (corpus) from the corpus database. Note that this does not include crashing inputs (counterexample findings). Replaying coverage (non-crashing) inputs is useful for measuring the coverage of the corpus built up during previously ran fuzzing sessions, or to catch newly introduced regressions at presubmit time in CI.") });
@@ -451,8 +448,8 @@ pub static FLAGS_notime_budget_type: rt::Global<FlagRegistrarEmpty> = rt::Global
 
 pub unsafe fn start_FLAGS_notime_budget_type() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_TimeBudgetType_1);
-        FlagRegistrar_TimeBudgetType_1::ctor(
+        rt::local!(t_1, FlagRegistrar<TimeBudgetType>);
+        <FlagRegistrar<TimeBudgetType>>::ctor(
             t_1,
             FLAGS_time_budget_type.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -461,11 +458,11 @@ pub unsafe fn start_FLAGS_notime_budget_type() {
     };
 }
 
-pub static FLAGS_time_budget_type: rt::Global<Flag_TimeBudgetType> = rt::Global::zeroed();
+pub static FLAGS_time_budget_type: rt::Global<Flag<TimeBudgetType>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_time_budget_type() {
     *FLAGS_time_budget_type.p() =
-        Flag_TimeBudgetType::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_ab7e7(
+        <Flag<TimeBudgetType>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_ab7e7(
             c"time_budget_type".as_ptr(),
             c"fuzztest::internal::TimeBudgetType".as_ptr(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -501,8 +498,8 @@ pub static FLAGS_noupdate_corpus_database: rt::Global<FlagRegistrarEmpty> = rt::
 
 pub unsafe fn start_FLAGS_noupdate_corpus_database() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_optional_bool_1);
-        FlagRegistrar_optional_bool_1::ctor(
+        rt::local!(t_1, FlagRegistrar<__Cr_optional_15d95<bool>>);
+        <FlagRegistrar<__Cr_optional_15d95<bool>>>::ctor(
             t_1,
             FLAGS_update_corpus_database.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -511,11 +508,11 @@ pub unsafe fn start_FLAGS_noupdate_corpus_database() {
     };
 }
 
-pub static FLAGS_update_corpus_database: rt::Global<Flag_optional_bool> = rt::Global::zeroed();
+pub static FLAGS_update_corpus_database: rt::Global<Flag<__Cr_optional_15d95<bool>>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_update_corpus_database() {
     *FLAGS_update_corpus_database.p() =
-        Flag_optional_bool::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_e60b6(
+        <Flag<__Cr_optional_15d95<bool>>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_e60b6(
             c"update_corpus_database".as_ptr(),
             c"std::optional<bool>".as_ptr(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -527,7 +524,7 @@ pub unsafe fn start_FLAGS_update_corpus_database() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForexecution_id {
-    pub value: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub value: optional_string,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForexecution_id {
@@ -539,23 +536,18 @@ impl AbslFlagDefaultGenForexecution_id {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
         {
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>;
+            let p_1 = absl_flag_default_loc as *mut optional_string;
             let v_3 = t_2.p();
-            *t_4.p() = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *t_4.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_861b4(
-                p_1,
-                &raw mut (*t_2.live()).value,
-            );
+            optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).value);
-    }
+    pub unsafe fn dtor(this: *mut Self) { optional_string::__Cr_dtor_32709(&raw mut (*this).value); }
 }
 
 pub static FLAGS_execution_id: rt::Global<Flag_optional_string> = rt::Global::zeroed();
@@ -775,8 +767,8 @@ pub static FLAGS_noprint_subprocess_log: rt::Global<FlagRegistrarEmpty> = rt::Gl
 
 pub unsafe fn start_FLAGS_noprint_subprocess_log() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_bool_1);
-        FlagRegistrar_bool_1::ctor(
+        rt::local!(t_1, FlagRegistrar<bool>);
+        <FlagRegistrar<bool>>::ctor(
             t_1,
             FLAGS_print_subprocess_log.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -785,11 +777,11 @@ pub unsafe fn start_FLAGS_noprint_subprocess_log() {
     };
 }
 
-pub static FLAGS_print_subprocess_log: rt::Global<Flag_bool> = rt::Global::zeroed();
+pub static FLAGS_print_subprocess_log: rt::Global<Flag<bool>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_print_subprocess_log() {
     *FLAGS_print_subprocess_log.p() =
-        Flag_bool::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
+        <Flag<bool>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
             c"print_subprocess_log".as_ptr(),
             c"bool".as_ptr(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -849,11 +841,11 @@ pub struct AbslFlagDefaultGenForcontinue_after_crash {
     pub value: bool,
 }
 
-pub static FLAGS_continue_after_crash: rt::Global<Flag_bool> = rt::Global::zeroed();
+pub static FLAGS_continue_after_crash: rt::Global<Flag<bool>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_continue_after_crash() {
     *FLAGS_continue_after_crash.p() =
-        Flag_bool::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
+        <Flag<bool>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
             c"continue_after_crash".as_ptr(),
             c"bool".as_ptr(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -868,8 +860,8 @@ pub static FLAGS_nocontinue_after_crash: rt::Global<FlagRegistrarEmpty> = rt::Gl
 
 pub unsafe fn start_FLAGS_nocontinue_after_crash() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_bool_1);
-        FlagRegistrar_bool_1::ctor(
+        rt::local!(t_1, FlagRegistrar<bool>);
+        <FlagRegistrar<bool>>::ctor(
             t_1,
             FLAGS_continue_after_crash.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -929,8 +921,8 @@ pub static FLAGS_nounguided: rt::Global<FlagRegistrarEmpty> = rt::Global::zeroed
 
 pub unsafe fn start_FLAGS_nounguided() {
     _ = {
-        rt::local!(t_1, FlagRegistrar_bool_1);
-        FlagRegistrar_bool_1::ctor(
+        rt::local!(t_1, FlagRegistrar<bool>);
+        <FlagRegistrar<bool>>::ctor(
             t_1,
             FLAGS_unguided.p(),
             c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -939,10 +931,10 @@ pub unsafe fn start_FLAGS_nounguided() {
     };
 }
 
-pub static FLAGS_unguided: rt::Global<Flag_bool> = rt::Global::zeroed();
+pub static FLAGS_unguided: rt::Global<Flag<bool>> = rt::Global::zeroed();
 
 pub unsafe fn start_FLAGS_unguided() {
-    *FLAGS_unguided.p() = Flag_bool::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
+    *FLAGS_unguided.p() = <Flag<bool>>::flags_internal_new_i8_ptr_i8_ptr_i8_ptr_FlagHelpArg_FlagDefaultArg_83fb6(
         c"unguided".as_ptr(),
         c"bool".as_ptr(),
         c"../../third_party/fuzztest/src/fuzztest/init_fuzztest.cc".as_ptr(),
@@ -961,7 +953,7 @@ pub unsafe fn start_FLAGS_unguided() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForinternal_centipede_command {
-    pub value: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub value: optional_string,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForinternal_centipede_command {
@@ -982,23 +974,18 @@ impl AbslFlagDefaultGenForinternal_centipede_command {
         // TODO(b/406001082): Remove these flags once they are no longer needed.
 
         {
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>;
+            let p_1 = absl_flag_default_loc as *mut optional_string;
             let v_3 = t_2.p();
-            *t_4.p() = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *t_4.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_861b4(
-                p_1,
-                &raw mut (*t_2.live()).value,
-            );
+            optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).value);
-    }
+    pub unsafe fn dtor(this: *mut Self) { optional_string::__Cr_dtor_32709(&raw mut (*this).value); }
 }
 
 pub static FLAGS_help_storage_internal_centipede_command: rt::Const<FixedCharArray<115>> = rt::Const::new(FixedCharArray::<115> { value: rt::chars(b"If set, run the Centipede command in separate processes as the fuzzing engine. This flag is for internal use only.") });
@@ -1033,7 +1020,7 @@ pub unsafe fn start_FLAGS_nointernal_centipede_command() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForinternal_override_fuzz_test {
-    pub value: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub value: optional_string,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForinternal_override_fuzz_test {
@@ -1047,23 +1034,18 @@ impl AbslFlagDefaultGenForinternal_override_fuzz_test {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
         {
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>;
+            let p_1 = absl_flag_default_loc as *mut optional_string;
             let v_3 = t_2.p();
-            *t_4.p() = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *t_4.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_861b4(
-                p_1,
-                &raw mut (*t_2.live()).value,
-            );
+            optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).value);
-    }
+    pub unsafe fn dtor(this: *mut Self) { optional_string::__Cr_dtor_32709(&raw mut (*this).value); }
 }
 
 pub static FLAGS_help_storage_internal_override_fuzz_test: rt::Const<FixedCharArray<125>> = rt::Const::new(FixedCharArray::<125> { value: rt::chars(b"Internal-only flag - do not use directly. If set, only perform operations for the exact fuzz test regardless of other flags.") });
@@ -1112,7 +1094,7 @@ impl Lambda_229 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             rt::temp!(t_2, LogMessageFatal);
             GetFlag_optional_string(t_1.p(), FLAGS_internal_override_fuzz_test.p());
             if !(!__optional_storage_base_string::__Cr_has_value_const_c7ad7(
@@ -1213,7 +1195,7 @@ impl Lambda_245 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AbslFlagDefaultGenForinternal_crashing_input_to_reproduce {
-    pub value: __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    pub value: optional_string,
 }
 
 impl rt::Destroy for AbslFlagDefaultGenForinternal_crashing_input_to_reproduce {
@@ -1227,23 +1209,18 @@ impl AbslFlagDefaultGenForinternal_crashing_input_to_reproduce {
     #[inline]
     pub unsafe fn Gen(absl_flag_default_loc: *mut rt::c_void) {
         {
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             rt::temp!(t_2, Self);
-            let p_1 = absl_flag_default_loc as *mut __Cr_optional_695cf<string, __optional_move_base_string_0>;
+            let p_1 = absl_flag_default_loc as *mut optional_string;
             let v_3 = t_2.p();
-            *t_4.p() = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *t_4.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             InitDefaultValue_optional_string(&raw mut (*v_3).value, t_4.live());
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_861b4(
-                p_1,
-                &raw mut (*t_2.live()).value,
-            );
+            optional_string::__Cr_ctor_optional_string_ref_861b4(p_1, &raw mut (*t_2.live()).value);
         }
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_dtor_32709(&raw mut (*this).value);
-    }
+    pub unsafe fn dtor(this: *mut Self) { optional_string::__Cr_dtor_32709(&raw mut (*this).value); }
 }
 
 pub static FLAGS_help_storage_internal_crashing_input_to_reproduce: rt::Const<FixedCharArray<161>> = rt::Const::new(FixedCharArray::<161> { value: rt::chars(b"Internal-only flag - do not use directly. If both this and --internal_override_fuzz_test are set, replay the input in the corpus database with the specified ID.") });
@@ -1292,7 +1269,7 @@ impl Lambda_260 {
     #[inline]
     pub unsafe fn call(this: *const Self) {
         {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             rt::temp!(t_2, LogMessageFatal);
             GetFlag_optional_string(t_1.p(), FLAGS_internal_crashing_input_to_reproduce.p());
             if !(!__optional_storage_base_string::__Cr_has_value_const_c7ad7(
@@ -1335,7 +1312,7 @@ impl ListRegisteredTests_Lambda {
     #[inline]
     pub unsafe fn call_FuzzTest(this: *const Self, test: *const FuzzTest) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             vector_string::__Cr_push_back_string_ref_206d1((*this).result, {
                 FuzzTest::full_name(t_1.p(), test);
                 t_1.live()
@@ -1360,9 +1337,9 @@ impl ListRegisteredTests_Lambda {
 /// If no single match is found, it exits with an error message.
 ///
 /// REQUIRES: `main()` has started before calling this function.
-pub unsafe fn GetMatchingFuzzTestOrExit(ret: *mut string, name: basic_string_view<i8, char_traits_i8>) {
-    rt::local!(partial_name, string);
-    string::ctor_string_view_0(partial_name, name, rt::zeroed!(allocator<i8>));
+pub unsafe fn GetMatchingFuzzTestOrExit(ret: *mut basic_string<i8>, name: basic_string_view<i8, char_traits_i8>) {
+    rt::local!(partial_name, basic_string<i8>);
+    <basic_string<i8>>::ctor_string_view_0(partial_name, name, rt::zeroed!(allocator<i8>));
     let _partial_name = rt::guard(partial_name);
     rt::local!(full_names, vector_string);
     ListRegisteredTests(full_names);
@@ -1370,12 +1347,15 @@ pub unsafe fn GetMatchingFuzzTestOrExit(ret: *mut string, name: basic_string_vie
     let mut matches = vector_const_string_ptr::new();
     let _matches = rt::guard(&raw mut matches);
     for full_name in rt::each(vector_string::begin_const(full_names).__i_, vector_string::end_const(full_names).__i_) {
-        if StrContains_string_view(string::to_string_view(full_name), string::to_string_view(partial_name)) {
+        if StrContains_string_view(
+            <basic_string<i8>>::to_string_view(full_name),
+            <basic_string<i8>>::to_string_view(partial_name),
+        ) {
             if op_eq_i8_char_traits_i8_allocator_i8_string_ref(full_name, partial_name) {
                 // In case of an exact match, we end the search and use it. This is to
                 // handle the case when we want to select `MySuite.MyTest`, but the
                 // binary has both `MySuite.MyTest` and `MySuite.MyTestX`.
-                string::__Cr_ctor_string_ref_366d5(ret, full_name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, full_name);
                 return;
             } else {
                 vector_const_string_ptr::__Cr_push_back_T_780bf(&raw mut matches, full_name);
@@ -1422,7 +1402,7 @@ pub unsafe fn GetMatchingFuzzTestOrExit(ret: *mut string, name: basic_string_vie
         }
         exit(1);
     }
-    string::__Cr_ctor_string_ref_366d5(ret, *vector_const_string_ptr::op_index(&raw mut matches, 0));
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, *vector_const_string_ptr::op_index(&raw mut matches, 0));
 }
 
 pub unsafe fn GetFuzzingTime() -> __Cr_optional_15d95<Duration> {
@@ -1431,10 +1411,10 @@ pub unsafe fn GetFuzzingTime() -> __Cr_optional_15d95<Duration> {
         fuzz_time_limit = InfiniteDuration();
     }
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_eq_i8_char_traits_i8_1(
             *kUnspecified.p(),
-            string::to_string_view({
+            <basic_string<i8>>::to_string_view({
                 GetFlag_string(t_1.p(), FLAGS_fuzz.p());
                 t_1.live()
             }),
@@ -1448,10 +1428,10 @@ pub unsafe fn GetFuzzingTime() -> __Cr_optional_15d95<Duration> {
 pub unsafe fn GetReplayCorpusTime() -> __Cr_optional_15d95<Duration> {
     let mut replay_corpus_time_limit = GetFlag::<Duration>(FLAGS_replay_corpus_for.p());
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_eq_i8_char_traits_i8_1(
             *kUnspecified.p(),
-            string::to_string_view({
+            <basic_string<i8>>::to_string_view({
                 GetFlag_string(t_1.p(), FLAGS_replay_corpus.p());
                 t_1.live()
             }),
@@ -1460,10 +1440,10 @@ pub unsafe fn GetReplayCorpusTime() -> __Cr_optional_15d95<Duration> {
         return __Cr_optional_15d95::<Duration>::__Cr_new_nullopt_t_7c9c5(nullopt);
     }
     if {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         !op_eq_i8_char_traits_i8_1(
             *kUnspecified.p(),
-            string::to_string_view({
+            <basic_string<i8>>::to_string_view({
                 GetFlag_string(t_2.p(), FLAGS_replay_corpus.p());
                 t_2.live()
             }),
@@ -1475,11 +1455,12 @@ pub unsafe fn GetReplayCorpusTime() -> __Cr_optional_15d95<Duration> {
 }
 
 pub unsafe fn GetDefaultUpdateCorpusDatabase() -> bool {
-    let mut test_to_fuzz = rt::room!(string);
+    let mut test_to_fuzz = rt::room!(basic_string<i8>);
     GetFlag_string(&raw mut test_to_fuzz, FLAGS_fuzz.p());
     let _test_to_fuzz = rt::guard(&raw mut test_to_fuzz);
-    let is_fuzzing = !op_eq_i8_char_traits_i8_1(*kUnspecified.p(), string::to_string_view(&raw const test_to_fuzz))
-        || GetFuzzingTime().base.base.base.base.base.__Cr_has_value_const_bef97();
+    let is_fuzzing =
+        !op_eq_i8_char_traits_i8_1(*kUnspecified.p(), <basic_string<i8>>::to_string_view(&raw const test_to_fuzz))
+            || GetFuzzingTime().base.base.base.base.base.__Cr_has_value_const_bef97();
     is_fuzzing && !GetReplayCorpusTime().base.base.base.base.base.__Cr_has_value_const_bef97()
 }
 
@@ -1490,7 +1471,7 @@ pub unsafe fn CreateConfigurationsFromFlags(
     let reproduce_findings_as_separate_tests = GetFlag_bool(FLAGS_reproduce_findings_as_separate_tests.p());
     let fuzzing_time_limit = GetFuzzingTime();
     let replay_corpus_time_limit = GetReplayCorpusTime();
-    let mut override_fuzz_test = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut override_fuzz_test = rt::room!(optional_string);
     GetFlag_optional_string(&raw mut override_fuzz_test, FLAGS_internal_override_fuzz_test.p());
     let _override_fuzz_test = rt::guard(&raw mut override_fuzz_test);
     let replay_coverage_inputs = fuzzing_time_limit.base.base.base.base.base.__Cr_has_value_const_bef97()
@@ -1562,27 +1543,27 @@ pub unsafe fn CreateConfigurationsFromFlags(
             );
         }
     }
-    let mut corpus_database = rt::room!(string);
+    let mut corpus_database = rt::room!(basic_string<i8>);
     GetFlag_string(&raw mut corpus_database, FLAGS_corpus_database.p());
     let _corpus_database = rt::guard(&raw mut corpus_database);
     if StartsWith(
-        string::to_string_view(&raw const corpus_database),
+        <basic_string<i8>>::to_string_view(&raw const corpus_database),
         basic_string_view::<i8, char_traits_i8> { __data_: c"~/".as_ptr(), __size_: 2, _of: std::marker::PhantomData },
     ) {
         let home = getenv(c"HOME".as_ptr()) as *const i8;
         if !home.is_null() && *home.add(0) != 0 {
-            string::replace(&raw mut corpus_database, 0, 1, home);
+            <basic_string<i8>>::replace(&raw mut corpus_database, 0, 1, home);
         }
     }
-    if !string::__Cr_empty_const_672c8(&raw const corpus_database)
-        && *string::__Cr_op_index_usize_7901d(&raw mut corpus_database, 0) as u8 != b'/'
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const corpus_database)
+        && *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut corpus_database, 0) as u8 != b'/'
         && !getenv(c"TEST_SRCDIR".as_ptr()).is_null()
     {
         {
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
             let mut t_5 = rt::room!(AlphaNum);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
                 t_2.p(),
                 {
@@ -1598,7 +1579,7 @@ pub unsafe fn CreateConfigurationsFromFlags(
                     &raw const t_5
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut corpus_database, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut corpus_database, t_2.live());
         }
     }
     // fuzz_tests=
@@ -1608,14 +1589,22 @@ pub unsafe fn CreateConfigurationsFromFlags(
     // replay_in_single_process=
     // stack_limit=
     // rss_limit=
-    string::__Cr_ctor_string_ref_366d5(&raw mut (*ret).corpus_database, &raw const corpus_database);
-    string::ctor_0(&raw mut (*ret).stats_root, /* stats_root= */ rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
-    string::ctor_0(
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*ret).corpus_database, &raw const corpus_database);
+    <basic_string<i8>>::ctor_0(
+        &raw mut (*ret).stats_root,
+        /* stats_root= */ rt::EMPTY.as_ptr(),
+        rt::zeroed!(allocator<i8>),
+    );
+    <basic_string<i8>>::ctor_0(
         &raw mut (*ret).workdir_root,
         /* workdir_root= */ rt::EMPTY.as_ptr(),
         rt::zeroed!(allocator<i8>),
     );
-    string::ctor_string_view_0(&raw mut (*ret).binary_identifier, binary_identifier, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_string_view_0(
+        &raw mut (*ret).binary_identifier,
+        binary_identifier,
+        rt::zeroed!(allocator<i8>),
+    );
     ListRegisteredTests(&raw mut (*ret).fuzz_tests);
     ListRegisteredTests(&raw mut (*ret).fuzz_tests_in_current_shard);
     (*ret).continue_after_crash = GetFlag_bool(FLAGS_continue_after_crash.p());
@@ -1639,8 +1628,7 @@ pub unsafe fn CreateConfigurationsFromFlags(
         FLAGS_internal_crashing_input_to_reproduce.p(),
     );
     (*ret).replay_crash_attempts = GetFlag_usize(FLAGS_replay_crash_attempts.p());
-    (*ret).reproduction_command_template =
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+    (*ret).reproduction_command_template = optional_string::__Cr_new_5e35f();
     __Cr_function_fn_d0930::__Cr_ctor_Lambda_void_Lambda_647_5058e(
         &raw mut (*ret).preprocess_crash_reproducing,
         Configuration_Lambda { _empty: 0 },
@@ -1664,7 +1652,7 @@ pub unsafe fn RunSpecifiedFuzzTest(
     name: basic_string_view<i8, char_traits_i8>,
     binary_id: basic_string_view<i8, char_traits_i8>,
 ) {
-    rt::local!(matching_fuzz_test, string);
+    rt::local!(matching_fuzz_test, basic_string<i8>);
     GetMatchingFuzzTestOrExit(matching_fuzz_test, name);
     let _matching_fuzz_test = rt::guard(matching_fuzz_test);
     rt::local!(configuration, Configuration);
@@ -1681,7 +1669,7 @@ pub unsafe fn RunSpecifiedFuzzTest(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunSpecifiedFuzzTest_Lambda {
-    pub matching_fuzz_test: *const string,
+    pub matching_fuzz_test: *const basic_string<i8>,
     pub configuration: *mut Configuration,
 }
 
@@ -1690,7 +1678,7 @@ impl RunSpecifiedFuzzTest_Lambda {
     pub unsafe fn call_FuzzTest(this: *const Self, test: *mut FuzzTest) {
         // TODO(b/301965259): Properly initialize the configuration.
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FuzzTest::full_name(t_1.p(), test);
             op_eq_i8_char_traits_i8_allocator_i8_string_ref(t_1.live(), (*this).matching_fuzz_test)
         } {
@@ -1764,47 +1752,42 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             ));
         }
     }
-    let mut test_to_fuzz = rt::room!(string);
+    let mut test_to_fuzz = rt::room!(basic_string<i8>);
     GetFlag_string(&raw mut test_to_fuzz, FLAGS_fuzz.p());
     let _test_to_fuzz = rt::guard(&raw mut test_to_fuzz);
-    let mut test_to_replay_corpus = rt::room!(string);
+    let mut test_to_replay_corpus = rt::room!(basic_string<i8>);
     GetFlag_string(&raw mut test_to_replay_corpus, FLAGS_replay_corpus.p());
     let _test_to_replay_corpus = rt::guard(&raw mut test_to_replay_corpus);
-    let mut specified_test = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+    let mut specified_test = rt::room!(optional_string);
     InitFuzzTest_Lambda::call(&raw mut specified_test, &InitFuzzTest_Lambda { _empty: 0 });
     let _specified_test = rt::guard(&raw mut specified_test);
     if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const specified_test.base.base.base.base.base) {
-        rt::local!(matching_fuzz_test, string);
+        rt::local!(matching_fuzz_test, basic_string<i8>);
         GetMatchingFuzzTestOrExit(
             matching_fuzz_test,
-            string::to_string_view(
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_const_09ebd(
-                    &raw const specified_test,
-                ),
-            ),
+            <basic_string<i8>>::to_string_view(optional_string::__Cr_op_deref_const_09ebd(&raw const specified_test)),
         );
         let _matching_fuzz_test = rt::guard(matching_fuzz_test);
         // Delegate the test to GoogleTest.
-        string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), matching_fuzz_test);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), matching_fuzz_test);
     }
-    let mut derived_binary_id = rt::room!(string);
+    let mut derived_binary_id = rt::room!(basic_string<i8>);
     if binary_id.empty() {
-        string::ctor_string_view_0(
+        <basic_string<i8>>::ctor_string_view_0(
             &raw mut derived_binary_id,
             Basename(basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(**argv.add(0))),
             rt::zeroed!(allocator<i8>),
         );
     } else {
-        string::ctor_string_view_0(&raw mut derived_binary_id, binary_id, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut derived_binary_id, binary_id, rt::zeroed!(allocator<i8>));
     }
     let _derived_binary_id = rt::guard(&raw mut derived_binary_id);
-    let mut reproduction_command_template =
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+    let mut reproduction_command_template = optional_string::__Cr_new_5e35f();
     let _reproduction_command_template = rt::guard(&raw mut reproduction_command_template);
     rt::local!(configuration, Configuration);
-    CreateConfigurationsFromFlags(configuration, string::to_string_view(&raw const derived_binary_id));
+    CreateConfigurationsFromFlags(configuration, <basic_string<i8>>::to_string_view(&raw const derived_binary_id));
     let _configuration = rt::guard(configuration);
-    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_d1428(
+    optional_string::__Cr_op_assign_optional_string_ref_d1428(
         &raw mut (*configuration).reproduction_command_template,
         &raw const reproduction_command_template,
     );
@@ -1824,7 +1807,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             0,
             rt::zeroed!(StringHash),
             rt::zeroed!(StringEq),
-            rt::zeroed!(allocator<string>),
+            rt::zeroed!(allocator<basic_string<i8>>),
         );
         let _fuzz_tests = rt::guard(fuzz_tests);
         let mut non_fuzz_tests = vector_string::new();
@@ -1836,7 +1819,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             for test in
                 rt::values(vector_const_TestInfo_ptr::begin(range_2).__i_, vector_const_TestInfo_ptr::end(range_2).__i_)
             {
-                rt::local!(test_name, string);
+                rt::local!(test_name, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
                     test_name,
                     &AlphaNum::new(TestInfo::test_suite_name(test)),
@@ -1844,7 +1827,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
                     &AlphaNum::new(TestInfo::name(test)),
                 );
                 let _test_name = rt::guard(test_name);
-                if !container_internal_raw_hash_set_60269::<FlatHashSetPolicy<string>>::container_internal_contains_string_string_ref_const_3528_b987e(fuzz_tests as *const container_internal_raw_hash_set_60269<FlatHashSetPolicy<string>>, test_name) {
+                if !raw_hash_set_FlatHashSetPolicy_string::container_internal_contains_string_string_ref_const_3528_b987e(fuzz_tests as *const raw_hash_set_FlatHashSetPolicy_string, test_name) {
                     vector_string::__Cr_push_back_string_ref_ccded(&raw mut non_fuzz_tests, test_name);
                 }
             }
@@ -1856,13 +1839,16 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
             // serialized configuration from the binary.
             // When the filter already includes the negative patterns, append to
             // the negative patterns.
-            rt::local!(filter, string);
+            rt::local!(filter, basic_string<i8>);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
                     filter,
                     &AlphaNum::new_allocator_i8(FLAGS_gtest_filter.p()),
-                    &AlphaNum::new(if StrContains(string::to_string_view(FLAGS_gtest_filter.p()), b'-' as i8) {
+                    &AlphaNum::new(if StrContains(
+                        <basic_string<i8>>::to_string_view(FLAGS_gtest_filter.p()),
+                        b'-' as i8,
+                    ) {
                         c":".as_ptr() as *const [i8; 2]
                     } else {
                         c"-".as_ptr() as *const [i8; 2]
@@ -1882,7 +1868,7 @@ pub unsafe fn InitFuzzTest(argc: *mut i32, argv: *mut *mut *mut i8, binary_id: b
                 );
             }
             let _filter = rt::guard(filter);
-            string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), filter);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), filter);
         }
     }
     // TODO(b/307513669): Use the Configuration class instead of Runtime.
@@ -1901,7 +1887,7 @@ pub struct InitFuzzTest_Lambda {
 
 impl InitFuzzTest_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>, this: *const Self) {
+    pub unsafe fn call(ret: *mut optional_string, this: *const Self) {
         {
             GetFlag_optional_string(ret, FLAGS_internal_override_fuzz_test.p());
             let _internal_selected_test = rt::guard(ret);
@@ -1911,30 +1897,30 @@ impl InitFuzzTest_Lambda {
             }
         }
         {
-            let mut test_to_fuzz = rt::room!(string);
+            let mut test_to_fuzz = rt::room!(basic_string<i8>);
             GetFlag_string(&raw mut test_to_fuzz, FLAGS_fuzz.p());
             let _test_to_fuzz = rt::guard(&raw mut test_to_fuzz);
-            if !op_eq_i8_char_traits_i8_1(*kUnspecified.p(), string::to_string_view(&raw const test_to_fuzz)) {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    ret,
-                    &raw mut test_to_fuzz,
-                );
+            if !op_eq_i8_char_traits_i8_1(
+                *kUnspecified.p(),
+                <basic_string<i8>>::to_string_view(&raw const test_to_fuzz),
+            ) {
+                optional_string::__Cr_ctor_string_ref_389_f6363(ret, &raw mut test_to_fuzz);
                 return;
             }
         }
         {
-            let mut test_to_replay_corpus = rt::room!(string);
+            let mut test_to_replay_corpus = rt::room!(basic_string<i8>);
             GetFlag_string(&raw mut test_to_replay_corpus, FLAGS_replay_corpus.p());
             let _test_to_replay_corpus = rt::guard(&raw mut test_to_replay_corpus);
-            if !op_eq_i8_char_traits_i8_1(*kUnspecified.p(), string::to_string_view(&raw const test_to_replay_corpus)) {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(
-                    ret,
-                    &raw mut test_to_replay_corpus,
-                );
+            if !op_eq_i8_char_traits_i8_1(
+                *kUnspecified.p(),
+                <basic_string<i8>>::to_string_view(&raw const test_to_replay_corpus),
+            ) {
+                optional_string::__Cr_ctor_string_ref_389_f6363(ret, &raw mut test_to_replay_corpus);
                 return;
             }
         }
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
     }
 }
 

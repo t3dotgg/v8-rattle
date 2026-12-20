@@ -15,21 +15,20 @@ use crate::lib::__hash_table::{
     __Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_0783, __hash_const_iterator_092a,
     __hash_const_iterator_0cb0, __hash_const_iterator_3d6c, __hash_const_iterator_602c, __hash_const_iterator_8a8b,
     __hash_const_iterator___hash_node_OpIndex_void_ptr_ptr, __hash_const_iterator___hash_node_i32_void_ptr_ptr,
-    __hash_const_iterator___hash_node_string_void_ptr_ptr, __hash_const_iterator___hash_node_u32_void_ptr_ptr,
-    __hash_const_iterator___hash_node_usize_void_ptr_ptr, __hash_const_iterator_d0c6, __hash_const_iterator_f3c8,
-    __hash_const_iterator_f7d7, __hash_const_iterator_fc21, __hash_const_iterator_fe00, __hash_node,
-    __hash_node_Handle_String__void_ptr, __hash_node_ab28, __hash_table_0965, __hash_table_1a95, __hash_table_4119,
-    __hash_table_5439, __hash_table_5b9a, __hash_table_7358, __hash_table_9c60, __hash_table_9cb6,
-    __hash_table_CanonicalGroup_c1c1, __hash_table_CodeEntry_ptr_0766, __hash_table_Handle_Module_e919,
-    __hash_table_Handle_String__5826, __hash_table_Handle_String__624d, __hash_table_Node_ptr_5837,
-    __hash_table_Node_ptr_ad7a, __hash_table_OpIndex_66dc, __hash_table_String16_63bc, __hash_table_Tagged_Object_07b9,
-    __hash_table_a359, __hash_table_a9f8, __hash_table_b25b, __hash_table_const_Zone_ptr_c1a8, __hash_table_ff8a,
-    __hash_table_i32_hash_i32_f592, __hash_table_string_e946, __hash_table_u32_hash_u32_9f31,
-    __hash_table_usize_hash_usize_091a,
+    __hash_const_iterator___hash_node_u32_void_ptr_ptr, __hash_const_iterator___hash_node_usize_void_ptr_ptr,
+    __hash_const_iterator_d0c6, __hash_const_iterator_f3c8, __hash_const_iterator_f7d7, __hash_const_iterator_fc21,
+    __hash_const_iterator_fe00, __hash_node, __hash_node_Handle_String__void_ptr, __hash_node_ab28, __hash_table_0965,
+    __hash_table_1a95, __hash_table_4119, __hash_table_5439, __hash_table_5b9a, __hash_table_7358, __hash_table_9c60,
+    __hash_table_9cb6, __hash_table_CanonicalGroup_c1c1, __hash_table_CodeEntry_ptr_0766,
+    __hash_table_Handle_Module_e919, __hash_table_Handle_String__5826, __hash_table_Handle_String__624d,
+    __hash_table_Node_ptr_5837, __hash_table_Node_ptr_ad7a, __hash_table_OpIndex_66dc, __hash_table_String16_63bc,
+    __hash_table_Tagged_Object_07b9, __hash_table_a359, __hash_table_a9f8, __hash_table_b25b,
+    __hash_table_const_Zone_ptr_c1a8, __hash_table_ff8a, __hash_table_i32_hash_i32_f592, __hash_table_string_e946,
+    __hash_table_u32_hash_u32_9f31, __hash_table_usize_hash_usize_091a,
 };
 use crate::lib::__memory::shared_ptr::shared_ptr;
-use crate::lib::__utility::pair::{pair, pair_3045, pair_8031, pair_a9ec, pair_d290, pair_d5ad, pair_f591};
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{pair, pair_3045, pair_8031, pair_9f05, pair_a9ec, pair_d290, pair_d5ad, pair_f591};
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::{
     unordered_set_21b2, unordered_set_2766, unordered_set_29da, unordered_set_2a12, unordered_set_CanonicalGroup_470c,
     unordered_set_CodeEntry_ptr_Hasher_Equals, unordered_set_Handle_HeapObject_hash_equal_to,
@@ -364,8 +363,8 @@ impl unordered_set_b965 {
     #[inline]
     pub unsafe fn emplace_e766(
         this: *mut Self,
-        __args: *mut internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        __args_2: *mut internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<SharedFunctionInfo>,
+        __args_2: *mut internal_Tagged_c3d49<AbstractCode>,
     ) -> pair<__hash_const_iterator_0cb0, bool> {
         pair::<__hash_const_iterator_0cb0, bool>::__Cr_new_T_185_0b785(__hash_table_5439::__emplace_unique_4d9e(
             &raw mut (*this).__table_,
@@ -568,7 +567,7 @@ impl unordered_set_shared_ptr_WasmWrapperHandle {
     #[inline]
     pub unsafe fn insert_shared_ptr_WasmWrapperHandle_ref(
         this: *mut Self,
-        __x: *mut shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        __x: *mut shared_ptr<WasmWrapperHandle>,
     ) -> pair_8031 {
         pair_8031::__Cr_new_T_185_0b785(__hash_table_7358::__emplace_unique_shared_ptr_WasmWrapperHandle(
             &raw mut (*this).__table_,
@@ -651,11 +650,8 @@ impl unordered_set_d5ea {
 
 impl unordered_set_string {
     #[inline]
-    pub unsafe fn __Cr_insert_string_ref_26f79(
-        this: *mut Self,
-        __x: *const string,
-    ) -> pair<__hash_const_iterator___hash_node_string_void_ptr_ptr, bool> {
-        pair::<__hash_const_iterator___hash_node_string_void_ptr_ptr, bool>::__Cr_new_T_185_0b785(
+    pub unsafe fn __Cr_insert_string_ref_26f79(this: *mut Self, __x: *const basic_string<i8>) -> pair_9f05 {
+        pair_9f05::__Cr_new_T_185_0b785(
             __hash_table_string_e946::__Cr___emplace_unique_string_ref_string_ref_790_7bd09(
                 &raw mut (*this).__table_,
                 __x,
@@ -751,7 +747,7 @@ impl unordered_set_2a12 {
     #[inline]
     pub unsafe fn insert_Tagged_SourceTextModule_ref(
         this: *mut Self,
-        __x: *const internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>,
+        __x: *const internal_Tagged_c3d49<SourceTextModule>,
     ) -> pair_d5ad {
         pair_d5ad::__Cr_new_T_185_0b785(__hash_table_9cb6::__emplace_unique_Tagged_SourceTextModule_ref(
             &raw mut (*this).__table_,
@@ -790,7 +786,7 @@ impl unordered_set_shared_ptr_EvaluateCallback {
     #[inline]
     pub unsafe fn find_shared_ptr_EvaluateCallback_ref(
         this: *mut Self,
-        __k: *const shared_ptr<EvaluateCallback, *mut EvaluateCallback>,
+        __k: *const shared_ptr<EvaluateCallback>,
     ) -> __hash_const_iterator<*mut __hash_node_ab28> {
         __hash_const_iterator::<*mut __hash_node_ab28>::__Cr_new_T_f085d(__hash_table_9c60::__Cr_find_T_1792_5f7fd(
             &raw mut (*this).__table_,

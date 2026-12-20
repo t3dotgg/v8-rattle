@@ -13,7 +13,7 @@ use crate::experimental::redline::core_::environment::ArgSpec;
 use crate::experimental::redline::fast::scope::{Binding, Scope};
 use crate::imports::__libcpp_verbose_abort_87ddb;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::{allocator_traits, allocator_traits_allocator_string};
 use crate::lib::__split_buffer::{__Cr___split_buffer_1b0b7, __Cr___split_buffer_pointer_layout_dd893};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_ArgSpec;
@@ -21,7 +21,7 @@ use crate::lib::deque::{
     __Cr_deque_04573, __Cr_op_eq_T_T_4611b, __deque_iterator_Binding_76a0, __deque_iterator_Scope_Scope_ptr_326b,
     __deque_iterator_string_8526, __deque_iterator_vector_ArgSpec_881b,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 impl __Cr_deque_04573<Binding> {
@@ -134,26 +134,27 @@ impl __Cr_deque_04573<Scope> {
     }
 }
 
-impl __Cr_deque_04573<string> {
+impl __Cr_deque_04573<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_dtor_ac387(this: *mut Self) {
         Self::__Cr_clear_84035(this);
-        let mut i = __Cr___split_buffer_pointer_layout_dd893::<*mut string>::begin(&raw mut (*this).__map_.base);
-        let e = __Cr___split_buffer_pointer_layout_dd893::<*mut string>::end(&raw mut (*this).__map_.base);
+        let mut i =
+            __Cr___split_buffer_pointer_layout_dd893::<*mut basic_string<i8>>::begin(&raw mut (*this).__map_.base);
+        let e = __Cr___split_buffer_pointer_layout_dd893::<*mut basic_string<i8>>::end(&raw mut (*this).__map_.base);
         while i != e {
-            allocator_traits::<allocator<string>>::__Cr_deallocate_T_T_usize_3a201(Self::__alloc(this), *i, 21);
+            allocator_traits_allocator_string::__Cr_deallocate_T_T_usize_3a201(Self::__alloc(this), *i, 21);
             i = i.add(1);
         }
-        __Cr___split_buffer_1b0b7::<*mut string>::__Cr_dtor_2dbef(&raw mut (*this).__map_);
+        __Cr___split_buffer_1b0b7::<*mut basic_string<i8>>::__Cr_dtor_2dbef(&raw mut (*this).__map_);
     }
 
-    pub unsafe fn __Cr_push_back_string_ref_85029(this: *mut Self, __v: *const string) {
+    pub unsafe fn __Cr_push_back_string_ref_85029(this: *mut Self, __v: *const basic_string<i8>) {
         let a = Self::__alloc(this);
         if Self::__back_spare::<21>(this) == 0 {
             Self::__Cr___add_back_capacity_e283d::<21>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_6129b(
+        allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_6129b(
             *a,
             Self::__Cr_end_062c3::<21>(this).op_deref(),
             __v,
@@ -165,13 +166,13 @@ impl __Cr_deque_04573<string> {
     pub unsafe fn emplace_back_string_view_ref(
         this: *mut Self,
         __args: *mut basic_string_view<i8, char_traits_i8>,
-    ) -> *mut string {
+    ) -> *mut basic_string<i8> {
         let a = Self::__alloc(this);
         if Self::__back_spare::<21>(this) == 0 {
             Self::__Cr___add_back_capacity_e283d::<21>(this);
         }
         // __back_spare() >= 1
-        allocator_traits::<allocator<string>>::construct_T_string_ptr_string_view_ref_361(
+        allocator_traits_allocator_string::construct_T_string_ptr_string_view_ref_361(
             *a,
             Self::__Cr_end_062c3::<21>(this).op_deref(),
             *__args,
@@ -191,9 +192,9 @@ impl __Cr_deque_04573<string> {
             )
         );
         let a = Self::__alloc(this);
-        allocator_traits::<allocator<string>>::destroy_string_ptr(
+        allocator_traits_allocator_string::destroy_string_ptr(
             *a,
-            (*__Cr___split_buffer_pointer_layout_dd893::<*mut string>::begin(&raw mut (*this).__map_.base)
+            (*__Cr___split_buffer_pointer_layout_dd893::<*mut basic_string<i8>>::begin(&raw mut (*this).__map_.base)
                 .add((*this).__start_ / 21))
             .add((*this).__start_ % 21),
         );
@@ -208,20 +209,22 @@ impl __Cr_deque_04573<string> {
         let a = Self::__alloc(this);
         let mut i = Self::__Cr_begin_a401d::<21>(this);
         let e = Self::__Cr_end_062c3::<21>(this);
-        while !__Cr_op_eq_T_T_4611b::<string>(i, e) {
-            allocator_traits::<allocator<string>>::destroy_string_ptr(*a, i.op_deref());
+        while !__Cr_op_eq_T_T_4611b::<basic_string<i8>>(i, e) {
+            allocator_traits_allocator_string::destroy_string_ptr(*a, i.op_deref());
             __deque_iterator_string_8526::__Cr_op_inc_f0405::<21>(&raw mut i);
         }
         *Self::__size(this) = 0;
-        while __Cr___split_buffer_pointer_layout_dd893::<*mut string>::size(&raw const (*this).__map_.base) > 2 {
-            allocator_traits::<allocator<string>>::__Cr_deallocate_T_T_usize_3a201(
+        while __Cr___split_buffer_pointer_layout_dd893::<*mut basic_string<i8>>::size(&raw const (*this).__map_.base)
+            > 2
+        {
+            allocator_traits_allocator_string::__Cr_deallocate_T_T_usize_3a201(
                 a,
-                *__Cr___split_buffer_1b0b7::<*mut string>::front(&raw mut (*this).__map_),
+                *__Cr___split_buffer_1b0b7::<*mut basic_string<i8>>::front(&raw mut (*this).__map_),
                 21,
             );
-            __Cr___split_buffer_1b0b7::<*mut string>::pop_front(&raw mut (*this).__map_);
+            __Cr___split_buffer_1b0b7::<*mut basic_string<i8>>::pop_front(&raw mut (*this).__map_);
         }
-        match __Cr___split_buffer_pointer_layout_dd893::<*mut string>::size(&raw const (*this).__map_.base) {
+        match __Cr___split_buffer_pointer_layout_dd893::<*mut basic_string<i8>>::size(&raw const (*this).__map_.base) {
             1 => {
                 (*this).__start_ = (21isize / 2) as usize;
             }

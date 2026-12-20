@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_f64;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
@@ -120,11 +120,11 @@ pub static MathXsumTest_XsumSimpleSum_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_MathXsumTest_XsumSimpleSum_Test_test_info_() {
     *MathXsumTest_XsumSimpleSum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae4a);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"XsumSimpleSum".as_ptr(),
@@ -134,7 +134,7 @@ pub unsafe fn start_MathXsumTest_XsumSimpleSum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -251,11 +251,11 @@ pub static MathXsumTest_XsumPreciseSum_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_MathXsumTest_XsumPreciseSum_Test_test_info_() {
     *MathXsumTest_XsumPreciseSum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b81f);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"XsumPreciseSum".as_ptr(),
@@ -265,7 +265,7 @@ pub unsafe fn start_MathXsumTest_XsumPreciseSum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -382,11 +382,11 @@ pub static MathXsumTest_XsumManyAdds_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_MathXsumTest_XsumManyAdds_Test_test_info_() {
     *MathXsumTest_XsumManyAdds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7578);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"XsumManyAdds".as_ptr(),
@@ -396,7 +396,7 @@ pub unsafe fn start_MathXsumTest_XsumManyAdds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -543,11 +543,11 @@ pub static MathXsumTest_XsumInfinity_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_MathXsumTest_XsumInfinity_Test_test_info_() {
     *MathXsumTest_XsumInfinity_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd10);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"XsumInfinity".as_ptr(),
@@ -557,7 +557,7 @@ pub unsafe fn start_MathXsumTest_XsumInfinity_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -648,7 +648,7 @@ impl MathXsumTest_XsumNaN_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -661,7 +661,7 @@ impl MathXsumTest_XsumNaN_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -683,11 +683,11 @@ pub static MathXsumTest_XsumNaN_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_MathXsumTest_XsumNaN_Test_test_info_() {
     *MathXsumTest_XsumNaN_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e04);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"XsumNaN".as_ptr(),
@@ -697,7 +697,7 @@ pub unsafe fn start_MathXsumTest_XsumNaN_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -789,7 +789,7 @@ impl MathXsumTest_XsumInfMinusInf_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -802,7 +802,7 @@ impl MathXsumTest_XsumInfMinusInf_Test {
                             _of: std::marker::PhantomData,
                         },
                         69,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -824,11 +824,11 @@ pub static MathXsumTest_XsumInfMinusInf_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_MathXsumTest_XsumInfMinusInf_Test_test_info_() {
     *MathXsumTest_XsumInfMinusInf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bee8);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"XsumInfMinusInf".as_ptr(),
@@ -838,7 +838,7 @@ pub unsafe fn start_MathXsumTest_XsumInfMinusInf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -977,11 +977,11 @@ pub static MathXsumTest_ReproFailure_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_MathXsumTest_ReproFailure_Test_test_info_() {
     *MathXsumTest_ReproFailure_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd30);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReproFailure".as_ptr(),
@@ -991,7 +991,7 @@ pub unsafe fn start_MathXsumTest_ReproFailure_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1177,11 +1177,11 @@ pub static MathXsumTest_RoundingEdgeCases_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_MathXsumTest_RoundingEdgeCases_Test_test_info_() {
     *MathXsumTest_RoundingEdgeCases_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3567);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RoundingEdgeCases".as_ptr(),
@@ -1191,7 +1191,7 @@ pub unsafe fn start_MathXsumTest_RoundingEdgeCases_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1518,11 +1518,11 @@ pub static MathXsumTest_BignumVerificationSmoke_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_MathXsumTest_BignumVerificationSmoke_Test_test_info_() {
     *MathXsumTest_BignumVerificationSmoke_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7264);
-            string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"BignumVerificationSmoke".as_ptr(),
@@ -1532,7 +1532,7 @@ pub unsafe fn start_MathXsumTest_BignumVerificationSmoke_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1757,11 +1757,11 @@ pub static MathXsumTest_FuzzAgainstBignum_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_MathXsumTest_FuzzAgainstBignum_Test_test_info_() {
     *MathXsumTest_FuzzAgainstBignum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b58e);
-        string::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MathXsumTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzAgainstBignum".as_ptr(),
@@ -1771,7 +1771,7 @@ pub unsafe fn start_MathXsumTest_FuzzAgainstBignum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/builtins/builtins-math-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

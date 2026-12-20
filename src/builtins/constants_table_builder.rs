@@ -17,7 +17,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::objects::casting::{Is_Code_Object, internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb};
 use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_primitive_array::ByteArray;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::objects::Object;
@@ -25,8 +25,7 @@ use crate::src::objects::tagged::Tagged_Object;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::allocation::FreeStoreAllocationPolicy;
 use crate::src::utils::identity_map::{
-    IdentityMapBase, IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope,
-    IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_, internal_IdentityMap_03147,
+    IdentityMapBase, IdentityMap_IteratableScope, IdentityMap_Iterator_, internal_IdentityMap_03147,
 };
 
 impl BuiltinsConstantsTableBuilder {
@@ -140,10 +139,10 @@ impl BuiltinsConstantsTableBuilder {
             ),
         );
         let builtins = Isolate::builtins((*this).isolate_);
-        let mut it_scope = IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope::new(&raw mut (*this).map_);
+        let mut it_scope = <IdentityMap_IteratableScope<u32, FreeStoreAllocationPolicy>>::new(&raw mut (*this).map_);
         let _it_scope = rt::guard(&raw mut it_scope);
-        let mut it = IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope::begin(&raw mut it_scope);
-        while it.op_ne(IdentityMap_u32_FreeStoreAllocationPolicy_IteratableScope::end(&raw mut it_scope)) {
+        let mut it = <IdentityMap_IteratableScope<u32, FreeStoreAllocationPolicy>>::begin(&raw mut it_scope);
+        while it.op_ne(<IdentityMap_IteratableScope<u32, FreeStoreAllocationPolicy>>::end(&raw mut it_scope)) {
             let index = *it.entry();
             let mut value = it.key();
             if Is_Code_Object(value) {
@@ -162,13 +161,13 @@ impl BuiltinsConstantsTableBuilder {
                     );
                 }
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                table.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index,
                 value,
                 kDefaultMode,
             );
-            IdentityMap_u32_FreeStoreAllocationPolicy_Iterator_::op_inc(&raw mut it);
+            <IdentityMap_Iterator_<u32, FreeStoreAllocationPolicy>>::op_inc(&raw mut it);
         }
         Heap::SetBuiltinsConstantsTable(Isolate::heap((*this).isolate_), table.internal_op_deref_const_6bcd5());
     }

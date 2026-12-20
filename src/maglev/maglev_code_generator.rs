@@ -378,7 +378,7 @@ use crate::lib::source_location::{
     __Cr_source_location___impl_value_ffad3, source_location,
 };
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_Handle_HeapObject_hash_equal_to;
 use crate::opaque::JSDispatchHandleAliasTag;
@@ -390,7 +390,7 @@ use crate::src::base::small_vector::{
     base_kInlineSize_ac348, base_kInlineSize_d423a, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
 };
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::{base_VectorOf_T_256_63da7, base_Vector_d161b};
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::assembler::AssemblerBase;
@@ -556,9 +556,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::pod_array::{PodArrayBase, TrustedPodArray};
 use crate::src::objects::shared_function_info::{SharedFunctionInfo, SharedFunctionInfoWrapper};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_Smi_TrustedObject, Tagged_d2ec, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Smi_TrustedObject, Tagged_d2ec, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::roots::roots::ReadOnlyRoots;
 use crate::src::utils::identity_map::internal_IdentityMap_03147;
@@ -646,7 +644,11 @@ pub const kNeedsDecompression: NeedsDecompression = 1;
 /// be emitted at the end, once all the parallel moves are done.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct ParallelMoveResolver<RegisterT, const DecompressIfNeeded: bool, T> {
+pub struct ParallelMoveResolver<
+    RegisterT,
+    const DecompressIfNeeded: bool,
+    T = ParallelMoveResolver_GapMoveTargets<RegisterT>,
+> {
     pub masm_: *mut MaglevAssembler,
     pub scratch_: RegisterT,
     // Keep moves to/from registers and stack slots separate -- there are a fixed
@@ -672,17 +674,14 @@ pub struct ParallelMoveResolver<RegisterT, const DecompressIfNeeded: bool, T> {
     pub scratch_has_cycle_start_: bool,
 }
 
-pub type ParallelMoveResolver_Register_0 =
-    ParallelMoveResolver<Register, false, ParallelMoveResolver_GapMoveTargets<Register>>;
-
-impl rt::Destroy for ParallelMoveResolver_Register_0 {
+impl rt::Destroy for ParallelMoveResolver<Register, false> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParallelMoveResolver_Register_0) {
-        ParallelMoveResolver_Register_0::local_dtor_86015(this)
+    unsafe fn destroy(this: *mut ParallelMoveResolver<Register, false>) {
+        <ParallelMoveResolver<Register, false>>::local_dtor_86015(this)
     }
 }
 
-impl ParallelMoveResolver_Register_0 {
+impl ParallelMoveResolver<Register, false> {
     #[inline]
     pub unsafe fn local_dtor_86015(this: *mut Self) {
         vector_pair_i32_ValueNode_ptr::__Cr_dtor_6810b(&raw mut (*this).materializing_stack_slot_moves_);
@@ -1890,17 +1889,14 @@ impl ParallelMoveResolver_Register_1 {
     }
 }
 
-pub type ParallelMoveResolver_XMMRegister_0 =
-    ParallelMoveResolver<XMMRegister, false, ParallelMoveResolver_GapMoveTargets<XMMRegister>>;
-
-impl rt::Destroy for ParallelMoveResolver_XMMRegister_0 {
+impl rt::Destroy for ParallelMoveResolver<XMMRegister, false> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut ParallelMoveResolver_XMMRegister_0) {
-        ParallelMoveResolver_XMMRegister_0::local_dtor_8426f(this)
+    unsafe fn destroy(this: *mut ParallelMoveResolver<XMMRegister, false>) {
+        <ParallelMoveResolver<XMMRegister, false>>::local_dtor_8426f(this)
     }
 }
 
-impl ParallelMoveResolver_XMMRegister_0 {
+impl ParallelMoveResolver<XMMRegister, false> {
     #[inline]
     pub unsafe fn local_dtor_8426f(this: *mut Self) {
         vector_pair_i32_ValueNode_ptr::__Cr_dtor_6810b(&raw mut (*this).materializing_stack_slot_moves_);
@@ -2481,7 +2477,7 @@ pub static ParallelMoveResolver_kAllocatableRegistersT_: rt::Const<RegListBase<R
     rt::Const::new(kAllocatableRegistersT);
 
 pub static ParallelMoveResolver_XMMRegister_0_kAllocatableRegistersT_: rt::Const<RegListBase<XMMRegister>> =
-    rt::Const::new(ParallelMoveResolver_XMMRegister_0::kAllocatableRegistersT);
+    rt::Const::new(<ParallelMoveResolver<XMMRegister, false>>::kAllocatableRegistersT);
 
 /// For the GapMoveTargets::needs_decompression member when DecompressIfNeeded
 /// is false.
@@ -2608,7 +2604,7 @@ impl ParallelMoveResolver_Register_1_GapMoveTargets {
     }
 }
 
-impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false, ParallelMoveResolver_GapMoveTargets<RegisterT>> {
+impl<RegisterT: Copy> ParallelMoveResolver<RegisterT, false> {
     #[inline]
     pub unsafe fn local_PopTargets_i32_ec267(
         ret: *mut ParallelMoveResolver_GapMoveTargets<RegisterT>,
@@ -2795,11 +2791,11 @@ impl ExceptionHandlerTrampolineBuilder {
             return;
         }
         let range_1 = BasicBlock::phis(catch_block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
             'next: {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 if !ValueNode::has_valid_live_range(phi as *const ValueNode) {
                     break 'next;
                 }
@@ -2843,7 +2839,7 @@ impl ExceptionHandlerTrampolineBuilder {
                     _ => {}
                 }
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -3063,10 +3059,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 BasicBlock::id(block),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3095,10 +3091,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3185,10 +3181,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3322,10 +3318,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3459,10 +3455,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3596,10 +3592,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3733,10 +3729,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3825,10 +3821,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -3915,10 +3911,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4005,10 +4001,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4095,10 +4091,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4185,10 +4181,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4275,10 +4271,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4365,10 +4361,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4502,10 +4498,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4639,10 +4635,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4776,10 +4772,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4867,10 +4863,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -4958,10 +4954,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5049,10 +5045,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5140,10 +5136,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5231,10 +5227,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5322,10 +5318,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5413,10 +5409,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5504,10 +5500,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5595,10 +5591,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5686,10 +5682,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5777,10 +5773,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5868,10 +5864,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -5959,10 +5955,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6050,10 +6046,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6141,10 +6137,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6232,10 +6228,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6323,10 +6319,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6414,10 +6410,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6551,10 +6547,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6684,10 +6680,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6821,10 +6817,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -6958,10 +6954,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7095,10 +7091,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7232,10 +7228,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7369,10 +7365,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7506,10 +7502,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7643,10 +7639,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7780,10 +7776,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -7917,10 +7913,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8054,10 +8050,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8191,10 +8187,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8328,10 +8324,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8465,10 +8461,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8602,10 +8598,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8739,10 +8735,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8876,10 +8872,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -8966,10 +8962,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9103,10 +9099,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9240,10 +9236,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9330,10 +9326,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9420,10 +9416,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9510,10 +9506,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9600,10 +9596,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9690,10 +9686,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9780,10 +9776,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9870,10 +9866,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -9960,10 +9956,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10050,10 +10046,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10140,10 +10136,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10230,10 +10226,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10320,10 +10316,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10410,10 +10406,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10500,10 +10496,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10592,10 +10588,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10682,10 +10678,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10772,10 +10768,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10862,10 +10858,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -10952,10 +10948,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11042,10 +11038,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11132,10 +11128,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11222,10 +11218,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11312,10 +11308,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11402,10 +11398,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11492,10 +11488,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11582,10 +11578,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11672,10 +11668,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11762,10 +11758,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11852,10 +11848,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -11942,10 +11938,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12032,10 +12028,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12122,10 +12118,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12212,10 +12208,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12349,10 +12345,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12486,10 +12482,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12623,10 +12619,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12760,10 +12756,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -12897,10 +12893,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13034,10 +13030,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13171,10 +13167,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13308,10 +13304,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13445,10 +13441,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13582,10 +13578,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13719,10 +13715,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13856,10 +13852,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -13993,10 +13989,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14130,10 +14126,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14267,10 +14263,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14404,10 +14400,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14541,10 +14537,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14678,10 +14674,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14815,10 +14811,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -14952,10 +14948,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15089,10 +15085,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15226,10 +15222,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15363,10 +15359,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15500,10 +15496,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15637,10 +15633,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15774,10 +15770,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -15911,10 +15907,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16003,10 +15999,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16140,10 +16136,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16230,10 +16226,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16367,10 +16363,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16504,10 +16500,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16641,10 +16637,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16778,10 +16774,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -16915,10 +16911,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17052,10 +17048,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17189,10 +17185,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17326,10 +17322,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17463,10 +17459,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17600,10 +17596,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17737,10 +17733,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -17874,10 +17870,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18007,10 +18003,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18097,10 +18093,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18234,10 +18230,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18324,10 +18320,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18461,10 +18457,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18598,10 +18594,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18731,10 +18727,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18821,10 +18817,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -18958,10 +18954,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19095,10 +19091,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19232,10 +19228,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19369,10 +19365,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19506,10 +19502,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19643,10 +19639,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19780,10 +19776,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -19917,10 +19913,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20054,10 +20050,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20191,10 +20187,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20328,10 +20324,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20465,10 +20461,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20602,10 +20598,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20739,10 +20735,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -20876,10 +20872,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21013,10 +21009,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21150,10 +21146,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21287,10 +21283,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21424,10 +21420,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21561,10 +21557,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21698,10 +21694,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21835,10 +21831,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -21972,10 +21968,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22109,10 +22105,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22246,10 +22242,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22383,10 +22379,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22520,10 +22516,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22657,10 +22653,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22794,10 +22790,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -22931,10 +22927,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23021,10 +23017,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23107,10 +23103,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23197,10 +23193,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23334,10 +23330,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23424,10 +23420,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23561,10 +23557,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23698,10 +23694,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23835,10 +23831,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -23972,10 +23968,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24109,10 +24105,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24246,10 +24242,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24383,10 +24379,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24520,10 +24516,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24657,10 +24653,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24794,10 +24790,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -24931,10 +24927,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25068,10 +25064,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25205,10 +25201,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25342,10 +25338,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25479,10 +25475,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25616,10 +25612,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25753,10 +25749,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -25890,10 +25886,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26027,10 +26023,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26164,10 +26160,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26301,10 +26297,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26438,10 +26434,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26575,10 +26571,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26712,10 +26708,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26849,10 +26845,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -26986,10 +26982,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27123,10 +27119,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27213,10 +27209,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27350,10 +27346,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27487,10 +27483,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27624,10 +27620,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27761,10 +27757,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -27898,10 +27894,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28035,10 +28031,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28172,10 +28168,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28309,10 +28305,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28446,10 +28442,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28583,10 +28579,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28720,10 +28716,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28857,10 +28853,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -28994,10 +28990,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29131,10 +29127,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29268,10 +29264,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29405,10 +29401,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29542,10 +29538,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29679,10 +29675,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29816,10 +29812,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -29953,10 +29949,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30090,10 +30086,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30227,10 +30223,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30364,10 +30360,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30501,10 +30497,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30638,10 +30634,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30775,10 +30771,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -30912,10 +30908,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31049,10 +31045,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31186,10 +31182,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31323,10 +31319,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31460,10 +31456,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31597,10 +31593,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31734,10 +31730,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -31871,10 +31867,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32008,10 +32004,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32145,10 +32141,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32282,10 +32278,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32419,10 +32415,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32556,10 +32552,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32693,10 +32689,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32826,10 +32822,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -32918,10 +32914,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33010,10 +33006,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33147,10 +33143,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33284,10 +33280,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33421,10 +33417,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33558,10 +33554,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33695,10 +33691,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33832,10 +33828,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -33969,10 +33965,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34106,10 +34102,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34243,10 +34239,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34380,10 +34376,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34517,10 +34513,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34654,10 +34650,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34791,10 +34787,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -34928,10 +34924,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35065,10 +35061,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35202,10 +35198,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35339,10 +35335,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35476,10 +35472,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35613,10 +35609,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35750,10 +35746,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -35887,10 +35883,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36024,10 +36020,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36161,10 +36157,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36298,10 +36294,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36435,10 +36431,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36572,10 +36568,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36709,10 +36705,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36799,10 +36795,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -36936,10 +36932,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37073,10 +37069,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37210,10 +37206,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37347,10 +37343,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37484,10 +37480,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37621,10 +37617,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37754,10 +37750,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -37868,10 +37864,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38005,10 +38001,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38095,10 +38091,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38185,10 +38181,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38322,10 +38318,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38455,10 +38451,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38541,10 +38537,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38631,10 +38627,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38768,10 +38764,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38905,10 +38901,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -38995,10 +38991,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39132,10 +39128,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39269,10 +39265,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39406,10 +39402,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39543,10 +39539,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39680,10 +39676,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39817,10 +39813,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39907,10 +39903,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -39997,10 +39993,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40087,10 +40083,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40177,10 +40173,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40267,10 +40263,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40357,10 +40353,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40447,10 +40443,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40537,10 +40533,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40627,10 +40623,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40717,10 +40713,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40807,10 +40803,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -40944,10 +40940,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41081,10 +41077,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41171,10 +41167,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41261,10 +41257,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41351,10 +41347,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41441,10 +41437,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41531,10 +41527,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41621,10 +41617,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41711,10 +41707,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41801,10 +41797,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41891,10 +41887,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -41981,10 +41977,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42118,10 +42114,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42255,10 +42251,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42392,10 +42388,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42529,10 +42525,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42666,10 +42662,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42803,10 +42799,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -42940,10 +42936,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43073,10 +43069,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43164,10 +43160,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43301,10 +43297,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43438,10 +43434,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43575,10 +43571,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43712,10 +43708,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43849,10 +43845,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -43986,10 +43982,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44119,10 +44115,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44209,10 +44205,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44299,10 +44295,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44389,10 +44385,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44479,10 +44475,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44569,10 +44565,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44659,10 +44655,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44796,10 +44792,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -44929,10 +44925,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45066,10 +45062,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45203,10 +45199,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45340,10 +45336,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45477,10 +45473,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45567,10 +45563,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45704,10 +45700,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45790,10 +45786,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -45880,10 +45876,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46017,10 +46013,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46154,10 +46150,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46291,10 +46287,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46428,10 +46424,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46565,10 +46561,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46702,10 +46698,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46839,10 +46835,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -46976,10 +46972,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47113,10 +47109,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47250,10 +47246,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47340,10 +47336,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47477,10 +47473,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47614,10 +47610,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47751,10 +47747,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -47888,10 +47884,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48025,10 +48021,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48162,10 +48158,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48299,10 +48295,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48436,10 +48432,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48573,10 +48569,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48710,10 +48706,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48847,10 +48843,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -48984,10 +48980,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49121,10 +49117,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49258,10 +49254,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49395,10 +49391,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49532,10 +49528,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49669,10 +49665,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49806,10 +49802,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -49943,10 +49939,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -50080,10 +50076,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                 &PrintNode::new(node as *const NodeBase, false, false),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         stringstream::str__const(t_1.p(), ss);
                         t_1.live()
                     }),
@@ -50223,11 +50219,14 @@ impl MaglevCodeGeneratingNodeProcessor {
         let double_scratch = MaglevAssembler_TemporaryRegisterScope::AcquireScratchDouble(temps);
         // TODO(leszeks): Move these to fields, to allow their data structure
         // allocations to be reused. Will need some sort of state resetting.
-        rt::local!(register_moves, ParallelMoveResolver_Register_0);
-        ParallelMoveResolver_Register_0::local_ctor_MaglevAssembler_ptr_924ef(register_moves, (*this).masm_);
+        rt::local!(register_moves, ParallelMoveResolver<Register, false>);
+        <ParallelMoveResolver<Register, false>>::local_ctor_MaglevAssembler_ptr_924ef(register_moves, (*this).masm_);
         let _register_moves = rt::guard(register_moves);
-        rt::local!(double_register_moves, ParallelMoveResolver_XMMRegister_0);
-        ParallelMoveResolver_XMMRegister_0::local_ctor_MaglevAssembler_ptr_5ca56(double_register_moves, (*this).masm_);
+        rt::local!(double_register_moves, ParallelMoveResolver<XMMRegister, false>);
+        <ParallelMoveResolver<XMMRegister, false>>::local_ctor_MaglevAssembler_ptr_5ca56(
+            double_register_moves,
+            (*this).masm_,
+        );
         let _double_register_moves = rt::guard(double_register_moves);
         // Remember what registers were assigned to by a Phi, to avoid clobbering
         // them with RegisterMoves.
@@ -50244,11 +50243,11 @@ impl MaglevCodeGeneratingNodeProcessor {
         );
         if BasicBlock::has_phi(target) {
             let phis = BasicBlock::phis(target);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
+            let end_1 = <ThreadedListBase<Phi>>::end(phis);
             while !begin_1.op_eq(end_1) {
                 'next: {
-                    let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                    let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                     // Ignore dead phis.
                     // TODO(leszeks): We should remove dead phis entirely and turn this into
                     // a DCHECK.
@@ -50287,10 +50286,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                                 c") [DEAD]".as_ptr(),
                             );
                             {
-                                rt::temp!(t_1, string);
+                                rt::temp!(t_1, basic_string<i8>);
                                 AssemblerBase::RecordComment(
                                     Self::masm(this) as *mut AssemblerBase,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         stringstream::str__const(t_1.p(), ss);
                                         t_1.live()
                                     }),
@@ -50338,10 +50337,10 @@ impl MaglevCodeGeneratingNodeProcessor {
                             c")".as_ptr(),
                         );
                         {
-                            rt::temp!(t_2, string);
+                            rt::temp!(t_2, basic_string<i8>);
                             AssemblerBase::RecordComment(
                                 Self::masm(this) as *mut AssemblerBase,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     stringstream::str__const(t_2.p(), ss);
                                     t_2.live()
                                 }),
@@ -50352,9 +50351,9 @@ impl MaglevCodeGeneratingNodeProcessor {
                         }
                     }
                     if ValueNode::use_double_register(phi as *const ValueNode) {
-                        ParallelMoveResolver_XMMRegister_0::local_RecordMove_ValueNode_ptr_InstructionOperand_AllocatedOpera_300d4(double_register_moves, input_node, source, target_operand, false);
+                        <ParallelMoveResolver<XMMRegister, false>>::local_RecordMove_ValueNode_ptr_InstructionOperand_AllocatedOpera_300d4(double_register_moves, input_node, source, target_operand, false);
                     } else {
-                        ParallelMoveResolver_Register_0::local_RecordMove_ValueNode_ptr_InstructionOperand_AllocatedOpera_ea061(register_moves, input_node, source, target_operand, kDoesNotNeedDecompression != 0);
+                        <ParallelMoveResolver<Register, false>>::local_RecordMove_ValueNode_ptr_InstructionOperand_AllocatedOpera_ea061(register_moves, input_node, source, target_operand, kDoesNotNeedDecompression != 0);
                     }
                     if InstructionOperand::IsAnyRegister(&raw const target_operand.base.base) {
                         if ValueNode::use_double_register(phi as *const ValueNode) {
@@ -50370,7 +50369,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                         }
                     }
                 }
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         MergePointRegisterState::maglev_ForEachGeneralRegister_Lambda_Lambda_ref_264_ee89b(
@@ -50382,7 +50381,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 register_moves,
             },
         );
-        ParallelMoveResolver_Register_0::local_EmitMoves_Register_e42ec(register_moves, scratch);
+        <ParallelMoveResolver<Register, false>>::local_EmitMoves_Register_e42ec(register_moves, scratch);
         AssemblerBase::RecordComment(
             Self::masm(this) as *mut AssemblerBase,
             basic_string_view::<i8, char_traits_i8> {
@@ -50401,7 +50400,7 @@ impl MaglevCodeGeneratingNodeProcessor {
                 double_register_moves,
             },
         );
-        ParallelMoveResolver_XMMRegister_0::EmitMoves_XMMRegister(double_register_moves, double_scratch);
+        <ParallelMoveResolver<XMMRegister, false>>::EmitMoves_XMMRegister(double_register_moves, double_scratch);
     }
 }
 
@@ -50411,7 +50410,7 @@ pub struct MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1048 {
     pub registers_set_by_phis: *mut RegListBase<Register>,
     pub predecessor_id: *mut i32,
     pub this_: *mut MaglevCodeGeneratingNodeProcessor,
-    pub register_moves: *mut ParallelMoveResolver_Register_0,
+    pub register_moves: *mut ParallelMoveResolver<Register, false>,
 }
 
 impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1048 {
@@ -50440,10 +50439,10 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1048 {
                     reg,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     AssemblerBase::RecordComment(
                         MaglevCodeGeneratingNodeProcessor::masm((*this).this_) as *mut AssemblerBase,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             stringstream::str__const(t_1.p(), ss);
                             t_1.live()
                         }),
@@ -50453,7 +50452,7 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1048 {
                     );
                 }
             }
-            ParallelMoveResolver_Register_0::RecordMove_Register(
+            <ParallelMoveResolver<Register, false>>::RecordMove_Register(
                 (*this).register_moves,
                 node,
                 source,
@@ -50470,7 +50469,7 @@ pub struct MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1072 {
     pub double_registers_set_by_phis: *mut RegListBase<XMMRegister>,
     pub predecessor_id: *mut i32,
     pub this_: *mut MaglevCodeGeneratingNodeProcessor,
-    pub double_register_moves: *mut ParallelMoveResolver_XMMRegister_0,
+    pub double_register_moves: *mut ParallelMoveResolver<XMMRegister, false>,
 }
 
 impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1072 {
@@ -50499,10 +50498,10 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1072 {
                     reg,
                 );
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     AssemblerBase::RecordComment(
                         MaglevCodeGeneratingNodeProcessor::masm((*this).this_) as *mut AssemblerBase,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             stringstream::str__const(t_1.p(), ss);
                             t_1.live()
                         }),
@@ -50512,7 +50511,7 @@ impl MaglevCodeGeneratingNodeProcessor_EmitBlockEndGapMoves_Lambda_1072 {
                     );
                 }
             }
-            ParallelMoveResolver_XMMRegister_0::RecordMove_XMMRegister(
+            <ParallelMoveResolver<XMMRegister, false>>::RecordMove_XMMRegister(
                 (*this).double_register_moves,
                 node,
                 source,
@@ -50979,7 +50978,7 @@ impl MaglevFrameTranslationBuilder {
             Self::GetDeoptLiteral(this, DeoptFrame::GetSharedFunctionInfo(frame as *const DeoptFrame).base),
             Self::GetProtectedDeoptLiteral(
                 this,
-                internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<BytecodeArray>(
+                <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<BytecodeArray>(
                     BytecodeArrayRef::object(&DeoptFrame::GetBytecodeArray(frame as *const DeoptFrame))
                         .internal_op_deref_const_a21ff(),
                 ),
@@ -51016,7 +51015,7 @@ impl MaglevFrameTranslationBuilder {
             Self::GetDeoptLiteral(this, DeoptFrame::GetSharedFunctionInfo(frame as *const DeoptFrame).base),
             Self::GetProtectedDeoptLiteral(
                 this,
-                internal_Tagged_c3d49::<TrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<BytecodeArray>(
+                <internal_Tagged_c3d49<TrustedObject>>::internal_new_T_768_2b277::<BytecodeArray>(
                     BytecodeArrayRef::object(&DeoptFrame::GetBytecodeArray(frame as *const DeoptFrame))
                         .internal_op_deref_const_a21ff(),
                 ),
@@ -51595,10 +51594,7 @@ impl MaglevFrameTranslationBuilder_BuildDeoptFrameValues_Lambda_1709 {
 
 impl MaglevFrameTranslationBuilder {
     #[inline]
-    pub unsafe fn GetProtectedDeoptLiteral(
-        this: *mut Self,
-        obj: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
-    ) -> i32 {
+    pub unsafe fn GetProtectedDeoptLiteral(this: *mut Self, obj: internal_Tagged_c3d49<TrustedObject>) -> i32 {
         let res = internal_IdentityMap_03147::<i32, DefaultAllocationPolicy>::FindOrInsert(
             (*this).protected_deopt_literals_,
             Tagged_Object::new_TaggedImpl_1_usize(obj.base.base),

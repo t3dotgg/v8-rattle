@@ -5,10 +5,12 @@
 // From src/torque/ls/message.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__tree::__tree_node_c7d7;
+use crate::lib::__tree::__Cr___tree_node_c55ed;
+use crate::lib::__utility::pair::pair_const_string_JsonValue;
 use crate::lib::__vector::vector::JsonArray;
 use crate::lib::map::{JsonObject, __Cr_op_ne_T_T_02a41};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
+use crate::opaque::__value_type_string_JsonValue;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::torque::ls::json::JsonValue;
 use crate::src::torque::source_positions::{SourceFileMap, SourcePosition};
@@ -46,7 +48,7 @@ impl BaseJsonAccessor {
     pub unsafe fn GetObject_2864(
         ret: *mut DidChangeWatchedFilesRegistrationOptions,
         this: *mut Self,
-        property: *const string,
+        property: *const basic_string<i8>,
     ) {
         *ret = DidChangeWatchedFilesRegistrationOptions::new(Self::GetObjectProperty(this, property));
     }
@@ -55,28 +57,36 @@ impl BaseJsonAccessor {
     pub unsafe fn GetObject_DocumentSymbolParams(
         ret: *mut DocumentSymbolParams,
         this: *mut Self,
-        property: *const string,
+        property: *const basic_string<i8>,
     ) {
         *ret = DocumentSymbolParams::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_FileListParams(ret: *mut FileListParams, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_FileListParams(
+        ret: *mut FileListParams,
+        this: *mut Self,
+        property: *const basic_string<i8>,
+    ) {
         *ret = FileListParams::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_InitializeResult(ret: *mut InitializeResult, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_InitializeResult(
+        ret: *mut InitializeResult,
+        this: *mut Self,
+        property: *const basic_string<i8>,
+    ) {
         *ret = InitializeResult::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_JsonPosition(ret: *mut JsonPosition, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_JsonPosition(ret: *mut JsonPosition, this: *mut Self, property: *const basic_string<i8>) {
         *ret = JsonPosition::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_Location(ret: *mut Location, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_Location(ret: *mut Location, this: *mut Self, property: *const basic_string<i8>) {
         *ret = Location::new(Self::GetObjectProperty(this, property));
     }
 
@@ -84,23 +94,31 @@ impl BaseJsonAccessor {
     pub unsafe fn GetObject_PublishDiagnosticsParams(
         ret: *mut PublishDiagnosticsParams,
         this: *mut Self,
-        property: *const string,
+        property: *const basic_string<i8>,
     ) {
         *ret = PublishDiagnosticsParams::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_Range(ret: *mut Range, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_Range(ret: *mut Range, this: *mut Self, property: *const basic_string<i8>) {
         *ret = Range::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_RegistrationParams(ret: *mut RegistrationParams, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_RegistrationParams(
+        ret: *mut RegistrationParams,
+        this: *mut Self,
+        property: *const basic_string<i8>,
+    ) {
         *ret = RegistrationParams::new(Self::GetObjectProperty(this, property));
     }
 
     #[inline]
-    pub unsafe fn GetObject_ServerCapabilities(ret: *mut ServerCapabilities, this: *mut Self, property: *const string) {
+    pub unsafe fn GetObject_ServerCapabilities(
+        ret: *mut ServerCapabilities,
+        this: *mut Self,
+        property: *const basic_string<i8>,
+    ) {
         *ret = ServerCapabilities::new(Self::GetObjectProperty(this, property));
     }
 
@@ -108,7 +126,7 @@ impl BaseJsonAccessor {
     pub unsafe fn GetObject_TextDocumentIdentifier(
         ret: *mut TextDocumentIdentifier,
         this: *mut Self,
-        property: *const string,
+        property: *const basic_string<i8>,
     ) {
         *ret = TextDocumentIdentifier::new(Self::GetObjectProperty(this, property));
     }
@@ -117,7 +135,7 @@ impl BaseJsonAccessor {
     pub unsafe fn GetObject_TextDocumentPositionParams(
         ret: *mut TextDocumentPositionParams,
         this: *mut Self,
-        property: *const string,
+        property: *const basic_string<i8>,
     ) {
         *ret = TextDocumentPositionParams::new(Self::GetObjectProperty(this, property));
     }
@@ -126,14 +144,14 @@ impl BaseJsonAccessor {
     pub unsafe fn GetObject_TextDocumentSyncOptions(
         ret: *mut TextDocumentSyncOptions,
         this: *mut Self,
-        property: *const string,
+        property: *const basic_string<i8>,
     ) {
         *ret = TextDocumentSyncOptions::new(Self::GetObjectProperty(this, property));
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn HasProperty(this: *const Self, property: *const string) -> bool {
+    pub unsafe fn HasProperty(this: *const Self, property: *const basic_string<i8>) -> bool {
         JsonObject::__Cr_count_string_ref_const_32456(
             ((**(this as *const *const BaseJsonAccessor_vtable)).object)(this),
             property,
@@ -141,7 +159,7 @@ impl BaseJsonAccessor {
     }
 
     #[inline]
-    pub unsafe fn SetNull(this: *mut Self, property: *const string) {
+    pub unsafe fn SetNull(this: *mut Self, property: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
             JsonValue::JsonNull(t_1.p());
@@ -158,7 +176,7 @@ impl BaseJsonAccessor {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn IsNull(this: *const Self, property: *const string) -> bool {
+    pub unsafe fn IsNull(this: *const Self, property: *const basic_string<i8>) -> bool {
         Self::HasProperty(this, property)
             && (*JsonObject::__Cr_at_string_ref_const_b64b7(
                 ((**(this as *const *const BaseJsonAccessor_vtable)).object)(this),
@@ -168,7 +186,7 @@ impl BaseJsonAccessor {
     }
 
     #[inline]
-    pub unsafe fn GetObjectProperty(this: *mut Self, property: *const string) -> *mut JsonObject {
+    pub unsafe fn GetObjectProperty(this: *mut Self, property: *const basic_string<i8>) -> *mut JsonObject {
         if !JsonValue::IsObject(JsonObject::__Cr_op_index_string_ref_4071e(
             ((**(this as *const *const BaseJsonAccessor_vtable)).object_2)(this),
             property,
@@ -197,7 +215,7 @@ impl BaseJsonAccessor {
     }
 
     #[inline]
-    pub unsafe fn GetArrayProperty(this: *mut Self, property: *const string) -> *mut JsonArray {
+    pub unsafe fn GetArrayProperty(this: *mut Self, property: *const basic_string<i8>) -> *mut JsonArray {
         if !JsonValue::IsArray(JsonObject::__Cr_op_index_string_ref_4071e(
             ((**(this as *const *const BaseJsonAccessor_vtable)).object_2)(this),
             property,
@@ -226,7 +244,10 @@ impl BaseJsonAccessor {
     }
 
     #[inline]
-    pub unsafe fn AddObjectElementToArrayProperty(this: *mut Self, property: *const string) -> *mut JsonObject {
+    pub unsafe fn AddObjectElementToArrayProperty(
+        this: *mut Self,
+        property: *const basic_string<i8>,
+    ) -> *mut JsonObject {
         let array: *mut JsonArray = Self::GetArrayProperty(this, property);
         {
             rt::temp!(t_2, JsonObject);
@@ -305,9 +326,9 @@ impl Message {
             });
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             Self::set_jsonrpc(this, {
-                string::ctor_0(t_3.p(), c"2.0".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"2.0".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             });
         }
@@ -325,15 +346,15 @@ impl Message {
     pub unsafe fn GetJsonValue(this: *mut Self) -> *mut JsonValue { &raw mut (*this).value_ }
 
     #[inline]
-    pub unsafe fn set_jsonrpc(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_jsonrpc(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(Self::object(this), {
-                    string::ctor_0(t_3.p(), c"jsonrpc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"jsonrpc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -502,17 +523,17 @@ impl FileSystemWatcher {
     }
 
     #[inline]
-    pub unsafe fn set_globPattern(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_globPattern(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"globPattern".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"globPattern".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -525,14 +546,14 @@ impl FileSystemWatcher {
     pub unsafe fn set_kind(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -547,8 +568,7 @@ impl FileSystemWatcher {
     pub const kCreate: FileSystemWatcher_WatchKind = 1;
     pub const kChange: FileSystemWatcher_WatchKind = 2;
     pub const kDelete: FileSystemWatcher_WatchKind = 4;
-    pub const kAll: FileSystemWatcher_WatchKind =
-        FileSystemWatcher::kCreate | FileSystemWatcher::kChange | FileSystemWatcher::kDelete;
+    pub const kAll: FileSystemWatcher_WatchKind = Self::kCreate | Self::kChange | Self::kDelete;
 }
 
 pub static DidChangeWatchedFilesRegistrationOptions_TYPE_INFO: rt::Const<rt::TypeInfo<*const rt::TypeInfo>> =
@@ -592,9 +612,9 @@ impl DidChangeWatchedFilesRegistrationOptions {
     #[inline]
     pub unsafe fn add_watchers(ret: *mut FileSystemWatcher, this: *mut Self) {
         let new_element: *mut JsonObject = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::AddObjectElementToArrayProperty(&raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"watchers".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"watchers".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
@@ -604,8 +624,8 @@ impl DidChangeWatchedFilesRegistrationOptions {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn watchers_size(this: *mut Self) -> usize {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"watchers".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"watchers".as_ptr(), rt::zeroed!(allocator<i8>));
         JsonArray::size(BaseJsonAccessor::GetArrayProperty(&raw mut (*this).base.base, t_1.live()))
     }
 }
@@ -694,9 +714,9 @@ impl ServerCapabilities {
     #[inline]
     pub unsafe fn textDocumentSync(ret: *mut TextDocumentSyncOptions, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_TextDocumentSyncOptions(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"textDocumentSync".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"textDocumentSync".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -715,14 +735,14 @@ impl ServerCapabilities {
     pub unsafe fn set_definitionProvider(this: *mut Self, b: bool) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_bool(t_1.p(), b);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"definitionProvider".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"definitionProvider".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -744,14 +764,18 @@ impl ServerCapabilities {
     pub unsafe fn set_documentSymbolProvider(this: *mut Self, b: bool) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_bool(t_1.p(), b);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"documentSymbolProvider".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"documentSymbolProvider".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_3.live()
                     },
                 ),
@@ -800,9 +824,9 @@ impl InitializeResult {
     #[inline]
     pub unsafe fn capabilities(ret: *mut ServerCapabilities, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_ServerCapabilities(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"capabilities".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"capabilities".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -846,17 +870,17 @@ impl Registration {
     }
 
     #[inline]
-    pub unsafe fn set_id(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_id(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -867,7 +891,7 @@ impl Registration {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn method(this: *const Self) -> *const string {
+    pub unsafe fn method(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<7>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
             c"method".as_ptr() as *const [i8; 7],
@@ -875,17 +899,17 @@ impl Registration {
     }
 
     #[inline]
-    pub unsafe fn set_method(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_method(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"method".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"method".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -897,9 +921,9 @@ impl Registration {
     #[inline]
     pub unsafe fn registerOptions_a6bc(ret: *mut DidChangeWatchedFilesRegistrationOptions, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_2864(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"registerOptions".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"registerOptions".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -946,9 +970,9 @@ impl RegistrationParams {
     #[inline]
     pub unsafe fn add_registrations(ret: *mut Registration, this: *mut Self) {
         let new_element: *mut JsonObject = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::AddObjectElementToArrayProperty(&raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"registrations".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"registrations".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
@@ -960,8 +984,8 @@ impl RegistrationParams {
     pub unsafe fn registrations(ret: *mut Registration, this: *mut Self, idx: usize) {
         rt::check!(idx < Self::registrations_size(this), V8_Fatal, c"idx < registrations_size()");
         *ret = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"registrations".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"registrations".as_ptr(), rt::zeroed!(allocator<i8>));
             Registration::new(JsonValue::ToObject(JsonArray::op_index(
                 BaseJsonAccessor::GetArrayProperty(&raw mut (*this).base.base, t_1.live()),
                 idx,
@@ -972,8 +996,8 @@ impl RegistrationParams {
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn registrations_size(this: *mut Self) -> usize {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"registrations".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"registrations".as_ptr(), rt::zeroed!(allocator<i8>));
         JsonArray::size(BaseJsonAccessor::GetArrayProperty(&raw mut (*this).base.base, t_1.live()))
     }
 }
@@ -1026,14 +1050,14 @@ impl JsonPosition {
     pub unsafe fn set_line(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"line".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"line".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1054,14 +1078,14 @@ impl JsonPosition {
     pub unsafe fn set_character(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"character".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"character".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1109,9 +1133,9 @@ impl Range {
     #[inline]
     pub unsafe fn start(ret: *mut JsonPosition, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_JsonPosition(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"start".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"start".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1120,9 +1144,9 @@ impl Range {
     #[inline]
     pub unsafe fn end(ret: *mut JsonPosition, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_JsonPosition(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"end".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"end".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1165,17 +1189,17 @@ impl Location {
     }
 
     #[inline]
-    pub unsafe fn set_uri(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_uri(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1186,7 +1210,7 @@ impl Location {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uri(this: *const Self) -> *const string {
+    pub unsafe fn uri(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<4>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
             c"uri".as_ptr() as *const [i8; 4],
@@ -1196,9 +1220,9 @@ impl Location {
     #[inline]
     pub unsafe fn range(ret: *mut Range, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_Range(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"range".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"range".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1207,7 +1231,7 @@ impl Location {
     #[inline]
     pub unsafe fn SetTo(this: *mut Self, position: SourcePosition) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::set_uri(this, {
                 SourceFileMap::AbsolutePath(t_1.p(), position.source);
                 t_1.live()
@@ -1311,17 +1335,17 @@ impl TextDocumentIdentifier {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn set_uri(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_uri(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_47bde(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1331,7 +1355,7 @@ impl TextDocumentIdentifier {
     }
 
     #[inline]
-    pub unsafe fn uri(this: *const Self) -> *const string {
+    pub unsafe fn uri(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<4>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
             c"uri".as_ptr() as *const [i8; 4],
@@ -1379,9 +1403,9 @@ impl TextDocumentPositionParams {
     #[inline]
     pub unsafe fn textDocument(ret: *mut TextDocumentIdentifier, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_TextDocumentIdentifier(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1390,9 +1414,9 @@ impl TextDocumentPositionParams {
     #[inline]
     pub unsafe fn position(ret: *mut JsonPosition, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_JsonPosition(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"position".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"position".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1446,9 +1470,9 @@ impl Diagnostic {
     #[inline]
     pub unsafe fn range(ret: *mut Range, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_Range(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"range".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"range".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1458,14 +1482,14 @@ impl Diagnostic {
     pub unsafe fn set_severity(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"severity".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"severity".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1484,17 +1508,17 @@ impl Diagnostic {
     }
 
     #[inline]
-    pub unsafe fn set_source(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_source(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"source".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"source".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1505,7 +1529,7 @@ impl Diagnostic {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn message(this: *const Self) -> *const string {
+    pub unsafe fn message(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<8>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
             c"message".as_ptr() as *const [i8; 8],
@@ -1513,17 +1537,17 @@ impl Diagnostic {
     }
 
     #[inline]
-    pub unsafe fn set_message(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_message(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"message".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"message".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1571,17 +1595,17 @@ impl PublishDiagnosticsParams {
     }
 
     #[inline]
-    pub unsafe fn set_uri(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_uri(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"uri".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1592,7 +1616,7 @@ impl PublishDiagnosticsParams {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn uri(this: *const Self) -> *const string {
+    pub unsafe fn uri(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<4>(
             NestedJsonAccessor::object_const(this as *const NestedJsonAccessor),
             c"uri".as_ptr() as *const [i8; 4],
@@ -1602,9 +1626,9 @@ impl PublishDiagnosticsParams {
     #[inline]
     pub unsafe fn add_diagnostics(ret: *mut Diagnostic, this: *mut Self) {
         let new_element: *mut JsonObject = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::AddObjectElementToArrayProperty(&raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
@@ -1616,8 +1640,8 @@ impl PublishDiagnosticsParams {
     pub unsafe fn diagnostics(ret: *mut Diagnostic, this: *mut Self, idx: usize) {
         rt::check!(idx < Self::diagnostics_size(this), V8_Fatal, c"idx < diagnostics_size()");
         *ret = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
             Diagnostic::new(JsonValue::ToObject(JsonArray::op_index(
                 BaseJsonAccessor::GetArrayProperty(&raw mut (*this).base.base, t_1.live()),
                 idx,
@@ -1627,9 +1651,9 @@ impl PublishDiagnosticsParams {
 
     #[inline]
     pub unsafe fn diagnostics_size(this: *mut Self) -> usize {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         JsonArray::size(BaseJsonAccessor::GetArrayProperty(&raw mut (*this).base.base, {
-            string::ctor_0(t_1.p(), c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"diagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }
@@ -1688,9 +1712,9 @@ impl DocumentSymbolParams {
     #[inline]
     pub unsafe fn textDocument(ret: *mut TextDocumentIdentifier, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_TextDocumentIdentifier(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"textDocument".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1735,17 +1759,17 @@ impl SymbolInformation {
     }
 
     #[inline]
-    pub unsafe fn set_name(this: *mut Self, str_: *const string) {
+    pub unsafe fn set_name(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"name".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1758,14 +1782,14 @@ impl SymbolInformation {
     pub unsafe fn set_kind(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(
                     NestedJsonAccessor::object(this as *mut NestedJsonAccessor),
                     {
-                        string::ctor_0(t_3.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"kind".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                 ),
@@ -1777,9 +1801,9 @@ impl SymbolInformation {
     #[inline]
     pub unsafe fn location(ret: *mut Location, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_Location(ret, &raw mut (*this).base.base, {
-                string::ctor_0(t_1.p(), c"location".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"location".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1879,12 +1903,12 @@ impl<T: Copy> Request<T> {
     pub unsafe fn ls_set_id_i32_afc97(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_47bde(Message::object(this as *mut Message), {
-                    string::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -1894,15 +1918,15 @@ impl<T: Copy> Request<T> {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn ls_set_method_string_ref_8d63d(this: *mut Self, str_: *const string) {
+    pub unsafe fn ls_set_method_string_ref_8d63d(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_47bde(Message::object(this as *mut Message), {
-                    string::ctor_0(t_3.p(), c"method".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"method".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -1911,7 +1935,7 @@ impl<T: Copy> Request<T> {
     }
 
     #[inline]
-    pub unsafe fn ls_method_const_ee617(this: *const Self) -> *const string {
+    pub unsafe fn ls_method_const_ee617(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_4b537::<7>(
             Message::object_const(this as *const Message),
             c"method".as_ptr() as *const [i8; 7],
@@ -1919,15 +1943,15 @@ impl<T: Copy> Request<T> {
     }
 
     #[inline]
-    pub unsafe fn ls_set_method_string_ref_69971(this: *mut Self, str_: *const string) {
+    pub unsafe fn ls_set_method_string_ref_69971(this: *mut Self, str_: *const basic_string<i8>) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From_string_ref(t_1.p(), str_);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(Message::object(this as *mut Message), {
-                    string::ctor_0(t_3.p(), c"method".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"method".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -2029,17 +2053,23 @@ impl Request<bool> {
 
     #[inline]
     pub unsafe fn has_method(this: *const Self) -> bool {
-        __Cr_op_ne_T_T_02a41::<string, JsonValue, __tree_node_c7d7>(
+        __Cr_op_ne_T_T_02a41::<
+            basic_string<i8>,
+            JsonValue,
+            __Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>,
+        >(
             JsonObject::__Cr_find_i8_array_less_string_0_i8_array_ref_const_1404_3bfb3(
                 Message::object_const(this as *const Message),
                 c"method".as_ptr() as *const [i8; 7],
             ),
-            JsonObject::end_const::<__tree_node_c7d7>(Message::object_const(this as *const Message)),
+            JsonObject::end_const::<__Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>>(
+                Message::object_const(this as *const Message),
+            ),
         )
     }
 
     #[inline]
-    pub unsafe fn ls_method_const_fdad9(this: *const Self) -> *const string {
+    pub unsafe fn ls_method_const_fdad9(this: *const Self) -> *const basic_string<i8> {
         JsonValue::ToString(JsonObject::__Cr_at_i8_array_ref_const_1162_9aa85::<7>(
             Message::object_const(this as *const Message),
             c"method".as_ptr() as *const [i8; 7],
@@ -2077,9 +2107,9 @@ impl Request<DocumentSymbolParams> {
     #[inline]
     pub unsafe fn ls_params_e6254(ret: *mut DocumentSymbolParams, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_DocumentSymbolParams(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2102,9 +2132,9 @@ impl Request<FileListParams> {
     #[inline]
     pub unsafe fn ls_params_3a6c8(ret: *mut FileListParams, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_FileListParams(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2141,9 +2171,9 @@ impl Request<TextDocumentPositionParams> {
     #[inline]
     pub unsafe fn ls_params_c40c4(ret: *mut TextDocumentPositionParams, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_TextDocumentPositionParams(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2160,9 +2190,9 @@ impl Request<PublishDiagnosticsParams> {
     #[inline]
     pub unsafe fn ls_params_ced9b(ret: *mut PublishDiagnosticsParams, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_PublishDiagnosticsParams(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2180,12 +2210,12 @@ impl Request<RegistrationParams> {
     pub unsafe fn ls_set_id_i32_518b3(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(Message::object(this as *mut Message), {
-                    string::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -2196,9 +2226,9 @@ impl Request<RegistrationParams> {
     #[inline]
     pub unsafe fn ls_params_745f4(ret: *mut RegistrationParams, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_RegistrationParams(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"params".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2264,12 +2294,12 @@ impl<T: Copy> Response<T> {
     pub unsafe fn set_id(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(Message::object(this as *mut Message), {
-                    string::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -2299,9 +2329,9 @@ impl Response<InitializeResult> {
     #[inline]
     pub unsafe fn ls_result_7d116(ret: *mut InitializeResult, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_InitializeResult(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2318,9 +2348,9 @@ impl Response<Location> {
     #[inline]
     pub unsafe fn ls_result_544bc(ret: *mut Location, this: *mut Self) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::GetObject_Location(ret, this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -2376,12 +2406,12 @@ impl DocumentSymbolResponse {
     pub unsafe fn set_id(this: *mut Self, n: i32) {
         {
             rt::temp!(t_1, JsonValue);
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             JsonValue::From(t_1.p(), n as f64);
             let a_2 = t_1.live();
             JsonValue::op_assign(
                 JsonObject::__Cr_op_index_string_ref_b3dc1(Message::object(this as *mut Message), {
-                    string::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"id".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }),
                 a_2,
@@ -2392,9 +2422,9 @@ impl DocumentSymbolResponse {
     #[inline]
     pub unsafe fn add_result(ret: *mut SymbolInformation, this: *mut Self) {
         let new_element: *mut JsonObject = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             BaseJsonAccessor::AddObjectElementToArrayProperty(this as *mut BaseJsonAccessor, {
-                string::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         };
@@ -2403,9 +2433,9 @@ impl DocumentSymbolResponse {
 
     #[inline]
     pub unsafe fn result_size(this: *mut Self) -> usize {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         JsonArray::size(BaseJsonAccessor::GetArrayProperty(this as *mut BaseJsonAccessor, {
-            string::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         }))
     }

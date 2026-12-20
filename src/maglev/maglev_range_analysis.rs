@@ -14,8 +14,7 @@ use crate::lib::__ostream::basic_ostream::{
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::threaded_list::{
-    ThreadedListBase_LessEqualConstraint_EmptyBase, ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_,
-    ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_,
+    ThreadedListBase, ThreadedListBase_Iterator_, ThreadedListBase_LessEqualConstraint_EmptyBase,
 };
 use crate::src::base::vector::{Vector_HAMT_ValueNode_ptr_Range, base_Vector_02473};
 use crate::src::common::globals::{kMaxUInt16, kMaxUInt8};
@@ -518,11 +517,11 @@ impl NodeRanges {
         let mut begin_1 = ThreadedListBase_LessEqualConstraint_EmptyBase::base_begin_1acd5(range_1);
         let end_1 = ThreadedListBase_LessEqualConstraint_EmptyBase::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let constraint = *ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let constraint = *<ThreadedListBase_Iterator_<LessEqualConstraint>>::op_deref(&raw mut begin_1);
             if LessEqualConstraint::is(constraint, lhs, rhs) {
                 return true;
             }
-            ThreadedListBase_LessEqualConstraint_EmptyBase_Iterator_::base_op_inc_86725(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<LessEqualConstraint>>::base_op_inc_86725(&raw mut begin_1);
         }
         false
     }
@@ -1400,10 +1399,10 @@ impl RangeProcessor {
             BasicBlock::predecessor_count(block)
         };
         let range_1 = BasicBlock::phis(block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             // Union all inputs first, so the phi is inserted only once.
             let mut phi_range = __Cr_optional_15d95::<Range>::__Cr_new_0c043();
             for i in 0..pred_count {
@@ -1439,7 +1438,7 @@ impl RangeProcessor {
                     *__Cr_optional_15d95::<Range>::__Cr_op_deref_c7901(&raw mut phi_range),
                 );
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -1449,17 +1448,17 @@ impl RangeProcessor {
             return;
         }
         let range_1 = BasicBlock::phis(block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             NodeRanges::InitializeRangeIfMissing(
                 (*this).ranges_,
                 block,
                 phi as *mut ValueNode,
                 if ValueNode::is_int32(phi as *const ValueNode) { Range::Int32() } else { Range::All() },
             );
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
     }
 
@@ -1491,10 +1490,10 @@ impl RangeProcessor {
         }
         let mut is_done = true;
         let range_1 = BasicBlock::phis(block);
-        let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Phi>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
             let range = NodeRanges::Get((*this).ranges_, block, phi as *mut ValueNode);
             let backedge = NodeRanges::Get((*this).ranges_, backedge_pred, Phi::backedge(phi));
             let mut widened = Range::Widen(range, backedge);
@@ -1603,7 +1602,7 @@ impl RangeProcessor {
                     );
                 }
             }
-            ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
         }
         is_done
     }

@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__vector::vector::{vector_Handle_Map, vector_Handle_Name};
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::bit_field::BitField_u32_2_30;
 use crate::src::base::logging::{
     V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_f628d, base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97,
@@ -22,7 +22,7 @@ use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::common::globals::{JSParameterCount, kTaggedSize};
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssembler_CheckedNode_HeapObject_1, TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerLabel, CodeAssembler_CheckedNode, TypedCodeAssemblerVariable,
 };
 use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
 use crate::src::execution::execution::Execution;
@@ -48,7 +48,7 @@ use crate::src::objects::property_details::{
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::InternalizedString;
-use crate::src::objects::tagged::{ReadOnly, Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{ReadOnly, internal_Tagged_c3d49};
 use crate::src::objects::transitions::{TransitionArray, TransitionsAccessor};
 use crate::test_::common::code_assembler_tester::CodeAssemblerTester;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
@@ -58,13 +58,13 @@ use crate::test_::unittests::copies::lib::source_location::{
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContext;
 use crate::test_::unittests::test_utils::{
-    TestTransitionsAccessor, TestWithNativeContext, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    TestTransitionsAccessor, TestWithIsolate, WithContextMixin, WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -211,10 +211,8 @@ pub unsafe fn CreateCsaDescriptorArrayLookup(isolate: *mut Isolate) -> DirectHan
         return DirectHandle::<JSFunction>::new();
     }
     // Preallocate handle for the result in the current handle scope.
-    let mut result_function = Handle::<JSFunction>::internal_new_T_Isolate_ptr_8d6f3(
-        internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new(),
-        isolate,
-    );
+    let mut result_function =
+        Handle::<JSFunction>::internal_new_T_Isolate_ptr_8d6f3(<internal_Tagged_c3d49<JSFunction>>::new(), isolate);
     let kNumParams: i32 = 2;
     rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -298,10 +296,8 @@ pub unsafe fn CreateCsaTransitionArrayLookup(isolate: *mut Isolate) -> DirectHan
         return DirectHandle::<JSFunction>::new();
     }
     // Preallocate handle for the result in the current handle scope.
-    let mut result_function = Handle::<JSFunction>::internal_new_T_Isolate_ptr_8d6f3(
-        internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new(),
-        isolate,
-    );
+    let mut result_function =
+        Handle::<JSFunction>::internal_new_T_Isolate_ptr_8d6f3(<internal_Tagged_c3d49<JSFunction>>::new(), isolate);
     let kNumParams: i32 = 2;
     rt::local!(asm_tester, CodeAssemblerTester);
     CodeAssemblerTester::ctor_i32(asm_tester, isolate, JSParameterCount(kNumParams), c"test".as_ptr());
@@ -340,9 +336,11 @@ pub unsafe fn CreateCsaTransitionArrayLookup(isolate: *mut Isolate) -> DirectHan
         let _var_name_index = rt::guard(var_name_index);
         CodeStubAssembler::TransitionLookup(m, unique_name, transitions, if_found, var_name_index, if_not_found);
         CodeStubAssembler::Bind(m, if_found);
+        const { assert!(property_kind::kData == 0) };
+        const { assert!(NONE as i32 == 0) };
         let kKeyToTargetOffset = (TransitionArray::kEntryTargetIndex - TransitionArray::kEntryKeyIndex) * kTaggedSize;
         let transition_map =
-            CodeAssembler_CheckedNode_HeapObject_1::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
+            <CodeAssembler_CheckedNode<HeapObject, true>>::to_TNode_Map(&mut CodeAssembler::Cast_T::<HeapObject>(
                 m as *mut CodeAssembler,
                 CodeStubAssembler::GetHeapObjectAssumeWeak(
                     m,
@@ -380,7 +378,7 @@ pub unsafe fn CreateCsaTransitionArrayLookup(isolate: *mut Isolate) -> DirectHan
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -417,16 +415,16 @@ pub static DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test_VTABLE: 
 impl DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut names = vector_Handle_Name::new();
         let _names = rt::guard(&raw mut names);
@@ -479,11 +477,11 @@ pub static DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test_test_inf
 
 pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test_test_info_() {
     *DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50ed);
-        string::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DescriptorArrayHashCollisionMassive".as_ptr(),
@@ -493,7 +491,7 @@ pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -505,11 +503,11 @@ pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 229,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 229,
             ),
@@ -528,14 +526,16 @@ pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test
 impl DescriptorArrayTest_DescriptorArrayHashCollisionMassive_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArrayTest_DescriptorArrayHashCollision_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -572,15 +572,15 @@ pub static DescriptorArrayTest_DescriptorArrayHashCollision_Test_VTABLE: rt::Con
 impl DescriptorArrayTest_DescriptorArrayHashCollision_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DescriptorArrayTest_DescriptorArrayHashCollision_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut names = vector_Handle_Name::new();
         let _names = rt::guard(&raw mut names);
@@ -636,11 +636,11 @@ pub static DescriptorArrayTest_DescriptorArrayHashCollision_Test_test_info_: rt:
 
 pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollision_Test_test_info_() {
     *DescriptorArrayTest_DescriptorArrayHashCollision_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6ff);
-        string::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DescriptorArrayHashCollision".as_ptr(),
@@ -650,7 +650,7 @@ pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollision_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -662,11 +662,11 @@ pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollision_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 276,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 276,
             ),
@@ -683,14 +683,16 @@ pub unsafe fn start_DescriptorArrayTest_DescriptorArrayHashCollision_Test_test_i
 impl DescriptorArrayTest_DescriptorArrayHashCollision_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -727,16 +729,16 @@ pub static DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test_VTABLE: 
 impl DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut names = vector_Handle_Name::new();
         let _names = rt::guard(&raw mut names);
@@ -794,11 +796,11 @@ pub static DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test_test_inf
 
 pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test_test_info_() {
     *DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2fd7);
-        string::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArrayHashCollisionMassive".as_ptr(),
@@ -808,7 +810,7 @@ pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -820,11 +822,11 @@ pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 326,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 326,
             ),
@@ -843,14 +845,16 @@ pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test
 impl DescriptorArrayTest_TransitionArrayHashCollisionMassive_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DescriptorArrayTest_TransitionArrayHashCollision_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -887,15 +891,15 @@ pub static DescriptorArrayTest_TransitionArrayHashCollision_Test_VTABLE: rt::Con
 impl DescriptorArrayTest_TransitionArrayHashCollision_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const DescriptorArrayTest_TransitionArrayHashCollision_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let _handle_scope = rt::scoped(HandleScope::new(isolate));
         let mut names = vector_Handle_Name::new();
         let _names = rt::guard(&raw mut names);
@@ -957,11 +961,11 @@ pub static DescriptorArrayTest_TransitionArrayHashCollision_Test_test_info_: rt:
 
 pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollision_Test_test_info_() {
     *DescriptorArrayTest_TransitionArrayHashCollision_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_43d9);
-        string::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DescriptorArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TransitionArrayHashCollision".as_ptr(),
@@ -971,7 +975,7 @@ pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollision_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -983,11 +987,11 @@ pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollision_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithNativeContext(),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 378,
             ),
-            SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/descriptor-array-unittest.cc".as_ptr(),
                 378,
             ),
@@ -1004,6 +1008,8 @@ pub unsafe fn start_DescriptorArrayTest_TransitionArrayHashCollision_Test_test_i
 impl DescriptorArrayTest_TransitionArrayHashCollision_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

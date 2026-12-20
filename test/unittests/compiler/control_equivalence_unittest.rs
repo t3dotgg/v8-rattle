@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_0098, unique_ptr_0166, unique_ptr_1a5c, unique_ptr_83f6, unique_ptr_ea6a, unique_ptr_f0a2,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::branch_hint;
 use crate::src::compiler::common_operator::{CommonOperatorBuilder, branch_semantics};
@@ -28,7 +28,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_GraphAsJSON_0;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_ControlEquivalenceTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithZoneMixin};
+use crate::test_::unittests::test_utils::TestWithNativeContextAndZone;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -86,12 +86,10 @@ impl ControlEquivalenceTest {
     pub unsafe fn ctor(this: *mut Self) {
         GraphTest::ctor(this as *mut GraphTest, 1);
         *(this as *mut *const rt::Table) = &raw const ControlEquivalenceTest_VTABLE.0.0.slots as *const rt::Table;
-        (*this).all_nodes_ = ZoneVector::<*mut Node>::new(WithZoneMixin::<TestWithNativeContext>::zone(
-            this as *mut WithZoneMixin<TestWithNativeContext>,
-        ));
-        (*this).classes_ = ZoneVector::<usize>::new(WithZoneMixin::<TestWithNativeContext>::zone(
-            this as *mut WithZoneMixin<TestWithNativeContext>,
-        ));
+        (*this).all_nodes_ =
+            ZoneVector::<*mut Node>::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
+        (*this).classes_ =
+            ZoneVector::<usize>::new(TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone));
         Self::Store(this, TFGraph::start(GraphTest::graph(this as *mut GraphTest)));
     }
 
@@ -120,7 +118,7 @@ impl ControlEquivalenceTest {
             }
         }
         let mut equivalence = ControlEquivalence::new(
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
             GraphTest::graph(this as *mut GraphTest),
         );
         ControlEquivalence::Run(&raw mut equivalence, end_node);
@@ -143,7 +141,7 @@ impl ControlEquivalenceTest {
         BitVector::ctor_i32(
             in_class,
             TFGraph::NodeCount(GraphTest::graph(this as *mut GraphTest)) as i32,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let expected_class =
             *ZoneVector::<usize>::op_index(&raw mut (*this).classes_, Node::id(*nodes.add(0)) as usize);
@@ -322,7 +320,7 @@ impl ControlEquivalenceTest_Empty1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -335,7 +333,7 @@ impl ControlEquivalenceTest_Empty1_Test {
                             _of: std::marker::PhantomData,
                         },
                         111,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -358,11 +356,11 @@ pub static ControlEquivalenceTest_Empty1_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ControlEquivalenceTest_Empty1_Test_test_info_() {
     *ControlEquivalenceTest_Empty1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_83f6);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty1".as_ptr(),
@@ -372,7 +370,7 @@ pub unsafe fn start_ControlEquivalenceTest_Empty1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -469,7 +467,7 @@ impl ControlEquivalenceTest_Empty2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -482,7 +480,7 @@ impl ControlEquivalenceTest_Empty2_Test {
                             _of: std::marker::PhantomData,
                         },
                         120,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -505,11 +503,11 @@ pub static ControlEquivalenceTest_Empty2_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ControlEquivalenceTest_Empty2_Test_test_info_() {
     *ControlEquivalenceTest_Empty2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_39f7_439f7);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty2".as_ptr(),
@@ -519,7 +517,7 @@ pub unsafe fn start_ControlEquivalenceTest_Empty2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -620,7 +618,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -633,7 +631,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             132,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -665,7 +663,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -678,7 +676,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             133,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -709,7 +707,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -722,7 +720,7 @@ impl ControlEquivalenceTest_Diamond1_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -745,11 +743,11 @@ pub static ControlEquivalenceTest_Diamond1_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ControlEquivalenceTest_Diamond1_Test_test_info_() {
     *ControlEquivalenceTest_Diamond1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a5c);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond1".as_ptr(),
@@ -759,7 +757,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -865,7 +863,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -878,7 +876,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             150,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -910,7 +908,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -923,7 +921,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             151,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -955,7 +953,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -968,7 +966,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             152,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1000,7 +998,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1013,7 +1011,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             153,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1044,7 +1042,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1057,7 +1055,7 @@ impl ControlEquivalenceTest_Diamond2_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1080,11 +1078,11 @@ pub static ControlEquivalenceTest_Diamond2_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ControlEquivalenceTest_Diamond2_Test_test_info_() {
     *ControlEquivalenceTest_Diamond2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f0a2);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond2".as_ptr(),
@@ -1094,7 +1092,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1200,7 +1198,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1213,7 +1211,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                                 _of: std::marker::PhantomData,
                             },
                             170,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1245,7 +1243,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1258,7 +1256,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                                 _of: std::marker::PhantomData,
                             },
                             171,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1290,7 +1288,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1303,7 +1301,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                                 _of: std::marker::PhantomData,
                             },
                             172,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1335,7 +1333,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1348,7 +1346,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                                 _of: std::marker::PhantomData,
                             },
                             173,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1379,7 +1377,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1392,7 +1390,7 @@ impl ControlEquivalenceTest_Diamond3_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1415,11 +1413,11 @@ pub static ControlEquivalenceTest_Diamond3_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_ControlEquivalenceTest_Diamond3_Test_test_info_() {
     *ControlEquivalenceTest_Diamond3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a25e_ca25e);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Diamond3".as_ptr(),
@@ -1429,7 +1427,7 @@ pub unsafe fn start_ControlEquivalenceTest_Diamond3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1539,7 +1537,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1552,7 +1550,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             194,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1584,7 +1582,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -1597,7 +1595,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             195,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1629,7 +1627,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -1642,7 +1640,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             196,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1674,7 +1672,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -1687,7 +1685,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             197,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1719,7 +1717,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -1732,7 +1730,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             198,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1764,7 +1762,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         Message::ctor(t_21.p());
                         let a_22 = t_21.live() as *const Message;
@@ -1777,7 +1775,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             199,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1809,7 +1807,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -1822,7 +1820,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             200,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1854,7 +1852,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_29, Message);
-                        rt::temp!(t_32, string);
+                        rt::temp!(t_32, basic_string<i8>);
                         rt::temp!(t_31, AssertHelper);
                         Message::ctor(t_29.p());
                         let a_30 = t_29.live() as *const Message;
@@ -1867,7 +1865,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             201,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_32.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1898,7 +1896,7 @@ impl ControlEquivalenceTest_Switch1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1911,7 +1909,7 @@ impl ControlEquivalenceTest_Switch1_Test {
                             _of: std::marker::PhantomData,
                         },
                         202,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1934,11 +1932,11 @@ pub static ControlEquivalenceTest_Switch1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ControlEquivalenceTest_Switch1_Test_test_info_() {
     *ControlEquivalenceTest_Switch1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_2ef9_52ef9);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Switch1".as_ptr(),
@@ -1948,7 +1946,7 @@ pub unsafe fn start_ControlEquivalenceTest_Switch1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2048,7 +2046,7 @@ impl ControlEquivalenceTest_Loop1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2061,7 +2059,7 @@ impl ControlEquivalenceTest_Loop1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             212,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2092,7 +2090,7 @@ impl ControlEquivalenceTest_Loop1_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2105,7 +2103,7 @@ impl ControlEquivalenceTest_Loop1_Test {
                             _of: std::marker::PhantomData,
                         },
                         213,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2128,11 +2126,11 @@ pub static ControlEquivalenceTest_Loop1_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ControlEquivalenceTest_Loop1_Test_test_info_() {
     *ControlEquivalenceTest_Loop1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea6a);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop1".as_ptr(),
@@ -2142,7 +2140,7 @@ pub unsafe fn start_ControlEquivalenceTest_Loop1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2244,7 +2242,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2257,7 +2255,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             226,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2289,7 +2287,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -2302,7 +2300,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                                 _of: std::marker::PhantomData,
                             },
                             227,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2333,7 +2331,7 @@ impl ControlEquivalenceTest_Loop2_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2346,7 +2344,7 @@ impl ControlEquivalenceTest_Loop2_Test {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2369,11 +2367,11 @@ pub static ControlEquivalenceTest_Loop2_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_ControlEquivalenceTest_Loop2_Test_test_info_() {
     *ControlEquivalenceTest_Loop2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0166);
-        string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Loop2".as_ptr(),
@@ -2383,7 +2381,7 @@ pub unsafe fn start_ControlEquivalenceTest_Loop2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2493,7 +2491,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -2506,7 +2504,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             249,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2538,7 +2536,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -2551,7 +2549,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             250,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2583,7 +2581,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -2596,7 +2594,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             251,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2628,7 +2626,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -2641,7 +2639,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             252,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2673,7 +2671,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -2686,7 +2684,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             253,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2718,7 +2716,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         Message::ctor(t_21.p());
                         let a_22 = t_21.live() as *const Message;
@@ -2731,7 +2729,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             254,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2763,7 +2761,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -2776,7 +2774,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                                 _of: std::marker::PhantomData,
                             },
                             255,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2807,7 +2805,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2820,7 +2818,7 @@ impl ControlEquivalenceTest_Irreducible_Test {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2844,11 +2842,11 @@ pub static ControlEquivalenceTest_Irreducible_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_ControlEquivalenceTest_Irreducible_Test_test_info_() {
     *ControlEquivalenceTest_Irreducible_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0098);
-            string::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ControlEquivalenceTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Irreducible".as_ptr(),
@@ -2858,7 +2856,7 @@ pub unsafe fn start_ControlEquivalenceTest_Irreducible_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/control-equivalence-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

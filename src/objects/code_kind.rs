@@ -77,16 +77,19 @@ pub unsafe fn CodeKindIsBaselinedJSFunction(kind: CodeKind) -> bool { kind == co
 
 #[inline]
 pub unsafe fn CodeKindIsUnoptimizedJSFunction(kind: CodeKind) -> bool {
+    const { assert!(code_kind::INTERPRETED_FUNCTION as i32 + 1 == code_kind::BASELINE as i32) };
     base_IsInRange_T_T_T_20_971a3(kind, code_kind::INTERPRETED_FUNCTION, code_kind::BASELINE)
 }
 
 #[inline]
 pub unsafe fn CodeKindIsOptimizedJSFunction(kind: CodeKind) -> bool {
+    const { assert!(code_kind::MAGLEV as i32 + 1 == code_kind::TURBOFAN_JS as i32) };
     base_IsInRange_T_T_T_20_971a3(kind, code_kind::MAGLEV, code_kind::TURBOFAN_JS)
 }
 
 #[inline]
 pub unsafe fn CodeKindIsJSFunction(kind: CodeKind) -> bool {
+    const { assert!(code_kind::BASELINE as i32 + 1 == code_kind::MAGLEV as i32) };
     base_IsInRange_T_T_T_20_971a3(kind, code_kind::INTERPRETED_FUNCTION, code_kind::TURBOFAN_JS)
 }
 
@@ -184,7 +187,7 @@ pub unsafe fn CodeKindToCodeKindFlag(kind: CodeKind) -> CodeKindFlag {
     }
 }
 
-pub const kJSFunctionCodeKindsMask: Flags<i32, i32> = Flags::<i32, i32> { mask_: 15360, _of: std::marker::PhantomData };
+pub const kJSFunctionCodeKindsMask: Flags<i32> = Flags::<i32, i32> { mask_: 15360, _of: std::marker::PhantomData };
 
-pub const kOptimizedJSFunctionCodeKindsMask: Flags<i32, i32> =
+pub const kOptimizedJSFunctionCodeKindsMask: Flags<i32> =
     Flags::<i32, i32> { mask_: 12288, _of: std::marker::PhantomData };

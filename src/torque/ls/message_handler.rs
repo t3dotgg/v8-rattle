@@ -18,7 +18,7 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
 use crate::lib::map::{JsonObject, __Cr_op_ne_T_T_c0603, __map_iterator, map_SourceId_5811};
 use crate::lib::stdlib::atoi;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::opaque::__value_type_SourceId_e699;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::logging::V8_Fatal;
@@ -61,32 +61,32 @@ pub const kContentLengthSize: usize = size_of::<[i8; 17]>() - 1;
 pub static kProtocolLineEnding: rt::Const<*const i8> = rt::Const::new(c"\r\n\r\n".as_ptr());
 
 pub unsafe fn ReadMessage(ret: *mut JsonValue) {
-    rt::local!(line, string);
-    string::ctor(line);
+    rt::local!(line, basic_string<i8>);
+    <basic_string<i8>>::ctor(line);
     let _line = rt::guard(line);
     getline_i8_char_traits_i8_allocator_i8(cin.p(), line);
-    if string::rfind_i8_ptr_usize_const(line, kContentLength.p() as *const i8, usize::MAX) != 0 {
+    if <basic_string<i8>>::rfind_i8_ptr_usize_const(line, kContentLength.p() as *const i8, usize::MAX) != 0 {
         // Invalid message, we just crash.
         Logger::Log::<41>(c"[fatal] Did not find Content-Length ...\n".as_ptr() as *const [i8; 41]);
         OS::Abort();
     }
     let content_length: i32 = {
-        rt::temp!(t_1, string);
-        atoi(string::__Cr_c_str_const_e0295({
-            string::__Cr_substr_usize_usize_const_bd081(t_1.p(), line, kContentLengthSize, usize::MAX);
+        rt::temp!(t_1, basic_string<i8>);
+        atoi(<basic_string<i8>>::__Cr_c_str_const_e0295({
+            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), line, kContentLengthSize, usize::MAX);
             t_1.live()
         }))
     };
     getline_i8_char_traits_i8_allocator_i8(cin.p(), line);
-    rt::local!(content, string);
-    string::ctor_0_usize_i8_allocator_i8_ref_1051(
+    rt::local!(content, basic_string<i8>);
+    <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
         content,
         content_length as usize,
         b' ' as i8,
         rt::zeroed!(allocator<i8>),
     );
     let _content = rt::guard(content);
-    istream::read(cin.p(), string::__Cr_op_index_usize_7901d(content, 0), content_length as isize);
+    istream::read(cin.p(), <basic_string<i8>>::__Cr_op_index_usize_7901d(content, 0), content_length as isize);
     Logger::Log_i8_array_ref_938c(
         c"[incoming] ".as_ptr() as *const [i8; 12],
         content,
@@ -106,7 +106,7 @@ pub unsafe fn ReadMessage(ret: *mut JsonValue) {
 }
 
 pub unsafe fn WriteMessage(message: *mut JsonValue) {
-    rt::local!(content, string);
+    rt::local!(content, basic_string<i8>);
     SerializeToString(content, message);
     let _content = rt::guard(content);
     Logger::Log_i8_array_ref_938c(
@@ -117,7 +117,7 @@ pub unsafe fn WriteMessage(message: *mut JsonValue) {
     op_shl_char_traits_i8_i8_ptr(
         ostream::op_shl_usize(
             op_shl_char_traits_i8_i8_ptr(cout.p(), kContentLength.p() as *const i8),
-            string::__Cr_size_const_a6eef(content),
+            <basic_string<i8>>::__Cr_size_const_a6eef(content),
         ),
         *kProtocolLineEnding.p(),
     );
@@ -136,13 +136,17 @@ pub unsafe fn ResetCompilationErrorDiagnostics(
         Request::<PublishDiagnosticsParams>::ls_ctor_2ea12(notification);
         let _notification = rt::guard(notification);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Request::<PublishDiagnosticsParams>::ls_set_method_string_ref_69971(notification, {
-                string::ctor_0(t_1.p(), c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"textDocument/publishDiagnostics".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_1.live()
             });
         }
-        rt::local!(error_file, string);
+        rt::local!(error_file, basic_string<i8>);
         SourceFileMap::AbsolutePath(error_file, *source);
         let _error_file = rt::guard(error_file);
         {
@@ -228,9 +232,9 @@ impl DiagnosticCollector {
         Diagnostic::set_severity(&raw mut diagnostic, Self::ServerityFor(this, (*message).kind) as i32);
         Diagnostic::set_message(&raw mut diagnostic, &raw const (*message).message);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Diagnostic::set_source(&raw mut diagnostic, {
-                string::ctor_0(t_2.p(), c"Torque Compiler".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Torque Compiler".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             });
         }
@@ -275,17 +279,21 @@ impl DiagnosticCollector {
         let notification: *mut Request<PublishDiagnosticsParams> =
             map_SourceId_5811::__Cr_op_index_SourceId_ref_beffe(&raw mut (*this).notifications_, &raw const id);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Request::<PublishDiagnosticsParams>::ls_set_method_string_ref_69971(notification, {
-                string::ctor_0(t_1.p(), c"textDocument/publishDiagnostics".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_1.p(),
+                    c"textDocument/publishDiagnostics".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_1.live()
             });
         }
-        let mut file = rt::room!(string);
+        let mut file = rt::room!(basic_string<i8>);
         if id.IsValid() {
             SourceFileMap::AbsolutePath(&raw mut file, id);
         } else {
-            string::ctor_0(&raw mut file, c"<unknown>".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(&raw mut file, c"<unknown>".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         let _file = rt::guard(&raw mut file);
         {
@@ -454,7 +462,7 @@ pub unsafe fn RecompileTorque(writer: *mut __Cr_function_703b7<*const __policy_s
     rt::local!(options, TorqueCompilerOptions);
     TorqueCompilerOptions::ctor(options);
     let _options = rt::guard(options);
-    string::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*options).output_directory, rt::EMPTY.as_ptr());
     (*options).collect_language_server_data = true;
     (*options).force_assert_statements = true;
     rt::local!(result, TorqueCompilerResult);
@@ -578,9 +586,9 @@ pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_703b7<*co
     // TODO(szuend): The language server needs a "global" request id counter.
     Request::<RegistrationParams>::ls_set_id_i32_518b3(request, 2000);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Request::<RegistrationParams>::ls_set_method_string_ref_69971(request, {
-            string::ctor_0(t_1.p(), c"client/registerCapability".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"client/registerCapability".as_ptr(), rt::zeroed!(allocator<i8>));
             t_1.live()
         });
     }
@@ -597,24 +605,28 @@ pub unsafe fn HandleInitializedNotification(writer: *mut __Cr_function_703b7<*co
     let mut watcher = rt::room!(FileSystemWatcher);
     DidChangeWatchedFilesRegistrationOptions::add_watchers(&raw mut watcher, &raw mut options);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         FileSystemWatcher::set_globPattern(&raw mut watcher, {
-            string::ctor_0(t_3.p(), c"**/*.tq".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_3.p(), c"**/*.tq".as_ptr(), rt::zeroed!(allocator<i8>));
             t_3.live()
         });
     }
     FileSystemWatcher::set_kind(&raw mut watcher, FileSystemWatcher::kAll as i32);
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         Registration::set_id(&raw mut reg, {
-            string::ctor_0(t_4.p(), c"did-change-id".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"did-change-id".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         });
     }
     {
-        rt::temp!(t_5, string);
+        rt::temp!(t_5, basic_string<i8>);
         Registration::set_method(&raw mut reg, {
-            string::ctor_0(t_5.p(), c"workspace/didChangeWatchedFiles".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(
+                t_5.p(),
+                c"workspace/didChangeWatchedFiles".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             t_5.live()
         });
     }
@@ -633,7 +645,7 @@ pub unsafe fn HandleTorqueFileListNotification(
 ) {
     let _cmp: bool = {
         let mut t_1 = rt::room!(FileListParams);
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         CmpEQImpl_Enum_Enum(
             (*JsonObject::__Cr_op_index_string_ref_b3dc1(
                 NestedJsonAccessor::object({
@@ -641,7 +653,7 @@ pub unsafe fn HandleTorqueFileListNotification(
                     &raw mut t_1
                 } as *mut NestedJsonAccessor),
                 {
-                    string::ctor_0(t_2.p(), c"files".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"files".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             ))
@@ -654,14 +666,14 @@ pub unsafe fn HandleTorqueFileListNotification(
     Logger::Log::<27>(c"[info] Initial file list:\n".as_ptr() as *const [i8; 27]);
     let range_1: *mut JsonArray = {
         let mut t_3 = rt::room!(FileListParams);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         JsonValue::ToArray(JsonObject::__Cr_op_index_string_ref_b3dc1(
             NestedJsonAccessor::object({
                 Request::<FileListParams>::ls_params_3a6c8(&raw mut t_3, notification);
                 &raw mut t_3
             } as *mut NestedJsonAccessor),
             {
-                string::ctor_0(t_4.p(), c"files".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"files".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
         ))
@@ -709,9 +721,9 @@ pub unsafe fn HandleGotoDefinitionRequest(
     // the definition not beeing found.
     if !id.IsValid() {
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             BaseJsonAccessor::SetNull(response as *mut BaseJsonAccessor, {
-                string::ctor_0(t_3.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             });
         }
@@ -761,9 +773,9 @@ pub unsafe fn HandleGotoDefinitionRequest(
         }
     } else {
         {
-            rt::temp!(t_10, string);
+            rt::temp!(t_10, basic_string<i8>);
             BaseJsonAccessor::SetNull(response as *mut BaseJsonAccessor, {
-                string::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_10.p(), c"result".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_10.live()
             });
         }
@@ -873,7 +885,7 @@ pub unsafe fn HandleDocumentSymbolRequest(
             let mut sym = rt::room!(SymbolInformation);
             DocumentSymbolResponse::add_result(&raw mut sym, response);
             {
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 SymbolInformation::set_name(&raw mut sym, {
                     Type::ToString(t_6.p(), type_);
                     t_6.live()
@@ -931,8 +943,8 @@ pub unsafe fn HandleMessage(
         );
         return;
     }
-    rt::local!(method, string);
-    string::__Cr_ctor_string_ref_366d5(method, Request::<bool>::ls_method_const_fdad9(request));
+    rt::local!(method, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(method, Request::<bool>::ls_method_const_fdad9(request));
     let _method = rt::guard(method);
     if op_eq_i8_char_traits_i8_allocator_i8(method, c"initialize".as_ptr()) {
         {

@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_};
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::platform::time::TimeDelta;
 use crate::src::base::ring_buffer::{RingBuffer, kSize};
 use crate::src::heap::base::bytes::{AverageSpeed, BytesAndDuration, SmoothedBytesAndDuration};
@@ -133,11 +133,11 @@ pub static BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_() {
     *BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82f9);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MakeBytesAndDuration".as_ptr(),
@@ -147,7 +147,7 @@ pub unsafe fn start_BytesAndDurationTest_MakeBytesAndDuration_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -255,11 +255,11 @@ pub static BytesAndDurationTest_InitialAsAverage_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_BytesAndDurationTest_InitialAsAverage_Test_test_info_() {
     *BytesAndDurationTest_InitialAsAverage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea5b);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InitialAsAverage".as_ptr(),
@@ -269,7 +269,7 @@ pub unsafe fn start_BytesAndDurationTest_InitialAsAverage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -383,11 +383,11 @@ pub static BytesAndDurationTest_SelectedDuration_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_BytesAndDurationTest_SelectedDuration_Test_test_info_() {
     *BytesAndDurationTest_SelectedDuration_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80b2);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SelectedDuration".as_ptr(),
@@ -397,7 +397,7 @@ pub unsafe fn start_BytesAndDurationTest_SelectedDuration_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -516,11 +516,11 @@ pub static BytesAndDurationTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_BytesAndDurationTest_Empty_Test_test_info_() {
     *BytesAndDurationTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_546d_8546d);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -530,7 +530,7 @@ pub unsafe fn start_BytesAndDurationTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -688,11 +688,11 @@ pub static BytesAndDurationTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_BytesAndDurationTest_Clear_Test_test_info_() {
     *BytesAndDurationTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_79ea);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -702,7 +702,7 @@ pub unsafe fn start_BytesAndDurationTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -831,11 +831,11 @@ pub static BytesAndDurationTest_MaxSpeed_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytesAndDurationTest_MaxSpeed_Test_test_info_() {
     *BytesAndDurationTest_MaxSpeed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d039);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxSpeed".as_ptr(),
@@ -845,7 +845,7 @@ pub unsafe fn start_BytesAndDurationTest_MaxSpeed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -976,11 +976,11 @@ pub static BytesAndDurationTest_MinSpeed_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_BytesAndDurationTest_MinSpeed_Test_test_info_() {
     *BytesAndDurationTest_MinSpeed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc02);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinSpeed".as_ptr(),
@@ -990,7 +990,7 @@ pub unsafe fn start_BytesAndDurationTest_MinSpeed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1192,11 +1192,11 @@ pub static BytesAndDurationTest_RingBufferAverage_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_BytesAndDurationTest_RingBufferAverage_Test_test_info_() {
     *BytesAndDurationTest_RingBufferAverage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_663b);
-        string::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytesAndDurationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RingBufferAverage".as_ptr(),
@@ -1206,7 +1206,7 @@ pub unsafe fn start_BytesAndDurationTest_RingBufferAverage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1353,11 +1353,11 @@ pub static SmoothedBytesAndDuration_ZeroDelta_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SmoothedBytesAndDuration_ZeroDelta_Test_test_info_() {
     *SmoothedBytesAndDuration_ZeroDelta_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e660);
-            string::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ZeroDelta".as_ptr(),
@@ -1367,7 +1367,7 @@ pub unsafe fn start_SmoothedBytesAndDuration_ZeroDelta_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1607,11 +1607,11 @@ pub static SmoothedBytesAndDuration_Update_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_SmoothedBytesAndDuration_Update_Test_test_info_() {
     *SmoothedBytesAndDuration_Update_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a98a);
-        string::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SmoothedBytesAndDuration".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Update".as_ptr(),
@@ -1621,7 +1621,7 @@ pub unsafe fn start_SmoothedBytesAndDuration_Update_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/base/bytes-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

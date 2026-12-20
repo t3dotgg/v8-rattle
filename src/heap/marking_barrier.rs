@@ -281,7 +281,7 @@ impl MarkingBarrier {
 
     pub unsafe fn Write_Tagged_InstructionStream(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         reloc_info: *mut RelocInfo,
         value: Tagged_HeapObject,
     ) {
@@ -299,7 +299,7 @@ impl MarkingBarrier {
 
     pub unsafe fn Write_Tagged_JSArrayBuffer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<JSArrayBuffer, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<JSArrayBuffer>,
         extension: *mut ArrayBufferExtension,
     ) {
         if Self::is_minor(this) {
@@ -313,7 +313,7 @@ impl MarkingBarrier {
 
     pub unsafe fn RecordRelocSlot(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
         target: Tagged_HeapObject,
     ) {

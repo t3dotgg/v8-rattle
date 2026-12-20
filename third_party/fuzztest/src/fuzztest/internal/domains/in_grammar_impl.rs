@@ -30,7 +30,7 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, vector_ASTNode, vector_ASTNode_ptr, vector_IRObject, vector_i32, vector_optional_ASTNode,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -476,14 +476,13 @@ pub unsafe fn CheckASTCorpusStructure_monostate(obj: *const IRObject) -> bool {
     let mut subs = IRObject::Subs(obj);
     // An valid sub should contain a type id, an index for the variant, and an
     // IRObject for the children. So the size should be 3.
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 3
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 3
     {
         return false;
     }
     if !IRObject::ToCorpus_i32(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     )
     .base
     .base
@@ -495,8 +494,7 @@ pub unsafe fn CheckASTCorpusStructure_monostate(obj: *const IRObject) -> bool {
         return false;
     }
     let mut children_type = IRObject::ToCorpus_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(1),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(1),
     );
     if !children_type.base.base.base.base.base.__Cr_has_value_const_bef97() {
         return false;
@@ -511,14 +509,13 @@ pub unsafe fn CheckASTCorpusStructure_vector_Edge(obj: *const IRObject) -> bool 
     let mut subs = IRObject::Subs(obj);
     // An valid sub should contain a type id, an index for the variant, and an
     // IRObject for the children. So the size should be 3.
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 3
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 3
     {
         return false;
     }
     if !IRObject::ToCorpus_i32(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     )
     .base
     .base
@@ -530,8 +527,7 @@ pub unsafe fn CheckASTCorpusStructure_vector_Edge(obj: *const IRObject) -> bool 
         return false;
     }
     let mut children_type = IRObject::ToCorpus_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(1),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(1),
     );
     if !children_type.base.base.base.base.base.__Cr_has_value_const_bef97() {
         return false;
@@ -546,14 +542,13 @@ pub unsafe fn CheckASTCorpusStructure_vector_ASTNode(obj: *const IRObject) -> bo
     let mut subs = IRObject::Subs(obj);
     // An valid sub should contain a type id, an index for the variant, and an
     // IRObject for the children. So the size should be 3.
-    if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
-        || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 3
+    if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const subs)
+        || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut subs)).size() != 3
     {
         return false;
     }
     if !IRObject::ToCorpus_i32(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(0),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(0),
     )
     .base
     .base
@@ -565,8 +560,7 @@ pub unsafe fn CheckASTCorpusStructure_vector_ASTNode(obj: *const IRObject) -> bo
         return false;
     }
     let mut children_type = IRObject::ToCorpus_usize(
-        (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
-            .absl_op_index_usize_const_f35fb(1),
+        (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs)).absl_op_index_usize_const_f35fb(1),
     );
     if !children_type.base.base.base.base.base.__Cr_has_value_const_bef97() {
         return false;
@@ -646,7 +640,7 @@ impl<const ID: i32> StringLiteralDomain<ID> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -680,231 +674,231 @@ impl<const ID: i32> StringLiteralDomain<ID> {
 
 impl StringLiteralDomain<143> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_50ed0(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_50ed0(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral0.p()));
     }
 }
 
 impl StringLiteralDomain<146> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f5280(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f5280(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral14.p()));
     }
 }
 
 impl StringLiteralDomain<147> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a4fb5(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a4fb5(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral43.p()));
     }
 }
 
 impl StringLiteralDomain<148> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a1b80(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a1b80(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral38.p()));
     }
 }
 
 impl StringLiteralDomain<149> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_87f2a(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_87f2a(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral44.p()));
     }
 }
 
 impl StringLiteralDomain<150> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_6531c(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_6531c(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral40.p()));
     }
 }
 
 impl StringLiteralDomain<151> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f3b24(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f3b24(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral39.p()));
     }
 }
 
 impl StringLiteralDomain<152> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_cb48c(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_cb48c(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral36.p()));
     }
 }
 
 impl StringLiteralDomain<153> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ff55b(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ff55b(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral37.p()));
     }
 }
 
 impl StringLiteralDomain<156> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_26d49(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_26d49(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral41.p()));
     }
 }
 
 impl StringLiteralDomain<158> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4ec5a(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4ec5a(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral8.p()));
     }
 }
 
 impl StringLiteralDomain<159> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_cc2d3(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_cc2d3(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral50.p()));
     }
 }
 
 impl StringLiteralDomain<160> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c971b(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c971b(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral2.p()));
     }
 }
 
 impl StringLiteralDomain<162> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_fb076(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_fb076(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral7.p()));
     }
 }
 
 impl StringLiteralDomain<163> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d6433(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d6433(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral3.p()));
     }
 }
 
 impl StringLiteralDomain<166> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_63f81(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_63f81(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral5.p()));
     }
 }
 
 impl StringLiteralDomain<168> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_80d59(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_80d59(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral48.p()));
     }
 }
 
 impl StringLiteralDomain<170> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ffdc0(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ffdc0(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral6.p()));
     }
 }
 
 impl StringLiteralDomain<172> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_73851(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_73851(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral4.p()));
     }
 }
 
 impl StringLiteralDomain<175> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d92f9(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d92f9(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral35.p()));
     }
 }
 
 impl StringLiteralDomain<176> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ee23c(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ee23c(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral9.p()));
     }
 }
 
 impl StringLiteralDomain<177> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5efd4(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5efd4(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral47.p()));
     }
 }
 
 impl StringLiteralDomain<178> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d5a6c(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d5a6c(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral10.p()));
     }
 }
 
 impl StringLiteralDomain<179> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1e57e(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1e57e(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral49.p()));
     }
 }
 
 impl StringLiteralDomain<181> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_fb427(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_fb427(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral1.p()));
     }
 }
 
 impl StringLiteralDomain<183> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f4f38(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f4f38(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral11.p()));
     }
 }
 
 impl StringLiteralDomain<184> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a8dcf(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a8dcf(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral46.p()));
     }
 }
 
 impl StringLiteralDomain<185> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8287e(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8287e(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral45.p()));
     }
 }
 
 impl StringLiteralDomain<186> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b5bb8(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b5bb8(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral12.p()));
     }
 }
 
 impl StringLiteralDomain<187> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_47045(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_47045(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral33.p()));
     }
 }
 
 impl StringLiteralDomain<188> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b20db(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b20db(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral34.p()));
     }
 }
 
 impl StringLiteralDomain<189> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8cb36(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8cb36(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral42.p()));
     }
 }
 
 impl StringLiteralDomain<190> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_118ec(output: *mut string, p2: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_118ec(output: *mut basic_string<i8>, p2: *const ASTNode) {
         StrAppend(output, &AlphaNum::new_string_view(*kStrLiteral13.p()));
     }
 }
@@ -942,7 +936,7 @@ impl RegexLiteralDomain<192> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c5b5e(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c5b5e(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 192) {
@@ -959,7 +953,7 @@ impl RegexLiteralDomain<192> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_cdd1e(),
@@ -1008,7 +1002,7 @@ impl RegexLiteralDomain<192> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1018,7 +1012,7 @@ impl RegexLiteralDomain<192> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_cdd1e(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1079,7 +1073,7 @@ impl RegexLiteralDomain<193> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4846b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4846b(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 193) {
@@ -1096,7 +1090,7 @@ impl RegexLiteralDomain<193> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_9deee(),
@@ -1145,7 +1139,7 @@ impl RegexLiteralDomain<193> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1155,7 +1149,7 @@ impl RegexLiteralDomain<193> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_9deee(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1216,7 +1210,7 @@ impl RegexLiteralDomain<195> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3a610(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3a610(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 195) {
@@ -1233,7 +1227,7 @@ impl RegexLiteralDomain<195> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_9cd52(),
@@ -1282,7 +1276,7 @@ impl RegexLiteralDomain<195> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1292,7 +1286,7 @@ impl RegexLiteralDomain<195> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_9cd52(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1353,7 +1347,7 @@ impl RegexLiteralDomain<196> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d32ba(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d32ba(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 196) {
@@ -1370,7 +1364,7 @@ impl RegexLiteralDomain<196> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_52f74(),
@@ -1419,7 +1413,7 @@ impl RegexLiteralDomain<196> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1429,7 +1423,7 @@ impl RegexLiteralDomain<196> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_52f74(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1490,7 +1484,7 @@ impl RegexLiteralDomain<197> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7ac9f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7ac9f(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 197) {
@@ -1507,7 +1501,7 @@ impl RegexLiteralDomain<197> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_fb194(),
@@ -1556,7 +1550,7 @@ impl RegexLiteralDomain<197> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1566,7 +1560,7 @@ impl RegexLiteralDomain<197> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_fb194(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1627,7 +1621,7 @@ impl RegexLiteralDomain<198> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_15c24(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_15c24(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 198) {
@@ -1644,7 +1638,7 @@ impl RegexLiteralDomain<198> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_b394e(),
@@ -1693,7 +1687,7 @@ impl RegexLiteralDomain<198> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1703,7 +1697,7 @@ impl RegexLiteralDomain<198> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_b394e(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1764,7 +1758,7 @@ impl RegexLiteralDomain<199> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d1cdd(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d1cdd(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 199) {
@@ -1781,7 +1775,7 @@ impl RegexLiteralDomain<199> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_048bd(),
@@ -1830,7 +1824,7 @@ impl RegexLiteralDomain<199> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1840,7 +1834,7 @@ impl RegexLiteralDomain<199> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_048bd(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -1901,7 +1895,7 @@ impl RegexLiteralDomain<200> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c3e43(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c3e43(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 200) {
@@ -1918,7 +1912,7 @@ impl RegexLiteralDomain<200> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_8c8bc(),
@@ -1967,7 +1961,7 @@ impl RegexLiteralDomain<200> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -1977,7 +1971,7 @@ impl RegexLiteralDomain<200> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_8c8bc(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2038,7 +2032,7 @@ impl RegexLiteralDomain<201> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_85146(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_85146(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 201) {
@@ -2055,7 +2049,7 @@ impl RegexLiteralDomain<201> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_b339b(),
@@ -2104,7 +2098,7 @@ impl RegexLiteralDomain<201> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2114,7 +2108,7 @@ impl RegexLiteralDomain<201> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_b339b(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2175,7 +2169,7 @@ impl RegexLiteralDomain<202> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_fba14(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_fba14(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 202) {
@@ -2192,7 +2186,7 @@ impl RegexLiteralDomain<202> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_7cfcb(),
@@ -2241,7 +2235,7 @@ impl RegexLiteralDomain<202> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2251,7 +2245,7 @@ impl RegexLiteralDomain<202> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_7cfcb(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2312,7 +2306,7 @@ impl RegexLiteralDomain<203> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_de755(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_de755(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 203) {
@@ -2329,7 +2323,7 @@ impl RegexLiteralDomain<203> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_0999e(),
@@ -2378,7 +2372,7 @@ impl RegexLiteralDomain<203> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2388,7 +2382,7 @@ impl RegexLiteralDomain<203> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_0999e(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2449,7 +2443,7 @@ impl RegexLiteralDomain<204> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7746e(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7746e(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 204) {
@@ -2466,7 +2460,7 @@ impl RegexLiteralDomain<204> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_6b0d1(),
@@ -2515,7 +2509,7 @@ impl RegexLiteralDomain<204> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2525,7 +2519,7 @@ impl RegexLiteralDomain<204> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_6b0d1(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2586,7 +2580,7 @@ impl RegexLiteralDomain<205> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_80337(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_80337(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 205) {
@@ -2603,7 +2597,7 @@ impl RegexLiteralDomain<205> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_98f29(),
@@ -2652,7 +2646,7 @@ impl RegexLiteralDomain<205> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2662,7 +2656,7 @@ impl RegexLiteralDomain<205> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_98f29(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2723,7 +2717,7 @@ impl RegexLiteralDomain<206> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f83af(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f83af(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 206) {
@@ -2740,7 +2734,7 @@ impl RegexLiteralDomain<206> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_ef156(),
@@ -2789,7 +2783,7 @@ impl RegexLiteralDomain<206> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2799,7 +2793,7 @@ impl RegexLiteralDomain<206> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_ef156(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2860,7 +2854,7 @@ impl RegexLiteralDomain<207> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_64a38(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_64a38(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 207) {
@@ -2877,7 +2871,7 @@ impl RegexLiteralDomain<207> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_2f62d(),
@@ -2926,7 +2920,7 @@ impl RegexLiteralDomain<207> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -2936,7 +2930,7 @@ impl RegexLiteralDomain<207> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_2f62d(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -2997,7 +2991,7 @@ impl RegexLiteralDomain<208> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_dd78f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_dd78f(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 208) {
@@ -3014,7 +3008,7 @@ impl RegexLiteralDomain<208> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_d070c(),
@@ -3063,7 +3057,7 @@ impl RegexLiteralDomain<208> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -3073,7 +3067,7 @@ impl RegexLiteralDomain<208> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_d070c(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -3134,7 +3128,7 @@ impl RegexLiteralDomain<209> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e75f2(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e75f2(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 209) {
@@ -3151,7 +3145,7 @@ impl RegexLiteralDomain<209> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_ab36e(),
@@ -3200,7 +3194,7 @@ impl RegexLiteralDomain<209> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -3210,7 +3204,7 @@ impl RegexLiteralDomain<209> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_ab36e(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -3271,7 +3265,7 @@ impl RegexLiteralDomain<210> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_41696(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_41696(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if !CheckASTNodeTypeIdAndChildType::<1>(val, 210) {
@@ -3288,7 +3282,7 @@ impl RegexLiteralDomain<210> {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             InRegexpImpl::GetValue(
                 t_2.p(),
                 Self::grammar_GetInnerRegexpDomain_83aa0(),
@@ -3337,7 +3331,7 @@ impl RegexLiteralDomain<210> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut result = ASTNode::new();
@@ -3347,7 +3341,7 @@ impl RegexLiteralDomain<210> {
         InRegexpImpl::ParseCorpus(
             path,
             Self::grammar_GetInnerRegexpDomain_83aa0(),
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
         let _path = rt::guard(path);
@@ -3538,64 +3532,34 @@ pub const kMaxGenerationNum: i32 = 200;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct VectorDomain<const ID: i32, ElementT, const MIN: i32, const MAX: i32> {
+pub struct VectorDomain<const ID: i32, ElementT, const MIN: i32 = 0, const MAX: i32 = 1> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<ElementT>,
 }
 
 pub type VectorDomain_101_00f5 = VectorDomain<101, RegExpIdentifierPartNode, 1, 1000>;
 
-pub type VectorDomain_112_DecimalDigitsNode_0_1 = VectorDomain<112, DecimalDigitsNode, 0, 1>;
-
 pub type VectorDomain_115_6ea8 = VectorDomain<115, UnicodePropertyNameCharacterNode, 1, 1000>;
 
 pub type VectorDomain_116_9071 = VectorDomain<116, UnicodePropertyValueCharacterNode, 1, 1000>;
-
-pub type VectorDomain_117_Literal49_0_1 = VectorDomain<117, Literal49, 0, 1>;
-
-pub type VectorDomain_118_NonemptyClassRangesNode_0_1 = VectorDomain<118, NonemptyClassRangesNode, 0, 1>;
-
-pub type VectorDomain_119_ClassSetExpressionNode_0_1 = VectorDomain<119, ClassSetExpressionNode, 0, 1>;
-
-pub type VectorDomain_125_ClassUnionNode_0_1 = VectorDomain<125, ClassUnionNode, 0, 1>;
-
-pub type VectorDomain_127_ClassUnionNode_0_1 = VectorDomain<127, ClassUnionNode, 0, 1>;
 
 pub type VectorDomain_129_479e = VectorDomain<129, ClassIntersectionSubNode60, 1, 1000>;
 
 pub type VectorDomain_131_7be2 = VectorDomain<131, ClassSubtractionSubNode62, 1, 1000>;
 
-pub type VectorDomain_133_Literal49_0_1 = VectorDomain<133, Literal49, 0, 1>;
-
 pub type VectorDomain_136_ClassStringNode_1_1000 = VectorDomain<136, ClassStringNode, 1, 1000>;
-
-pub type VectorDomain_137_NonEmptyClassStringNode_0_1 = VectorDomain<137, NonEmptyClassStringNode, 0, 1>;
 
 pub type VectorDomain_70_DecimalDigitNode_1_1000 = VectorDomain<70, DecimalDigitNode, 1, 1000>;
 
 pub type VectorDomain_71_DecimalDigitsSubNode2_0_1000 = VectorDomain<71, DecimalDigitsSubNode2, 0, 1000>;
 
-pub type VectorDomain_72_4687 = VectorDomain<72, NumericLiteralSeparatorNode, 0, 1>;
-
 pub type VectorDomain_73_DecimalDigitNode_1_1000 = VectorDomain<73, DecimalDigitNode, 1, 1000>;
 
 pub type VectorDomain_75_HexDigitsSubNode6_1_1000 = VectorDomain<75, HexDigitsSubNode6, 1, 1000>;
 
-pub type VectorDomain_76_HexDigitsSubNode8_0_1 = VectorDomain<76, HexDigitsSubNode8, 0, 1>;
-
 pub type VectorDomain_81_AlternativeNode_1_1000 = VectorDomain<81, AlternativeNode, 1, 1000>;
 
 pub type VectorDomain_82_TermNode_1_1000 = VectorDomain<82, TermNode, 1, 1000>;
-
-pub type VectorDomain_83_QuantifierNode_0_1 = VectorDomain<83, QuantifierNode, 0, 1>;
-
-pub type VectorDomain_91_Literal4_0_1 = VectorDomain<91, Literal4, 0, 1>;
-
-pub type VectorDomain_92_Literal41_0_1 = VectorDomain<92, Literal41, 0, 1>;
-
-pub type VectorDomain_93_DecimalDigitsNode_0_1 = VectorDomain<93, DecimalDigitsNode, 0, 1>;
-
-pub type VectorDomain_96_GroupSpecifierNode_0_1 = VectorDomain<96, GroupSpecifierNode, 0, 1>;
 
 impl VectorDomain_101_00f5 {
     #[inline]
@@ -3698,7 +3662,7 @@ impl VectorDomain_101_00f5 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3ace2(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3ace2(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_30_0_31f2::grammar_ToString_string_ref_ASTNode_ref_00c2a(output, child);
@@ -3751,18 +3715,16 @@ impl VectorDomain_101_00f5 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -3771,7 +3733,7 @@ impl VectorDomain_101_00f5 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_30_0_31f2::grammar_ParseCorpus_IRObject_ref_c8f3d(&raw mut child_node, child);
@@ -3918,7 +3880,7 @@ impl VectorDomain_101_00f5 {
     }
 }
 
-impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode, 0, 1> {
+impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_47439(
         ret: *mut ASTNode,
@@ -4026,7 +3988,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode, 0, 1> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_01869(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_01869(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_5_d4ec::grammar_ToString_string_ref_ASTNode_ref_f4b94(output, child);
@@ -4079,18 +4041,16 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode, 0, 1> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -4099,7 +4059,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitsNode, 0, 1> {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_5_d4ec::grammar_ParseCorpus_IRObject_ref_96d95(&raw mut child_node, child);
@@ -4339,7 +4299,7 @@ impl VectorDomain_115_6ea8 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b4bb5(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b4bb5(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_ToString_string_ref_ASTNode_ref_b938a(output, child);
@@ -4392,18 +4352,16 @@ impl VectorDomain_115_6ea8 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -4412,7 +4370,7 @@ impl VectorDomain_115_6ea8 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_ParseCorpus_IRObject_ref_73234(
@@ -4658,7 +4616,7 @@ impl VectorDomain_116_9071 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_26a9f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_26a9f(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_46_1_1619::grammar_ToString_string_ref_ASTNode_ref_bce60(output, child);
@@ -4711,18 +4669,16 @@ impl VectorDomain_116_9071 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -4731,7 +4687,7 @@ impl VectorDomain_116_9071 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_46_1_1619::grammar_ParseCorpus_IRObject_ref_1dce4(&raw mut child_node, child);
@@ -4878,7 +4834,7 @@ impl VectorDomain_116_9071 {
     }
 }
 
-impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 0, 1> {
+impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_6b42d<const N: i32>(
         ret: *mut ASTNode,
@@ -5022,18 +4978,16 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 0, 1> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -5042,7 +4996,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 0, 1> {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             StringLiteralDomain::<N>::ParseCorpus(&raw mut child_node, child);
@@ -5192,7 +5146,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 0, 1> {
     }
 }
 
-impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
+impl VectorDomain<118, NonemptyClassRangesNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_b1b36(
         ret: *mut ASTNode,
@@ -5292,7 +5246,7 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e4acf(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e4acf(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_50_0_7e5a::grammar_ToString_string_ref_ASTNode_ref_c6394(output, child);
@@ -5345,18 +5299,16 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -5365,7 +5317,7 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_50_0_7e5a::grammar_ParseCorpus_IRObject_ref_88341(&raw mut child_node, child);
@@ -5512,7 +5464,7 @@ impl VectorDomain_118_NonemptyClassRangesNode_0_1 {
     }
 }
 
-impl VectorDomain_119_ClassSetExpressionNode_0_1 {
+impl VectorDomain<119, ClassSetExpressionNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_e37db(
         ret: *mut ASTNode,
@@ -5612,7 +5564,7 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5eab3(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5eab3(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_55_0_cb66::grammar_ToString_string_ref_ASTNode_ref_be0ff(output, child);
@@ -5665,18 +5617,16 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -5685,7 +5635,7 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_55_0_cb66::grammar_ParseCorpus_IRObject_ref_93b41(&raw mut child_node, child);
@@ -5832,7 +5782,7 @@ impl VectorDomain_119_ClassSetExpressionNode_0_1 {
     }
 }
 
-impl<const ID: i32> VectorDomain<ID, ClassUnionNode, 0, 1> {
+impl<const ID: i32> VectorDomain<ID, ClassUnionNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_e1305(
         ret: *mut ASTNode,
@@ -5932,7 +5882,7 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode, 0, 1> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d86f7(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d86f7(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_56_0_0da9::grammar_ToString_string_ref_ASTNode_ref_5ef1d(output, child);
@@ -5985,18 +5935,16 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode, 0, 1> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -6005,7 +5953,7 @@ impl<const ID: i32> VectorDomain<ID, ClassUnionNode, 0, 1> {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_56_0_0da9::grammar_ParseCorpus_IRObject_ref_c920b(&raw mut child_node, child);
@@ -6294,18 +6242,16 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -6314,7 +6260,7 @@ impl<const ID: i32, ElementT: Copy> VectorDomain<ID, ElementT, 1, 1000> {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             grammar_TupleDomain_3a2e1::<N, T, ClassSetOperandNode>::grammar_ParseCorpus_IRObject_ref_ff3eb::<M>(
@@ -6551,7 +6497,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bdf5c(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bdf5c(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_ToString_string_ref_ASTNode_ref_9819e(
@@ -6609,18 +6555,16 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -6629,7 +6573,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             grammar_TupleDomain_4a293::<64, NonEmptyClassStringNode>::grammar_ParseCorpus_IRObject_ref_98736(
@@ -6777,7 +6721,7 @@ impl VectorDomain_136_ClassStringNode_1_1000 {
     }
 }
 
-impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
+impl VectorDomain<137, NonEmptyClassStringNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_eeb4a(
         ret: *mut ASTNode,
@@ -6877,7 +6821,7 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_df9a1(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_df9a1(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_65_5bb4::grammar_ToString_string_ref_ASTNode_ref_e1134(output, child);
@@ -6930,18 +6874,16 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -6950,7 +6892,7 @@ impl VectorDomain_137_NonEmptyClassStringNode_0_1 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_65_5bb4::grammar_ParseCorpus_IRObject_ref_cd2a6(&raw mut child_node, child);
@@ -7185,7 +7127,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b1a67(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b1a67(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             grammar_TupleDomain_4a293::<6, CharSet5>::grammar_ToString_string_ref_ASTNode_ref_83972(output, child);
@@ -7238,18 +7180,16 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -7258,7 +7198,7 @@ impl<const ID: i32> VectorDomain<ID, DecimalDigitNode, 1, 1000> {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             grammar_TupleDomain_4a293::<6, CharSet5>::grammar_ParseCorpus_IRObject_ref_93bcf(
@@ -7513,7 +7453,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_db2da(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_db2da(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_74_402b::grammar_ToString_string_ref_ASTNode_ref_25e77(output, child);
@@ -7566,18 +7506,16 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -7586,7 +7524,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_74_402b::grammar_ParseCorpus_IRObject_ref_aaee9(&raw mut child_node, child);
@@ -7741,7 +7679,7 @@ impl VectorDomain_71_DecimalDigitsSubNode2_0_1000 {
     }
 }
 
-impl VectorDomain_72_4687 {
+impl VectorDomain<72, NumericLiteralSeparatorNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_d86ff(
         ret: *mut ASTNode,
@@ -7827,7 +7765,7 @@ impl VectorDomain_72_4687 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_584e0(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_584e0(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             grammar_TupleDomain_4a293::<4, Literal1>::grammar_ToString_string_ref_ASTNode_ref_43e56(output, child);
@@ -7880,18 +7818,16 @@ impl VectorDomain_72_4687 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -7900,7 +7836,7 @@ impl VectorDomain_72_4687 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             grammar_TupleDomain_4a293::<4, Literal1>::grammar_ParseCorpus_IRObject_ref_ceca8(
@@ -8151,7 +8087,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_29745(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_29745(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_78_HexDigitNode_ab2e::grammar_ToString_string_ref_ASTNode_ref_be7d5(output, child);
@@ -8204,18 +8140,16 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -8224,7 +8158,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_78_HexDigitNode_ab2e::grammar_ParseCorpus_IRObject_ref_d59d0(&raw mut child_node, child);
@@ -8385,7 +8319,7 @@ impl VectorDomain_75_HexDigitsSubNode6_1_1000 {
     }
 }
 
-impl VectorDomain_76_HexDigitsSubNode8_0_1 {
+impl VectorDomain<76, HexDigitsSubNode8> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_f031e(
         ret: *mut ASTNode,
@@ -8485,7 +8419,7 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_66d98(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_66d98(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_77_5128::grammar_ToString_string_ref_ASTNode_ref_de4fa(output, child);
@@ -8538,18 +8472,16 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -8558,7 +8490,7 @@ impl VectorDomain_76_HexDigitsSubNode8_0_1 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_77_5128::grammar_ParseCorpus_IRObject_ref_70dd9(&raw mut child_node, child);
@@ -8793,7 +8725,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_12ee8(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_12ee8(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_ToString_string_ref_ASTNode_ref_2ea96(
@@ -8851,18 +8783,16 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -8871,7 +8801,7 @@ impl VectorDomain_81_AlternativeNode_1_1000 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             grammar_TupleDomain_4a293::<15, AlternativeSubNode12>::grammar_ParseCorpus_IRObject_ref_5dde1(
@@ -9104,7 +9034,7 @@ impl VectorDomain_82_TermNode_1_1000 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ae5e1(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ae5e1(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_ToString_string_ref_ASTNode_ref_73022(
@@ -9162,18 +9092,16 @@ impl VectorDomain_82_TermNode_1_1000 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 1
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1000
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 1
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1000
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -9182,7 +9110,7 @@ impl VectorDomain_82_TermNode_1_1000 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             VariantDomain_16_0_AssertionNode_TermSubNode14::grammar_ParseCorpus_IRObject_ref_911f3(
@@ -9328,7 +9256,7 @@ impl VectorDomain_82_TermNode_1_1000 {
     }
 }
 
-impl VectorDomain_83_QuantifierNode_0_1 {
+impl VectorDomain<83, QuantifierNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_d0d66(
         ret: *mut ASTNode,
@@ -9428,7 +9356,7 @@ impl VectorDomain_83_QuantifierNode_0_1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1578b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1578b(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_18_80c8::grammar_ToString_string_ref_ASTNode_ref_64d3d(output, child);
@@ -9481,18 +9409,16 @@ impl VectorDomain_83_QuantifierNode_0_1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -9501,7 +9427,7 @@ impl VectorDomain_83_QuantifierNode_0_1 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_18_80c8::grammar_ParseCorpus_IRObject_ref_ace35(&raw mut child_node, child);
@@ -9649,7 +9575,7 @@ impl VectorDomain_83_QuantifierNode_0_1 {
     }
 }
 
-impl VectorDomain_96_GroupSpecifierNode_0_1 {
+impl VectorDomain<96, GroupSpecifierNode> {
     #[inline]
     pub unsafe fn grammar_InitWithBudget_BitGenRef_i32_775ae(
         ret: *mut ASTNode,
@@ -9755,7 +9681,7 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ede73(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ede73(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_26_Literal4_GroupNameNode::grammar_ToString_string_ref_ASTNode_ref_27c16(output, child);
@@ -9808,18 +9734,16 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                < 0
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                > 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() < 0
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() > 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -9828,7 +9752,7 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
         let _result = rt::guard(&raw mut result);
         result.type_id = *__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut type_id);
         let child_nodes = variant_monostate_0335::emplace_vector_ASTNode_2_0(&raw mut result.children);
-        let range_1 = __Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut children);
+        let range_1 = __Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut children);
         for child in rt::each((*range_1).begin(), (*range_1).end()) {
             let mut child_node = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             TupleDomain_26_Literal4_GroupNameNode::grammar_ParseCorpus_IRObject_ref_517a5::<172>(
@@ -9983,9 +9907,9 @@ impl VectorDomain_96_GroupSpecifierNode_0_1 {
     }
 }
 
-impl<const ID: i32> VectorDomain<ID, Literal49, 0, 1> {
+impl<const ID: i32> VectorDomain<ID, Literal49> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1148d(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1148d(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             StringLiteralDomain::<179>::grammar_ToString_string_ref_ASTNode_ref_1e57e(output, child);
@@ -9995,7 +9919,7 @@ impl<const ID: i32> VectorDomain<ID, Literal49, 0, 1> {
 
 impl VectorDomain_129_479e {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_867cd(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_867cd(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_130_Literal14_aafa::grammar_ToString_string_ref_ASTNode_ref_f095f(output, child);
@@ -10005,7 +9929,7 @@ impl VectorDomain_129_479e {
 
 impl VectorDomain_131_7be2 {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3a77d(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3a77d(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             TupleDomain_132_Literal50_405f::grammar_ToString_string_ref_ASTNode_ref_50ebb(output, child);
@@ -10013,9 +9937,9 @@ impl VectorDomain_131_7be2 {
     }
 }
 
-impl VectorDomain_91_Literal4_0_1 {
+impl VectorDomain<91, Literal4> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3c998(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3c998(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             StringLiteralDomain::<172>::grammar_ToString_string_ref_ASTNode_ref_73851(output, child);
@@ -10023,9 +9947,9 @@ impl VectorDomain_91_Literal4_0_1 {
     }
 }
 
-impl VectorDomain_92_Literal41_0_1 {
+impl VectorDomain<92, Literal41> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_eb0d8(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_eb0d8(output: *mut basic_string<i8>, val: *const ASTNode) {
         let range_1 = get_vector_ASTNode_ed5d(&raw const (*val).children);
         for child in rt::each(vector_ASTNode::begin_const(range_1).__i_, vector_ASTNode::end_const(range_1).__i_) {
             StringLiteralDomain::<156>::grammar_ToString_string_ref_ASTNode_ref_26d49(output, child);
@@ -10393,12 +10317,12 @@ impl TupleDomain_94_Literal42_eb3c {
                             prng,
                             generation_budget / 5,
                         );
-                        VectorDomain_92_Literal41_0_1::grammar_InitWithBudget_BitGenRef_i32_6b42d::<156>(
+                        <VectorDomain<92, Literal41>>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<156>(
                             a_3.add(2),
                             prng,
                             generation_budget / 5,
                         );
-                        VectorDomain_93_DecimalDigitsNode_0_1::grammar_InitWithBudget_BitGenRef_i32_47439(
+                        <VectorDomain<93, DecimalDigitsNode>>::grammar_InitWithBudget_BitGenRef_i32_47439(
                             a_3.add(3),
                             prng,
                             generation_budget / 5,
@@ -10467,7 +10391,7 @@ impl TupleDomain_94_Literal42_eb3c {
     }
 
     #[inline]
-    pub unsafe fn ToString(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn ToString(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_5_Lambda_Lambda_54_0046f(TupleDomain_94_Literal42_eb3c_ToString_Lambda { output, val });
     }
 
@@ -10523,16 +10447,15 @@ impl TupleDomain_94_Literal42_eb3c {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 5
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 5
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -10700,7 +10623,7 @@ impl grammar_TupleDomain_4a293<13, DisjunctionNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ec264(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ec264(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_af7b4(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             13,
             DisjunctionNode,
@@ -10757,16 +10680,15 @@ impl grammar_TupleDomain_4a293<13, DisjunctionNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -10939,7 +10861,7 @@ impl grammar_TupleDomain_4a293<0, CharSet0> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f93dd(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f93dd(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_28b34(grammar_TupleDomain_ToString_Lambda_453_88bad::<0, CharSet0> {
             output,
             val,
@@ -10993,16 +10915,15 @@ impl grammar_TupleDomain_4a293<0, CharSet0> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -11126,7 +11047,7 @@ impl grammar_TupleDomain_4a293<10, HexDigitsNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4214b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4214b(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_edc10(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             10,
             HexDigitsNode,
@@ -11183,16 +11104,15 @@ impl grammar_TupleDomain_4a293<10, HexDigitsNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -11364,7 +11284,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d874b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d874b(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_c4846(TupleDomain_100_Literal46_AsciiLetterNode_ToString_Lambda {
             output,
             val,
@@ -11428,16 +11348,15 @@ impl TupleDomain_100_Literal46_AsciiLetterNode {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -11624,7 +11543,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, RegExpUnicodeEscape
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8038d(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8038d(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_b1bd1::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
             ID,
             CharSet15,
@@ -11683,16 +11602,15 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, RegExpUnicodeEscape
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -11878,7 +11796,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, UnicodeLeadSurrogateNode, Unic
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4fe55(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4fe55(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_42189::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
             ID,
             UnicodeLeadSurrogateNode,
@@ -11952,16 +11870,15 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, UnicodeLeadSurrogateNode, Unic
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -12141,7 +12058,7 @@ impl TupleDomain_106_Literal33_efb2 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_2c472(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_2c472(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_2f156(TupleDomain_106_Literal33_efb2_ToString_Lambda {
             output,
             val,
@@ -12203,16 +12120,15 @@ impl TupleDomain_106_Literal33_efb2 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -12387,7 +12303,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, Literal33, El
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_91469<const N: i32>(
-        output: *mut string,
+        output: *mut basic_string<i8>,
         val: *const ASTNode,
     ) {
         internal_ApplyIndex_Lambda_54_51c1f::<ID, ElementT1, N>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
@@ -12461,16 +12377,15 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, Literal33, El
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -12653,7 +12568,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, Literal33, Hex4DigitsNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5f135(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5f135(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_cb443::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
             ID,
             Literal33,
@@ -12727,16 +12642,15 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, Literal33, Hex4DigitsNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -12921,7 +12835,7 @@ impl<const ID: i32> grammar_TupleDomain_e2ca9<ID, Literal34, CodePointNode, Lite
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_25323(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_25323(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_aa9d7::<ID>(grammar_TupleDomain_ToString_Lambda_453_454e9::<
             ID,
             Literal34,
@@ -12998,16 +12912,15 @@ impl<const ID: i32> grammar_TupleDomain_e2ca9<ID, Literal34, CodePointNode, Lite
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 3
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 3
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -13189,7 +13102,7 @@ impl TupleDomain_113_CharSet18_5027 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_39c7f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_39c7f(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_e427e(TupleDomain_113_CharSet18_5027_ToString_Lambda {
             output,
             val,
@@ -13251,16 +13164,15 @@ impl TupleDomain_113_CharSet18_5027 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -13423,7 +13335,7 @@ impl TupleDomain_114_6754 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8c21c(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8c21c(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_a7675(TupleDomain_114_6754_ToString_Lambda {
             output,
             val,
@@ -13485,16 +13397,15 @@ impl TupleDomain_114_6754 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 3
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 3
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -13674,7 +13585,7 @@ impl TupleDomain_12_HexDigitNode_4818 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_80d7f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_80d7f(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_c0e48(TupleDomain_12_HexDigitNode_4818_ToString_Lambda {
             output,
             val,
@@ -13736,16 +13647,15 @@ impl TupleDomain_12_HexDigitNode_4818 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -13913,7 +13823,7 @@ impl TupleDomain_120_a45e {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5b970(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5b970(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_92ffa(TupleDomain_120_a45e_ToString_Lambda {
             output,
             val,
@@ -13964,16 +13874,15 @@ impl TupleDomain_120_a45e {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -14147,7 +14056,7 @@ impl TupleDomain_121_6442 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_aef29(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_aef29(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_7c7be(TupleDomain_121_6442_ToString_Lambda {
             output,
             val,
@@ -14198,16 +14107,15 @@ impl TupleDomain_121_6442 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -14383,7 +14291,7 @@ impl TupleDomain_122_e1ec {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1cfdc(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_1cfdc(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_425fa(TupleDomain_122_e1ec_ToString_Lambda {
             output,
             val,
@@ -14434,16 +14342,15 @@ impl TupleDomain_122_e1ec {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -14625,7 +14532,7 @@ impl TupleDomain_123_c113 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8f3c7(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8f3c7(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_50e57(TupleDomain_123_c113_ToString_Lambda {
             output,
             val,
@@ -14676,16 +14583,15 @@ impl TupleDomain_123_c113 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -14864,7 +14770,7 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_68c05(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_68c05(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_1294f(TupleDomain_124_CharSet15_ClassEscapeNode_ToString_Lambda {
             output,
             val,
@@ -14917,16 +14823,15 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -15028,7 +14933,7 @@ impl TupleDomain_126_e499 {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_125_ClassUnionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e1305(
+                        <VectorDomain<125, ClassUnionNode>>::grammar_InitWithBudget_BitGenRef_i32_e1305(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -15098,7 +15003,7 @@ impl TupleDomain_126_e499 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a0d83(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a0d83(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_9ff49(TupleDomain_126_e499_ToString_Lambda {
             output,
             val,
@@ -15160,16 +15065,15 @@ impl TupleDomain_126_e499 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -15269,7 +15173,7 @@ impl TupleDomain_128_d4a7 {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_127_ClassUnionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e1305(
+                        <VectorDomain<127, ClassUnionNode>>::grammar_InitWithBudget_BitGenRef_i32_e1305(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -15352,7 +15256,7 @@ impl TupleDomain_128_d4a7 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_71274(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_71274(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_6db6d(TupleDomain_128_d4a7_ToString_Lambda {
             output,
             val,
@@ -15403,16 +15307,15 @@ impl TupleDomain_128_d4a7 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -15645,16 +15548,15 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Cl
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -15759,7 +15661,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
                     __begin_: {
                         let a_3 = t_2.p() as *mut ASTNode;
                         StringLiteralDomain::<176>::InitWithBudget(a_3, prng, generation_budget / 4);
-                        VectorDomain::<N, Literal49, 0, 1>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<179>(
+                        <VectorDomain<N, Literal49>>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<179>(
                             a_3.add(1),
                             prng,
                             generation_budget / 4,
@@ -15848,7 +15750,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
 
     #[inline]
     pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c40a3<const N: i32>(
-        output: *mut string,
+        output: *mut basic_string<i8>,
         val: *const ASTNode,
     ) {
         internal_ApplyIndex_Lambda_54_c3227::<ID, ElementT1, N>(grammar_TupleDomain_ToString_Lambda_453_9d5d5::<
@@ -15932,16 +15834,15 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_4d989<ID, Literal9, Ele
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -16128,7 +16029,7 @@ impl TupleDomain_135_CharSet15_1ad9 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_76042(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_76042(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_c7220(TupleDomain_135_CharSet15_1ad9_ToString_Lambda {
             output,
             val,
@@ -16190,16 +16091,15 @@ impl TupleDomain_135_CharSet15_1ad9 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -16380,7 +16280,7 @@ impl TupleDomain_138_CharSet15_53f1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3961c(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_3961c(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_8e79c(TupleDomain_138_CharSet15_53f1_ToString_Lambda {
             output,
             val,
@@ -16431,16 +16331,15 @@ impl TupleDomain_138_CharSet15_53f1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -16610,7 +16509,7 @@ impl TupleDomain_139_CharSet15_fabd {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5f0df(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5f0df(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_7d8a7(TupleDomain_139_CharSet15_fabd_ToString_Lambda {
             output,
             val,
@@ -16672,16 +16571,15 @@ impl TupleDomain_139_CharSet15_fabd {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -16850,7 +16748,7 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_12a4a(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_12a4a(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_f2965(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             14,
             DisjunctionSubNode11,
@@ -16907,16 +16805,15 @@ impl grammar_TupleDomain_4a293<14, DisjunctionSubNode11> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -17201,16 +17098,15 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, CharSet15, El
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -17388,7 +17284,7 @@ impl grammar_TupleDomain_4a293<15, AlternativeSubNode12> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_2ea96(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_2ea96(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_551ce(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             15,
             AlternativeSubNode12,
@@ -17445,16 +17341,15 @@ impl grammar_TupleDomain_4a293<15, AlternativeSubNode12> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -17560,7 +17455,7 @@ impl TupleDomain_18_80c8 {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_91_Literal4_0_1::grammar_InitWithBudget_BitGenRef_i32_6b42d::<172>(
+                        <VectorDomain<91, Literal4>>::grammar_InitWithBudget_BitGenRef_i32_6b42d::<172>(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -17630,7 +17525,7 @@ impl TupleDomain_18_80c8 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_64d3d(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_64d3d(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_d9029(TupleDomain_18_80c8_ToString_Lambda {
             output,
             val,
@@ -17692,16 +17587,15 @@ impl TupleDomain_18_80c8 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -17868,7 +17762,7 @@ impl grammar_TupleDomain_4a293<21, CharSet10> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8ab72(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8ab72(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_28cab(grammar_TupleDomain_ToString_Lambda_453_88bad::<21, CharSet10> {
             output,
             val,
@@ -17922,16 +17816,15 @@ impl grammar_TupleDomain_4a293<21, CharSet10> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -18059,7 +17952,7 @@ impl grammar_TupleDomain_4a293<22, SourceCharacterNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_32bb1(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_32bb1(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_9dde9(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             22,
             SourceCharacterNode,
@@ -18130,16 +18023,15 @@ impl grammar_TupleDomain_4a293<22, SourceCharacterNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -18312,7 +18204,7 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_020e1(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_020e1(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_111f2(grammar_TupleDomain_ToString_Lambda_453_88bad::<25, CharSet11> {
             output,
             val,
@@ -18366,16 +18258,15 @@ impl grammar_TupleDomain_4a293<25, CharSet11> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -18566,16 +18457,15 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_3a2e1<ID, ElementT0, Gr
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -18751,7 +18641,7 @@ impl TupleDomain_27_Literal5_64ea {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_aad19(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_aad19(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_394d7(TupleDomain_27_Literal5_64ea_ToString_Lambda {
             output,
             val,
@@ -18813,16 +18703,15 @@ impl TupleDomain_27_Literal5_64ea {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 3
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 3
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -19005,7 +18894,7 @@ impl TupleDomain_28_dfe9 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_cd3a3(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_cd3a3(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_28896(TupleDomain_28_dfe9_ToString_Lambda {
             output,
             val,
@@ -19056,16 +18945,15 @@ impl TupleDomain_28_dfe9 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -19232,7 +19120,7 @@ impl grammar_TupleDomain_4a293<3, CharSet4> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_42ca2(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_42ca2(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_95fc1(grammar_TupleDomain_ToString_Lambda_453_88bad::<3, CharSet4> {
             output,
             val,
@@ -19286,16 +19174,15 @@ impl grammar_TupleDomain_4a293<3, CharSet4> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -19418,7 +19305,7 @@ impl grammar_TupleDomain_4a293<32, CharSet12> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_52b0f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_52b0f(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_574d0(grammar_TupleDomain_ToString_Lambda_453_88bad::<32, CharSet12> {
             output,
             val,
@@ -19472,16 +19359,15 @@ impl grammar_TupleDomain_4a293<32, CharSet12> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -19606,7 +19492,7 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_31954(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_31954(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_28115(grammar_TupleDomain_ToString_Lambda_453_88bad::<33, CharSet13> {
             output,
             val,
@@ -19660,16 +19546,15 @@ impl grammar_TupleDomain_4a293<33, CharSet13> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -19791,7 +19676,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, Hex4DigitsNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_abf71(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_abf71(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_665a9::<ID>(
             grammar_TupleDomain_ToString_Lambda_453_88bad::<ID, Hex4DigitsNode> {
                 output,
@@ -19860,16 +19745,15 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, Hex4DigitsNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -19975,7 +19859,7 @@ impl TupleDomain_38_3abc {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_112_DecimalDigitsNode_0_1::grammar_InitWithBudget_BitGenRef_i32_47439(
+                        <VectorDomain<112, DecimalDigitsNode>>::grammar_InitWithBudget_BitGenRef_i32_47439(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -20054,7 +19938,7 @@ impl TupleDomain_38_3abc {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4be07(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4be07(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_a103f(TupleDomain_38_3abc_ToString_Lambda {
             output,
             val,
@@ -20105,16 +19989,15 @@ impl TupleDomain_38_3abc {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -20274,7 +20157,7 @@ impl grammar_TupleDomain_4a293<4, Literal1> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_43e56(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_43e56(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_0dcfe(grammar_TupleDomain_ToString_Lambda_453_88bad::<4, Literal1> {
             output,
             val,
@@ -20339,16 +20222,15 @@ impl grammar_TupleDomain_4a293<4, Literal1> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -20521,7 +20403,7 @@ impl grammar_TupleDomain_4a293<41, UnicodePropertyNameCharactersNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ee959(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ee959(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_dff88(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             41,
             UnicodePropertyNameCharactersNode,
@@ -20578,16 +20460,15 @@ impl grammar_TupleDomain_4a293<41, UnicodePropertyNameCharactersNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -20765,7 +20646,7 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f7f64(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f7f64(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_fe503(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             42,
             UnicodePropertyNameCharactersSubNode45,
@@ -20822,16 +20703,15 @@ impl grammar_TupleDomain_4a293<42, UnicodePropertyNameCharactersSubNode45> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -21007,7 +20887,7 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, UnicodePropertyValueCharacters
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d61f5(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d61f5(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_ac5d1::<ID>(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             ID,
             UnicodePropertyValueCharactersNode,
@@ -21064,16 +20944,15 @@ impl<const ID: i32> grammar_TupleDomain_4a293<ID, UnicodePropertyValueCharacters
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -21251,7 +21130,7 @@ impl grammar_TupleDomain_4a293<45, UnicodePropertyValueCharactersSubNode46> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_76b60(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_76b60(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_c55f5(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             45,
             UnicodePropertyValueCharactersSubNode46,
@@ -21308,16 +21187,15 @@ impl grammar_TupleDomain_4a293<45, UnicodePropertyValueCharactersSubNode46> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -21504,7 +21382,7 @@ impl TupleDomain_5_d4ec {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f4b94(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f4b94(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_ed3f0(TupleDomain_5_d4ec_ToString_Lambda {
             output,
             val,
@@ -21555,16 +21433,15 @@ impl TupleDomain_5_d4ec {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -21814,16 +21691,15 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_3a2e1<ID, ClassSetOpera
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -22007,7 +21883,7 @@ impl TupleDomain_59_29f1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b7251(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b7251(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_6a78d(TupleDomain_59_29f1_ToString_Lambda {
             output,
             val,
@@ -22069,16 +21945,15 @@ impl TupleDomain_59_29f1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 3
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 3
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -22245,7 +22120,7 @@ impl grammar_TupleDomain_4a293<6, CharSet5> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_83972(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_83972(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_b62d0(grammar_TupleDomain_ToString_Lambda_453_88bad::<6, CharSet5> {
             output,
             val,
@@ -22299,16 +22174,15 @@ impl grammar_TupleDomain_4a293<6, CharSet5> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -22432,7 +22306,7 @@ impl TupleDomain_62_CharSet15_413b {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c804a(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c804a(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_00283(TupleDomain_62_CharSet15_413b_ToString_Lambda {
             output,
             val,
@@ -22494,16 +22368,15 @@ impl TupleDomain_62_CharSet15_413b {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -22672,7 +22545,7 @@ impl grammar_TupleDomain_4a293<63, ClassStringDisjunctionContentsSubNode66> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_524d5(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_524d5(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_9cac6(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             63,
             ClassStringDisjunctionContentsSubNode66,
@@ -22729,16 +22602,15 @@ impl grammar_TupleDomain_4a293<63, ClassStringDisjunctionContentsSubNode66> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -22914,7 +22786,7 @@ impl grammar_TupleDomain_4a293<64, NonEmptyClassStringNode> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_9819e(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_9819e(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_0418e(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             64,
             NonEmptyClassStringNode,
@@ -22985,16 +22857,15 @@ impl grammar_TupleDomain_4a293<64, NonEmptyClassStringNode> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -23100,7 +22971,7 @@ impl TupleDomain_65_5bb4 {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_InitWithBudget_BitGenRef_i32_eeb4a(
+                        <VectorDomain<137, NonEmptyClassStringNode>>::grammar_InitWithBudget_BitGenRef_i32_eeb4a(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -23170,7 +23041,7 @@ impl TupleDomain_65_5bb4 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e1134(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e1134(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_4e484(TupleDomain_65_5bb4_ToString_Lambda {
             output,
             val,
@@ -23232,16 +23103,15 @@ impl TupleDomain_65_5bb4 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -23408,7 +23278,7 @@ impl grammar_TupleDomain_4a293<69, CharSet17> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b7eb3(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b7eb3(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_c3ec2(grammar_TupleDomain_ToString_Lambda_453_88bad::<69, CharSet17> {
             output,
             val,
@@ -23462,16 +23332,15 @@ impl grammar_TupleDomain_4a293<69, CharSet17> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -23596,7 +23465,7 @@ impl grammar_TupleDomain_4a293<7, CharSet6> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_363ef(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_363ef(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_567f7(grammar_TupleDomain_ToString_Lambda_453_88bad::<7, CharSet6> {
             output,
             val,
@@ -23650,16 +23519,15 @@ impl grammar_TupleDomain_4a293<7, CharSet6> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -23710,7 +23578,7 @@ impl TupleDomain_74_402b {
                 initializer_list::<ASTNode> {
                     __begin_: {
                         let a_3 = t_2.p() as *mut ASTNode;
-                        VectorDomain_72_4687::grammar_InitWithBudget_BitGenRef_i32_d86ff(
+                        <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_InitWithBudget_BitGenRef_i32_d86ff(
                             a_3,
                             prng,
                             generation_budget / 2,
@@ -23796,7 +23664,7 @@ impl TupleDomain_74_402b {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_25e77(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_25e77(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_e18ce(TupleDomain_74_402b_ToString_Lambda {
             output,
             val,
@@ -23847,16 +23715,15 @@ impl TupleDomain_74_402b {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -24026,7 +23893,7 @@ impl TupleDomain_77_5128 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_de4fa(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_de4fa(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_18acf(TupleDomain_77_5128_ToString_Lambda {
             output,
             val,
@@ -24088,16 +23955,15 @@ impl TupleDomain_77_5128 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -24197,7 +24063,7 @@ impl TupleDomain_78_HexDigitNode_ab2e {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_76_HexDigitsSubNode8_0_1::grammar_InitWithBudget_BitGenRef_i32_f031e(
+                        <VectorDomain<76, HexDigitsSubNode8>>::grammar_InitWithBudget_BitGenRef_i32_f031e(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -24276,7 +24142,7 @@ impl TupleDomain_78_HexDigitNode_ab2e {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_be7d5(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_be7d5(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_02e7e(TupleDomain_78_HexDigitNode_ab2e_ToString_Lambda {
             output,
             val,
@@ -24327,16 +24193,15 @@ impl TupleDomain_78_HexDigitNode_ab2e {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -24503,7 +24368,7 @@ impl grammar_TupleDomain_4a293<8, CharSet7> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_26fd7(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_26fd7(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_c9fc1(grammar_TupleDomain_ToString_Lambda_453_88bad::<8, CharSet7> {
             output,
             val,
@@ -24557,16 +24422,15 @@ impl grammar_TupleDomain_4a293<8, CharSet7> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -24622,7 +24486,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
                             prng,
                             generation_budget / 2,
                         );
-                        VectorDomain_83_QuantifierNode_0_1::grammar_InitWithBudget_BitGenRef_i32_d0d66(
+                        <VectorDomain<83, QuantifierNode>>::grammar_InitWithBudget_BitGenRef_i32_d0d66(
                             a_3.add(1),
                             prng,
                             generation_budget / 2,
@@ -24692,7 +24556,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a7cf8(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_a7cf8(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_4d3ee(TupleDomain_84_AtomNode_TermSubNode13_ToString_Lambda {
             output,
             val,
@@ -24754,16 +24618,15 @@ impl TupleDomain_84_AtomNode_TermSubNode13 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -24998,16 +24861,15 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_e2ca9<ID, ElementT0, Di
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 3
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 3
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -25186,7 +25048,7 @@ impl grammar_TupleDomain_4a293<9, HexDigitsSubNode5> {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e0f7c(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_e0f7c(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_1_Lambda_Lambda_54_660c6(grammar_TupleDomain_ToString_Lambda_453_88bad::<
             9,
             HexDigitsSubNode5,
@@ -25243,16 +25105,15 @@ impl grammar_TupleDomain_4a293<9, HexDigitsSubNode5> {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -25437,7 +25298,7 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_20516(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_20516(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_6b44b(TupleDomain_95_CharSet15_AtomEscapeNode_ToString_Lambda {
             output,
             val,
@@ -25488,16 +25349,15 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 2
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 2
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -25595,7 +25455,7 @@ impl TupleDomain_97_Literal43_cdeb {
                     __begin_: {
                         let a_3 = t_2.p() as *mut ASTNode;
                         StringLiteralDomain::<147>::InitWithBudget(a_3, prng, generation_budget / 4);
-                        VectorDomain_96_GroupSpecifierNode_0_1::grammar_InitWithBudget_BitGenRef_i32_775ae(
+                        <VectorDomain<96, GroupSpecifierNode>>::grammar_InitWithBudget_BitGenRef_i32_775ae(
                             a_3.add(1),
                             prng,
                             generation_budget / 4,
@@ -25667,7 +25527,7 @@ impl TupleDomain_97_Literal43_cdeb {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_33777(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_33777(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_4_Lambda_Lambda_54_9db49(TupleDomain_97_Literal43_cdeb_ToString_Lambda {
             output,
             val,
@@ -25729,16 +25589,15 @@ impl TupleDomain_97_Literal43_cdeb {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 4
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 4
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -26487,7 +26346,7 @@ impl TupleDomain_126_e499_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain_125_ClassUnionNode_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<125, ClassUnionNode>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26547,7 +26406,7 @@ impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain::<M, U, 0, 1>::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<M, U>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26623,7 +26482,7 @@ impl<const ID: i32, ElementT1: Copy>
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain::<N, Literal49, 0, 1>::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<N, Literal49>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26688,7 +26547,7 @@ impl TupleDomain_18_80c8_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain_91_Literal4_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<91, Literal4>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26894,7 +26753,7 @@ impl TupleDomain_65_5bb4_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain_137_NonEmptyClassStringNode_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<137, NonEmptyClassStringNode>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -26929,7 +26788,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain_83_QuantifierNode_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<83, QuantifierNode>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -27002,13 +26861,13 @@ impl TupleDomain_94_Literal42_eb3c_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I_2.to_usize::<1>() as i32);
         }
-        if VectorDomain_92_Literal41_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<92, Literal41>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_3.to_usize::<2>(),
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I_3.to_usize::<2>() as i32);
         }
-        if VectorDomain_93_DecimalDigitsNode_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<93, DecimalDigitsNode>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_4.to_usize::<3>(),
         )) {
@@ -27038,7 +26897,7 @@ impl TupleDomain_97_Literal43_cdeb_Mutate_Lambda_432 {
         )) {
             vector_i32::__Cr_push_back_T_780bf((*this).mutables, I.to_usize::<0>() as i32);
         }
-        if VectorDomain_96_GroupSpecifierNode_0_1::IsMutable(vector_ASTNode::op_index(
+        if <VectorDomain<96, GroupSpecifierNode>>::IsMutable(vector_ASTNode::op_index(
             get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) {
@@ -27805,7 +27664,7 @@ impl TupleDomain_126_e499_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_125_ClassUnionNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
+            <VectorDomain<125, ClassUnionNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -27830,7 +27689,7 @@ impl TupleDomain_128_d4a7_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_127_ClassUnionNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
+            <VectorDomain<127, ClassUnionNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e3b51(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -27904,9 +27763,7 @@ impl<const ID: i32, ElementT1: Copy>
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain::<N, Literal49, 0, 1>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<
-                179,
-            >(
+            <VectorDomain<N, Literal49>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<179>(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28078,7 +27935,7 @@ impl TupleDomain_18_80c8_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_91_Literal4_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<172>(
+            <VectorDomain<91, Literal4>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<172>(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28307,7 +28164,7 @@ impl TupleDomain_38_3abc_Mutate_Lambda_443 {
             grammar_TupleDomain_4a293::<7, CharSet6>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a5d4c(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_112_DecimalDigitsNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            <VectorDomain<112, DecimalDigitsNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
     }
 }
@@ -28582,7 +28439,7 @@ impl TupleDomain_65_5bb4_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a509f(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            <VectorDomain<137, NonEmptyClassStringNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a509f(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
     }
 }
@@ -28625,12 +28482,7 @@ impl TupleDomain_74_402b_Mutate_Lambda_443 {
     #[inline]
     pub unsafe fn call_c04c(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
         if *(*this).choice as usize == I.to_usize::<0>() {
-            VectorDomain_72_4687::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_40304(
-                vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()),
-                *(*this).prng,
-                (*this).metadata,
-                *(*this).only_shrink,
-            );
+            <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_40304(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
             VectorDomain_73_DecimalDigitNode_1_1000::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_ce68b(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
@@ -28657,7 +28509,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_Mutate_Lambda_443 {
             grammar_TupleDomain_4a293::<8, CharSet7>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_a554f(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I.to_usize::<0>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_76_HexDigitsSubNode8_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b3234(
+            <VectorDomain<76, HexDigitsSubNode8>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_b3234(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28699,7 +28551,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_83_QuantifierNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_616d4(
+            <VectorDomain<83, QuantifierNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_616d4(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_2.to_usize::<1>(),
@@ -28789,7 +28641,7 @@ impl TupleDomain_94_Literal42_eb3c_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_3.to_usize::<2>() {
-            VectorDomain_92_Literal41_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<156>(
+            <VectorDomain<92, Literal41>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_e8765::<156>(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_3.to_usize::<2>(),
@@ -28800,7 +28652,7 @@ impl TupleDomain_94_Literal42_eb3c_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_4.to_usize::<3>() {
-            VectorDomain_93_DecimalDigitsNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(
+            <VectorDomain<93, DecimalDigitsNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_caf25(
                 vector_ASTNode::op_index(
                     get_vector_ASTNode_5f90(&raw mut (*(*this).val).children),
                     I_4.to_usize::<3>(),
@@ -28867,7 +28719,7 @@ impl TupleDomain_97_Literal43_cdeb_Mutate_Lambda_443 {
             );
         }
         if *(*this).choice as usize == I_2.to_usize::<1>() {
-            VectorDomain_96_GroupSpecifierNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_2b749(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
+            <VectorDomain<96, GroupSpecifierNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_2b749(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_2.to_usize::<1>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
         }
         if *(*this).choice as usize == I_3.to_usize::<2>() {
             grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_c58a2(vector_ASTNode::op_index(get_vector_ASTNode_5f90(&raw mut (*(*this).val).children), I_3.to_usize::<2>()), *(*this).prng, (*this).metadata, *(*this).only_shrink);
@@ -28888,7 +28740,7 @@ impl TupleDomain_97_Literal43_cdeb_Mutate_Lambda_443 {
 
 impl TupleDomain_130_Literal14_aafa {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f095f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f095f(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_abc0c(TupleDomain_130_Literal14_aafa_ToString_Lambda {
             output,
             val,
@@ -28899,7 +28751,7 @@ impl TupleDomain_130_Literal14_aafa {
 
 impl TupleDomain_132_Literal50_405f {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_50ebb(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_50ebb(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_9c274(TupleDomain_132_Literal50_405f_ToString_Lambda {
             output,
             val,
@@ -28910,7 +28762,7 @@ impl TupleDomain_132_Literal50_405f {
 
 impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, Literal11> {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bad6f(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bad6f(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_Lambda_54_3feb5::<ID>(grammar_TupleDomain_ToString_Lambda_453_1a407::<
             ID,
             CharSet15,
@@ -28925,7 +28777,7 @@ impl<const ID: i32> grammar_TupleDomain_3a2e1<ID, CharSet15, Literal11> {
 
 impl TupleDomain_26_Literal4_GroupNameNode {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_27c16(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_27c16(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_2ac16(TupleDomain_26_Literal4_GroupNameNode_ToString_Lambda {
             output,
             val,
@@ -28936,7 +28788,7 @@ impl TupleDomain_26_Literal4_GroupNameNode {
 
 impl TupleDomain_57_7c6f {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0d43d(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0d43d(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_a15cf(TupleDomain_57_7c6f_ToString_Lambda {
             output,
             val,
@@ -28947,7 +28799,7 @@ impl TupleDomain_57_7c6f {
 
 impl TupleDomain_58_1419 {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_14118(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_14118(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_5835f(TupleDomain_58_1419_ToString_Lambda {
             output,
             val,
@@ -28958,7 +28810,7 @@ impl TupleDomain_58_1419 {
 
 impl TupleDomain_86_CharSet15_Literal35 {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_db866(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_db866(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_974a8(TupleDomain_86_CharSet15_Literal35_ToString_Lambda {
             output,
             val,
@@ -28969,7 +28821,7 @@ impl TupleDomain_86_CharSet15_Literal35 {
 
 impl TupleDomain_87_Literal36_9c04 {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d3bdc(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d3bdc(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_366c9(TupleDomain_87_Literal36_9c04_ToString_Lambda {
             output,
             val,
@@ -28980,7 +28832,7 @@ impl TupleDomain_87_Literal36_9c04 {
 
 impl TupleDomain_88_Literal38_6cdb {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_2de07(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_2de07(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_df452(TupleDomain_88_Literal38_6cdb_ToString_Lambda {
             output,
             val,
@@ -28991,7 +28843,7 @@ impl TupleDomain_88_Literal38_6cdb {
 
 impl TupleDomain_89_Literal39_65fb {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_54308(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_54308(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_ffd63(TupleDomain_89_Literal39_65fb_ToString_Lambda {
             output,
             val,
@@ -29002,7 +28854,7 @@ impl TupleDomain_89_Literal39_65fb {
 
 impl TupleDomain_90_Literal40_ea90 {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8c798(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8c798(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_e2c17(TupleDomain_90_Literal40_ea90_ToString_Lambda {
             output,
             val,
@@ -29013,7 +28865,7 @@ impl TupleDomain_90_Literal40_ea90 {
 
 impl TupleDomain_98_Literal44_7329 {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5274a(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5274a(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_3_Lambda_Lambda_54_17d75(TupleDomain_98_Literal44_7329_ToString_Lambda {
             output,
             val,
@@ -29024,7 +28876,7 @@ impl TupleDomain_98_Literal44_7329 {
 
 impl TupleDomain_99_Literal45_GroupNameNode {
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7f117(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7f117(output: *mut basic_string<i8>, val: *const ASTNode) {
         internal_ApplyIndex_2_Lambda_Lambda_54_b2c7c(TupleDomain_99_Literal45_GroupNameNode_ToString_Lambda {
             output,
             val,
@@ -29036,7 +28888,7 @@ impl TupleDomain_99_Literal45_GroupNameNode {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ToString_Lambda_453_1a407<const ID: i32, ElementT0, ElementT1> {
-    pub output: *mut string,
+    pub output: *mut basic_string<i8>,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
 }
@@ -29053,7 +28905,7 @@ pub type TupleDomain_85_CharSet15_Literal11_ToString_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ToString_Lambda_453_9d5d5<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
-    pub output: *mut string,
+    pub output: *mut basic_string<i8>,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
 }
@@ -29075,7 +28927,7 @@ pub type TupleDomain_126_e499_ToString_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ToString_Lambda_453_88bad<const ID: i32, ElementT0> {
-    pub output: *mut string,
+    pub output: *mut basic_string<i8>,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<ElementT0>,
 }
@@ -29095,7 +28947,7 @@ pub type TupleDomain_109_Literal33_bb28_ToString_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ToString_Lambda_453_454e9<const ID: i32, ElementT0, ElementT1, ElementT2> {
-    pub output: *mut string,
+    pub output: *mut basic_string<i8>,
     pub val: *const ASTNode,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
 }
@@ -29203,7 +29055,7 @@ pub type TupleDomain_128_d4a7_ToString_Lambda =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TupleDomain_94_Literal42_eb3c_ToString_Lambda {
-    pub output: *mut string,
+    pub output: *mut basic_string<i8>,
     pub val: *const ASTNode,
 }
 
@@ -29727,7 +29579,7 @@ impl TupleDomain_126_e499_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_125_ClassUnionNode_0_1::grammar_ToString_string_ref_ASTNode_ref_d86f7(
+        <VectorDomain<125, ClassUnionNode>>::grammar_ToString_string_ref_ASTNode_ref_d86f7(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -29747,7 +29599,7 @@ impl TupleDomain_128_d4a7_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_127_ClassUnionNode_0_1::grammar_ToString_string_ref_ASTNode_ref_d86f7(
+        <VectorDomain<127, ClassUnionNode>>::grammar_ToString_string_ref_ASTNode_ref_d86f7(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -29831,7 +29683,7 @@ impl<const ID: i32, ElementT1: Copy>
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain::<N, Literal49, 0, 1>::grammar_ToString_string_ref_ASTNode_ref_1148d(
+        <VectorDomain<N, Literal49>>::grammar_ToString_string_ref_ASTNode_ref_1148d(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -29981,7 +29833,7 @@ impl TupleDomain_18_80c8_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_91_Literal4_0_1::grammar_ToString_string_ref_ASTNode_ref_3c998(
+        <VectorDomain<91, Literal4>>::grammar_ToString_string_ref_ASTNode_ref_3c998(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30185,7 +30037,7 @@ impl TupleDomain_38_3abc_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_112_DecimalDigitsNode_0_1::grammar_ToString_string_ref_ASTNode_ref_01869(
+        <VectorDomain<112, DecimalDigitsNode>>::grammar_ToString_string_ref_ASTNode_ref_01869(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30447,7 +30299,7 @@ impl TupleDomain_65_5bb4_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_ToString_string_ref_ASTNode_ref_df9a1(
+        <VectorDomain<137, NonEmptyClassStringNode>>::grammar_ToString_string_ref_ASTNode_ref_df9a1(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30492,7 +30344,7 @@ impl grammar_TupleDomain_ToString_Lambda_453_88bad<7, CharSet6> {
 impl TupleDomain_74_402b_ToString_Lambda {
     #[inline]
     pub unsafe fn call_4812(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
-        VectorDomain_72_4687::grammar_ToString_string_ref_ASTNode_ref_584e0(
+        <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_ToString_string_ref_ASTNode_ref_584e0(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30539,7 +30391,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_76_HexDigitsSubNode8_0_1::grammar_ToString_string_ref_ASTNode_ref_66d98(
+        <VectorDomain<76, HexDigitsSubNode8>>::grammar_ToString_string_ref_ASTNode_ref_66d98(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30575,7 +30427,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_83_QuantifierNode_0_1::grammar_ToString_string_ref_ASTNode_ref_1578b(
+        <VectorDomain<83, QuantifierNode>>::grammar_ToString_string_ref_ASTNode_ref_1578b(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30773,14 +30625,14 @@ impl TupleDomain_94_Literal42_eb3c_ToString_Lambda {
                 I_2.to_usize::<1>(),
             ),
         );
-        VectorDomain_92_Literal41_0_1::grammar_ToString_string_ref_ASTNode_ref_eb0d8(
+        <VectorDomain<92, Literal41>>::grammar_ToString_string_ref_ASTNode_ref_eb0d8(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_3.to_usize::<2>(),
             ),
         );
-        VectorDomain_93_DecimalDigitsNode_0_1::grammar_ToString_string_ref_ASTNode_ref_01869(
+        <VectorDomain<93, DecimalDigitsNode>>::grammar_ToString_string_ref_ASTNode_ref_01869(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -30833,7 +30685,7 @@ impl TupleDomain_97_Literal43_cdeb_ToString_Lambda {
                 I.to_usize::<0>(),
             ),
         );
-        VectorDomain_96_GroupSpecifierNode_0_1::grammar_ToString_string_ref_ASTNode_ref_ede73(
+        <VectorDomain<96, GroupSpecifierNode>>::grammar_ToString_string_ref_ASTNode_ref_ede73(
             (*this).output,
             vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
@@ -31530,7 +31382,7 @@ impl TupleDomain_126_e499_IsMutable_Lambda {
         *(*this).result = TupleDomain_59_29f1::grammar_IsMutable_ASTNode_ref_ffd77(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || VectorDomain_125_ClassUnionNode_0_1::IsMutable(vector_ASTNode::op_index_const(
+        )) || <VectorDomain<125, ClassUnionNode>>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31582,7 +31434,7 @@ impl<const ID: i32, ElementT0: Copy, ElementT1: Copy>
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I.to_usize::<0>(),
             ),
-        ) || VectorDomain::<M, U, 0, 1>::IsMutable(vector_ASTNode::op_index_const(
+        ) || <VectorDomain<M, U>>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31645,7 +31497,7 @@ impl<const ID: i32, ElementT1: Copy>
         *(*this).result = StringLiteralDomain::<176>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || (VectorDomain::<N, Literal49, 0, 1>::IsMutable(vector_ASTNode::op_index_const(
+        )) || (<VectorDomain<N, Literal49>>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         )) || (VariantDomain_49_0_f078::IsMutable(vector_ASTNode::op_index_const(
@@ -31692,7 +31544,7 @@ impl TupleDomain_18_80c8_IsMutable_Lambda {
         *(*this).result = VariantDomain_19_0_CharSet9_8b3b::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || VectorDomain_91_Literal4_0_1::IsMutable(vector_ASTNode::op_index_const(
+        )) || <VectorDomain<91, Literal4>>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31844,7 +31696,7 @@ impl TupleDomain_65_5bb4_IsMutable_Lambda {
             VariantDomain_66_0_41d5::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I.to_usize::<0>(),
-            )) || VectorDomain_137_NonEmptyClassStringNode_0_1::IsMutable(vector_ASTNode::op_index_const(
+            )) || <VectorDomain<137, NonEmptyClassStringNode>>::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_2.to_usize::<1>(),
             ));
@@ -31874,7 +31726,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_IsMutable_Lambda {
         *(*this).result = VariantDomain_20_1_84bd::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || VectorDomain_83_QuantifierNode_0_1::IsMutable(vector_ASTNode::op_index_const(
+        )) || <VectorDomain<83, QuantifierNode>>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ));
@@ -31933,10 +31785,10 @@ impl TupleDomain_94_Literal42_eb3c_IsMutable_Lambda {
             >(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_2.to_usize::<1>(),
-            )) || (VectorDomain_92_Literal41_0_1::IsMutable(vector_ASTNode::op_index_const(
+            )) || (<VectorDomain<92, Literal41>>::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_3.to_usize::<2>(),
-            )) || (VectorDomain_93_DecimalDigitsNode_0_1::IsMutable(vector_ASTNode::op_index_const(
+            )) || (<VectorDomain<93, DecimalDigitsNode>>::IsMutable(vector_ASTNode::op_index_const(
                 get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
                 I_4.to_usize::<3>(),
             )) || StringLiteralDomain::<190>::IsMutable(vector_ASTNode::op_index_const(
@@ -31958,7 +31810,7 @@ impl TupleDomain_97_Literal43_cdeb_IsMutable_Lambda {
         *(*this).result = StringLiteralDomain::<147>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I.to_usize::<0>(),
-        )) || (VectorDomain_96_GroupSpecifierNode_0_1::IsMutable(vector_ASTNode::op_index_const(
+        )) || (<VectorDomain<96, GroupSpecifierNode>>::IsMutable(vector_ASTNode::op_index_const(
             get_vector_ASTNode_ed5d(&raw const (*(*this).val).children),
             I_2.to_usize::<1>(),
         ))
@@ -32918,7 +32770,7 @@ impl TupleDomain_126_e499_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_125_ClassUnionNode_0_1::grammar_SerializeCorpus_ASTNode_ref_2815d(
+                <VectorDomain<125, ClassUnionNode>>::grammar_SerializeCorpus_ASTNode_ref_2815d(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -32948,7 +32800,7 @@ impl TupleDomain_128_d4a7_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_127_ClassUnionNode_0_1::grammar_SerializeCorpus_ASTNode_ref_2815d(
+                <VectorDomain<127, ClassUnionNode>>::grammar_SerializeCorpus_ASTNode_ref_2815d(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33046,7 +32898,7 @@ impl<const ID: i32, ElementT1: Copy>
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain::<N, Literal49, 0, 1>::grammar_SerializeCorpus_ASTNode_ref_0e801::<179>(
+                <VectorDomain<N, Literal49>>::grammar_SerializeCorpus_ASTNode_ref_0e801::<179>(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33264,7 +33116,7 @@ impl TupleDomain_18_80c8_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_91_Literal4_0_1::grammar_SerializeCorpus_ASTNode_ref_0e801::<172>(
+                <VectorDomain<91, Literal4>>::grammar_SerializeCorpus_ASTNode_ref_0e801::<172>(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33560,7 +33412,7 @@ impl TupleDomain_38_3abc_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_112_DecimalDigitsNode_0_1::grammar_SerializeCorpus_ASTNode_ref_78441(
+                <VectorDomain<112, DecimalDigitsNode>>::grammar_SerializeCorpus_ASTNode_ref_78441(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33924,7 +33776,7 @@ impl TupleDomain_65_5bb4_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_SerializeCorpus_ASTNode_ref_32f8e(
+                <VectorDomain<137, NonEmptyClassStringNode>>::grammar_SerializeCorpus_ASTNode_ref_32f8e(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -33988,7 +33840,7 @@ impl TupleDomain_74_402b_SerializeCorpus_Lambda {
             rt::temp!(t_1, IRObject);
             rt::temp!(t_2, IRObject);
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_72_4687::grammar_SerializeCorpus_ASTNode_ref_0185a(
+                <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_SerializeCorpus_ASTNode_ref_0185a(
                     t_1.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34058,7 +33910,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_76_HexDigitsSubNode8_0_1::grammar_SerializeCorpus_ASTNode_ref_1f86a(
+                <VectorDomain<76, HexDigitsSubNode8>>::grammar_SerializeCorpus_ASTNode_ref_1f86a(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34110,7 +33962,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_83_QuantifierNode_0_1::grammar_SerializeCorpus_ASTNode_ref_61c79(
+                <VectorDomain<83, QuantifierNode>>::grammar_SerializeCorpus_ASTNode_ref_61c79(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34230,7 +34082,7 @@ impl TupleDomain_94_Literal42_eb3c_SerializeCorpus_Lambda {
                 t_2.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_92_Literal41_0_1::grammar_SerializeCorpus_ASTNode_ref_0e801::<156>(
+                <VectorDomain<92, Literal41>>::grammar_SerializeCorpus_ASTNode_ref_0e801::<156>(
                     t_3.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34240,7 +34092,7 @@ impl TupleDomain_94_Literal42_eb3c_SerializeCorpus_Lambda {
                 t_3.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_93_DecimalDigitsNode_0_1::grammar_SerializeCorpus_ASTNode_ref_78441(
+                <VectorDomain<93, DecimalDigitsNode>>::grammar_SerializeCorpus_ASTNode_ref_78441(
                     t_4.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34318,7 +34170,7 @@ impl TupleDomain_97_Literal43_cdeb_SerializeCorpus_Lambda {
                 t_1.live()
             });
             vector_IRObject::push_back_IRObject_ref((*this).inner_subs, {
-                VectorDomain_96_GroupSpecifierNode_0_1::grammar_SerializeCorpus_ASTNode_ref_dd4cf(
+                <VectorDomain<96, GroupSpecifierNode>>::grammar_SerializeCorpus_ASTNode_ref_dd4cf(
                     t_2.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -34355,7 +34207,7 @@ impl TupleDomain_97_Literal43_cdeb_SerializeCorpus_Lambda {
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<const ID: i32, ElementT0> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
-    pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub children: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<ElementT0>,
 }
 
@@ -34363,7 +34215,7 @@ pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<const ID: i32, Eleme
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_6e41b<const ID: i32, ElementT0, ElementT1, ElementT2, ElementT3> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
-    pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub children: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2, ElementT3)>,
 }
 
@@ -34374,7 +34226,7 @@ pub type TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda =
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<const ID: i32, ElementT0, ElementT1> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
-    pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub children: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1)>,
 }
 
@@ -34393,7 +34245,7 @@ pub type TupleDomain_123_c113_ParseCorpus_Lambda = grammar_TupleDomain_ParseCorp
 #[derive(Clone, Copy)]
 pub struct grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<const ID: i32, ElementT0, ElementT1, ElementT2> {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
-    pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub children: *mut __Cr_optional_15d95<Span<IRObject>>,
     pub _of: std::marker::PhantomData<(ElementT0, ElementT1, ElementT2)>,
 }
 
@@ -34427,7 +34279,7 @@ pub type TupleDomain_80_Literal34_a7da_ParseCorpus_Lambda =
 #[derive(Clone, Copy)]
 pub struct TupleDomain_94_Literal42_eb3c_ParseCorpus_Lambda {
     pub parsed_child_nodes: *mut vector_optional_ASTNode,
-    pub children: *mut __Cr_optional_15d95<Span<IRObject, *const IRObject>>,
+    pub children: *mut __Cr_optional_15d95<Span<IRObject>>,
 }
 
 pub type TupleDomain_100_Literal46_AsciiLetterNode_ParseCorpus_Lambda =
@@ -34594,7 +34446,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<0, CharSet0> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<192>::grammar_ParseCorpus_IRObject_ref_85bfa(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34614,7 +34466,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<10, HexDigitsNode> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<9, HexDigitsSubNode5>::grammar_ParseCorpus_IRObject_ref_bbe62(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34632,7 +34484,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<184>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34640,7 +34492,7 @@ impl TupleDomain_100_Literal46_AsciiLetterNode_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<3, CharSet4>::grammar_ParseCorpus_IRObject_ref_89784(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34662,7 +34514,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, CharSet
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34670,7 +34522,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, CharSet
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_31_0_7ef9::grammar_ParseCorpus_IRObject_ref_a9b2b(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34694,7 +34546,7 @@ impl<const ID: i32>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<32, CharSet12>::grammar_ParseCorpus_IRObject_ref_11a84(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34702,7 +34554,7 @@ impl<const ID: i32>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<33, CharSet13>::grammar_ParseCorpus_IRObject_ref_51720(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34728,7 +34580,7 @@ impl TupleDomain_106_Literal33_efb2_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<187>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34736,7 +34588,7 @@ impl TupleDomain_106_Literal33_efb2_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<34, Hex4DigitsNode>::grammar_ParseCorpus_IRObject_ref_bb901(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34744,7 +34596,7 @@ impl TupleDomain_106_Literal33_efb2_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<177>::ParseCorpus(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -34752,7 +34604,7 @@ impl TupleDomain_106_Literal33_efb2_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<35, Hex4DigitsNode>::grammar_ParseCorpus_IRObject_ref_bb901(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -34774,7 +34626,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<187>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34782,7 +34634,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<N, Hex4DigitsNode>::grammar_ParseCorpus_IRObject_ref_bb901(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34804,7 +34656,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, Literal
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<187>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34812,7 +34664,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_4e1b9<ID, Literal
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_12_HexDigitNode_4818::grammar_ParseCorpus_IRObject_ref_61704(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34836,7 +34688,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<ID, Literal
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<188>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34844,7 +34696,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<ID, Literal
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<10, HexDigitsNode>::grammar_ParseCorpus_IRObject_ref_2f808(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34852,7 +34704,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_3938f<ID, Literal
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<190>::ParseCorpus(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -34878,7 +34730,7 @@ impl TupleDomain_113_CharSet18_5027_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<210>::grammar_ParseCorpus_IRObject_ref_5dcb5(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34886,7 +34738,7 @@ impl TupleDomain_113_CharSet18_5027_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<189>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34894,7 +34746,7 @@ impl TupleDomain_113_CharSet18_5027_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_40_0_82eb::grammar_ParseCorpus_IRObject_ref_96214(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -34902,7 +34754,7 @@ impl TupleDomain_113_CharSet18_5027_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<190>::ParseCorpus(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -34924,19 +34776,19 @@ impl TupleDomain_114_6754_ParseCorpus_Lambda {
             rt::temp!(t_2, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             rt::temp!(t_3, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                grammar_TupleDomain_4a293::<41, UnicodePropertyNameCharactersNode>::grammar_ParseCorpus_IRObject_ref_efb0f(t_1.p(), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I.to_usize::<0>()));
+                grammar_TupleDomain_4a293::<41, UnicodePropertyNameCharactersNode>::grammar_ParseCorpus_IRObject_ref_efb0f(t_1.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I.to_usize::<0>()));
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<168>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                grammar_TupleDomain_4a293::<43, UnicodePropertyValueCharactersNode>::grammar_ParseCorpus_IRObject_ref_26bab(t_3.p(), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()));
+                grammar_TupleDomain_4a293::<43, UnicodePropertyValueCharactersNode>::grammar_ParseCorpus_IRObject_ref_26bab(t_3.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()));
                 t_3.live()
             });
         }
@@ -34960,7 +34812,7 @@ impl TupleDomain_12_HexDigitNode_4818_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<8, CharSet7>::grammar_ParseCorpus_IRObject_ref_f76e0(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -34968,7 +34820,7 @@ impl TupleDomain_12_HexDigitNode_4818_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<8, CharSet7>::grammar_ParseCorpus_IRObject_ref_f76e0(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -34976,7 +34828,7 @@ impl TupleDomain_12_HexDigitNode_4818_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<8, CharSet7>::grammar_ParseCorpus_IRObject_ref_f76e0(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -34984,7 +34836,7 @@ impl TupleDomain_12_HexDigitNode_4818_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<8, CharSet7>::grammar_ParseCorpus_IRObject_ref_f76e0(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -35002,7 +34854,7 @@ impl TupleDomain_120_a45e_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_52_0_Literal8_716d::grammar_ParseCorpus_IRObject_ref_9c77c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35010,7 +34862,7 @@ impl TupleDomain_120_a45e_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_51_0_d708::grammar_ParseCorpus_IRObject_ref_01aaf(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35036,7 +34888,7 @@ impl TupleDomain_121_6442_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_52_0_Literal8_716d::grammar_ParseCorpus_IRObject_ref_9c77c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35044,7 +34896,7 @@ impl TupleDomain_121_6442_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<158>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35052,7 +34904,7 @@ impl TupleDomain_121_6442_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_52_0_Literal8_716d::grammar_ParseCorpus_IRObject_ref_9c77c(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -35060,7 +34912,7 @@ impl TupleDomain_121_6442_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_49_0_f078::grammar_ParseCorpus_IRObject_ref_55cd7(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -35078,7 +34930,7 @@ impl TupleDomain_122_e1ec_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_53_0_e129::grammar_ParseCorpus_IRObject_ref_c0781(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35086,7 +34938,7 @@ impl TupleDomain_122_e1ec_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_51_0_d708::grammar_ParseCorpus_IRObject_ref_01aaf(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35112,7 +34964,7 @@ impl TupleDomain_123_c113_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_53_0_e129::grammar_ParseCorpus_IRObject_ref_c0781(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35120,7 +34972,7 @@ impl TupleDomain_123_c113_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<158>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35128,7 +34980,7 @@ impl TupleDomain_123_c113_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_52_0_Literal8_716d::grammar_ParseCorpus_IRObject_ref_9c77c(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -35136,7 +34988,7 @@ impl TupleDomain_123_c113_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_49_0_f078::grammar_ParseCorpus_IRObject_ref_55cd7(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -35154,7 +35006,7 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35162,7 +35014,7 @@ impl TupleDomain_124_CharSet15_ClassEscapeNode_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_54_0_Literal11_081b::grammar_ParseCorpus_IRObject_ref_a17c3(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35180,15 +35032,15 @@ impl TupleDomain_126_e499_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_59_29f1::grammar_ParseCorpus_IRObject_ref_1a64f(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_125_ClassUnionNode_0_1::grammar_ParseCorpus_IRObject_ref_7d8cd(
+                <VectorDomain<125, ClassUnionNode>>::grammar_ParseCorpus_IRObject_ref_7d8cd(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35206,15 +35058,15 @@ impl TupleDomain_128_d4a7_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_60_2_3a50::grammar_ParseCorpus_IRObject_ref_de222(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_127_ClassUnionNode_0_1::grammar_ParseCorpus_IRObject_ref_7d8cd(
+                <VectorDomain<127, ClassUnionNode>>::grammar_ParseCorpus_IRObject_ref_7d8cd(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35234,7 +35086,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<13, DisjunctionNode> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_ParseCorpus_IRObject_ref_5b180(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35258,7 +35110,7 @@ impl<const ID: i32, ElementT0: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<N>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35266,7 +35118,7 @@ impl<const ID: i32, ElementT0: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_60_2_3a50::grammar_ParseCorpus_IRObject_ref_de222(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35294,15 +35146,15 @@ impl<const ID: i32, ElementT1: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<176>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain::<N, Literal49, 0, 1>::grammar_ParseCorpus_IRObject_ref_340cf::<179>(
+                <VectorDomain<N, Literal49>>::grammar_ParseCorpus_IRObject_ref_340cf::<179>(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35310,7 +35162,7 @@ impl<const ID: i32, ElementT1: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_49_0_f078::grammar_ParseCorpus_IRObject_ref_55cd7(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -35318,7 +35170,7 @@ impl<const ID: i32, ElementT1: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<178>::ParseCorpus(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -35336,7 +35188,7 @@ impl TupleDomain_135_CharSet15_1ad9_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35344,7 +35196,7 @@ impl TupleDomain_135_CharSet15_1ad9_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_39_0_CharSet14_cda5::grammar_ParseCorpus_IRObject_ref_158d9(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35362,7 +35214,7 @@ impl TupleDomain_138_CharSet15_53f1_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35370,7 +35222,7 @@ impl TupleDomain_138_CharSet15_53f1_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_24_2_ecca::grammar_ParseCorpus_IRObject_ref_2931f(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35388,7 +35240,7 @@ impl TupleDomain_139_CharSet15_fabd_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35396,7 +35248,7 @@ impl TupleDomain_139_CharSet15_fabd_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<69, CharSet17>::grammar_ParseCorpus_IRObject_ref_ea143(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35416,7 +35268,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<14, DisjunctionSubNode11> 
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_81_AlternativeNode_1_1000::grammar_ParseCorpus_IRObject_ref_4533e(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35438,7 +35290,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35446,7 +35298,7 @@ impl<const ID: i32, ElementT1: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<N>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35466,7 +35318,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<15, AlternativeSubNode12> 
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_82_TermNode_1_1000::grammar_ParseCorpus_IRObject_ref_34a64(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35484,15 +35336,15 @@ impl TupleDomain_18_80c8_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_19_0_CharSet9_8b3b::grammar_ParseCorpus_IRObject_ref_e2992(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_91_Literal4_0_1::grammar_ParseCorpus_IRObject_ref_340cf::<172>(
+                <VectorDomain<91, Literal4>>::grammar_ParseCorpus_IRObject_ref_340cf::<172>(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35512,7 +35364,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<21, CharSet10> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<205>::grammar_ParseCorpus_IRObject_ref_e92cb(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35532,7 +35384,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<22, SourceCharacterNode> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<0, CharSet0>::grammar_ParseCorpus_IRObject_ref_e3e4a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35552,7 +35404,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<25, CharSet11> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<209>::grammar_ParseCorpus_IRObject_ref_8f9f7(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35574,7 +35426,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<N>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35582,7 +35434,7 @@ impl<const ID: i32, ElementT0: Copy> grammar_TupleDomain_ParseCorpus_Lambda_499_
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_27_Literal5_64ea::grammar_ParseCorpus_IRObject_ref_bd6b9(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35606,7 +35458,7 @@ impl TupleDomain_27_Literal5_64ea_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<166>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35614,7 +35466,7 @@ impl TupleDomain_27_Literal5_64ea_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_28_dfe9::grammar_ParseCorpus_IRObject_ref_a7434(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35622,7 +35474,7 @@ impl TupleDomain_27_Literal5_64ea_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<170>::ParseCorpus(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -35640,7 +35492,7 @@ impl TupleDomain_28_dfe9_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_29_0_854d::grammar_ParseCorpus_IRObject_ref_a54a9(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35648,7 +35500,7 @@ impl TupleDomain_28_dfe9_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_101_00f5::grammar_ParseCorpus_IRObject_ref_8f4b8(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35668,7 +35520,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<3, CharSet4> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<207>::grammar_ParseCorpus_IRObject_ref_46357(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35688,7 +35540,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<32, CharSet12> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<203>::grammar_ParseCorpus_IRObject_ref_22f47(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35708,7 +35560,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<33, CharSet13> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<204>::grammar_ParseCorpus_IRObject_ref_16343(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35728,7 +35580,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<ID, Hex4Dig
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_12_HexDigitNode_4818::grammar_ParseCorpus_IRObject_ref_61704(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35746,15 +35598,15 @@ impl TupleDomain_38_3abc_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<7, CharSet6>::grammar_ParseCorpus_IRObject_ref_03849(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_112_DecimalDigitsNode_0_1::grammar_ParseCorpus_IRObject_ref_c18ab(
+                <VectorDomain<112, DecimalDigitsNode>>::grammar_ParseCorpus_IRObject_ref_c18ab(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35774,7 +35626,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<4, Literal1> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<181>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35792,7 +35644,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<41, UnicodePropertyNameCha
         {
             rt::temp!(t_1, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                grammar_TupleDomain_4a293::<42, UnicodePropertyNameCharactersSubNode45>::grammar_ParseCorpus_IRObject_ref_49675(t_1.p(), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I.to_usize::<0>()));
+                grammar_TupleDomain_4a293::<42, UnicodePropertyNameCharactersSubNode45>::grammar_ParseCorpus_IRObject_ref_49675(t_1.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I.to_usize::<0>()));
                 t_1.live()
             });
         }
@@ -35810,7 +35662,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<42, UnicodePropertyNameCha
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_115_6ea8::grammar_ParseCorpus_IRObject_ref_0600c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35828,7 +35680,7 @@ impl<const ID: i32> grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<ID, Unicode
         {
             rt::temp!(t_1, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                grammar_TupleDomain_4a293::<45, UnicodePropertyValueCharactersSubNode46>::grammar_ParseCorpus_IRObject_ref_06784(t_1.p(), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I.to_usize::<0>()));
+                grammar_TupleDomain_4a293::<45, UnicodePropertyValueCharactersSubNode46>::grammar_ParseCorpus_IRObject_ref_06784(t_1.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I.to_usize::<0>()));
                 t_1.live()
             });
         }
@@ -35846,7 +35698,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<45, UnicodePropertyValueCh
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_116_9071::grammar_ParseCorpus_IRObject_ref_f9057(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35864,7 +35716,7 @@ impl TupleDomain_5_d4ec_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_70_DecimalDigitNode_1_1000::grammar_ParseCorpus_IRObject_ref_3c985(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35872,7 +35724,7 @@ impl TupleDomain_5_d4ec_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_71_DecimalDigitsSubNode2_0_1000::grammar_ParseCorpus_IRObject_ref_cb647(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35902,7 +35754,7 @@ impl<const ID: i32, ElementT1: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_60_2_3a50::grammar_ParseCorpus_IRObject_ref_de222(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35910,7 +35762,7 @@ impl<const ID: i32, ElementT1: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain::<N, T, 1, 1000>::grammar_ParseCorpus_IRObject_ref_a3721::<M, U, K>(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35934,7 +35786,7 @@ impl TupleDomain_59_29f1_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_66_0_41d5::grammar_ParseCorpus_IRObject_ref_a923f(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35942,7 +35794,7 @@ impl TupleDomain_59_29f1_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<158>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -35950,7 +35802,7 @@ impl TupleDomain_59_29f1_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_66_0_41d5::grammar_ParseCorpus_IRObject_ref_a923f(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -35970,7 +35822,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<6, CharSet5> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<196>::grammar_ParseCorpus_IRObject_ref_f0266(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -35996,7 +35848,7 @@ impl TupleDomain_62_CharSet15_413b_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36004,19 +35856,19 @@ impl TupleDomain_62_CharSet15_413b_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<186>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                grammar_TupleDomain_4a293::<63, ClassStringDisjunctionContentsSubNode66>::grammar_ParseCorpus_IRObject_ref_5b55a(t_3.p(), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()));
+                grammar_TupleDomain_4a293::<63, ClassStringDisjunctionContentsSubNode66>::grammar_ParseCorpus_IRObject_ref_5b55a(t_3.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children)).absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()));
                 t_3.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<190>::ParseCorpus(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -36036,7 +35888,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<63, ClassStringDisjunction
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_136_ClassStringNode_1_1000::grammar_ParseCorpus_IRObject_ref_3c5a5(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36056,7 +35908,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<64, NonEmptyClassStringNod
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_65_5bb4::grammar_ParseCorpus_IRObject_ref_cd2a6(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36074,15 +35926,15 @@ impl TupleDomain_65_5bb4_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_66_0_41d5::grammar_ParseCorpus_IRObject_ref_a923f(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_ParseCorpus_IRObject_ref_4eb63(
+                <VectorDomain<137, NonEmptyClassStringNode>>::grammar_ParseCorpus_IRObject_ref_4eb63(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36102,7 +35954,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<69, CharSet17> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<193>::grammar_ParseCorpus_IRObject_ref_f1c07(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36122,7 +35974,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<7, CharSet6> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<198>::grammar_ParseCorpus_IRObject_ref_00cff(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36138,9 +35990,9 @@ impl TupleDomain_74_402b_ParseCorpus_Lambda {
             rt::temp!(t_1, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             rt::temp!(t_2, __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_72_4687::grammar_ParseCorpus_IRObject_ref_6df49(
+                <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_ParseCorpus_IRObject_ref_6df49(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36148,7 +36000,7 @@ impl TupleDomain_74_402b_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_73_DecimalDigitNode_1_1000::grammar_ParseCorpus_IRObject_ref_3c985(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36166,7 +36018,7 @@ impl TupleDomain_77_5128_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<4, Literal1>::grammar_ParseCorpus_IRObject_ref_ceca8(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36174,7 +36026,7 @@ impl TupleDomain_77_5128_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<8, CharSet7>::grammar_ParseCorpus_IRObject_ref_f76e0(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36192,15 +36044,15 @@ impl TupleDomain_78_HexDigitNode_ab2e_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<8, CharSet7>::grammar_ParseCorpus_IRObject_ref_f76e0(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_76_HexDigitsSubNode8_0_1::grammar_ParseCorpus_IRObject_ref_3bf6b(
+                <VectorDomain<76, HexDigitsSubNode8>>::grammar_ParseCorpus_IRObject_ref_3bf6b(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36220,7 +36072,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<8, CharSet7> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<197>::grammar_ParseCorpus_IRObject_ref_02cda(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36238,15 +36090,15 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_20_1_84bd::grammar_ParseCorpus_IRObject_ref_ff6d3(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_83_QuantifierNode_0_1::grammar_ParseCorpus_IRObject_ref_9126d(
+                <VectorDomain<83, QuantifierNode>>::grammar_ParseCorpus_IRObject_ref_9126d(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36272,7 +36124,7 @@ impl<const ID: i32, ElementT0: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<N>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36280,7 +36132,7 @@ impl<const ID: i32, ElementT0: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_ParseCorpus_IRObject_ref_5b180(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36288,7 +36140,7 @@ impl<const ID: i32, ElementT0: Copy>
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<153>::ParseCorpus(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -36308,7 +36160,7 @@ impl grammar_TupleDomain_ParseCorpus_Lambda_499_92d8d<9, HexDigitsSubNode5> {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VectorDomain_75_HexDigitsSubNode6_1_1000::grammar_ParseCorpus_IRObject_ref_0074d(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36336,7 +36188,7 @@ impl TupleDomain_94_Literal42_eb3c_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<189>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36344,23 +36196,23 @@ impl TupleDomain_94_Literal42_eb3c_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 TupleDomain_5_d4ec::grammar_ParseCorpus_IRObject_ref_96d95(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_92_Literal41_0_1::grammar_ParseCorpus_IRObject_ref_340cf::<156>(
+                <VectorDomain<92, Literal41>>::grammar_ParseCorpus_IRObject_ref_340cf::<156>(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_93_DecimalDigitsNode_0_1::grammar_ParseCorpus_IRObject_ref_c18ab(
+                <VectorDomain<93, DecimalDigitsNode>>::grammar_ParseCorpus_IRObject_ref_c18ab(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -36368,7 +36220,7 @@ impl TupleDomain_94_Literal42_eb3c_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<190>::ParseCorpus(
                     t_5.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_5.to_usize::<4>()),
                 );
                 t_5.live()
@@ -36386,7 +36238,7 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 RegexLiteralDomain::<199>::grammar_ParseCorpus_IRObject_ref_e815a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
@@ -36394,7 +36246,7 @@ impl TupleDomain_95_CharSet15_AtomEscapeNode_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 VariantDomain_23_1_aed7::grammar_ParseCorpus_IRObject_ref_f3a03(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36420,15 +36272,15 @@ impl TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<147>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I.to_usize::<0>()),
                 );
                 t_1.live()
             });
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
-                VectorDomain_96_GroupSpecifierNode_0_1::grammar_ParseCorpus_IRObject_ref_e6142(
+                <VectorDomain<96, GroupSpecifierNode>>::grammar_ParseCorpus_IRObject_ref_e6142(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_2.to_usize::<1>()),
                 );
                 t_2.live()
@@ -36436,7 +36288,7 @@ impl TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 grammar_TupleDomain_4a293::<14, DisjunctionSubNode11>::grammar_ParseCorpus_IRObject_ref_5b180(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_3.to_usize::<2>()),
                 );
                 t_3.live()
@@ -36444,7 +36296,7 @@ impl TupleDomain_97_Literal43_cdeb_ParseCorpus_Lambda {
             vector_optional_ASTNode::push_back_optional_ASTNode_ref((*this).parsed_child_nodes, {
                 StringLiteralDomain::<153>::ParseCorpus(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901((*this).children))
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901((*this).children))
                         .absl_op_index_usize_const_f35fb(I_4.to_usize::<3>()),
                 );
                 t_4.live()
@@ -37467,7 +37319,7 @@ impl TupleDomain_126_e499_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_125_ClassUnionNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
+                    <VectorDomain<125, ClassUnionNode>>::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37499,7 +37351,7 @@ impl TupleDomain_128_d4a7_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_127_ClassUnionNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
+                    <VectorDomain<127, ClassUnionNode>>::grammar_ValidateCorpusValue_ASTNode_ref_ebe85(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37601,7 +37453,7 @@ impl<const ID: i32, ElementT1: Copy>
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain::<N, Literal49, 0, 1>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<179>(
+                    <VectorDomain<N, Literal49>>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<179>(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -37835,7 +37687,7 @@ impl TupleDomain_18_80c8_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_91_Literal4_0_1::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<172>(
+                    <VectorDomain<91, Literal4>>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<172>(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38031,7 +37883,7 @@ impl TupleDomain_38_3abc_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_112_DecimalDigitsNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
+                    <VectorDomain<112, DecimalDigitsNode>>::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38389,7 +38241,7 @@ impl TupleDomain_65_5bb4_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_137_NonEmptyClassStringNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_b9e59(
+                    <VectorDomain<137, NonEmptyClassStringNode>>::grammar_ValidateCorpusValue_ASTNode_ref_b9e59(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38410,7 +38262,7 @@ impl TupleDomain_74_402b_ValidateCorpusValue_Lambda {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
             Status::Update((*this).status, {
-                VectorDomain_72_4687::grammar_ValidateCorpusValue_ASTNode_ref_42d17(
+                <VectorDomain<72, NumericLiteralSeparatorNode>>::grammar_ValidateCorpusValue_ASTNode_ref_42d17(
                     t_1.p(),
                     vector_ASTNode::op_index_const(
                         get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38485,7 +38337,7 @@ impl TupleDomain_78_HexDigitNode_ab2e_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_76_HexDigitsSubNode8_0_1::grammar_ValidateCorpusValue_ASTNode_ref_2bb9f(
+                    <VectorDomain<76, HexDigitsSubNode8>>::grammar_ValidateCorpusValue_ASTNode_ref_2bb9f(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38517,7 +38369,7 @@ impl TupleDomain_84_AtomNode_TermSubNode13_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_83_QuantifierNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_634ad(
+                    <VectorDomain<83, QuantifierNode>>::grammar_ValidateCorpusValue_ASTNode_ref_634ad(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38638,7 +38490,7 @@ impl TupleDomain_94_Literal42_eb3c_ValidateCorpusValue_Lambda {
                 });
                 if Status::ok((*this).status) {
                     Status::Update((*this).status, {
-                        VectorDomain_92_Literal41_0_1::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<156>(
+                        <VectorDomain<92, Literal41>>::grammar_ValidateCorpusValue_ASTNode_ref_a26c5::<156>(
                             t_3.p(),
                             vector_ASTNode::op_index_const(
                                 get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38649,7 +38501,7 @@ impl TupleDomain_94_Literal42_eb3c_ValidateCorpusValue_Lambda {
                     });
                     if Status::ok((*this).status) {
                         Status::Update((*this).status, {
-                            VectorDomain_93_DecimalDigitsNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
+                            <VectorDomain<93, DecimalDigitsNode>>::grammar_ValidateCorpusValue_ASTNode_ref_da5d7(
                                 t_4.p(),
                                 vector_ASTNode::op_index_const(
                                     get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -38735,7 +38587,7 @@ impl TupleDomain_97_Literal43_cdeb_ValidateCorpusValue_Lambda {
             });
             if Status::ok((*this).status) {
                 Status::Update((*this).status, {
-                    VectorDomain_96_GroupSpecifierNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_bb6cb(
+                    <VectorDomain<96, GroupSpecifierNode>>::grammar_ValidateCorpusValue_ASTNode_ref_bb6cb(
                         t_2.p(),
                         vector_ASTNode::op_index_const(
                             get_vector_ASTNode_ed5d(&raw const (*(*this).astnode).children),
@@ -39059,7 +38911,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
     }
 
     #[inline]
-    pub unsafe fn ToString(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn ToString(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -39207,16 +39059,15 @@ impl VariantDomain_17_0_CharSet8_5edf {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -39239,8 +39090,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 RegexLiteralDomain::<206>::grammar_ParseCorpus_IRObject_ref_171c5(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39252,8 +39102,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 TupleDomain_85_CharSet15_Literal11::grammar_ParseCorpus_IRObject_ref_d83c3::<183>(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39265,8 +39114,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 TupleDomain_86_CharSet15_Literal35::grammar_ParseCorpus_IRObject_ref_d83c3::<175>(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39278,8 +39126,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 TupleDomain_87_Literal36_9c04::grammar_ParseCorpus_IRObject_ref_3869b::<152>(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39291,8 +39138,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 TupleDomain_88_Literal38_6cdb::grammar_ParseCorpus_IRObject_ref_3869b::<148>(
                     t_5.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39304,8 +39150,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 TupleDomain_89_Literal39_65fb::grammar_ParseCorpus_IRObject_ref_3869b::<151>(
                     t_6.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39317,8 +39162,7 @@ impl VariantDomain_17_0_CharSet8_5edf {
             ) {
                 TupleDomain_90_Literal40_ea90::grammar_ParseCorpus_IRObject_ref_3869b::<150>(
                     t_7.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39709,7 +39553,7 @@ impl VariantDomain_66_0_41d5 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4ad0b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4ad0b(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -39818,16 +39662,15 @@ impl VariantDomain_66_0_41d5 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -39847,8 +39690,7 @@ impl VariantDomain_66_0_41d5 {
             ) {
                 grammar_TupleDomain_4a293::<0, CharSet0>::grammar_ParseCorpus_IRObject_ref_e3e4a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39860,8 +39702,7 @@ impl VariantDomain_66_0_41d5 {
             ) {
                 TupleDomain_138_CharSet15_53f1::grammar_ParseCorpus_IRObject_ref_6146e(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39873,8 +39714,7 @@ impl VariantDomain_66_0_41d5 {
             ) {
                 TupleDomain_139_CharSet15_fabd::grammar_ParseCorpus_IRObject_ref_edcdb(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -39886,8 +39726,7 @@ impl VariantDomain_66_0_41d5 {
             ) {
                 TupleDomain_140_CharSet15_Literal11::grammar_ParseCorpus_IRObject_ref_d83c3::<183>(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -40177,7 +40016,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ef0d0(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ef0d0(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -40275,16 +40114,15 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -40303,8 +40141,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
             ) {
                 RegexLiteralDomain::<201>::grammar_ParseCorpus_IRObject_ref_326d6(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -40316,8 +40153,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
             ) {
                 StringLiteralDomain::<143>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -40329,8 +40165,7 @@ impl VariantDomain_1_0_CharSet1_Literal0_Literal1 {
             ) {
                 StringLiteralDomain::<181>::ParseCorpus(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -40594,7 +40429,7 @@ impl VariantDomain_11_0_0b4a {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4c021(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_4c021(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -40681,16 +40516,15 @@ impl VariantDomain_11_0_0b4a {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -40708,8 +40542,7 @@ impl VariantDomain_11_0_0b4a {
             ) {
                 TupleDomain_79_Literal33_Hex4DigitsNode::grammar_ParseCorpus_IRObject_ref_31a3f(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -40721,8 +40554,7 @@ impl VariantDomain_11_0_0b4a {
             ) {
                 TupleDomain_80_Literal34_a7da::grammar_ParseCorpus_IRObject_ref_056fd(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -40973,7 +40805,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_73022(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_73022(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -41060,16 +40892,15 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -41087,8 +40918,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
             ) {
                 VariantDomain_17_0_CharSet8_5edf::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -41100,8 +40930,7 @@ impl VariantDomain_16_0_AssertionNode_TermSubNode14 {
             ) {
                 TupleDomain_84_AtomNode_TermSubNode13::grammar_ParseCorpus_IRObject_ref_ff021(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -41358,7 +41187,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_93ae2(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_93ae2(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -41445,16 +41274,15 @@ impl VariantDomain_19_0_CharSet9_8b3b {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -41472,8 +41300,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
             ) {
                 RegexLiteralDomain::<195>::grammar_ParseCorpus_IRObject_ref_3e8ba(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -41485,8 +41312,7 @@ impl VariantDomain_19_0_CharSet9_8b3b {
             ) {
                 TupleDomain_94_Literal42_eb3c::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -41739,7 +41565,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_62d02(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_62d02(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -41837,16 +41663,15 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -41865,8 +41690,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
             ) {
                 RegexLiteralDomain::<200>::grammar_ParseCorpus_IRObject_ref_33c0f(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -41878,8 +41702,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
             ) {
                 StringLiteralDomain::<143>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -41891,8 +41714,7 @@ impl VariantDomain_2_0_CharSet2_Literal0_CharSet3 {
             ) {
                 RegexLiteralDomain::<202>::grammar_ParseCorpus_IRObject_ref_f09d1(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42186,7 +42008,7 @@ impl VariantDomain_20_1_84bd {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f709c(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f709c(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -42319,16 +42141,15 @@ impl VariantDomain_20_1_84bd {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -42350,8 +42171,7 @@ impl VariantDomain_20_1_84bd {
             ) {
                 grammar_TupleDomain_4a293::<22, SourceCharacterNode>::grammar_ParseCorpus_IRObject_ref_ffddb(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42363,8 +42183,7 @@ impl VariantDomain_20_1_84bd {
             ) {
                 StringLiteralDomain::<160>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42376,8 +42195,7 @@ impl VariantDomain_20_1_84bd {
             ) {
                 TupleDomain_95_CharSet15_AtomEscapeNode::grammar_ParseCorpus_IRObject_ref_1042c(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42389,8 +42207,7 @@ impl VariantDomain_20_1_84bd {
             ) {
                 TupleDomain_48_Literal9_8203::grammar_ParseCorpus_IRObject_ref_0dff7::<117>(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42402,8 +42219,7 @@ impl VariantDomain_20_1_84bd {
             ) {
                 TupleDomain_97_Literal43_cdeb::grammar_ParseCorpus_IRObject_ref_c0159(
                     t_5.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42415,8 +42231,7 @@ impl VariantDomain_20_1_84bd {
             ) {
                 TupleDomain_98_Literal44_7329::grammar_ParseCorpus_IRObject_ref_3869b::<149>(
                     t_6.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42747,7 +42562,7 @@ impl VariantDomain_23_1_aed7 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_6018b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_6018b(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -42856,16 +42671,15 @@ impl VariantDomain_23_1_aed7 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -42885,8 +42699,7 @@ impl VariantDomain_23_1_aed7 {
             ) {
                 TupleDomain_38_3abc::grammar_ParseCorpus_IRObject_ref_d062d(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42898,8 +42711,7 @@ impl VariantDomain_23_1_aed7 {
             ) {
                 VariantDomain_39_0_CharSet14_cda5::grammar_ParseCorpus_IRObject_ref_158d9(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42911,8 +42723,7 @@ impl VariantDomain_23_1_aed7 {
             ) {
                 VariantDomain_24_2_ecca::grammar_ParseCorpus_IRObject_ref_2931f(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -42924,8 +42735,7 @@ impl VariantDomain_23_1_aed7 {
             ) {
                 TupleDomain_99_Literal45_GroupNameNode::grammar_ParseCorpus_IRObject_ref_517a5::<185>(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43226,7 +43036,7 @@ impl VariantDomain_24_2_ecca {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0cf22(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0cf22(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -43357,16 +43167,15 @@ impl VariantDomain_24_2_ecca {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -43388,8 +43197,7 @@ impl VariantDomain_24_2_ecca {
             ) {
                 grammar_TupleDomain_4a293::<25, CharSet11>::grammar_ParseCorpus_IRObject_ref_f54b4(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43401,8 +43209,7 @@ impl VariantDomain_24_2_ecca {
             ) {
                 TupleDomain_100_Literal46_AsciiLetterNode::grammar_ParseCorpus_IRObject_ref_e95bb(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43414,8 +43221,7 @@ impl VariantDomain_24_2_ecca {
             ) {
                 StringLiteralDomain::<163>::ParseCorpus(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43427,8 +43233,7 @@ impl VariantDomain_24_2_ecca {
             ) {
                 VariantDomain_11_0_0b4a::grammar_ParseCorpus_IRObject_ref_e8855(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43440,8 +43245,7 @@ impl VariantDomain_24_2_ecca {
             ) {
                 VariantDomain_31_0_7ef9::grammar_ParseCorpus_IRObject_ref_a9b2b(
                     t_5.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43453,8 +43257,7 @@ impl VariantDomain_24_2_ecca {
             ) {
                 VariantDomain_37_0_103b::grammar_ParseCorpus_IRObject_ref_08de7(
                     t_6.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43781,7 +43584,7 @@ impl VariantDomain_29_0_854d {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7bd42(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_7bd42(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -43879,16 +43682,15 @@ impl VariantDomain_29_0_854d {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -43907,8 +43709,7 @@ impl VariantDomain_29_0_854d {
             ) {
                 VariantDomain_1_0_CharSet1_Literal0_Literal1::grammar_ParseCorpus_IRObject_ref_03881(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43920,8 +43721,7 @@ impl VariantDomain_29_0_854d {
             ) {
                 TupleDomain_102_CharSet15_f48a::grammar_ParseCorpus_IRObject_ref_993f3(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -43933,8 +43733,7 @@ impl VariantDomain_29_0_854d {
             ) {
                 TupleDomain_103_91eb::grammar_ParseCorpus_IRObject_ref_4fc73(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44226,7 +44025,7 @@ impl VariantDomain_30_0_31f2 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_00c2a(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_00c2a(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -44324,16 +44123,15 @@ impl VariantDomain_30_0_31f2 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -44352,8 +44150,7 @@ impl VariantDomain_30_0_31f2 {
             ) {
                 VariantDomain_2_0_CharSet2_Literal0_CharSet3::grammar_ParseCorpus_IRObject_ref_359a3(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44365,8 +44162,7 @@ impl VariantDomain_30_0_31f2 {
             ) {
                 TupleDomain_104_CharSet15_b6cb::grammar_ParseCorpus_IRObject_ref_993f3(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44378,8 +44174,7 @@ impl VariantDomain_30_0_31f2 {
             ) {
                 TupleDomain_105_d927::grammar_ParseCorpus_IRObject_ref_4fc73(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44677,7 +44472,7 @@ impl VariantDomain_31_0_7ef9 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d6457(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_d6457(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -44808,16 +44603,15 @@ impl VariantDomain_31_0_7ef9 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -44839,8 +44633,7 @@ impl VariantDomain_31_0_7ef9 {
             ) {
                 TupleDomain_106_Literal33_efb2::grammar_ParseCorpus_IRObject_ref_4783c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44852,8 +44645,7 @@ impl VariantDomain_31_0_7ef9 {
             ) {
                 TupleDomain_107_Literal33_bddb::grammar_ParseCorpus_IRObject_ref_fe719::<34>(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44865,8 +44657,7 @@ impl VariantDomain_31_0_7ef9 {
             ) {
                 TupleDomain_108_Literal33_0ca2::grammar_ParseCorpus_IRObject_ref_fe719::<35>(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44878,8 +44669,7 @@ impl VariantDomain_31_0_7ef9 {
             ) {
                 TupleDomain_109_Literal33_bb28::grammar_ParseCorpus_IRObject_ref_fe719::<36>(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44891,8 +44681,7 @@ impl VariantDomain_31_0_7ef9 {
             ) {
                 TupleDomain_110_Literal33_Hex4DigitsNode::grammar_ParseCorpus_IRObject_ref_31a3f(
                     t_5.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -44904,8 +44693,7 @@ impl VariantDomain_31_0_7ef9 {
             ) {
                 TupleDomain_111_Literal34_daef::grammar_ParseCorpus_IRObject_ref_056fd(
                     t_6.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -45240,7 +45028,7 @@ impl VariantDomain_37_0_103b {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ffe22(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ffe22(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -45338,16 +45126,15 @@ impl VariantDomain_37_0_103b {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -45366,8 +45153,7 @@ impl VariantDomain_37_0_103b {
             ) {
                 grammar_TupleDomain_4a293::<21, CharSet10>::grammar_ParseCorpus_IRObject_ref_d8dbf(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -45379,8 +45165,7 @@ impl VariantDomain_37_0_103b {
             ) {
                 StringLiteralDomain::<162>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -45392,8 +45177,7 @@ impl VariantDomain_37_0_103b {
             ) {
                 grammar_TupleDomain_4a293::<0, CharSet0>::grammar_ParseCorpus_IRObject_ref_e3e4a(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -45655,7 +45439,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_72aa7(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_72aa7(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -45742,16 +45526,15 @@ impl VariantDomain_39_0_CharSet14_cda5 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -45769,8 +45552,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
             ) {
                 RegexLiteralDomain::<208>::grammar_ParseCorpus_IRObject_ref_6982c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -45782,8 +45564,7 @@ impl VariantDomain_39_0_CharSet14_cda5 {
             ) {
                 TupleDomain_113_CharSet18_5027::grammar_ParseCorpus_IRObject_ref_c6976(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -46042,7 +45823,7 @@ impl VariantDomain_40_0_82eb {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8600b(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_8600b(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -46126,16 +45907,15 @@ impl VariantDomain_40_0_82eb {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -46153,8 +45933,7 @@ impl VariantDomain_40_0_82eb {
             ) {
                 TupleDomain_114_6754::grammar_ParseCorpus_IRObject_ref_b5cee(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -46164,7 +45943,7 @@ impl VariantDomain_40_0_82eb {
             if !__optional_storage_base_ASTNode::__Cr_has_value_const_c7ad7(
                 &raw const child_node.base.base.base.base.base,
             ) {
-                grammar_TupleDomain_4a293::<44, UnicodePropertyValueCharactersNode>::grammar_ParseCorpus_IRObject_ref_26bab(t_2.p(), (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front());
+                grammar_TupleDomain_4a293::<44, UnicodePropertyValueCharactersNode>::grammar_ParseCorpus_IRObject_ref_26bab(t_2.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front());
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
                     t_2.live(),
@@ -46414,7 +46193,7 @@ impl VariantDomain_46_1_1619 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bce60(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_bce60(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -46501,16 +46280,15 @@ impl VariantDomain_46_1_1619 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -46528,8 +46306,7 @@ impl VariantDomain_46_1_1619 {
             ) {
                 VariantDomain_47_0_AsciiLetterNode_Literal8::grammar_ParseCorpus_IRObject_ref_73234(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -46541,8 +46318,7 @@ impl VariantDomain_46_1_1619 {
             ) {
                 grammar_TupleDomain_4a293::<6, CharSet5>::grammar_ParseCorpus_IRObject_ref_93bcf(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -46794,7 +46570,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b938a(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_b938a(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -46881,16 +46657,15 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -46908,8 +46683,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
             ) {
                 grammar_TupleDomain_4a293::<3, CharSet4>::grammar_ParseCorpus_IRObject_ref_89784(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -46921,8 +46695,7 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8 {
             ) {
                 StringLiteralDomain::<158>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -47115,11 +46888,11 @@ impl VariantDomain_49_0_f078 {
         let _current_value = rt::guard(current_value);
         let current_value_id = (*current_value).type_id;
         let mut is_current_value_mutable = false;
-        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == current_value_id {
-            is_current_value_mutable = VectorDomain_118_NonemptyClassRangesNode_0_1::IsMutable(current_value);
+        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == current_value_id {
+            is_current_value_mutable = <VectorDomain<118, NonemptyClassRangesNode>>::IsMutable(current_value);
         }
-        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == current_value_id {
-            is_current_value_mutable = VectorDomain_119_ClassSetExpressionNode_0_1::IsMutable(current_value);
+        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == current_value_id {
+            is_current_value_mutable = <VectorDomain<119, ClassSetExpressionNode>>::IsMutable(current_value);
         }
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -47172,7 +46945,7 @@ impl VariantDomain_49_0_f078 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0a509(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0a509(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -47194,11 +46967,11 @@ impl VariantDomain_49_0_f078 {
             vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*val).children)),
         );
         let _child = rt::guard(child);
-        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*child).type_id {
-            VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_ToString_string_ref_ASTNode_ref_e4acf(output, child);
+        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == (*child).type_id {
+            <VectorDomain<118, NonemptyClassRangesNode>>::grammar_ToString_string_ref_ASTNode_ref_e4acf(output, child);
         }
-        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*child).type_id {
-            VectorDomain_119_ClassSetExpressionNode_0_1::grammar_ToString_string_ref_ASTNode_ref_5eab3(output, child);
+        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == (*child).type_id {
+            <VectorDomain<119, ClassSetExpressionNode>>::grammar_ToString_string_ref_ASTNode_ref_5eab3(output, child);
         }
     }
 
@@ -47226,15 +46999,15 @@ impl VariantDomain_49_0_f078 {
         {
             rt::temp!(t_2, IRObject);
             rt::temp!(t_3, IRObject);
-            if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == child_id {
-                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_SerializeCorpus_ASTNode_ref_141f5(
+            if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == child_id {
+                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_SerializeCorpus_ASTNode_ref_141f5(
                     t_2.p(),
                     vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
                 );
                 vector_IRObject::push_back_IRObject_ref(inner_subs, t_2.live());
             }
-            if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == child_id {
-                VectorDomain_119_ClassSetExpressionNode_0_1::grammar_SerializeCorpus_ASTNode_ref_ef82f(
+            if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == child_id {
+                <VectorDomain<119, ClassSetExpressionNode>>::grammar_SerializeCorpus_ASTNode_ref_ef82f(
                     t_3.p(),
                     vector_ASTNode::front_const(get_vector_ASTNode_ed5d(&raw const (*astnode).children)),
                 );
@@ -47259,16 +47032,15 @@ impl VariantDomain_49_0_f078 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -47284,10 +47056,9 @@ impl VariantDomain_49_0_f078 {
             if !__optional_storage_base_ASTNode::__Cr_has_value_const_c7ad7(
                 &raw const child_node.base.base.base.base.base,
             ) {
-                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_ParseCorpus_IRObject_ref_02c65(
+                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_ParseCorpus_IRObject_ref_02c65(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -47297,10 +47068,9 @@ impl VariantDomain_49_0_f078 {
             if !__optional_storage_base_ASTNode::__Cr_has_value_const_c7ad7(
                 &raw const child_node.base.base.base.base.base,
             ) {
-                VectorDomain_119_ClassSetExpressionNode_0_1::grammar_ParseCorpus_IRObject_ref_5e980(
+                <VectorDomain<119, ClassSetExpressionNode>>::grammar_ParseCorpus_IRObject_ref_5e980(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -47374,8 +47144,8 @@ impl VariantDomain_49_0_f078 {
         {
             rt::temp!(t_1, Status);
             rt::temp!(t_2, Status);
-            if if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*child).type_id {
-                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_16e66(
+            if if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == (*child).type_id {
+                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_ValidateCorpusValue_ASTNode_ref_16e66(
                     t_1.p(),
                     child,
                 );
@@ -47384,8 +47154,8 @@ impl VariantDomain_49_0_f078 {
             } else {
                 true
             } {
-                if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*child).type_id {
-                    VectorDomain_119_ClassSetExpressionNode_0_1::grammar_ValidateCorpusValue_ASTNode_ref_bdc36(
+                if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == (*child).type_id {
+                    <VectorDomain<119, ClassSetExpressionNode>>::grammar_ValidateCorpusValue_ASTNode_ref_bdc36(
                         t_2.p(),
                         child,
                     );
@@ -47404,11 +47174,11 @@ impl VariantDomain_49_0_f078 {
         only_shrink: bool,
     ) {
         let current_value = vector_ASTNode::front(get_vector_ASTNode_5f90(&raw mut (*val).children));
-        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == (*current_value).type_id {
-            VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_fc6a6(current_value, prng, metadata, only_shrink);
+        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == (*current_value).type_id {
+            <VectorDomain<118, NonemptyClassRangesNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_fc6a6(current_value, prng, metadata, only_shrink);
         }
-        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == (*current_value).type_id {
-            VectorDomain_119_ClassSetExpressionNode_0_1::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_102fa(current_value, prng, metadata, only_shrink);
+        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == (*current_value).type_id {
+            <VectorDomain<119, ClassSetExpressionNode>>::grammar_Mutate_ASTNode_ref_BitGenRef_MutationMetadata_ref_bool_102fa(current_value, prng, metadata, only_shrink);
         }
     }
 
@@ -47560,7 +47330,7 @@ impl VariantDomain_50_0_7e5a {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c6394(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_c6394(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -47658,16 +47428,15 @@ impl VariantDomain_50_0_7e5a {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -47686,8 +47455,7 @@ impl VariantDomain_50_0_7e5a {
             ) {
                 VariantDomain_52_0_Literal8_716d::grammar_ParseCorpus_IRObject_ref_9c77c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -47699,8 +47467,7 @@ impl VariantDomain_50_0_7e5a {
             ) {
                 TupleDomain_120_a45e::grammar_ParseCorpus_IRObject_ref_1b920(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -47712,8 +47479,7 @@ impl VariantDomain_50_0_7e5a {
             ) {
                 TupleDomain_121_6442::grammar_ParseCorpus_IRObject_ref_d4560(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48003,7 +47769,7 @@ impl VariantDomain_51_0_d708 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ad290(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_ad290(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -48101,16 +47867,15 @@ impl VariantDomain_51_0_d708 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -48129,8 +47894,7 @@ impl VariantDomain_51_0_d708 {
             ) {
                 VariantDomain_52_0_Literal8_716d::grammar_ParseCorpus_IRObject_ref_9c77c(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48142,8 +47906,7 @@ impl VariantDomain_51_0_d708 {
             ) {
                 TupleDomain_122_e1ec::grammar_ParseCorpus_IRObject_ref_759a2(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48155,8 +47918,7 @@ impl VariantDomain_51_0_d708 {
             ) {
                 TupleDomain_123_c113::grammar_ParseCorpus_IRObject_ref_18749(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48435,7 +48197,7 @@ impl VariantDomain_52_0_Literal8_716d {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0e082(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_0e082(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -48522,16 +48284,15 @@ impl VariantDomain_52_0_Literal8_716d {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -48549,8 +48310,7 @@ impl VariantDomain_52_0_Literal8_716d {
             ) {
                 StringLiteralDomain::<158>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48562,8 +48322,7 @@ impl VariantDomain_52_0_Literal8_716d {
             ) {
                 VariantDomain_53_0_e129::grammar_ParseCorpus_IRObject_ref_c0781(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48819,7 +48578,7 @@ impl VariantDomain_53_0_e129 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_031e6(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_031e6(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -48906,16 +48665,15 @@ impl VariantDomain_53_0_e129 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -48933,8 +48691,7 @@ impl VariantDomain_53_0_e129 {
             ) {
                 grammar_TupleDomain_4a293::<0, CharSet0>::grammar_ParseCorpus_IRObject_ref_e3e4a(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -48946,8 +48703,7 @@ impl VariantDomain_53_0_e129 {
             ) {
                 TupleDomain_124_CharSet15_ClassEscapeNode::grammar_ParseCorpus_IRObject_ref_1df44(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49204,7 +48960,7 @@ impl VariantDomain_54_0_Literal11_081b {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_24134(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_24134(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -49313,16 +49069,15 @@ impl VariantDomain_54_0_Literal11_081b {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -49342,8 +49097,7 @@ impl VariantDomain_54_0_Literal11_081b {
             ) {
                 StringLiteralDomain::<183>::ParseCorpus(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49355,8 +49109,7 @@ impl VariantDomain_54_0_Literal11_081b {
             ) {
                 StringLiteralDomain::<158>::ParseCorpus(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49368,8 +49121,7 @@ impl VariantDomain_54_0_Literal11_081b {
             ) {
                 VariantDomain_39_0_CharSet14_cda5::grammar_ParseCorpus_IRObject_ref_158d9(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49381,8 +49133,7 @@ impl VariantDomain_54_0_Literal11_081b {
             ) {
                 VariantDomain_24_2_ecca::grammar_ParseCorpus_IRObject_ref_2931f(
                     t_4.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49687,7 +49438,7 @@ impl VariantDomain_55_0_cb66 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_be0ff(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_be0ff(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -49795,16 +49546,15 @@ impl VariantDomain_55_0_cb66 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -49823,8 +49573,7 @@ impl VariantDomain_55_0_cb66 {
             ) {
                 VariantDomain_56_0_0da9::grammar_ParseCorpus_IRObject_ref_c920b(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49841,9 +49590,7 @@ impl VariantDomain_55_0_cb66 {
                     Literal14,
                     146,
                 >(
-                    t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    t_2.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front()
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -49860,9 +49607,7 @@ impl VariantDomain_55_0_cb66 {
                     Literal50,
                     159,
                 >(
-                    t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    t_3.p(), (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front()
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -50158,7 +49903,7 @@ impl VariantDomain_56_0_0da9 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5ef1d(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_5ef1d(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -50245,16 +49990,15 @@ impl VariantDomain_56_0_0da9 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -50272,8 +50016,7 @@ impl VariantDomain_56_0_0da9 {
             ) {
                 TupleDomain_126_e499::grammar_ParseCorpus_IRObject_ref_a17c3(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -50285,8 +50028,7 @@ impl VariantDomain_56_0_0da9 {
             ) {
                 TupleDomain_128_d4a7::grammar_ParseCorpus_IRObject_ref_39222(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -50545,7 +50287,7 @@ impl VariantDomain_60_2_3a50 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_77021(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_77021(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -50643,16 +50385,15 @@ impl VariantDomain_60_2_3a50 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -50671,8 +50412,7 @@ impl VariantDomain_60_2_3a50 {
             ) {
                 VariantDomain_61_1_69d8::grammar_ParseCorpus_IRObject_ref_a56f9(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -50684,8 +50424,7 @@ impl VariantDomain_60_2_3a50 {
             ) {
                 TupleDomain_62_CharSet15_413b::grammar_ParseCorpus_IRObject_ref_88a7c(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -50697,8 +50436,7 @@ impl VariantDomain_60_2_3a50 {
             ) {
                 VariantDomain_66_0_41d5::grammar_ParseCorpus_IRObject_ref_a923f(
                     t_3.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -50972,7 +50710,7 @@ impl VariantDomain_61_1_69d8 {
     }
 
     #[inline]
-    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f6ff3(output: *mut string, val: *const ASTNode) {
+    pub unsafe fn grammar_ToString_string_ref_ASTNode_ref_f6ff3(output: *mut basic_string<i8>, val: *const ASTNode) {
         {
             rt::temp!(t_1, LogMessageFatal);
             if vector_ASTNode::size(get_vector_ASTNode_ed5d(&raw const (*val).children)) != 1 {
@@ -51059,16 +50797,15 @@ impl VariantDomain_61_1_69d8 {
         }
         let mut subs = IRObject::Subs(obj);
         let mut type_id = IRObject::ToCorpus_i32(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(0),
         );
         let mut children = IRObject::Subs(
-            (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
+            (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_deref_c7901(&raw mut subs))
                 .absl_op_index_usize_const_f35fb(2),
         );
-        if !__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
-            || (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size()
-                != 1
+        if !__Cr_optional_15d95::<Span<IRObject>>::__Cr_to_bool_const_7821f(&raw const children)
+            || (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).size() != 1
         {
             *ret = __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::__Cr_new_nullopt_t_77985(nullopt);
             return;
@@ -51086,8 +50823,7 @@ impl VariantDomain_61_1_69d8 {
             ) {
                 TupleDomain_134_Literal9_cad5::grammar_ParseCorpus_IRObject_ref_0dff7::<133>(
                     t_1.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -51099,8 +50835,7 @@ impl VariantDomain_61_1_69d8 {
             ) {
                 TupleDomain_135_CharSet15_1ad9::grammar_ParseCorpus_IRObject_ref_3c4e6(
                     t_2.p(),
-                    (*__Cr_optional_15d95::<Span<IRObject, *const IRObject>>::__Cr_op_arrow_35013(&raw mut children))
-                        .front(),
+                    (*__Cr_optional_15d95::<Span<IRObject>>::__Cr_op_arrow_35013(&raw mut children)).front(),
                 );
                 __Cr_optional_695cf::<ASTNode, __optional_move_base_ASTNode_0>::op_assign_optional_ASTNode_ref(
                     &raw mut child_node,
@@ -52480,7 +52215,7 @@ impl VariantDomain_49_0_f078_InitWithBudget_Lambda {
             vector_ASTNode::__Cr_push_back_ASTNode_ref_0d26c(
                 get_vector_ASTNode_5f90(&raw mut (*(*this).result).children),
                 {
-                    VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_InitWithBudget_BitGenRef_i32_b1b36(
+                    <VectorDomain<118, NonemptyClassRangesNode>>::grammar_InitWithBudget_BitGenRef_i32_b1b36(
                         t_1.p(),
                         *(*this).prng,
                         *(*this).generation_budget,
@@ -52501,7 +52236,7 @@ impl VariantDomain_49_0_f078_InitWithBudget_Lambda {
             vector_ASTNode::__Cr_push_back_ASTNode_ref_0d26c(
                 get_vector_ASTNode_5f90(&raw mut (*(*this).result).children),
                 {
-                    VectorDomain_119_ClassSetExpressionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e37db(
+                    <VectorDomain<119, ClassSetExpressionNode>>::grammar_InitWithBudget_BitGenRef_i32_e37db(
                         t_1.p(),
                         *(*this).prng,
                         *(*this).generation_budget,
@@ -53600,10 +53335,10 @@ impl VariantDomain_47_0_AsciiLetterNode_Literal8_SwitchToAlternative_Lambda_692 
 impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_692 {
     #[inline]
     pub unsafe fn call_6146(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
-        if VectorDomain_118_NonemptyClassRangesNode_0_1::TypeId() == *(*this).child_type_id {
+        if <VectorDomain<118, NonemptyClassRangesNode>>::TypeId() == *(*this).child_type_id {
             *(*this).current_choice = I.to_usize::<0>() as i32;
         }
-        if VectorDomain_119_ClassSetExpressionNode_0_1::TypeId() == *(*this).child_type_id {
+        if <VectorDomain<119, ClassSetExpressionNode>>::TypeId() == *(*this).child_type_id {
             *(*this).current_choice = I_2.to_usize::<1>() as i32;
         }
     }
@@ -54951,7 +54686,7 @@ impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_703 {
             rt::temp!(t_1, ASTNode);
             rt::temp!(t_3, ASTNode);
             if *(*this).choice as usize == I.to_usize::<0>() {
-                VectorDomain_118_NonemptyClassRangesNode_0_1::grammar_InitWithBudget_BitGenRef_i32_b1b36(
+                <VectorDomain<118, NonemptyClassRangesNode>>::grammar_InitWithBudget_BitGenRef_i32_b1b36(
                     t_1.p(),
                     *(*this).prng,
                     kMaxGenerationNum,
@@ -54963,7 +54698,7 @@ impl VariantDomain_49_0_f078_SwitchToAlternative_Lambda_703 {
                 );
             }
             if *(*this).choice as usize == I_2.to_usize::<1>() {
-                VectorDomain_119_ClassSetExpressionNode_0_1::grammar_InitWithBudget_BitGenRef_i32_e37db(
+                <VectorDomain<119, ClassSetExpressionNode>>::grammar_InitWithBudget_BitGenRef_i32_e37db(
                     t_3.p(),
                     *(*this).prng,
                     kMaxGenerationNum,
@@ -55519,8 +55254,8 @@ impl InGrammarImpl_PatternNode {
     pub unsafe fn GetPrinter(this: *const Self) -> StringPrinter { StringPrinter { _empty: 0 } }
 
     #[inline]
-    pub unsafe fn GetValue(ret: *mut string, this: *const Self, v: *const ASTNode) {
-        string::ctor(ret);
+    pub unsafe fn GetValue(ret: *mut basic_string<i8>, this: *const Self, v: *const ASTNode) {
+        <basic_string<i8>>::ctor(ret);
         let _result = rt::guard(ret);
         grammar_TupleDomain_4a293::<13, DisjunctionNode>::grammar_ToString_string_ref_ASTNode_ref_ec264(ret, v);
         core::mem::forget(_result);
@@ -55530,7 +55265,7 @@ impl InGrammarImpl_PatternNode {
     pub unsafe fn FromValue(
         ret: *mut __Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>,
         this: *const Self,
-        p1: *const string,
+        p1: *const basic_string<i8>,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);

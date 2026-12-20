@@ -85,8 +85,7 @@ use crate::src::codegen::tnode::{BoolT, Int32T, IntegralT, TNode, Uint16T};
 use crate::src::common::globals::{branch_hint, goto_hint, kTaggedSize, ordinary_to_primitive_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_0,
-    CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode,
 };
 use crate::src::date::date::DateCache;
 use crate::src::execution::isolate_data_fields::isolate_field_id;
@@ -141,7 +140,7 @@ impl DateBuiltinsAssembler {
         );
         let receiver_instance_type = CodeStubAssembler::LoadInstanceType(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -178,7 +177,7 @@ impl DateBuiltinsAssembler {
     ) {
         Self::Generate_IsDateCheck(this, context, receiver);
         let date_receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -237,7 +236,7 @@ impl DateBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             ExternalReference::get_date_field_function(),
         );
-        let result = CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut CodeAssembler::Cast(
+        let result = <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut CodeAssembler::Cast(
             &raw mut (*this).base.base_CodeAssembler,
             CodeAssembler::CallCFunction_Node_ptr_optional_MachineType_T_T_T_1647::<ExternalReference, JSDate, Smi>(
                 &raw mut (*this).base.base_CodeAssembler,
@@ -257,6 +256,7 @@ impl DateBuiltinsAssembler {
             // DisallowGarbageCollection and cannot allocate the HeapNumber that a
             // fractional-minute offset needs. Divide here instead. The cached path
             // above would skip this, so the field must be uncached.
+            const { assert!(JSDate::kTimezoneOffset as i32 >= JSDate::kFirstUncachedField as i32) };
             rt::local!(if_nan, CodeAssemblerLabel);
             CodeAssemblerLabel::ctor(if_nan, &raw mut (*this).base.base_CodeAssembler, CodeAssemblerLabel::kDeferred);
             let _if_nan = rt::guard(if_nan);
@@ -269,11 +269,12 @@ impl DateBuiltinsAssembler {
                 if_nan,
                 goto_hint::kNone,
             );
-            let offset_ms = CodeAssembler_CheckedNode_Object_1::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
-                &raw mut (*this).base.base_CodeAssembler,
-                result,
-                rt::EMPTY.as_ptr(),
-            ));
+            let offset_ms =
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_Smi(&mut CodeAssembler::Cast_T::<Object>(
+                    &raw mut (*this).base.base_CodeAssembler,
+                    result,
+                    rt::EMPTY.as_ptr(),
+                ));
             CodeAssembler::Return_TNode_Object(
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<Object>::new_T::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -979,7 +980,7 @@ impl DatePrototypeGetTimeAssembler {
         );
         DateBuiltinsAssembler::Generate_IsDateCheck(this as *mut DateBuiltinsAssembler, context, receiver);
         let date_receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -1791,7 +1792,7 @@ impl DatePrototypeValueOfAssembler {
         );
         DateBuiltinsAssembler::Generate_IsDateCheck(this as *mut DateBuiltinsAssembler, context, receiver);
         let date_receiver =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSDate_JSDate(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
@@ -1906,7 +1907,7 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::JSAnyIsNotPrimitive(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     receiver,
                     rt::EMPTY.as_ptr(),
@@ -1994,7 +1995,7 @@ impl DatePrototypeToPrimitiveAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsString(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     hint,
                     rt::EMPTY.as_ptr(),
@@ -2005,7 +2006,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         let hint_length = CodeStubAssembler::LoadStringLengthAsWord(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -2013,7 +2014,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -2024,7 +2025,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),
@@ -2035,7 +2036,7 @@ impl DatePrototypeToPrimitiveAssembler {
         );
         CodeStubAssembler::GotoIfStringEqual(
             this as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 hint,
                 rt::EMPTY.as_ptr(),

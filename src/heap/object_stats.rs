@@ -62,7 +62,7 @@ use crate::src::objects::dictionary::{
 use crate::src::objects::feedback_vector::{FeedbackMetadataIterator, FeedbackSlotKind, FeedbackVector, feedback_slot_kind};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::IsAny;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bb52, WeakArrayList};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TaggedArrayBase_bb52, WeakArrayList};
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
 use crate::src::objects::heap_object::{
@@ -372,7 +372,7 @@ impl FieldStatsCollector {
     #[inline(always)]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
         *(*this).tagged_fields_count_ = (*(*this).tagged_fields_count_).wrapping_add(1);
@@ -381,7 +381,7 @@ impl FieldStatsCollector {
     #[inline]
     pub unsafe fn VisitCodeTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         // InstructionStream target is most likely encoded as a relative 32-bit
@@ -391,7 +391,7 @@ impl FieldStatsCollector {
     #[inline]
     pub unsafe fn VisitEmbeddedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         *(*this).tagged_fields_count_ = (*(*this).tagged_fields_count_).wrapping_add(1);
@@ -435,11 +435,11 @@ impl FieldStatsCollector_JSObjectFieldStats {
 impl FieldStatsCollector {
     pub unsafe fn GetInobjectFieldStats(
         this: *mut Self,
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        map: internal_Tagged_c3d49<Map>,
     ) -> FieldStatsCollector_JSObjectFieldStats {
         let iter =
             unordered_map_Tagged_Map_b899::find_Tagged_Map_ref(&raw mut (*this).field_stats_cache_, &raw const map);
-        if !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<Map, Tagged_HeapObject>, FieldStatsCollector_JSObjectFieldStats>(
+        if !__Cr_op_eq_T_T_95895::<internal_Tagged_c3d49<Map>, FieldStatsCollector_JSObjectFieldStats>(
             iter,
             unordered_map_Tagged_Map_b899::end(&raw mut (*this).field_stats_cache_),
         ) {
@@ -471,10 +471,9 @@ impl FieldStatsCollector {
         }
         unordered_map_Tagged_Map_b899::insert_8e18(
             &raw mut (*this).field_stats_cache_,
-            &mut __Cr_make_pair_T_T_525_9be21::<
-                internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-                FieldStatsCollector_JSObjectFieldStats,
-            >(map, stats),
+            &mut __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<Map>, FieldStatsCollector_JSObjectFieldStats>(
+                map, stats,
+            ),
         );
         stats
     }
@@ -5910,15 +5909,11 @@ impl ObjectStatsCollectorImpl {
             let cow_check = check_cow_array == Self::kIgnoreCow
                 || !Self::IsCowArray(
                     this,
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                        fixed_array,
-                    ),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(fixed_array),
                 );
             return Self::CanRecordFixedArray(
                 this,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                    fixed_array,
-                ),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(fixed_array),
             ) && cow_check;
         }
         if obj.base.SafeEquals_1(ReadOnlyRoots::new((*this).heap_).empty_property_array().base.base.base) {
@@ -5931,7 +5926,7 @@ impl ObjectStatsCollectorImpl {
     pub unsafe fn RecordHashTableVirtualObjectStats<Dictionary: Copy, const N: i32>(
         this: *mut Self,
         parent: Tagged_HeapObject,
-        hash_table: internal_Tagged_c3d49<Dictionary, Tagged_HeapObject>,
+        hash_table: internal_Tagged_c3d49<Dictionary>,
         type_: ObjectStats_VirtualInstanceType,
     ) {
         let over_allocated = HashTableBase::Capacity(hash_table.op_arrow() as *const HashTableBase)
@@ -5975,7 +5970,7 @@ impl ObjectStatsCollectorImpl {
     /// in DescriptorArrays.
     pub unsafe fn RecordPotentialDescriptorArraySavingsStats(
         this: *mut Self,
-        obj: internal_Tagged_c3d49<DescriptorArray, Tagged_HeapObject>,
+        obj: internal_Tagged_c3d49<DescriptorArray>,
     ) {
         // The caller ensures that these stats were not recorded for this object yet.
 
@@ -6068,10 +6063,7 @@ impl ObjectStatsCollectorImpl {
     }
 
     /// Details.
-    pub unsafe fn RecordVirtualAllocationSiteDetails(
-        this: *mut Self,
-        site: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualAllocationSiteDetails(this: *mut Self, site: internal_Tagged_c3d49<AllocationSite>) {
         if !AllocationSite::PointsToLiteral(site.op_arrow()) {
             return;
         }
@@ -6125,7 +6117,7 @@ impl ObjectStatsCollectorImpl {
 
     pub unsafe fn RecordVirtualFunctionTemplateInfoDetails(
         this: *mut Self,
-        fti: internal_Tagged_c3d49<FunctionTemplateInfo, Tagged_HeapObject>,
+        fti: internal_Tagged_c3d49<FunctionTemplateInfo>,
     ) {
         // named_property_handler and indexed_property_handler are recorded as
         // INTERCEPTOR_INFO_TYPE.
@@ -6145,10 +6137,7 @@ impl ObjectStatsCollectorImpl {
         }
     }
 
-    pub unsafe fn RecordVirtualJSGlobalObjectDetails(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualJSGlobalObjectDetails(this: *mut Self, object: internal_Tagged_c3d49<JSGlobalObject>) {
         // Properties.
         let properties = JSGlobalObject::global_dictionary(object.op_arrow(), kAcquireLoad);
         Self::RecordHashTableVirtualObjectStats::<
@@ -6165,10 +6154,7 @@ impl ObjectStatsCollectorImpl {
         );
     }
 
-    pub unsafe fn RecordVirtualJSObjectDetails(
-        this: *mut Self,
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualJSObjectDetails(this: *mut Self, object: internal_Tagged_c3d49<JSObject>) {
         // JSGlobalObject is recorded separately.
         if IsJSGlobalObject_Tagged_HeapObject(object.base) {
             return;
@@ -6373,10 +6359,7 @@ pub unsafe fn GetFeedbackSlotType(
 }
 
 impl ObjectStatsCollectorImpl {
-    pub unsafe fn RecordVirtualFeedbackVectorDetails(
-        this: *mut Self,
-        vector: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualFeedbackVectorDetails(this: *mut Self, vector: internal_Tagged_c3d49<FeedbackVector>) {
         if __Cr_op_ne_T_T_abc4b::<Tagged_HeapObject, Tagged_HeapObject>(
             unordered_set_21b2::find_Tagged_HeapObject_ref(&raw mut (*this).virtual_objects_, &raw const vector.base),
             unordered_set_21b2::__Cr_end_58833(&raw mut (*this).virtual_objects_),
@@ -6452,13 +6435,10 @@ impl ObjectStatsCollectorImpl {
         rt::check!(_cmp, V8_Fatal, c"calculated_size == vector->Size()");
     }
 
-    pub unsafe fn RecordVirtualFixedArrayDetails(
-        this: *mut Self,
-        array: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualFixedArrayDetails(this: *mut Self, array: internal_Tagged_c3d49<FixedArray>) {
         if Self::IsCowArray(
             this,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(array),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(array),
         ) {
             Self::RecordVirtualObjectStats(
                 this,
@@ -6703,17 +6683,14 @@ impl ObjectStatsCollectorImpl {
         false
     }
 
-    pub unsafe fn CanRecordFixedArray(
-        this: *mut Self,
-        array: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn CanRecordFixedArray(this: *mut Self, array: internal_Tagged_c3d49<FixedArrayBase>) -> bool {
         let roots = ReadOnlyRoots::new((*this).heap_);
         array.base.base.op_ne::<1>(roots.empty_fixed_array().base.base.base)
             && array.base.base.op_ne::<1>(roots.empty_slow_element_dictionary().base.base.base)
             && array.base.base.op_ne::<1>(roots.empty_property_dictionary().base.base.base)
     }
 
-    pub unsafe fn IsCowArray(this: *mut Self, array: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsCowArray(this: *mut Self, array: internal_Tagged_c3d49<FixedArrayBase>) -> bool {
         HeapObject::map(array.op_arrow() as *const HeapObject)
             .base
             .base
@@ -6731,7 +6708,7 @@ impl ObjectStatsCollectorImpl {
         obj1_marked == obj2_marked
     }
 
-    pub unsafe fn RecordVirtualMapDetails(this: *mut Self, map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) {
+    pub unsafe fn RecordVirtualMapDetails(this: *mut Self, map: internal_Tagged_c3d49<Map>) {
         // TODO(mlippautz): map->dependent_code(): DEPENDENT_CODE_TYPE.
 
         // For Map we want to distinguish between various different states
@@ -6786,7 +6763,7 @@ impl ObjectStatsCollectorImpl {
             // This will be logged as MAP_TYPE in Phase2.
         }
         // V8_ENABLE_WEBASSEMBLY
-        let mut array = internal_Tagged_c3d49::<DescriptorArray, Tagged_HeapObject>::new();
+        let mut array = <internal_Tagged_c3d49<DescriptorArray>>::new();
         if Map::owns_descriptors(map.op_arrow()) && !IsAnyWasmObjectMap(map) && {
             array = Map::instance_descriptors(map.op_arrow());
             array.base.base.op_ne::<1>(ReadOnlyRoots::new((*this).heap_).empty_descriptor_array().base.base.base)
@@ -6831,7 +6808,7 @@ impl ObjectStatsCollectorImpl {
             );
         }
         if Map::is_prototype_map(map.op_arrow()) {
-            let mut prototype_info = internal_Tagged_c3d49::<PrototypeInfo, Tagged_HeapObject>::new();
+            let mut prototype_info = <internal_Tagged_c3d49<PrototypeInfo>>::new();
             if Map::TryGetPrototypeInfo(map.op_arrow(), &raw mut prototype_info) {
                 let users = PrototypeInfo::prototype_users(prototype_info.op_arrow()).base;
                 if IsWeakFixedArray(users) {
@@ -6850,10 +6827,7 @@ impl ObjectStatsCollectorImpl {
         }
     }
 
-    pub unsafe fn RecordVirtualScriptDetails(
-        this: *mut Self,
-        script: internal_Tagged_c3d49<Script, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualScriptDetails(this: *mut Self, script: internal_Tagged_c3d49<Script>) {
         Self::RecordSimpleVirtualObjectStats(
             this,
             script.base,
@@ -6900,10 +6874,7 @@ impl ObjectStatsCollectorImpl {
         }
     }
 
-    pub unsafe fn RecordVirtualExternalStringDetails(
-        this: *mut Self,
-        string: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualExternalStringDetails(this: *mut Self, string: internal_Tagged_c3d49<ExternalString>) {
         // Track the external string resource size in a separate category.
 
         let resource = ExternalString::resource(string.op_arrow(), Self::isolate(this)) as usize;
@@ -6922,7 +6893,7 @@ impl ObjectStatsCollectorImpl {
 
     pub unsafe fn RecordVirtualSharedFunctionInfoDetails(
         this: *mut Self,
-        info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        info: internal_Tagged_c3d49<SharedFunctionInfo>,
     ) {
         // Uncompiled SharedFunctionInfo gets its own category.
         if !SharedFunctionInfo::is_compiled(info.op_arrow()) {
@@ -6937,7 +6908,7 @@ impl ObjectStatsCollectorImpl {
 
     pub unsafe fn RecordVirtualArrayBoilerplateDescription(
         this: *mut Self,
-        description: internal_Tagged_c3d49<ArrayBoilerplateDescription, Tagged_HeapObject>,
+        description: internal_Tagged_c3d49<ArrayBoilerplateDescription>,
     ) {
         Self::RecordVirtualObjectsForConstantPoolOrEmbeddedObjects(
             this,
@@ -6970,8 +6941,8 @@ impl ObjectStatsCollectorImpl {
                 array.op_arrow() as *const FixedArrayBase,
             ));
             for i in 0..array_len {
-                let entry = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    array.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let entry = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 if !IsHeapObject(entry) {
@@ -6987,10 +6958,7 @@ impl ObjectStatsCollectorImpl {
         }
     }
 
-    pub unsafe fn RecordVirtualBytecodeArrayDetails(
-        this: *mut Self,
-        bytecode: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn RecordVirtualBytecodeArrayDetails(this: *mut Self, bytecode: internal_Tagged_c3d49<BytecodeArray>) {
         Self::RecordSimpleVirtualObjectStats(
             this,
             bytecode.base,
@@ -7057,11 +7025,8 @@ pub unsafe fn CodeKindToVirtualInstanceType(kind: CodeKind) -> ObjectStats_Virtu
 }
 
 impl ObjectStatsCollectorImpl {
-    pub unsafe fn RecordVirtualCodeDetails(
-        this: *mut Self,
-        istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
-    ) {
-        let mut code = internal_Tagged_c3d49::<Code, Tagged_HeapObject>::new();
+    pub unsafe fn RecordVirtualCodeDetails(this: *mut Self, istream: internal_Tagged_c3d49<InstructionStream>) {
+        let mut code = <internal_Tagged_c3d49<Code>>::new();
         if !InstructionStream::TryGetCode(istream.op_arrow(), &raw mut code, kAcquireLoad) {
             return;
         }
@@ -7133,7 +7098,7 @@ impl ObjectStatsCollectorImpl {
         }
     }
 
-    pub unsafe fn RecordVirtualContext(this: *mut Self, context: internal_Tagged_c3d49<Context, Tagged_HeapObject>) {
+    pub unsafe fn RecordVirtualContext(this: *mut Self, context: internal_Tagged_c3d49<Context>) {
         if IsNativeContext_Tagged_HeapObject(context.base) {
             Self::RecordObjectStats(
                 this,

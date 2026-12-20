@@ -15,7 +15,7 @@ use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_const_HeapObjectHeader_ptr;
 use crate::src::base::hashing::hash;
 use crate::src::copies::lib::__algorithm::find::find_c203;
-use crate::src::heap::base::cached_unordered_map::CachedUnorderedMap_BasePage_ptr_isize;
+use crate::src::heap::base::cached_unordered_map::CachedUnorderedMap;
 use crate::src::heap::base::worklist::Worklist_Local;
 use crate::src::heap::cppgc_internal::compaction_worklists::CompactionWorklists;
 use crate::src::heap::cppgc_internal::concurrent_marker::{
@@ -109,7 +109,7 @@ impl BasicMarkingState {
         (*this).in_ephemeron_processing_ = false;
         (*this).discovered_new_ephemeron_pairs_ = false;
         (*this).in_atomic_pause_ = false;
-        (*this).marked_bytes_map_ = CachedUnorderedMap_BasePage_ptr_isize::new();
+        (*this).marked_bytes_map_ = <CachedUnorderedMap<*mut BasePage, isize>>::new();
         if !compaction_worklists.is_null() {
             __Cr_unique_ptr_Local_73533::__Cr_op_assign_unique_ptr_Local_ref_9ed14(
                 &raw mut (*this).movable_slots_worklist_,
@@ -126,7 +126,7 @@ impl BasicMarkingState {
 
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const BasicMarkingState_VTABLE.0.0.slots as *const rt::Table;
-        CachedUnorderedMap_BasePage_ptr_isize::base_dtor_7684f(&raw mut (*this).marked_bytes_map_);
+        <CachedUnorderedMap<*mut BasePage, isize>>::base_dtor_7684f(&raw mut (*this).marked_bytes_map_);
         __Cr_unique_ptr_Local_73533::__Cr_dtor_c2d37(&raw mut (*this).movable_slots_worklist_);
         Worklist_Local::<MarkingWorklists_EphemeronPairItem, 64>::dtor(
             &raw mut (*this).ephemeron_pairs_for_processing_worklist_,
@@ -178,7 +178,7 @@ impl BasicMarkingState {
         }
         {
             let mut range_1 = rt::room!(flat_hash_map_BasePage_ptr_6c47);
-            CachedUnorderedMap_BasePage_ptr_isize::Take(&raw mut range_1, &raw mut (*this).marked_bytes_map_);
+            <CachedUnorderedMap<*mut BasePage, isize>>::Take(&raw mut range_1, &raw mut (*this).marked_bytes_map_);
             let _range_1 = rt::guard(&raw mut range_1);
             let mut begin_1 = raw_hash_set_1302::begin(&raw mut range_1.base.base);
             let end_1 = raw_hash_set_1302::end::<map_slot_type<*mut BasePage, isize>>(&raw mut range_1.base.base);
@@ -376,7 +376,7 @@ pub struct BasicMarkingState {
     pub in_ephemeron_processing_: bool,
     pub discovered_new_ephemeron_pairs_: bool,
     pub in_atomic_pause_: bool,
-    pub marked_bytes_map_: CachedUnorderedMap_BasePage_ptr_isize,
+    pub marked_bytes_map_: CachedUnorderedMap<*mut BasePage, isize>,
 }
 
 #[repr(C)]
@@ -631,8 +631,10 @@ impl BasicMarkingState {
     #[inline]
     pub unsafe fn AccountMarkedBytes_BasePage_ptr(this: *mut Self, base_page: *mut BasePage, marked_bytes: usize) {
         (*this).marked_bytes_ = (*this).marked_bytes_.wrapping_add(marked_bytes);
-        let p_1 =
-            CachedUnorderedMap_BasePage_ptr_isize::op_index(&raw mut (*this).marked_bytes_map_, &raw const base_page);
+        let p_1 = <CachedUnorderedMap<*mut BasePage, isize>>::op_index(
+            &raw mut (*this).marked_bytes_map_,
+            &raw const base_page,
+        );
         *p_1 = (*p_1).wrapping_add(marked_bytes as isize);
     }
 }
@@ -865,7 +867,7 @@ impl ConcurrentMarkingState {
         // AccountDeferredMarkedBytes is called from Trace methods, which are always
         // called after AccountMarkedBytes, so there should be no underflow here.
         (*this).base.marked_bytes_ = (*this).base.marked_bytes_.wrapping_sub(deferred_bytes);
-        let p_1 = CachedUnorderedMap_BasePage_ptr_isize::op_index(
+        let p_1 = <CachedUnorderedMap<*mut BasePage, isize>>::op_index(
             &raw mut (*this).base.marked_bytes_map_,
             &raw const base_page,
         );

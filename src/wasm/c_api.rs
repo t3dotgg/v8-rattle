@@ -88,7 +88,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{EphemeronHashTable, EphemeronHashTableShape, ObjectHashTableBase};
 use crate::src::objects::heap_object::{
@@ -108,9 +108,7 @@ use crate::src::objects::oddball_predicates::{IsNull, IsTerminationException, Is
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_JSReceiver_Undefined, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_JSReceiver_Undefined, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::utils::PrintF;
@@ -1667,9 +1665,9 @@ pub unsafe fn CreateFrameFromInternal(
 ) -> __Cr_unique_ptr_3dab3<Frame, destroyer> {
     let frame = DirectHandle::<CallSiteInfo>::internal_new_T_Isolate_ptr_439a9(
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<CallSiteInfo>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 frames.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -1842,7 +1840,7 @@ impl Module {
         CheckAndHandleInterrupts(isolate);
         rt::local!(bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             UniqueCopyOf_usize::<u8>(t_1.p(), vec::<i8>::get_const(binary) as *const u8, vec::<i8>::size(binary));
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(bytes, t_1.live());
         }
@@ -2036,7 +2034,7 @@ impl Module {
         let serial_size = vec::<i8>::size(serialized).wrapping_sub(size_size as usize).wrapping_sub(binary_size);
         rt::local!(wire_bytes, UniqueArray<u8, *const u8>);
         {
-            rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+            rt::temp!(t_1, UniqueArray<u8>);
             UniqueCopyOf_usize::<u8>(t_1.p(), ptr as *const u8, binary_size);
             UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(wire_bytes, t_1.live());
         }
@@ -2368,7 +2366,7 @@ impl SignatureHelper {
 
 pub unsafe fn make_func(
     store_abs: *mut Store,
-    mut data: shared_ptr<FuncData, *mut FuncData>,
+    mut data: shared_ptr<FuncData>,
 ) -> __Cr_unique_ptr_3dab3<Func, destroyer> {
     let _data = rt::guard(&raw mut data);
     let store = impl_::<Store, StoreImpl>(store_abs);
@@ -2380,7 +2378,7 @@ pub unsafe fn make_func(
         CppGCManaged::<FuncData>::Create_shared_ptr_FuncData(
             isolate,
             size_of::<FuncData>(),
-            shared_ptr::<FuncData, *mut FuncData>::__Cr_new_T_d58d3(data),
+            <shared_ptr<FuncData>>::__Cr_new_T_d58d3(data),
             allocation_type::kYoung,
         ),
     );
@@ -2433,7 +2431,7 @@ impl Func {
         let mut data = make_shared_FuncData_2bcc(store, type_, FuncData::kCallback);
         let _data = rt::guard(&raw mut data);
         (*data.op_arrow()).callback = callback;
-        make_func(store, shared_ptr::<FuncData, *mut FuncData>::__Cr_new_T_d58d3(data))
+        make_func(store, <shared_ptr<FuncData>>::__Cr_new_T_d58d3(data))
     }
 
     pub unsafe fn make_void_ptr(
@@ -2450,7 +2448,7 @@ impl Func {
         *(*data.op_arrow()).callback_with_env() = callback;
         (*data.op_arrow()).env = env;
         (*data.op_arrow()).finalizer = finalizer;
-        make_func(store, shared_ptr::<FuncData, *mut FuncData>::__Cr_new_T_d58d3(data))
+        make_func(store, <shared_ptr<FuncData>>::__Cr_new_T_d58d3(data))
     }
 
     pub unsafe fn type_(this: *const Self) -> __Cr_unique_ptr_3dab3<FuncType, destroyer> {
@@ -2783,7 +2781,7 @@ pub unsafe fn PopArgs(
 }
 
 pub unsafe fn CallWasmCapiFunction(
-    data: internal_Tagged_c3d49<WasmCapiFunctionData, Tagged_HeapObject>,
+    data: internal_Tagged_c3d49<WasmCapiFunctionData>,
     args: *const vec<Val>,
     results: *mut vec<Val>,
 ) -> __Cr_unique_ptr_3dab3<Trap, destroyer> {
@@ -2875,7 +2873,7 @@ impl Func {
             IsolateForSandbox::new_Isolate(isolate),
         );
         // WasmCapiFunctions can be called directly.
-        let mut data = internal_Tagged_c3d49::<WasmCapiFunctionData, Tagged_HeapObject>::new();
+        let mut data = <internal_Tagged_c3d49<WasmCapiFunctionData>>::new();
         if TryCast_a155(raw_function_data, &raw mut data) {
             return CallWasmCapiFunction(data, args, results);
         }
@@ -2953,7 +2951,7 @@ impl Func {
                     JSFunction::shared(jsfunc.op_arrow()).op_arrow(),
                     IsolateForSandbox::new_Isolate(isolate),
                 );
-                let mut trusted_data = internal_Tagged_c3d49::<WasmCapiFunctionData, Tagged_HeapObject>::new();
+                let mut trusted_data = <internal_Tagged_c3d49<WasmCapiFunctionData>>::new();
                 if TryCast_a155(data, &raw mut trusted_data) {
                     return CallWasmCapiFunction(trusted_data, args, results);
                 }
@@ -3010,7 +3008,13 @@ impl FuncData {
         let isolate = StoreImpl::i_isolate(store);
         let _isolate_scope = rt::scoped(Isolate_Scope::new(StoreImpl::isolate(store)));
         let _scope = rt::scoped(HandleScope::new(isolate));
-        Isolate::set_context(isolate, internal_Tagged_c3d49::<crate::src::objects::contexts::Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&StoreImpl::context(store)), false).internal_op_deref_const_6bcd5()));
+        Isolate::set_context(
+            isolate,
+            <internal_Tagged_c3d49<crate::src::objects::contexts::Context>>::internal_new_T_768_2b277::<NativeContext>(
+                Utils::OpenDirectHandle_Context_ptr(Local::<Context>::op_deref(&StoreImpl::context(store)), false)
+                    .internal_op_deref_const_6bcd5(),
+            ),
+        );
         let param_types = FuncType::params((*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).type_.op_arrow());
         let result_types = FuncType::results((*CppGCManaged_Ptr::<Self>::op_arrow(&raw mut self_)).type_.op_arrow());
         let num_param_types = vec_unique_ptr_ValType_destroyer::size(param_types) as i32;

@@ -32,7 +32,7 @@ use crate::src::handles::handles::{
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::heap::local_factory::LocalFactory;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::smi::Smi;
@@ -326,8 +326,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
             __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
         >(iter, map_ff67::cend(&raw const (*Self::import_attributes(this)).base.base))
         {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw_import_attributes.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     AstRawString::string(
@@ -342,8 +342,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
                 ),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw_import_attributes.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(1) as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     AstRawString::string(
@@ -359,8 +359,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
                 ),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_import_attributes.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(2) as u32,
                 Smi::FromInt(
                     (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const iter))
@@ -404,8 +404,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
             __Cr___tree_node_c55ed<__value_type_9c3c, pair_e2bc>,
         >(iter, map_ff67::cend(&raw const (*Self::import_attributes(this)).base.base))
         {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw_import_attributes.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     AstRawString::string(
@@ -420,8 +420,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
                 ),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                raw_import_attributes.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(1) as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     AstRawString::string(
@@ -437,8 +437,8 @@ impl SourceTextModuleDescriptor_AstModuleRequest {
                 ),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_import_attributes.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_import_attributes.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(2) as u32,
                 Smi::FromInt(
                     (*__map_const_iterator::<__tree_const_iterator_32cd>::__Cr_op_arrow_const_d574b(&raw const iter))
@@ -595,8 +595,8 @@ impl SourceTextModuleDescriptor {
             while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
                 it, next,
             ) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    export_names.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    export_names.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         AstRawString::string(
@@ -629,8 +629,9 @@ impl SourceTextModuleDescriptor {
             ),
         );
         for i in 0..index {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 (*ZoneVector::<Handle<Object>>::op_index(&raw mut data, i as usize)).internal_op_deref_const_2e33d(),
                 kDefaultMode,
@@ -714,8 +715,8 @@ impl SourceTextModuleDescriptor {
             while __Cr_op_ne_T_T_02a41::<*const AstRawString, *mut SourceTextModuleDescriptor_Entry, __tree_node_a337>(
                 it, next,
             ) {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    export_names.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    export_names.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     i as u32,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         AstRawString::string(
@@ -748,8 +749,9 @@ impl SourceTextModuleDescriptor {
             ),
         );
         for i in 0..index {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 (*ZoneVector::<Handle<Object>>::op_index(&raw mut data, i as usize)).internal_op_deref_const_2e33d(),
                 kDefaultMode,

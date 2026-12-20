@@ -12,7 +12,7 @@ use crate::lib::__vector::vector::vector_i32;
 use crate::lib::array::{__Cr_array_389e5, __Cr_array_b7f31};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -75,7 +75,7 @@ impl MemorySpanTest_Simple_Test {
             },
         );
         let _v = rt::guard(v);
-        let span = __Cr_span_af3c9::<i32, *mut i32>::new_7c8f(vector_i32::begin(v), vector_i32::end(v));
+        let span = <__Cr_span_af3c9<i32>>::new_7c8f(vector_i32::begin(v), vector_i32::end(v));
         let mut count: i32 = 0;
         let mut sum: i32 = 0;
         for i in rt::values(span.begin().__i_, span.__Cr_end_const_0c91f().__i_) {
@@ -131,11 +131,11 @@ pub static MemorySpanTest_Simple_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_MemorySpanTest_Simple_Test_test_info_() {
     *MemorySpanTest_Simple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2494);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Simple".as_ptr(),
@@ -145,7 +145,7 @@ pub unsafe fn start_MemorySpanTest_Simple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -225,10 +225,7 @@ impl MemorySpanTest_Empty_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let mut empty = vector_i32::new();
         let _empty = rt::guard(&raw mut empty);
-        let span = __Cr_span_af3c9::<i32, *mut i32>::new_7c8f(
-            vector_i32::begin(&raw mut empty),
-            vector_i32::end(&raw mut empty),
-        );
+        let span = <__Cr_span_af3c9<i32>>::new_7c8f(vector_i32::begin(&raw mut empty), vector_i32::end(&raw mut empty));
         let mut count: i32 = 0;
         for i in rt::values(span.begin().__i_, span.__Cr_end_const_0c91f().__i_) {
             count = count.wrapping_add(1);
@@ -261,11 +258,11 @@ pub static MemorySpanTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_MemorySpanTest_Empty_Test_test_info_() {
     *MemorySpanTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_64a9);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -275,7 +272,7 @@ pub unsafe fn start_MemorySpanTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -356,10 +353,7 @@ impl MemorySpanTest_Reserved_Test {
         let mut ready = vector_i32::new();
         let _ready = rt::guard(&raw mut ready);
         vector_i32::__Cr_reserve_usize_4df19(&raw mut ready, 10);
-        let span = __Cr_span_af3c9::<i32, *mut i32>::new_7c8f(
-            vector_i32::begin(&raw mut ready),
-            vector_i32::end(&raw mut ready),
-        );
+        let span = <__Cr_span_af3c9<i32>>::new_7c8f(vector_i32::begin(&raw mut ready), vector_i32::end(&raw mut ready));
         let mut count: i32 = 0;
         for i in rt::values(span.begin().__i_, span.__Cr_end_const_0c91f().__i_) {
             count = count.wrapping_add(1);
@@ -392,11 +386,11 @@ pub static MemorySpanTest_Reserved_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_MemorySpanTest_Reserved_Test_test_info_() {
     *MemorySpanTest_Reserved_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_136e);
-        string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Reserved".as_ptr(),
@@ -406,7 +400,7 @@ pub unsafe fn start_MemorySpanTest_Reserved_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -490,7 +484,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let mut a: [i32; 10] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &__Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_452_e3f5f::<10>(&raw mut a),
+                &<__Cr_span_af3c9<i32>>::__Cr_new_T_452_e3f5f::<10>(&raw mut a),
                 10,
                 55,
             );
@@ -498,7 +492,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
         let mut a = __Cr_array_b7f31::<i32, 10> { __elems_: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10] };
         MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
             &raw const test,
-            &__Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_456_04e8d::<10>(&raw mut a),
+            &<__Cr_span_af3c9<i32>>::__Cr_new_T_456_04e8d::<10>(&raw mut a),
             10,
             55,
         );
@@ -514,7 +508,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let _v = rt::guard(v);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &__Cr_span_af3c9::<i32, *mut i32>::new_vector_i32_ref(v),
+                &<__Cr_span_af3c9<i32>>::new_vector_i32_ref(v),
                 10,
                 55,
             );
@@ -523,7 +517,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let mut empty = rt::room!(__Cr_array_389e5<i32, 4>);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &__Cr_span_af3c9::<i32, *mut i32>::new_i32_0(&raw mut empty),
+                &<__Cr_span_af3c9<i32>>::new_i32_0(&raw mut empty),
                 0,
                 0,
             );
@@ -533,7 +527,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
             let _empty = rt::guard(&raw mut empty);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &__Cr_span_af3c9::<i32, *mut i32>::new_vector_i32_ref(&raw mut empty),
+                &<__Cr_span_af3c9<i32>>::new_vector_i32_ref(&raw mut empty),
                 0,
                 0,
             );
@@ -544,7 +538,7 @@ impl MemorySpanTest_ImplicitConversions_Test {
             vector_i32::__Cr_reserve_usize_4df19(&raw mut ready, 10);
             MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda::call(
                 &raw const test,
-                &__Cr_span_af3c9::<i32, *mut i32>::new_vector_i32_ref(&raw mut ready),
+                &<__Cr_span_af3c9<i32>>::new_vector_i32_ref(&raw mut ready),
                 0,
                 0,
             );
@@ -557,11 +551,11 @@ pub static MemorySpanTest_ImplicitConversions_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MemorySpanTest_ImplicitConversions_Test_test_info_() {
     *MemorySpanTest_ImplicitConversions_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5699);
-            string::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MemorySpanTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ImplicitConversions".as_ptr(),
@@ -571,7 +565,7 @@ pub unsafe fn start_MemorySpanTest_ImplicitConversions_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/v8-memory-span-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -614,12 +608,7 @@ pub struct MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda {
 
 impl MemorySpanTest_ImplicitConversions_Test_TestBody_Lambda {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        span: *const __Cr_span_af3c9<i32, *mut i32>,
-        expected_count: i32,
-        expected_sum: i32,
-    ) {
+    pub unsafe fn call(this: *const Self, span: *const __Cr_span_af3c9<i32>, expected_count: i32, expected_sum: i32) {
         let mut count: i32 = 0;
         let mut sum: i32 = 0;
         for i in rt::values((*span).begin().__i_, (*span).__Cr_end_const_0c91f().__i_) {

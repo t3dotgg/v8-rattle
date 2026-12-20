@@ -10,24 +10,27 @@
 // From third_party/libc++/src/include/__memory/allocator.h
 
 use crate::include::v8_platform::TracingController_TraceStateObserver;
+use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_8eaa9};
 use crate::lib::__hash_table::__hash_node;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::allocator_traits::{allocation_result, allocator_traits};
 use crate::lib::__memory::shared_ptr::{__shared_ptr_emplace, shared_ptr};
-use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_Task_abff1, unique_ptr_SyncPointState, unique_ptr_i8_array, unique_ptr_vector_i32,
-};
+use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_Task_abff1, unique_ptr_i8_array};
 use crate::lib::__new::allocate::{
     __Cr___libcpp_allocate___element_count_usize_35_15d85, __Cr___libcpp_allocate___element_count_usize_35_e5a2f,
     __Cr___libcpp_deallocate_T___element_count_usize_53_28483,
     __Cr___libcpp_deallocate_T___element_count_usize_53_4db17,
 };
 use crate::lib::__new::exceptions::__throw_bad_array_new_length;
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_51565, __Cr___tree_node_c55ed};
 use crate::lib::__utility::pair::{
-    pair, pair_const_pair_i32_i32_i32, pair_const_pair_isize_isize_i32, pair_const_pair_usize_usize_bool,
-    pair_const_pair_usize_usize_u32, pair_const_string_pair_usize_usize, pair_const_string_view_i32,
+    pair, pair_const_i32_string, pair_const_pair_i32_i32_i32, pair_const_pair_isize_isize_i32,
+    pair_const_pair_usize_usize_bool, pair_const_pair_usize_usize_u32, pair_const_string_4bbf, pair_const_string_9b1d,
+    pair_const_string_TimeTicks, pair_const_string_bool, pair_const_string_const_string, pair_const_string_f64,
+    pair_const_string_i32, pair_const_string_map_string_usize, pair_const_string_pair_usize_usize,
+    pair_const_string_usize, pair_const_string_view_i32, pair_const_u32_string, pair_const_usize_string,
 };
 use crate::lib::__vector::vector::{
     vector_BigO, vector_ElementOfImplCorpusType, vector_JsType, vector_i32, vector_pair_i32_i32, vector_pair_u32_u8,
@@ -35,40 +38,45 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::list::__list_node;
-use crate::lib::map::{map_i32_u32, map_string_usize};
+use crate::lib::map::map_i32_u32;
 use crate::lib::set::set_i32;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::time::time::Duration;
-use crate::lib::tuple::{__Cr_tuple_273e7, __Cr_tuple_39ed7};
+use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::lib::unordered_map::{unordered_map_i32_set_Builtin, unordered_map_string_i32};
 use crate::lib::unordered_set::unordered_set_i32;
 use crate::opaque::{
-    JSDispatchHandleAliasTag, SharedFlagTag, __hash_value_type_pair_i32_i32_i32, __value_type_pair_isize_isize_i32,
-    __value_type_pair_usize_usize_bool, __value_type_pair_usize_usize_u32, __value_type_string_pair_usize_usize,
-    __value_type_string_view_i32,
+    JSDispatchHandleAliasTag, SharedFlagTag, __hash_value_type_pair_i32_i32_i32, __hash_value_type_string_bool,
+    __hash_value_type_string_f64, __hash_value_type_string_i32, __hash_value_type_string_string,
+    __hash_value_type_string_usize, __hash_value_type_usize_string, __value_type_const_string_const_string,
+    __value_type_i32_string, __value_type_pair_isize_isize_i32, __value_type_pair_usize_usize_bool,
+    __value_type_pair_usize_usize_u32, __value_type_string_TimeTicks, __value_type_string_i32,
+    __value_type_string_map_string_usize, __value_type_string_pair_usize_usize,
+    __value_type_string_unique_ptr_SyncPointState, __value_type_string_unique_ptr_vector_i32,
+    __value_type_string_usize, __value_type_string_view_i32, __value_type_u32_string,
 };
 use crate::src::base::address_region::AddressRegion;
-use crate::src::base::flags::Flags;
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::region_allocator::RegionAllocator_Region;
 use crate::src::base::thread_id::ThreadId;
 use crate::src::common::globals::WasmCodePointer;
 use crate::third_party::abseil_cpp::absl::container::internal::container_memory::AlignedType;
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImplCorpusType;
 #[cfg(feature = "benchmarks")]
-use crate::lib::__utility::pair::pair_6126;
+use crate::lib::__utility::pair::{pair_6126, pair_const_string_Counter, pair_const_string_CounterStat};
 #[cfg(feature = "benchmarks")]
-use crate::opaque::__value_type_d5ee;
-#[cfg(feature = "benchmarks")]
-use crate::third_party::google_benchmark_chrome::src::include::benchmark::counter::Counter;
+use crate::opaque::{__value_type_d5ee, __value_type_string_Counter, __value_type_string_CounterStat};
 #[cfg(feature = "benchmarks")]
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::BenchmarkReporter_PerFamilyRunReports;
-#[cfg(feature = "benchmarks")]
-use crate::third_party::google_benchmark_chrome::src::src::statistics::ComputeStats_CounterStat;
+#[cfg(feature = "builtins")]
+use crate::lib::__utility::pair::pair_const_string_757d;
+#[cfg(feature = "builtins")]
+use crate::opaque::__hash_value_type_string_67a5;
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::cctest::CcTest;
+use crate::lib::__utility::pair::{pair_const_string_CcTest_ptr, pair_const_string_SymbolInfo};
+#[cfg(feature = "cctest")]
+use crate::opaque::{__value_type_string_CcTest_ptr, __value_type_string_SymbolInfo};
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::test_api::{
     CustomInSandboxAllocator, MetricsRecorder, TestWasmAbortStreamingAfterContextDisposal_Resolver,
@@ -76,15 +84,11 @@ use crate::test_::cctest::test_api::{
 #[cfg(feature = "cctest")]
 use crate::test_::cctest::test_api_array_buffer::{DummyAllocator, NullptrAllocator};
 #[cfg(feature = "cctest")]
-use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
-#[cfg(feature = "cctest")]
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
 #[cfg(feature = "fuzzers")]
 use crate::test_::fuzzer::wasm::async_::AsyncFuzzerResolver;
 #[cfg(feature = "mksnapshot")]
 use crate::lib::list::list_RootIndex;
-#[cfg(feature = "redline")]
-use crate::experimental::redline::base::json_parser::JsonValue;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::core_::builder::Builder_Slot;
 #[cfg(feature = "redline")]
@@ -100,28 +104,26 @@ use crate::experimental::redline::fast::ast::{Identifier, Statement};
 #[cfg(feature = "redline")]
 use crate::experimental::redline::fast::scope::Scope;
 #[cfg(feature = "redline")]
-use crate::experimental::redline::mutators::explore::Action;
-#[cfg(feature = "redline")]
 use crate::lib::__utility::pair::{
     __Cr_pair_const_string_Entry_2a43b, __Cr_pair_const_string_Entry_90ce0, __Cr_pair_const_string_Entry_cdd78,
-    pair_const_string_view_BindingInfo,
+    pair_const_string_Action, pair_const_string_vector_Hit, pair_const_string_view_BindingInfo,
 };
 #[cfg(feature = "redline")]
-use crate::lib::__vector::vector::{__Cr_vector_Statement_ptr_35b77, vector_Hit};
+use crate::lib::__vector::vector::__Cr_vector_Statement_ptr_35b77;
 #[cfg(feature = "redline")]
 use crate::opaque::{
     __Cr___value_type_string_Entry_88e92, __Cr___value_type_string_Entry_94c25, __Cr___value_type_string_Entry_b9584,
-    __hash_value_type_string_view_BindingInfo,
+    __hash_value_type_string_Action, __hash_value_type_string_view_BindingInfo, __value_type_string_vector_Hit,
 };
 #[cfg(feature = "shell")]
 use crate::lib::__utility::pair::{
-    pair_4c43, pair_9589, pair_Global_Function_Global_Context, pair_b085, pair_const_Global_Module_string, pair_ef31,
-    pair_f574,
+    pair_4c43, pair_9589, pair_Global_Function_Global_Context, pair_b085, pair_const_Global_Module_string,
+    pair_const_string_Counter_ptr, pair_ef31,
 };
 #[cfg(feature = "shell")]
 use crate::opaque::{
-    __hash_value_type_Global_Module_string, __hash_value_type_TaskRunner_ptr_c9b3, __value_type_0e08,
-    __value_type_1711, __value_type_4569, __value_type_73d7,
+    __hash_value_type_Global_Module_string, __hash_value_type_TaskRunner_ptr_c9b3,
+    __hash_value_type_string_Counter_ptr, __value_type_0e08, __value_type_1711, __value_type_73d7,
 };
 #[cfg(feature = "shell")]
 use crate::src::d8::async_hooks_wrapper::AsyncHooksWrap;
@@ -132,29 +134,31 @@ use crate::src::d8::d8_platforms::DelayedTasksPlatform_DelayedTaskRunner;
 #[cfg(feature = "testing")]
 use crate::lib::__filesystem::path::path;
 #[cfg(feature = "testing")]
-use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__utility::pair::{
+    pair_const_i32_deb7, pair_const_string_TestSuite_ptr, pair_const_string_fc4f, pair_const_vector_u16_Global_Module,
+};
 #[cfg(feature = "testing")]
 use crate::lib::__vector::vector::vector_Global_Context;
 #[cfg(feature = "testing")]
-use crate::opaque::{__value_type_i32_fd3b, __value_type_vector_u16_Global_Module};
+use crate::opaque::{
+    __hash_value_type_string_TestSuite_ptr, __value_type_i32_fd3b, __value_type_string_2407,
+    __value_type_vector_u16_Global_Module,
+};
 #[cfg(feature = "testing")]
 use crate::src::wasm::c_api::{FuncData, ManagedData};
 #[cfg(feature = "testing")]
 use crate::test_::inspector::frontend_channel::FrontendChannelImpl;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
-    Expectation, ExpectationBase, UntypedFunctionMockerBase,
+    Expectation, UntypedFunctionMockerBase,
 };
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googlemock::src::gmock_spec_builders::MockObjectState;
-#[cfg(feature = "testing")]
-use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestSuite;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_matchers::Matcher;
 #[cfg(feature = "testing")]
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_param_util::{
     ParameterizedTestSuiteInfo_InstantiationInfo, ParameterizedTestSuiteInfo_TestInfo,
-    TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo,
 };
 #[cfg(feature = "testing")]
 use crate::tools::wasm::module_inspector::InstructionStatistics_Entry;
@@ -164,49 +168,52 @@ use crate::test_::unittests::heap::cppgc::test_platform::TestPlatform;
 use crate::lib::__memory::unique_ptr::unique_ptr_InstanceTypeTree;
 #[cfg(feature = "torque_base")]
 use crate::lib::__utility::pair::{
-    pair_const_SourceId_4ea1, pair_const_fn_Symbol, pair_const_string_0af9, pair_const_string_5287,
-    pair_const_string_ab2a,
+    pair_const_DefinitionLocation_string, pair_const_ExternMacro_ptr_string, pair_const_SourceId_4ea1,
+    pair_const_fn_Symbol, pair_const_string_0af9, pair_const_string_2a2a, pair_const_string_3e97,
+    pair_const_string_5287, pair_const_string_61c3, pair_const_string_7ce9, pair_const_string_8989,
+    pair_const_string_JsonValue, pair_const_string_LocalValue, pair_const_string_SourceId,
+    pair_const_string_SourcePosition, pair_const_string_Symbol, pair_const_string_VisitResult, pair_const_string_ab2a,
+    pair_const_string_b4f6, pair_const_string_const_ClassType_ptr,
 };
 #[cfg(feature = "torque_base")]
-use crate::lib::__vector::vector::{
-    vector_Declarable_ptr, vector_c912, vector_const_ExternMacro_ptr, vector_const_Type_ptr,
-};
-#[cfg(feature = "torque_base")]
-use crate::lib::map::{JsonObject, map_string_SourcePosition};
+use crate::lib::__vector::vector::{vector_Declarable_ptr, vector_c912, vector_const_Type_ptr};
 #[cfg(feature = "torque_base")]
 use crate::lib::set::{set_SourceId, set_SourcePosition};
 #[cfg(feature = "torque_base")]
 use crate::opaque::{
-    __hash_value_type_string_0be9, __hash_value_type_string_9645, __value_type_SourceId_e699, __value_type_fn_Symbol,
-    __value_type_string_5731,
+    __hash_value_type_string_0be9, __hash_value_type_string_9645, __hash_value_type_string_vector_Declarable_ptr,
+    __value_type_DefinitionLocation_string, __value_type_SourceId_e699, __value_type_const_ExternMacro_ptr_string,
+    __value_type_fn_Symbol, __value_type_string_2034, __value_type_string_3e33, __value_type_string_5731,
+    __value_type_string_JsonValue, __value_type_string_LocalValue, __value_type_string_SourceId,
+    __value_type_string_SourcePosition, __value_type_string_Symbol, __value_type_string_VisitResult,
+    __value_type_string_const_AggregateType_ptr, __value_type_string_const_ClassType_ptr,
+    __value_type_string_const_JsonObject_ptr, __value_type_string_map_string_SourcePosition,
 };
 #[cfg(feature = "torque_base")]
-use crate::src::torque::ast::{BitFieldStructDeclaration, Expression};
+use crate::src::torque::ast::Expression;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::cfg::Block;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::declarable::{Callable, Declarable, ExternMacro, GenericCallable, Macro, TorqueMacro};
+use crate::src::torque::declarable::{Callable, Declarable, Macro, TorqueMacro};
 #[cfg(feature = "torque_base")]
-use crate::src::torque::earley_parser::{Item, Symbol};
+use crate::src::torque::earley_parser::Item;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::global_context::{CppInclude, GlobalContext_PerFileStreams};
 #[cfg(feature = "torque_base")]
-use crate::src::torque::implementation_visitor::{LocalValue, LocationReference};
+use crate::src::torque::implementation_visitor::LocationReference;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::instance_type_generator::InstanceTypeTree;
 #[cfg(feature = "torque_base")]
-use crate::src::torque::instructions::DefinitionLocation;
-#[cfg(feature = "torque_base")]
 use crate::src::torque::source_positions::{SourceId, SourcePosition};
 #[cfg(feature = "torque_base")]
-use crate::src::torque::types::{AggregateType, BuiltinPointerType, ClassType, Field, Type, UnionType, VisitResult};
+use crate::src::torque::types::{BuiltinPointerType, ClassType, Field, Type, UnionType};
 #[cfg(feature = "unittests")]
-use crate::experimental::fuzztests::modules_fuzztest::ModuleGraphTest_ExportSnapshot;
-#[cfg(feature = "unittests")]
-use crate::lib::__memory::unique_ptr::{unique_ptr_Entry, unique_ptr_GcHistogram, unique_ptr_MoveOnlyAny};
+use crate::lib::__optional::optional::__optional_move_base_ASTNode_0;
 #[cfg(feature = "unittests")]
 use crate::lib::__utility::pair::{
-    pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_Global_Module,
+    pair_const_ShuffleKey_6bb4, pair_const_i32_MoveOnlyType_i32, pair_const_string_5cdf, pair_const_string_CachedKey,
+    pair_const_string_CanonicalTypeIndex, pair_const_string_CapturedOperation, pair_const_string_ExportSnapshot,
+    pair_const_string_Global_Module, pair_const_string_Value, pair_const_string_unique_ptr_Entry,
     pair_const_usize_MoveOnlyType_usize,
 };
 #[cfg(feature = "unittests")]
@@ -228,7 +235,10 @@ use crate::lib::tuple::{
 };
 #[cfg(feature = "unittests")]
 use crate::opaque::{
-    __value_type_ShuffleKey_const_array_i8_16, __value_type_i32_MoveOnlyType_i32, __value_type_string_Global_Module,
+    __hash_value_type_string_CachedKey, __hash_value_type_string_unique_ptr_Entry,
+    __value_type_ShuffleKey_const_array_i8_16, __value_type_i32_MoveOnlyType_i32,
+    __value_type_string_CanonicalTypeIndex, __value_type_string_CapturedOperation, __value_type_string_ExportSnapshot,
+    __value_type_string_Global_Module, __value_type_string_Value, __value_type_string_unique_ptr_GcHistogram,
     __value_type_usize_MoveOnlyType_usize,
 };
 #[cfg(feature = "unittests")]
@@ -260,16 +270,12 @@ use crate::test_::unittests::compiler::turboshaft::loop_unrolling_analyzer_unitt
     BoundedLoop, BoundedPartialLoop, LoopUnrollingAnalyzerPartialUnrollTest, LoopUnrollingAnalyzerSmallLoopTest,
 };
 #[cfg(feature = "unittests")]
-use crate::test_::unittests::compiler::turboshaft::reducer_test::TestInstance_CapturedOperation;
-#[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler::x64::turboshaft_instruction_selector_x64_unittest::{
     AddOrSub128, ArchShuffle, BinaryOperation, LoadWithToInt64Extension, MachInst2, MemoryAccess, OverflowBinopOp,
     ShuffleWithZeroInput, SwizzleConstants,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::compiler_dispatcher::compiler_dispatcher_unittest::MockPlatform_MockForegroundTaskRunner;
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_2842, __tuple_impl_d752};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::variant::variant_09ab;
 #[cfg(feature = "unittests")]
@@ -292,8 +298,6 @@ use crate::test_::unittests::interpreter::source_positions_unittest::SourcePosit
 use crate::test_::unittests::libplatform::default_platform_unittest::DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::objects::managed_unittest::{DeleteCounter, WithSharedManagedTag};
-#[cfg(feature = "unittests")]
-use crate::test_::unittests::objects::swiss_name_dictionary_infra::CachedKey;
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::objects::value_serializer_unittest::{
     ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
@@ -340,14 +344,18 @@ use crate::third_party::fuzztest::src::fuzztest::internal::any::CopyableAny;
 #[cfg(feature = "unittests")]
 use crate::third_party::fuzztest::src::fuzztest::internal::configuration::TimeBudgetType;
 #[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::ASTNode;
+#[cfg(feature = "unittests")]
+use crate::third_party::fuzztest::src::fuzztest::internal::table_of_recent_compares::DictionaryEntry;
+#[cfg(feature = "unittests")]
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, ReturnAction_Impl_State, ReturnAction_OnceImpl,
-    testing_OnceAction_fn_a9deb, testing_OnceAction_fn_b5201,
+    OnceAction, OnceAction_fn, OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, ReturnAction_Impl_State,
+    ReturnAction_OnceImpl,
 };
 #[cfg(feature = "unittests")]
 use crate::third_party::re2::src::re2::dfa::DFA_State;
 #[cfg(feature = "unittests")]
-use crate::third_party::re2::src::re2::regexp::{Regexp, RuneRange};
+use crate::third_party::re2::src::re2::regexp::Regexp;
 #[cfg(feature = "v8")]
 use crate::gen_::src::inspector::protocol::Runtime::PropertyPreview;
 #[cfg(feature = "v8")]
@@ -363,19 +371,18 @@ use crate::include::cppgc::persistent::BasicPersistent;
 #[cfg(feature = "v8")]
 use crate::include::cppgc::trace_trait::TraceDescriptor;
 #[cfg(feature = "v8")]
-use crate::include::v8_array_buffer::BackingStore;
-#[cfg(feature = "v8")]
 use crate::include::v8_inspector::V8StackTraceId;
+#[cfg(feature = "v8")]
+use crate::include::v8_persistent_handle::Global;
 #[cfg(feature = "v8")]
 use crate::include::v8_wasm::WasmStreaming;
 #[cfg(feature = "v8")]
 use crate::lib::__memory::unique_ptr::{
     unique_ptr_4834, unique_ptr_AllocationNode, unique_ptr_AsyncCompileJob, unique_ptr_BytecodeSequenceNode,
-    unique_ptr_Calendar, unique_ptr_DateTimePatternGenerator, unique_ptr_DebugSideTable, unique_ptr_DictionaryValue,
-    unique_ptr_DisassemblyCollectorImpl, unique_ptr_Global_Script, unique_ptr_IsolateInfo, unique_ptr_Location,
-    unique_ptr_NativeModuleInfo, unique_ptr_PageMemoryRegion, unique_ptr_ProtocolPromiseHandler, unique_ptr_Sample,
-    unique_ptr_SimpleDateFormat, unique_ptr_TypedSlots, unique_ptr_V8ConsoleMessageStorage, unique_ptr_Value,
-    unique_ptr_WasmCode, unique_ptr_b4f2,
+    unique_ptr_CachedData, unique_ptr_DebugSideTable, unique_ptr_DictionaryValue, unique_ptr_DisassemblyCollectorImpl,
+    unique_ptr_Global_Script, unique_ptr_IsolateInfo, unique_ptr_Location, unique_ptr_NativeModuleInfo,
+    unique_ptr_PageMemoryRegion, unique_ptr_ProtocolPromiseHandler, unique_ptr_Sample, unique_ptr_TypedSlots,
+    unique_ptr_V8ConsoleMessageStorage, unique_ptr_Value, unique_ptr_WasmCode, unique_ptr_b4f2,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__optional::optional::optional_weak_ptr_NativeModule;
@@ -386,13 +393,16 @@ use crate::lib::__utility::pair::{
     pair_const_i32_3b35, pair_const_i32_534b, pair_const_i32_6dc7, pair_const_i32_Global_Value,
     pair_const_i32_Handle_Object, pair_const_i32_Handle_ScopeInfo, pair_const_i32_Handle_Script,
     pair_const_i32_Tagged_ScopeInfo, pair_const_i32_f71e, pair_const_pair_i32_String16_f64,
-    pair_const_pair_i32_String16_i32, pair_const_u32_NameMap, pair_const_usize_0dee, pair_const_usize_418c,
-    pair_const_usize_Global_Context, pair_const_void_ptr_43a2, pair_const_void_ptr_c98d, pair_d290, pair_d8d8,
+    pair_const_pair_i32_String16_i32, pair_const_string_InstanceType, pair_const_string_MeasureUnit,
+    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_d470, pair_const_string_efc8,
+    pair_const_string_unique_ptr_Calendar, pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap,
+    pair_const_usize_0dee, pair_const_usize_418c, pair_const_usize_Global_Context, pair_const_void_ptr_43a2,
+    pair_const_void_ptr_c98d, pair_d290, pair_d8d8,
 };
 #[cfg(feature = "v8")]
 use crate::lib::__vector::vector::{
     ProfileStackTrace, __Cr_vector_Chunk_72ce0, __Cr_vector_Chunk_9d677, __Cr_vector_Chunk_a85c2,
-    __Cr_vector_Chunk_c13ac, __Cr_vector_Node_ptr_6063a, vector_Flag_ptr, vector_GeneratorSplitEdge, vector_PooledPage,
+    __Cr_vector_Chunk_c13ac, __Cr_vector_Node_ptr_6063a, vector_GeneratorSplitEdge, vector_PooledPage,
     vector_PooledVirtualMemory, vector_Sampler_ptr, vector_UniqueArray_i8, vector_WasmCode_ptr,
     vector_WeakScriptHandle, vector_const_NodeBase_ptr, vector_pair_u32_CallTargetVector,
 };
@@ -401,15 +411,15 @@ use crate::lib::map::map_i32_V8InspectorSessionImpl_ptr;
 #[cfg(feature = "v8")]
 use crate::lib::regex::sub_match;
 #[cfg(feature = "v8")]
-use crate::lib::third_party::icu::source::i18n::unicode::measunit::MeasureUnit;
-#[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::numberformatter::LocalizedNumberFormatter;
 #[cfg(feature = "v8")]
 use crate::lib::third_party::icu::source::i18n::unicode::reldatefmt::RelativeDateTimeFormatter;
 #[cfg(feature = "v8")]
+use crate::lib::tuple::tuple_ValueNode_ptr_i32;
+#[cfg(feature = "v8")]
 use crate::lib::unordered_map::CallProbabilities;
 #[cfg(feature = "v8")]
-use crate::lib::variant::{__Cr_variant_38731, __union_0_0_ElementOfImplCorpusType_i32, variant_i8_ElementOfImplCorpusType};
+use crate::lib::variant::variant_i8_ElementOfImplCorpusType;
 #[cfg(feature = "v8")]
 use crate::opaque::{
     __hash_value_type_9ecf, __hash_value_type_Handle_HeapObject_usize, __hash_value_type_JSDispatchHandle_u32,
@@ -420,9 +430,12 @@ use crate::opaque::{
     __hash_value_type_i32_Tagged_ScopeInfo, __hash_value_type_i32_shared_ptr_InjectedScript,
     __hash_value_type_i32_shared_ptr_InspectedContext, __hash_value_type_i32_shared_ptr_WasmWrapperHandle,
     __hash_value_type_i32_weak_ptr_AsyncStackTrace, __hash_value_type_i32_weak_ptr_V8DebuggerBarrier,
+    __hash_value_type_string_InstanceType, __hash_value_type_string_vector_Flag_ptr,
     __hash_value_type_usize_Global_Context, __hash_value_type_usize_weak_ptr_AsyncStackTrace,
-    __hash_value_type_void_ptr_106d, __value_type_Isolate_ptr_b0c6, __value_type_i32_Handle_Script,
-    __value_type_pair_i32_String16_f64, __value_type_pair_i32_String16_i32, __value_type_u32_NameMap,
+    __hash_value_type_void_ptr_106d, __value_type_Isolate_ptr_b0c6, __value_type_const_string_MeasureUnit,
+    __value_type_i32_Handle_Script, __value_type_pair_i32_String16_f64, __value_type_pair_i32_String16_i32,
+    __value_type_string_43e6, __value_type_string_800c, __value_type_string_OrderedStats,
+    __value_type_string_PhaseStats, __value_type_string_unique_ptr_Calendar, __value_type_u32_NameMap,
     __value_type_usize_f017,
 };
 #[cfg(feature = "v8")]
@@ -442,8 +455,6 @@ use crate::src::base::unique_array::UniqueArray;
 #[cfg(feature = "v8")]
 use crate::src::builtins::builtins::Builtin;
 #[cfg(feature = "v8")]
-use crate::src::builtins::profile_data_reader::ProfileDataFromFileInternal;
-#[cfg(feature = "v8")]
 use crate::src::codegen::assembler::JumpOptimizationInfo_JumpInfo;
 #[cfg(feature = "v8")]
 use crate::src::codegen::label::Label;
@@ -454,7 +465,7 @@ use crate::src::codegen::source_position_table::PositionTableEntry;
 #[cfg(feature = "v8")]
 use crate::src::common::simd128::Simd128;
 #[cfg(feature = "v8")]
-use crate::src::compiler::backend::instruction::{Constant, Instruction, InstructionOperand, LocationOperand, RpoNumber};
+use crate::src::compiler::backend::instruction::{Constant, Instruction, InstructionOperand, LocationOperand};
 #[cfg(feature = "v8")]
 use crate::src::compiler::code_assembler::CodeAssemblerVariable_Impl;
 #[cfg(feature = "v8")]
@@ -470,11 +481,7 @@ use crate::src::compiler::turboshaft::index::{FloatWithBits, OpIndex, V, WordWit
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::PhiOp;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTable_Snapshot};
-#[cfg(feature = "v8")]
-use crate::src::diagnostics::compilation_statistics::{
-    CompilationStatistics_OrderedStats, CompilationStatistics_PhaseStats,
-};
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_Snapshot;
 #[cfg(feature = "v8")]
 use crate::src::execution::futex_emulation::{FutexManagedObjectWaitList, FutexWaitList_HeadAndTail};
 #[cfg(feature = "v8")]
@@ -510,7 +517,7 @@ use crate::src::heap::normal_page::NormalPage;
 #[cfg(feature = "v8")]
 use crate::src::heap::parallel_work_item::ParallelWorkItem;
 #[cfg(feature = "v8")]
-use crate::src::inspector::injected_script::{EvaluateCallback, InjectedScript};
+use crate::src::inspector::injected_script::InjectedScript;
 #[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
@@ -521,8 +528,6 @@ use crate::src::inspector::v8_debugger_agent_impl::{V8DebuggerAgentImpl, V8Debug
 use crate::src::inspector::v8_debugger_barrier::V8DebuggerBarrier;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_debugger_id::V8DebuggerId;
-#[cfg(feature = "v8")]
-use crate::src::inspector::v8_debugger_script::V8DebuggerScript;
 #[cfg(feature = "v8")]
 use crate::src::inspector::v8_heap_profiler_agent_impl::V8HeapProfilerAgentImpl_AsyncCallbacks;
 #[cfg(feature = "v8")]
@@ -556,6 +561,10 @@ use crate::src::maglev::maglev_graph_labeller::MaglevGraphLabeller_NodeInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_ir::{DeoptFrame, NodeBase, ValueNode, VirtualObject};
 #[cfg(feature = "v8")]
+use crate::src::maglev::maglev_kna_map::{KnaMap_LeafNode, KnaMap_TreeNodeBase};
+#[cfg(feature = "v8")]
+use crate::src::maglev::maglev_known_node_aspects::{KnownNodeAspects_AvailableExpression, NodeInfo};
+#[cfg(feature = "v8")]
 use crate::src::maglev::maglev_pre_regalloc_codegen_processors::LiveRangeAndNextUseProcessor_NodeUse;
 #[cfg(feature = "v8")]
 use crate::src::maglev::maglev_range::Range;
@@ -566,31 +575,17 @@ use crate::src::maglev::maglev_regalloc::RegallocBlockInfo_RegallocLoopInfo;
 #[cfg(feature = "v8")]
 use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
-use crate::src::objects::contexts::{Context, NativeContext};
-#[cfg(feature = "v8")]
-use crate::src::objects::fixed_array::{FixedArray, WeakArrayList};
-#[cfg(feature = "v8")]
 use crate::src::objects::instance_type::InstanceType;
 #[cfg(feature = "v8")]
 use crate::src::objects::intl_objects::IcuBreakIteratorWithText;
 #[cfg(feature = "v8")]
-use crate::src::objects::shared_function_info::SharedFunctionInfo;
-#[cfg(feature = "v8")]
-use crate::src::objects::struct_::AccessorPair;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Smi, internal_Tagged_351e1, internal_Tagged_c3d49,
-};
+use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Smi};
 #[cfg(feature = "v8")]
 use crate::src::objects::tagged_impl::TaggedImpl;
-#[cfg(feature = "v8")]
-use crate::src::objects::union::Union_JSObject_bc8a;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser::Parser;
 #[cfg(feature = "v8")]
 use crate::src::parsing::parser_base::ParserBase_DeclarationParsingResult_Declaration;
-#[cfg(feature = "v8")]
-use crate::src::parsing::preparser::{PreParser, PreParserExpression};
 #[cfg(feature = "v8")]
 use crate::src::profiler::allocation_tracker::{AddressToTraceMap_RangeStack, AllocationTracker_ScriptData};
 #[cfg(feature = "v8")]
@@ -640,7 +635,7 @@ use crate::src::wasm::module_compiler::AsyncCompileJob;
 #[cfg(feature = "v8")]
 use crate::src::wasm::streaming_decoder::StreamingDecoder_SectionBuffer;
 #[cfg(feature = "v8")]
-use crate::src::wasm::value_type::{CanonicalTypeIndex, ValueType};
+use crate::src::wasm::value_type::CanonicalTypeIndex;
 #[cfg(feature = "v8")]
 use crate::src::wasm::wasm_code_coverage::WasmModuleCoverageData;
 #[cfg(feature = "v8")]
@@ -680,17 +675,19 @@ pub struct allocator<_Tp> {
 }
 
 #[cfg(feature = "unittests")]
-pub type __Cr_allocator_AlignedSpace_f7226 = allocator<flags_internal_FlagOps_AlignedSpace_897_8158b<usize, 8>>;
+pub type __Cr_allocator_AlignedSpace_6a8d4 =
+    allocator<flags_internal_FlagOps_AlignedSpace_897_8158b<optional_string, 32>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_allocator_AlignedSpace_a841a = allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<bool, 1>>;
+pub type __Cr_allocator_AlignedSpace_f7226 = allocator<flags_internal_FlagOps_AlignedSpace_897_8158b<usize, 8>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_allocator_AlignedSpace_0f074 =
     allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<TimeBudgetType, 4>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_allocator_AlignedSpace_3cb66 = allocator<flags_internal_FlagOps_AlignedSpace_897_8158b<string, 24>>;
+pub type __Cr_allocator_AlignedSpace_36c80 =
+    allocator<flags_internal_FlagOps_AlignedSpace_897_8158b<__Cr_optional_15d95<usize>>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_allocator_AlignedSpace_0b67f = allocator<flags_internal_FlagOps_AlignedSpace_897_7221b<Duration, 12>>;
@@ -699,8 +696,6 @@ pub type __Cr_allocator_AlignedSpace_0b67f = allocator<flags_internal_FlagOps_Al
 pub type allocator_AnyInvocable_fn = allocator<AnyInvocable<Impl<CoreImpl_0_void_ce91>>>;
 
 pub type allocator_AlignedType_1 = allocator<AlignedType<1, i8>>;
-
-pub type allocator_AlignedType_8 = allocator<AlignedType<8, *mut rt::c_void>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_375c = allocator<BasicCrossThreadPersistent<GCed, StrongCrossThreadPersistentPolicy>>;
@@ -719,6 +714,9 @@ pub type allocator_77ff = allocator<BasicPersistent<EphemeronKey, StrongPersiste
 
 #[cfg(feature = "v8")]
 pub type allocator_1ee2 = allocator<BasicPersistent<MicrotaskQueue, WeakPersistentPolicy>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_DictionaryEntry_string = allocator<DictionaryEntry<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_Local = allocator<Worklist_Local<Tagged_HeapObject, 64>>;
@@ -800,15 +798,58 @@ pub type allocator_fe2d =
 
 pub type allocator_adf0 = allocator<__hash_node<__hash_value_type_pair_i32_i32_i32, pair_const_pair_i32_i32_i32>>;
 
+pub type allocator_a10f = allocator<__hash_node<__hash_value_type_string_bool, pair_const_string_bool>>;
+
+pub type allocator_dcd4 = allocator<__hash_node<__hash_value_type_string_f64, pair_const_string_f64>>;
+
+pub type allocator_5c83 = allocator<__hash_node<__hash_value_type_string_i32, pair_const_string_i32>>;
+
+#[cfg(feature = "redline")]
+pub type allocator_e982 = allocator<__hash_node<__hash_value_type_string_Action, pair_const_string_Action>>;
+
 #[cfg(feature = "torque_base")]
 pub type allocator_617b = allocator<__hash_node<__hash_value_type_string_9645, pair_const_string_5287>>;
 
 #[cfg(feature = "torque_base")]
 pub type allocator_e4eb = allocator<__hash_node<__hash_value_type_string_0be9, pair_const_string_0af9>>;
 
+pub type allocator_0e5e = allocator<__hash_node<__hash_value_type_string_string, pair_const_string_const_string>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_5354 =
+    allocator<__hash_node<__hash_value_type_string_unique_ptr_Entry, pair_const_string_unique_ptr_Entry>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_e3d5 =
+    allocator<__hash_node<__hash_value_type_string_vector_Flag_ptr, pair_const_string_vector_Flag_ptr>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_d05e =
+    allocator<__hash_node<__hash_value_type_string_vector_Declarable_ptr, pair_const_string_b4f6>>;
+
+#[cfg(feature = "testing")]
+pub type allocator_9645 =
+    allocator<__hash_node<__hash_value_type_string_TestSuite_ptr, pair_const_string_TestSuite_ptr>>;
+
+pub type allocator_9476 = allocator<__hash_node<__hash_value_type_string_usize, pair_const_string_usize>>;
+
+#[cfg(feature = "shell")]
+pub type allocator_8adb = allocator<__hash_node<__hash_value_type_string_Counter_ptr, pair_const_string_Counter_ptr>>;
+
+#[cfg(feature = "builtins")]
+pub type allocator_9bfc = allocator<__hash_node<__hash_value_type_string_67a5, pair_const_string_757d>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_0066 = allocator<__hash_node<__hash_value_type_string_InstanceType, pair_const_string_InstanceType>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_1011 = allocator<__hash_node<__hash_value_type_string_CachedKey, pair_const_string_CachedKey>>;
+
 #[cfg(feature = "redline")]
 pub type allocator_5b20 =
     allocator<__hash_node<__hash_value_type_string_view_BindingInfo, pair_const_string_view_BindingInfo>>;
+
+pub type allocator_9b15 = allocator<__hash_node<__hash_value_type_usize_string, pair_const_usize_string>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_2c80 =
@@ -860,8 +901,6 @@ pub type allocator_8da9 = allocator<__hash_node<__hash_value_type_void_ptr_106d,
 
 #[cfg(feature = "v8")]
 pub type allocator_15da = allocator<__hash_node<pair_d290, pair_d290>>;
-
-pub type allocator___hash_node_string_void_ptr = allocator<__hash_node<string, string>>;
 
 #[cfg(feature = "redline")]
 pub type allocator_2a91 =
@@ -942,6 +981,9 @@ pub type allocator___hash_node_WeakPtr_ptr_void_ptr =
 pub type allocator___hash_node_String16_void_ptr = allocator<__hash_node<String16, String16>>;
 
 pub type allocator___hash_node_void_ptr_void_ptr = allocator<__hash_node<*mut rt::c_void, *mut rt::c_void>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_0473 = allocator<__list_node<shared_ptr<AsyncStackTrace>>>;
 
 pub type allocator___list_node_tuple_i8_void_ptr = allocator<__list_node<__Cr_tuple_39ed7<i8>>>;
 
@@ -1057,8 +1099,6 @@ pub type allocator_f154 = allocator<__shared_ptr_emplace<LocalizedNumberFormatte
 #[cfg(feature = "redline")]
 pub type allocator_44b7 = allocator<__shared_ptr_emplace<RarityState, 288>>;
 
-pub type allocator_44fc = allocator<__shared_ptr_emplace<string, 24>>;
-
 #[cfg(feature = "unittests")]
 pub type allocator_17cc = allocator<__shared_ptr_emplace<tuple_bool_bool, 2>>;
 
@@ -1098,10 +1138,7 @@ pub type allocator_a978 = allocator<__shared_ptr_emplace<__Cr_vector_Chunk_72ce0
 pub type allocator_f76d = allocator<__shared_ptr_emplace<__Cr_vector_Chunk_c13ac, 24>>;
 
 #[cfg(feature = "unittests")]
-pub type allocator_046f = allocator<__shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_b5bf = allocator<__shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>>;
+pub type allocator_b5bf = allocator<__shared_ptr_emplace<OnceAction_fn, 32>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_767c = allocator<__shared_ptr_emplace<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, 16>>;
@@ -1266,8 +1303,6 @@ pub type allocator_5014 = allocator<__shared_ptr_emplace<FuncData, 48>>;
 #[cfg(feature = "testing")]
 pub type allocator_7bf0 = allocator<__shared_ptr_emplace<ManagedData, 16>>;
 
-pub type allocator___tree_node_u16_void_ptr = allocator<__Cr___tree_node_51565<u16, u16>>;
-
 #[cfg(feature = "unittests")]
 pub type allocator_7a9c = allocator<__Cr___tree_node_c55ed<*const CopyAssignable, *const CopyAssignable>>;
 
@@ -1298,20 +1333,9 @@ pub type allocator_9dc1 =
 
 pub type allocator___tree_node_f64_void_ptr = allocator<__Cr___tree_node_c55ed<f64, f64>>;
 
-pub type allocator___tree_node_f32_void_ptr = allocator<__Cr___tree_node_51565<f32, f32>>;
-
-pub type allocator___tree_node_i32_void_ptr = allocator<__Cr___tree_node_51565<i32, i32>>;
-
 pub type allocator___tree_node_i64_void_ptr = allocator<__Cr___tree_node_c55ed<i64, i64>>;
 
 pub type allocator___tree_node_isize_void_ptr = allocator<__Cr___tree_node_c55ed<isize, isize>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator___tree_node_RuneRange_void_ptr = allocator<__Cr___tree_node_51565<RuneRange, RuneRange>>;
-
-pub type allocator___tree_node_i16_void_ptr = allocator<__Cr___tree_node_51565<i16, i16>>;
-
-pub type allocator___tree_node_i8_void_ptr = allocator<__Cr___tree_node_51565<i8, i8>>;
 
 #[cfg(feature = "benchmarks")]
 pub type allocator_e322 = allocator<__Cr___tree_node_c55ed<__value_type_d5ee, pair_6126>>;
@@ -1319,8 +1343,21 @@ pub type allocator_e322 = allocator<__Cr___tree_node_c55ed<__value_type_d5ee, pa
 #[cfg(feature = "torque_base")]
 pub type allocator_574c = allocator<__Cr___tree_node_c55ed<__value_type_fn_Symbol, pair_const_fn_Symbol>>;
 
+pub type allocator_37d1 =
+    allocator<__Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_dbf3 =
+    allocator<__Cr___tree_node_c55ed<__value_type_const_string_MeasureUnit, pair_const_string_MeasureUnit>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_143e =
+    allocator<__Cr___tree_node_c55ed<__value_type_const_ExternMacro_ptr_string, pair_const_ExternMacro_ptr_string>>;
+
 #[cfg(feature = "testing")]
 pub type allocator_a564 = allocator<__Cr___tree_node_c55ed<__value_type_i32_fd3b, pair_const_i32_deb7>>;
+
+pub type allocator_d23a = allocator<__Cr___tree_node_c55ed<__value_type_i32_string, pair_const_i32_string>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_e7c9 =
@@ -1347,9 +1384,6 @@ pub type allocator_ebb0 = allocator<__Cr___tree_node_c55ed<__value_type_73d7, pa
 #[cfg(feature = "shell")]
 pub type allocator_d320 = allocator<__Cr___tree_node_c55ed<__value_type_0e08, pair_4c43>>;
 
-#[cfg(feature = "shell")]
-pub type allocator_6ad8 = allocator<__Cr___tree_node_c55ed<__value_type_4569, pair_f574>>;
-
 pub type allocator_88ad =
     allocator<__Cr___tree_node_c55ed<__value_type_pair_usize_usize_bool, pair_const_pair_usize_usize_bool>>;
 
@@ -1358,6 +1392,34 @@ pub type allocator_9b4d =
 
 #[cfg(feature = "shell")]
 pub type allocator_1706 = allocator<__Cr___tree_node_c55ed<__value_type_1711, pair_ef31>>;
+
+#[cfg(feature = "cctest")]
+pub type allocator_0ea3 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_CcTest_ptr, pair_const_string_CcTest_ptr>>;
+
+#[cfg(feature = "benchmarks")]
+pub type allocator_c034 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_CounterStat, pair_const_string_CounterStat>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_856a = allocator<__Cr___tree_node_c55ed<__value_type_string_Value, pair_const_string_Value>>;
+
+#[cfg(feature = "benchmarks")]
+pub type allocator_2dd9 = allocator<__Cr___tree_node_c55ed<__value_type_string_Counter, pair_const_string_Counter>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_4721 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_const_JsonObject_ptr, pair_const_string_8989>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_c36b =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_const_AggregateType_ptr, pair_const_string_61c3>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_9528 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_const_ClassType_ptr, pair_const_string_const_ClassType_ptr>>;
+
+pub type allocator_ef50 = allocator<__Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>>;
 
 #[cfg(feature = "redline")]
 pub type allocator_4725 =
@@ -1371,21 +1433,112 @@ pub type allocator_6a3b =
 pub type allocator_2a65 =
     allocator<__Cr___tree_node_c55ed<__Cr___value_type_string_Entry_88e92, __Cr_pair_const_string_Entry_90ce0>>;
 
+pub type allocator_2146 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_map_string_usize, pair_const_string_map_string_usize>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_200e =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_map_string_SourcePosition, pair_const_string_2a2a>>;
+
 pub type allocator_ce6d =
     allocator<__Cr___tree_node_c55ed<__value_type_string_pair_usize_usize, pair_const_string_pair_usize_usize>>;
 
 #[cfg(feature = "torque_base")]
 pub type allocator_9929 = allocator<__Cr___tree_node_c55ed<__value_type_string_5731, pair_const_string_ab2a>>;
 
+#[cfg(feature = "v8")]
+pub type allocator_ecf5 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_unique_ptr_Calendar, pair_const_string_unique_ptr_Calendar>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_54da = allocator<__Cr___tree_node_c55ed<__value_type_string_43e6, pair_const_string_d470>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_beea = allocator<__Cr___tree_node_c55ed<__value_type_string_800c, pair_const_string_efc8>>;
+
+pub type allocator_c820 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_unique_ptr_vector_i32, pair_const_string_9b1d>>;
+
+pub type allocator_9f89 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_unique_ptr_SyncPointState, pair_const_string_4bbf>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_176d =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_unique_ptr_GcHistogram, pair_const_string_5cdf>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_8968 = allocator<__Cr___tree_node_c55ed<__value_type_string_3e33, pair_const_string_7ce9>>;
+
+#[cfg(feature = "redline")]
+pub type allocator_e372 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_vector_Hit, pair_const_string_vector_Hit>>;
+
+#[cfg(feature = "testing")]
+pub type allocator_6714 = allocator<__Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f>>;
+
+pub type allocator_28b7 = allocator<__Cr___tree_node_c55ed<__value_type_string_usize, pair_const_string_usize>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_3e41 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_ExportSnapshot, pair_const_string_ExportSnapshot>>;
+
 #[cfg(feature = "unittests")]
 pub type allocator_5891 =
     allocator<__Cr___tree_node_c55ed<__value_type_string_Global_Module, pair_const_string_Global_Module>>;
+
+pub type allocator_0548 = allocator<__Cr___tree_node_c55ed<__value_type_string_TimeTicks, pair_const_string_TimeTicks>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_c6d6 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_OrderedStats, pair_const_string_OrderedStats>>;
+
+#[cfg(feature = "v8")]
+pub type allocator_f909 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_PhaseStats, pair_const_string_PhaseStats>>;
+
+#[cfg(feature = "cctest")]
+pub type allocator_ba38 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_SymbolInfo, pair_const_string_SymbolInfo>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_f882 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_CapturedOperation, pair_const_string_CapturedOperation>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_eb67 = allocator<__Cr___tree_node_c55ed<__value_type_string_2034, pair_const_string_3e97>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_f9d7 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_LocalValue, pair_const_string_LocalValue>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_3112 = allocator<__Cr___tree_node_c55ed<__value_type_string_SourceId, pair_const_string_SourceId>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_4b7e =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_SourcePosition, pair_const_string_SourcePosition>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_e28e = allocator<__Cr___tree_node_c55ed<__value_type_string_Symbol, pair_const_string_Symbol>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_b8d9 =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_VisitResult, pair_const_string_VisitResult>>;
+
+#[cfg(feature = "torque_base")]
+pub type allocator_4e6e = allocator<__Cr___tree_node_c55ed<__value_type_string_JsonValue, pair_const_string_JsonValue>>;
+
+#[cfg(feature = "unittests")]
+pub type allocator_36cd =
+    allocator<__Cr___tree_node_c55ed<__value_type_string_CanonicalTypeIndex, pair_const_string_CanonicalTypeIndex>>;
 
 pub type allocator_ae49 = allocator<__Cr___tree_node_c55ed<__value_type_string_view_i32, pair_const_string_view_i32>>;
 
 #[cfg(feature = "testing")]
 pub type allocator_ce09 =
     allocator<__Cr___tree_node_c55ed<__value_type_vector_u16_Global_Module, pair_const_vector_u16_Global_Module>>;
+
+pub type allocator_56ca = allocator<__Cr___tree_node_c55ed<__value_type_u32_string, pair_const_u32_string>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_4deb = allocator<__Cr___tree_node_c55ed<__value_type_u32_NameMap, pair_const_u32_NameMap>>;
@@ -1401,13 +1554,15 @@ pub type allocator_94d0 =
 pub type allocator_f4fb = allocator<__Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>>;
 
 #[cfg(feature = "torque_base")]
+pub type allocator_cbf4 =
+    allocator<__Cr___tree_node_c55ed<__value_type_DefinitionLocation_string, pair_const_DefinitionLocation_string>>;
+
+#[cfg(feature = "torque_base")]
 pub type allocator_3a15 = allocator<__Cr___tree_node_c55ed<__value_type_SourceId_e699, pair_const_SourceId_4ea1>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_e324 =
     allocator<__Cr___tree_node_51565<__value_type_ShuffleKey_const_array_i8_16, pair_const_ShuffleKey_6bb4>>;
-
-pub type allocator___tree_node_string_void_ptr = allocator<__Cr___tree_node_c55ed<string, string>>;
 
 #[cfg(feature = "testing")]
 pub type allocator___tree_node_Expectation_void_ptr = allocator<__Cr___tree_node_c55ed<Expectation, Expectation>>;
@@ -1415,10 +1570,6 @@ pub type allocator___tree_node_Expectation_void_ptr = allocator<__Cr___tree_node
 #[cfg(feature = "testing")]
 pub type allocator_1d31 =
     allocator<__Cr___tree_node_c55ed<*mut UntypedFunctionMockerBase, *mut UntypedFunctionMockerBase>>;
-
-pub type allocator___tree_node_u8_void_ptr = allocator<__Cr___tree_node_51565<u8, u8>>;
-
-pub type allocator___tree_node_u32_void_ptr = allocator<__Cr___tree_node_51565<u32, u32>>;
 
 pub type allocator___tree_node_u64_void_ptr = allocator<__Cr___tree_node_c55ed<u64, u64>>;
 
@@ -1448,12 +1599,6 @@ pub type allocator_570f = allocator<__Cr___tree_node_c55ed<InstructionOperand, I
 pub type __Cr_allocator___tree_node_Node_ptr_void_ptr_26553 = allocator<__Cr___tree_node_c55ed<*mut Node, *mut Node>>;
 
 #[cfg(feature = "v8")]
-pub type allocator___tree_node_RpoNumber_void_ptr = allocator<__Cr___tree_node_51565<RpoNumber, RpoNumber>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator___tree_node_OpIndex_void_ptr = allocator<__Cr___tree_node_51565<OpIndex, OpIndex>>;
-
-#[cfg(feature = "v8")]
 pub type allocator_38c6 = allocator<__Cr___tree_node_c55ed<*mut BasicBlock, *mut BasicBlock>>;
 
 #[cfg(feature = "unittests")]
@@ -1463,12 +1608,6 @@ pub type __Cr_allocator___tree_node_Node_ptr_void_ptr_9bac4 = allocator<
 
 #[cfg(feature = "torque_base")]
 pub type allocator___tree_node_CppInclude_void_ptr = allocator<__Cr___tree_node_c55ed<CppInclude, CppInclude>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator___tree_node_SourceId_void_ptr = allocator<__Cr___tree_node_51565<SourceId, SourceId>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_e41d = allocator<__Cr___tree_node_51565<SourcePosition, SourcePosition>>;
 
 #[cfg(feature = "v8")]
 pub type allocator___tree_node_String16_void_ptr = allocator<__Cr___tree_node_c55ed<String16, String16>>;
@@ -1510,6 +1649,9 @@ pub type allocator_array_Simd128_3 = allocator<__Cr_array_b7f31<Simd128, 3>>;
 #[cfg(feature = "unittests")]
 pub type allocator_array_Simd128_4 = allocator<__Cr_array_b7f31<Simd128, 4>>;
 
+#[cfg(feature = "unittests")]
+pub type allocator_optional_ASTNode = allocator<__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>>;
+
 pub type allocator_pair_i8_i8 = allocator<pair<i8, i8>>;
 
 pub type allocator_pair_i8_const_i8_ptr = allocator<pair<i8, *const i8>>;
@@ -1547,8 +1689,6 @@ pub type allocator_pair_const_i32_i32 = allocator<pair<i32, i32>>;
 pub type allocator_8678 = allocator<pair<i32, map_i32_V8InspectorSessionImpl_ptr>>;
 
 pub type allocator_pair_const_i32_set_Builtin = allocator<pair<i32, set_i32>>;
-
-pub type allocator_pair_const_i32_string = allocator<pair<i32, string>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_67d2 = allocator<pair<i32, unique_ptr_b4f2>>;
@@ -1624,128 +1764,8 @@ pub type allocator_pair_const_Node_ptr_Node_ptr = allocator<
     pair<*const crate::experimental::redline::fast::ast::Node, *mut crate::experimental::redline::fast::ast::Node>,
 >;
 
-#[cfg(feature = "cctest")]
-pub type allocator_pair_const_string_CcTest_ptr = allocator<pair<string, *mut CcTest>>;
-
-#[cfg(feature = "benchmarks")]
-pub type allocator_pair_const_string_CounterStat = allocator<pair<string, ComputeStats_CounterStat>>;
-
-#[cfg(feature = "benchmarks")]
-pub type allocator_pair_const_string_Counter = allocator<pair<string, Counter>>;
-
-pub type allocator_pair_const_string_bool = allocator<pair<string, bool>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_b523 = allocator<pair<string, *const JsonObject>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_def4 = allocator<pair<string, *const AggregateType>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_6b78 = allocator<pair<string, *const ClassType>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_pair_const_string_MeasureUnit = allocator<pair<string, MeasureUnit>>;
-
-pub type allocator_pair_const_string_i32 = allocator<pair<string, i32>>;
-
-#[cfg(feature = "redline")]
-pub type allocator_pair_const_string_Action = allocator<pair<string, Action>>;
-
-pub type allocator_9481 = allocator<pair<string, map_string_usize>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_6805 = allocator<pair<string, map_string_SourcePosition>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_8405 = allocator<pair<string, unique_ptr_MoveOnlyAny>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_e661 = allocator<pair<string, unique_ptr_Calendar>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_afdc = allocator<pair<string, unique_ptr_DateTimePatternGenerator>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_135b = allocator<pair<string, unique_ptr_SimpleDateFormat>>;
-
-pub type allocator_575c = allocator<pair<string, unique_ptr_vector_i32>>;
-
-pub type allocator_a894 = allocator<pair<string, unique_ptr_SyncPointState>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_0bf4 = allocator<pair<string, unique_ptr_Entry>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_b913 = allocator<pair<string, unique_ptr_GcHistogram>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_7973 = allocator<pair<string, vector_const_ExternMacro_ptr>>;
-
-#[cfg(feature = "redline")]
-pub type allocator_pair_const_string_vector_Hit = allocator<pair<string, vector_Hit>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_2556 = allocator<pair<string, vector_Flag_ptr>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_2a79 = allocator<pair<string, vector_Declarable_ptr>>;
-
-#[cfg(feature = "testing")]
-pub type allocator_pair_const_string_TestSuite_ptr = allocator<pair<string, *mut TestSuite>>;
-
-#[cfg(feature = "testing")]
-pub type allocator_652d = allocator<pair<string, TypeParameterizedTestSuiteRegistry_TypeParameterizedTestSuiteInfo>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_pair_const_string_ExportSnapshot = allocator<pair<string, ModuleGraphTest_ExportSnapshot>>;
-
-pub type allocator_pair_const_string_TimeTicks = allocator<pair<string, TimeTicks>>;
-
-#[cfg(feature = "builtins")]
-pub type allocator_6451 = allocator<pair<string, ProfileDataFromFileInternal>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_pair_const_string_OrderedStats = allocator<pair<string, CompilationStatistics_OrderedStats>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_pair_const_string_PhaseStats = allocator<pair<string, CompilationStatistics_PhaseStats>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_pair_const_string_HeapEntry_ptr = allocator<pair<string, *mut HeapEntry>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_pair_const_string_InstanceType = allocator<pair<string, InstanceType>>;
-
-#[cfg(feature = "cctest")]
-pub type allocator_pair_const_string_SymbolInfo = allocator<pair<string, RegexParser_SymbolInfo>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_e6f1 = allocator<pair<string, TestInstance_CapturedOperation>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_pair_const_string_CachedKey = allocator<pair<string, CachedKey>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_4b6e = allocator<pair<string, *mut BitFieldStructDeclaration>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_pair_const_string_LocalValue = allocator<pair<string, LocalValue>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_pair_const_string_SourceId = allocator<pair<string, SourceId>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_pair_const_string_SourcePosition = allocator<pair<string, SourcePosition>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_pair_const_string_Symbol = allocator<pair<string, Symbol>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_pair_const_string_VisitResult = allocator<pair<string, VisitResult>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_a0c4 = allocator<pair<string, CanonicalTypeIndex>>;
+#[cfg(feature = "shell")]
+pub type allocator_8409 = allocator<pair<pair_const_string_i32, unique_ptr_CachedData>>;
 
 #[cfg(feature = "torque_base")]
 pub type allocator_df85 = allocator<pair<vector_const_Type_ptr, *const Type>>;
@@ -1806,8 +1826,6 @@ pub type allocator_pair_const_usize_i32 = allocator<pair<usize, i32>>;
 
 #[cfg(feature = "redline")]
 pub type allocator_pair_const_usize_SignatureInfo = allocator<pair<usize, Fuzzer_SignatureInfo>>;
-
-pub type allocator_pair_const_usize_string = allocator<pair<usize, string>>;
 
 pub type allocator_c448 = allocator<pair<usize, unique_ptr_i8_array>>;
 
@@ -1929,13 +1947,7 @@ pub type allocator_c7a8 = allocator<pair<*const ClassType, *mut InstanceTypeTree
 pub type allocator_pair_const_Declarable_ptr_usize = allocator<pair<*const Declarable, usize>>;
 
 #[cfg(feature = "torque_base")]
-pub type allocator_9663 = allocator<pair<DefinitionLocation, string>>;
-
-#[cfg(feature = "torque_base")]
 pub type allocator_a63d = allocator<pair<*const Expression, *const crate::src::torque::ast::Identifier>>;
-
-#[cfg(feature = "torque_base")]
-pub type allocator_3871 = allocator<pair<*const ExternMacro, string>>;
 
 #[cfg(feature = "torque_base")]
 pub type allocator_6814 = allocator<pair<*const Field, set_SourcePosition>>;
@@ -2053,34 +2065,11 @@ pub type allocator_pair_Slot_Statement_ptr = allocator<pair<Builder_Slot, *mut S
 #[cfg(feature = "redline")]
 pub type allocator_8b30 = allocator<pair<*mut Scope, flat_hash_set_string_view_8258>>;
 
-#[cfg(feature = "unittests")]
-pub type allocator_pair_string_Value = allocator<pair<string, Value>>;
-
-pub type allocator_pair_string_f64 = allocator<pair<string, f64>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_pair_string_Regexp_ptr = allocator<pair<string, *mut Regexp>>;
-
-#[cfg(feature = "redline")]
-pub type __Cr_allocator_pair_string_JsonValue_bb81d = allocator<pair<string, JsonValue>>;
-
-pub type allocator_pair_string_string = allocator<pair<string, string>>;
-
-pub type allocator_pair_string_usize = allocator<pair<string, usize>>;
-
-#[cfg(feature = "shell")]
-pub type allocator_pair_string_Counter_ptr = allocator<pair<string, *mut crate::src::d8::d8::Counter>>;
-
-#[cfg(feature = "torque_base")]
-pub type __Cr_allocator_pair_string_JsonValue_033b7 = allocator<pair<string, crate::src::torque::ls::json::JsonValue>>;
-
 pub type allocator_pair_unique_ptr_Task_TimeTicks = allocator<pair<__Cr_unique_ptr_Task_abff1, TimeTicks>>;
 
 pub type allocator_pair_vector_i32_vector_i32 = allocator<pair<vector_i32, vector_i32>>;
 
 pub type allocator_pair_u32_f64 = allocator<pair<u32, f64>>;
-
-pub type allocator_pair_u32_string = allocator<pair<u32, string>>;
 
 pub type allocator_pair_u32_u8 = allocator<pair<u32, u8>>;
 
@@ -2193,9 +2182,6 @@ pub type allocator_22d6 = allocator<pair<*mut InstanceTypeTree, unique_ptr_Insta
 pub type allocator_pair_const_Callable_ptr_usize = allocator<pair<*mut Callable, usize>>;
 
 #[cfg(feature = "torque_base")]
-pub type allocator_pair_GenericCallable_ptr_string = allocator<pair<*mut GenericCallable, string>>;
-
-#[cfg(feature = "torque_base")]
 pub type allocator_6962 = allocator<pair<SourcePosition, SourcePosition>>;
 
 #[cfg(feature = "torque_base")]
@@ -2248,39 +2234,8 @@ pub type allocator_pair_const_void_ptr_void_ptr = allocator<pair<*mut rt::c_void
 #[cfg(feature = "redline")]
 pub type allocator_ProgramPtr = allocator<shared_ptr<Program, *const Program>>;
 
-#[cfg(feature = "testing")]
-pub type allocator_shared_ptr_ExpectationBase = allocator<shared_ptr<ExpectationBase, *mut ExpectationBase>>;
-
-#[cfg(feature = "shell")]
-pub type allocator_shared_ptr_AsyncHooksWrap = allocator<shared_ptr<AsyncHooksWrap, *mut AsyncHooksWrap>>;
-
 #[cfg(feature = "v8")]
-pub type allocator_shared_ptr_BackingStore = allocator<shared_ptr<BackingStore, *mut BackingStore>>;
-
-#[cfg(feature = "shell")]
-pub type allocator_shared_ptr_Worker = allocator<shared_ptr<Worker, *mut Worker>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_NativeModule = allocator<shared_ptr<NativeModule, *mut NativeModule>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_SectionBuffer =
-    allocator<shared_ptr<StreamingDecoder_SectionBuffer, *mut StreamingDecoder_SectionBuffer>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_WasmWrapperHandle = allocator<shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_AsyncStackTrace = allocator<shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_EvaluateCallback = allocator<shared_ptr<EvaluateCallback, *mut EvaluateCallback>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_StackFrame = allocator<shared_ptr<StackFrame, *mut StackFrame>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_shared_ptr_V8DebuggerScript = allocator<shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>;
+pub type allocator_shared_ptr_Global_Value = allocator<shared_ptr<Global<crate::include::v8_value::Value>>>;
 
 pub type allocator_span_const_i8 = allocator<__Cr_span_af3c9<i8, *const i8>>;
 
@@ -2289,22 +2244,12 @@ pub type allocator_ssub_match = allocator<sub_match<__wrap_iter<*const i8>>>;
 
 pub type allocator_string_view = allocator<basic_string_view<i8, char_traits_i8>>;
 
-#[cfg(feature = "unittests")]
-pub type allocator_tuple_CopyableAny_CopyableAny =
-    allocator<__Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>>;
+pub type allocator_tuple_string = allocator<__Cr_tuple_39ed7<basic_string<i8>>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_tuple_tuple_CopyableAny = allocator<__Cr_tuple_39ed7<__Cr_tuple_39ed7<CopyableAny>>>;
 
 pub type allocator_419f = allocator<__Cr_tuple_39ed7<__Cr_tuple_39ed7<usize>>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_tuple_u8_ElementOfImplCorpusType =
-    allocator<__Cr_tuple_273e7<u8, ElementOfImplCorpusType, __tuple_impl_2842>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_39d9 =
-    allocator<__Cr_variant_38731<ElementOfImplCorpusType, i32, __union_0_0_ElementOfImplCorpusType_i32>>;
 
 #[cfg(feature = "unittests")]
 pub type allocator_Matcher_u8_ref = allocator<Matcher<*const u8, u8>>;
@@ -2321,7 +2266,14 @@ pub type allocator_Matcher_BasicBlock_ptr_ref = allocator<
 >;
 
 #[cfg(feature = "unittests")]
-pub type allocator_Matcher_Node_ptr = allocator<Matcher<*mut Node, *mut Node>>;
+pub type allocator_Matcher_Node_ptr_ref = allocator<Matcher<*const *mut Node, *mut Node>>;
+
+#[cfg(feature = "unittests")]
+pub type __Cr_allocator_OnceAction_fn_12dd2 =
+    allocator<OnceAction<__Cr_function_8eaa9<*mut crate::include::v8_isolate::Isolate>>>;
+
+#[cfg(feature = "unittests")]
+pub type __Cr_allocator_OnceAction_fn_01d1c = allocator<OnceAction<__Cr_function_7c2b3<usize>>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_allocator_InstantiationInfo_1058b =
@@ -2646,8 +2598,6 @@ pub type allocator_State = allocator<ReturnAction_Impl_State<i32, usize>>;
 #[cfg(feature = "unittests")]
 pub type allocator_OnceImpl_usize = allocator<ReturnAction_OnceImpl<i32, usize>>;
 
-pub type allocator_Flags = allocator<Flags<i32, i32>>;
-
 #[cfg(feature = "v8")]
 pub type allocator_JSDispatchHandle = allocator<StrongAlias<JSDispatchHandleAliasTag, u32>>;
 
@@ -2655,18 +2605,11 @@ pub type allocator_JSDispatchHandle = allocator<StrongAlias<JSDispatchHandleAlia
 pub type allocator_SharedFlag = allocator<StrongAlias<SharedFlagTag, bool>>;
 
 #[cfg(feature = "v8")]
-pub type allocator_UniqueArray_i8 = allocator<UniqueArray<i8, *mut i8>>;
-
-#[cfg(feature = "v8")]
 pub type allocator_UniqueArray_const_u8 = allocator<UniqueArray<u8, *const u8>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_allocator_Declaration_7de0e =
+pub type allocator_Declaration =
     allocator<ParserBase_DeclarationParsingResult_Declaration<Parser, *mut crate::src::ast::ast::Expression>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_allocator_Declaration_6afc9 =
-    allocator<ParserBase_DeclarationParsingResult_Declaration<PreParser, PreParserExpression>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_allocator_Segment_396e8 = allocator<SegmentedTable_Segment<CppHeapPointerTableEntry, 536870912>>;
@@ -2681,34 +2624,10 @@ pub type __Cr_allocator_Segment_87a5c = allocator<SegmentedTable_Segment<JSDispa
 pub type __Cr_allocator_Segment_15938 = allocator<SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>>;
 
 #[cfg(feature = "v8")]
-pub type allocator_Tagged_AccessorPair = allocator<internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_Tagged_Context = allocator<internal_Tagged_c3d49<Context, Tagged_HeapObject>>;
-
-#[cfg(feature = "unittests")]
-pub type allocator_Tagged_FixedArray = allocator<internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_Tagged_NativeContext = allocator<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_Tagged_SharedFunctionInfo = allocator<internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_9bdd = allocator<internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type allocator_Tagged_WeakArrayList = allocator<internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
 pub type allocator_TaggedImpl_1_usize = allocator<TaggedImpl<1, usize>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_allocator_Snapshot_1e65d = allocator<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_allocator_Snapshot_f2109 = allocator<SnapshotTable_Snapshot<ValueType, NoKeyData>>;
+pub type allocator_Snapshot = allocator<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_V_Float64 = allocator<V<FloatWithBits<64>>>;
@@ -2724,6 +2643,29 @@ pub type __Cr_allocator_StackEntry_3462a = allocator<HAMT_Iterator__StackEntry<i
 
 #[cfg(feature = "v8")]
 pub type __Cr_allocator_StackEntry_e0a67 = allocator<HAMT_Iterator__StackEntry<*mut ValueNode, Range>>;
+
+#[cfg(feature = "unittests")]
+pub type __Cr_allocator_TreeNodeBase_ptr_220a8 = allocator<*mut KnaMap_TreeNodeBase<i32, i32>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_allocator_LeafNode_ptr_6f966 = allocator<*mut KnaMap_LeafNode<tuple_ValueNode_ptr_i32, *mut ValueNode>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_allocator_TreeNodeBase_ptr_03dd8 =
+    allocator<*mut KnaMap_TreeNodeBase<tuple_ValueNode_ptr_i32, *mut ValueNode>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_allocator_LeafNode_ptr_cf861 = allocator<*mut KnaMap_LeafNode<u32, KnownNodeAspects_AvailableExpression>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_allocator_TreeNodeBase_ptr_b6405 =
+    allocator<*mut KnaMap_TreeNodeBase<u32, KnownNodeAspects_AvailableExpression>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_allocator_TreeNodeBase_ptr_db114 = allocator<*mut KnaMap_TreeNodeBase<*mut ValueNode, NodeInfo>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_allocator_TreeNodeBase_ptr_28a34 = allocator<*mut KnaMap_TreeNodeBase<*mut ValueNode, *mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type allocator_Variable_ptr =

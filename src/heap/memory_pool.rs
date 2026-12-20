@@ -8,7 +8,7 @@ use crate::include::v8_internal::MB;
 use crate::include::v8_platform::{Platform, TaskRunner, Task_vtable, task_priority};
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_TimeTicks_0, __atomic_base_bool_0, __atomic_base_usize_0,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_TimeTicks_0, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__compare::ordering::{_CmpUnspecifiedParam, __Cr_op_gt_strong_ordering__CmpUnspecifiedParam_c02e4};
@@ -753,7 +753,7 @@ impl MemoryPool {
         PooledPage::Create_NormalPage_ptr(
             ret,
             metadata,
-            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).current_epoch_.base.base,
                 memory_order_relaxed,
             ),
@@ -763,11 +763,11 @@ impl MemoryPool {
     pub unsafe fn ctor(this: *mut Self, isolate_group: *mut IsolateGroup, config: MemoryPool_Config) {
         (*this).isolate_group_ = isolate_group;
         (*this).config_ = config;
-        (*this).task_disabled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).task_disabled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         MemoryPool_PoolImpl::<PooledPage>::ctor(&raw mut (*this).page_pool_, config);
         MemoryPool_PoolImpl::<MemoryPool_PooledVirtualMemory>::ctor(&raw mut (*this).zone_pool_, config);
         MemoryPool_LargePagePoolImpl::ctor(&raw mut (*this).large_pool_, config);
-        (*this).current_epoch_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).current_epoch_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).posted_time_ = __Cr_atomic_d82f7::<TimeTicks, __atomic_base_TimeTicks_0>::__Cr_new_2005f();
         (*this).cancellable_task_manager_ = make_unique_CancelableTaskManager_0();
     }
@@ -873,7 +873,7 @@ impl MemoryPool {
             PooledPage::Create_NormalPage_ptr(
                 t_1.p(),
                 page as *mut NormalPage,
-                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).current_epoch_.base.base,
                     memory_order_relaxed,
                 ),
@@ -909,7 +909,7 @@ impl MemoryPool {
         MemoryPool_LargePagePoolImpl::Add(
             &raw mut (*this).large_pool_,
             pages,
-            __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).current_epoch_.base.base,
                 memory_order_relaxed,
             ),
@@ -940,7 +940,7 @@ impl MemoryPool {
                     VirtualMemory::ctor_VirtualMemory_ref(t_2.p(), zone_reservation);
                     t_2.live()
                 },
-                __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).current_epoch_.base.base,
                     memory_order_relaxed,
                 ),
@@ -1146,7 +1146,7 @@ impl MemoryPool {
         // the worker thread on which the task was scheduled has died.
         let pool_timeout = (*this).config_.timeout_in_sec;
         if pool_timeout == 0
-            || __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+            || <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*this).task_disabled_.base,
                 memory_order_seq_cst,
             )
@@ -1178,11 +1178,11 @@ pub const MemoryPool_PostDelayedReleaseTaskIfNeeded_kTimeSlack: TimeDelta = Time
 impl MemoryPool {
     pub unsafe fn CancelAndWaitForTaskToFinishForTesting(this: *mut Self) {
         CancelableTaskManager::CancelAndWait((*this).cancellable_task_manager_.op_arrow());
-        __atomic_base_bool_0::store(&raw mut (*this).task_disabled_.base, true, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).task_disabled_.base, true, memory_order_seq_cst);
     }
 
     pub unsafe fn ReenableTaskForTesting(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).task_disabled_.base, false, memory_order_seq_cst);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).task_disabled_.base, false, memory_order_seq_cst);
     }
 }
 
@@ -1246,11 +1246,11 @@ impl PooledPage {
 pub struct MemoryPool {
     pub isolate_group_: *mut IsolateGroup,
     pub config_: MemoryPool_Config,
-    pub task_disabled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub task_disabled_: __Cr_atomic_d82f7<bool>,
     pub page_pool_: MemoryPool_PoolImpl<PooledPage>,
     pub zone_pool_: MemoryPool_PoolImpl<MemoryPool_PooledVirtualMemory>,
     pub large_pool_: MemoryPool_LargePagePoolImpl,
-    pub current_epoch_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub current_epoch_: atomic_usize,
     pub posted_time_: __Cr_atomic_d82f7<TimeTicks, __atomic_base_TimeTicks_0>,
     pub cancellable_task_manager_: unique_ptr_CancelableTaskManager,
 }

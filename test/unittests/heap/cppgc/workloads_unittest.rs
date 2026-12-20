@@ -15,10 +15,10 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_ae2a, unique_ptr_b6a5};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::heap::cppgc_internal::globals::kPageSize;
+use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kPageSize};
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
@@ -1190,11 +1190,11 @@ pub static WorkloadsTest_Transition_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_WorkloadsTest_Transition_Test_test_info_() {
     *WorkloadsTest_Transition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6a5);
-        string::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Transition".as_ptr(),
@@ -1204,7 +1204,7 @@ pub unsafe fn start_WorkloadsTest_Transition_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1332,6 +1332,7 @@ pub static WorkloadsTest_BasicFunctionality_Test_VTABLE: rt::Const<(
 
 impl WorkloadsTest_BasicFunctionality_Test {
     pub unsafe fn TestBody(this: *mut Self) {
+        const { assert!(kAllocationGranularity % 4 == 0, "Allocation granularity is expected to be a multiple of 4") };
         let heap = Heap::internal_From_Heap_ptr_ec67b(TestWithHeap::GetHeap(&raw const (*this).base.base));
         let initial_object_payload_size =
             ObjectSizeCounter::GetSize(&mut ObjectSizeCounter::new(), HeapBase::raw_heap(heap as *mut HeapBase));
@@ -1787,7 +1788,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1800,7 +1801,7 @@ impl WorkloadsTest_BasicFunctionality_Test {
                             _of: std::marker::PhantomData,
                         },
                         310,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2047,11 +2048,11 @@ pub static WorkloadsTest_BasicFunctionality_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_WorkloadsTest_BasicFunctionality_Test_test_info_() {
     *WorkloadsTest_BasicFunctionality_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae2a);
-        string::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WorkloadsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BasicFunctionality".as_ptr(),
@@ -2061,7 +2062,7 @@ pub unsafe fn start_WorkloadsTest_BasicFunctionality_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/workloads-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

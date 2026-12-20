@@ -40,7 +40,7 @@ use crate::src::base::flags::Flags;
 use crate::src::base::platform::platform_linux::MemoryRegion;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::flags::flags::FlagValue;
-use crate::src::objects::swiss_hash_table_helpers::{BitMask_u32_16, BitMask_usize_8_3};
+use crate::src::objects::swiss_hash_table_helpers::{BitMask, BitMask_usize_8_3};
 use crate::src::torque::source_positions::SourcePosition;
 use crate::test_::unittests::heap::cppgc::member_unittest::GCedWithMembers;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
@@ -75,7 +75,7 @@ impl AssertionResult {
     }
 
     #[inline]
-    pub unsafe fn new_Flags_Enum_u32_0(success: Flags<u32, u32>) -> Self {
+    pub unsafe fn new_Flags_Enum_u32_0(success: Flags<u32>) -> Self {
         Self { success_: success.to_u32() != 0, message_: unique_ptr_string::new_157() }
     }
 
@@ -93,7 +93,7 @@ impl AssertionResult {
     }
 
     #[inline]
-    pub unsafe fn new_BitMask_u32_16_0(success: BitMask_u32_16) -> Self {
+    pub unsafe fn new_BitMask_u32_16_0(success: BitMask<u32, 16>) -> Self {
         Self { success_: success.swiss_table_to_bool_const_34caa(), message_: unique_ptr_string::new_157() }
     }
 

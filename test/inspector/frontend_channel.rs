@@ -126,7 +126,7 @@ impl FrontendChannelImpl {
 #[derive(Clone, Copy)]
 pub struct FrontendChannelImpl_SendMessageTask {
     pub base: TaskRunner_Task,
-    pub channel_: shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
+    pub channel_: shared_ptr<FrontendChannelImpl>,
     pub message_: unique_ptr_StringBuffer,
 }
 
@@ -157,15 +157,12 @@ pub static FrontendChannelImpl_SendMessageTask_VTABLE: rt::Const<(
 
 impl FrontendChannelImpl_SendMessageTask {
     #[inline]
-    pub unsafe fn new(
-        mut channel: shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
-        mut message: unique_ptr_StringBuffer,
-    ) -> Self {
+    pub unsafe fn new(mut channel: shared_ptr<FrontendChannelImpl>, mut message: unique_ptr_StringBuffer) -> Self {
         let _channel = rt::guard(&raw mut channel);
         let _message = rt::guard(&raw mut message);
         let mut this = Self {
             base: TaskRunner_Task::new(),
-            channel_: shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::__Cr_new_T_8c1f9(&raw mut channel),
+            channel_: <shared_ptr<FrontendChannelImpl>>::__Cr_new_T_8c1f9(&raw mut channel),
             message_: unique_ptr_StringBuffer::new(&raw mut message),
         };
         this.base.vptr = &raw const FrontendChannelImpl_SendMessageTask_VTABLE.0.0.slots as *const rt::Table;
@@ -176,7 +173,7 @@ impl FrontendChannelImpl_SendMessageTask {
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const FrontendChannelImpl_SendMessageTask_VTABLE.0.0.slots as *const rt::Table;
         unique_ptr_StringBuffer::__Cr_dtor_70278(&raw mut (*this).message_);
-        shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::dtor(&raw mut (*this).channel_);
+        <shared_ptr<FrontendChannelImpl>>::dtor(&raw mut (*this).channel_);
         TaskRunner_Task::dtor(this as *mut TaskRunner_Task);
     }
 

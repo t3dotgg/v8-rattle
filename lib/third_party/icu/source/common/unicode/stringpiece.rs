@@ -8,7 +8,7 @@
 //
 // From third_party/icu/source/common/unicode/stringpiece.h
 
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 /// *
 /// A string-like object that points to a sized piece of memory.
@@ -51,8 +51,11 @@ impl StringPiece {
     /// Constructs from a std::string.
     /// @stable ICU 4.2
     #[inline]
-    pub unsafe fn new_string_ref(str_: *const string) -> Self {
-        Self { ptr_: string::__Cr_data_const_40dc9(str_), length_: string::__Cr_size_const_a6eef(str_) as i32 }
+    pub unsafe fn new_string_ref(str_: *const basic_string<i8>) -> Self {
+        Self {
+            ptr_: <basic_string<i8>>::__Cr_data_const_40dc9(str_),
+            length_: <basic_string<i8>>::__Cr_size_const_a6eef(str_) as i32,
+        }
     }
 
     /// *

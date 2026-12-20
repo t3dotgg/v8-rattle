@@ -210,6 +210,7 @@ pub struct JumpTableAssembler {
     pub buffer_start_: usize,
     pub pc_: usize,
 }
+const _: () = assert!(JumpTableAssembler::kJumpTableSlotsPerLine >= 1);
 
 impl JumpTableAssembler {
     /// Translate an offset into the continuous jump table to a jump table index.

@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_9408, unique_ptr_c9eb, unique_ptr_da73,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::unordered_set_u32;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal, base_CmpEQImpl_T_T_424_d44c1};
 use crate::src::common::globals::PtrComprCageBase;
@@ -31,7 +31,9 @@ use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::roots::roots::{RootsTable, op_inc, root_index};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_MaglevTest;
 use crate::test_::unittests::maglev::maglev_test::MaglevTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -169,11 +171,11 @@ pub static MaglevTest_NodeTypeSmokeTests_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_MaglevTest_NodeTypeSmokeTests_Test_test_info_() {
     *MaglevTest_NodeTypeSmokeTests_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da73);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeSmokeTests".as_ptr(),
@@ -183,7 +185,7 @@ pub unsafe fn start_MaglevTest_NodeTypeSmokeTests_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -280,11 +282,11 @@ pub static MaglevTest_EmptyTypeIsAnything_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_MaglevTest_EmptyTypeIsAnything_Test_test_info_() {
     *MaglevTest_EmptyTypeIsAnything_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07b6);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EmptyTypeIsAnything".as_ptr(),
@@ -294,7 +296,7 @@ pub unsafe fn start_MaglevTest_EmptyTypeIsAnything_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -414,11 +416,11 @@ pub static MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_() {
     *MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9032_99032);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeMissingEntriesExist".as_ptr(),
@@ -428,7 +430,7 @@ pub unsafe fn start_MaglevTest_NodeTypeMissingEntriesExist_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -518,16 +520,19 @@ impl MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+                    Isolate::roots_table(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                     )),
                     idx,
                 )
-                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                ));
+                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
                 if obj.base.ptr() == kNullAddress
                     || !obj.base.IsHeapObject::<{ TaggedImpl::<1, usize>::internal_kCanBeWeak_5d8ac }>()
                 {
@@ -563,11 +568,11 @@ pub static MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_test_info_:
 
 pub unsafe fn start_MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_test_info_() {
     *MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29dc);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstantNodeTypeApproximationIsConsistent".as_ptr(),
@@ -577,7 +582,7 @@ pub unsafe fn start_MaglevTest_ConstantNodeTypeApproximationIsConsistent_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -668,16 +673,19 @@ impl MaglevTest_NodeTypeApproximationIsConsistent_Test {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+                    Isolate::roots_table(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                     )),
                     idx,
                 )
-                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                ));
+                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
                 if obj.base.ptr() == kNullAddress || !IsMap(obj) {
                     break 'next;
                 }
@@ -707,11 +715,11 @@ pub static MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_() {
     *MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05f7);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeApproximationIsConsistent".as_ptr(),
@@ -721,7 +729,7 @@ pub unsafe fn start_MaglevTest_NodeTypeApproximationIsConsistent_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -809,16 +817,19 @@ impl MaglevTest_NodeTypeIntersectIsConsistent_Test {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+                    Isolate::roots_table(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                     )),
                     idx,
                 )
-                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                ));
+                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
                 if obj.base.ptr() == kNullAddress || !IsMap(obj) {
                     break 'next;
                 }
@@ -852,11 +863,11 @@ pub static MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_() {
     *MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c9eb);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeTypeIntersectIsConsistent".as_ptr(),
@@ -866,7 +877,7 @@ pub unsafe fn start_MaglevTest_NodeTypeIntersectIsConsistent_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -954,16 +965,19 @@ impl MaglevTest_NodeTypeUnionIsConsistent_Test {
                     break 'next;
                 }
                 let obj = RootsTable::slot(
-                    Isolate::roots_table(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
+                    Isolate::roots_table(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                     )),
                     idx,
                 )
-                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
-                ));
+                .load_PtrComprCageBase(PtrComprCageBase::new_Isolate_ptr(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
                 if obj.base.ptr() == kNullAddress || !IsMap(obj) {
                     break 'next;
                 }
@@ -1010,11 +1024,11 @@ pub static MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_() {
     *MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9408);
-            string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NodeTypeUnionIsConsistent".as_ptr(),
@@ -1024,7 +1038,7 @@ pub unsafe fn start_MaglevTest_NodeTypeUnionIsConsistent_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1133,11 +1147,11 @@ pub static MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_test_info_:
 
 pub unsafe fn start_MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_test_info_() {
     *MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7948);
-        string::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MaglevTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CombinationsOfCombinedNodeTypesAreAllowed".as_ptr(),
@@ -1147,7 +1161,7 @@ pub unsafe fn start_MaglevTest_CombinationsOfCombinedNodeTypesAreAllowed_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/maglev/node-type-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

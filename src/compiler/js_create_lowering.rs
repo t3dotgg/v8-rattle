@@ -73,8 +73,8 @@ use crate::src::objects::elements_kind::{
     PACKED_ELEMENTS,
 };
 use crate::src::objects::field_index::FieldIndex;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_FixedDoubleArray_f64;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase};
 use crate::src::objects::function_kind::IsClassConstructor;
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
 use crate::src::objects::heap_number::HeapNumber;
@@ -84,13 +84,14 @@ use crate::src::objects::instance_type::IsJSFunctionWithPrototype_InstanceType;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::js_array::{JSArray, JSArrayIterator};
 use crate::src::objects::js_collection_iterator::JSCollectionIterator;
-use crate::src::objects::js_function::JSBoundFunction;
+use crate::src::objects::js_function::{JSBoundFunction, JSFunctionWithPrototype, JSFunctionWithoutPrototype};
 use crate::src::objects::js_generator::{JSAsyncFunctionObject, JSGeneratorObject};
 use crate::src::objects::js_objects::{JSIteratorResult, JSObject, JSPrimitiveWrapper, JSStringIterator};
 use crate::src::objects::js_promise::JSPromise;
 use crate::src::objects::js_regexp::JSRegExp;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
+use crate::src::objects::objects::Object;
 use crate::src::objects::property_array::PropertyArray;
 use crate::src::objects::property_details::{PropertyDetails, property_location};
 use crate::src::sandbox::trusted_pointer_tag::kTrustedPointerNullTag;
@@ -268,6 +269,7 @@ impl JSCreateLowering {
                     };
                     // Actually allocate and initialize the arguments object.
                     let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+                    const { assert!(JSSloppyArgumentsObject::kSize == 5 * kTaggedSize) };
                     AllocationBuilder::Allocate(
                         &raw mut a,
                         JSSloppyArgumentsObject::kSize,
@@ -322,6 +324,7 @@ impl JSCreateLowering {
                     );
                     // Actually allocate and initialize the arguments object.
                     let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+                    const { assert!(JSStrictArgumentsObject::kSize == 4 * kTaggedSize) };
                     AllocationBuilder::Allocate(
                         &raw mut a,
                         JSStrictArgumentsObject::kSize,
@@ -382,6 +385,7 @@ impl JSCreateLowering {
                     );
                     // Actually allocate and initialize the jsarray.
                     let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+                    const { assert!(JSArray::kHeaderSize == 4 * kTaggedSize) };
                     AllocationBuilder::Allocate(&raw mut a, JSArray::kHeaderSize, allocation_type::kYoung, Type::Any());
                     AllocationBuilder::Store(
                         &raw mut a,
@@ -469,6 +473,7 @@ impl JSCreateLowering {
                 };
                 // Actually allocate and initialize the arguments object.
                 let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+                const { assert!(JSSloppyArgumentsObject::kSize == 5 * kTaggedSize) };
                 AllocationBuilder::Allocate(
                     &raw mut a,
                     JSSloppyArgumentsObject::kSize,
@@ -529,6 +534,7 @@ impl JSCreateLowering {
                 );
                 // Actually allocate and initialize the arguments object.
                 let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+                const { assert!(JSStrictArgumentsObject::kSize == 4 * kTaggedSize) };
                 AllocationBuilder::Allocate(
                     &raw mut a,
                     JSStrictArgumentsObject::kSize,
@@ -593,6 +599,7 @@ impl JSCreateLowering {
                 let argument_count =
                     FrameStateInfo::parameter_count_without_receiver(&raw const args_state_info) as i32;
                 let length = argument_count.wrapping_sub(start_index).max(0);
+                const { assert!(JSArray::kHeaderSize == 4 * kTaggedSize) };
                 AllocationBuilder::Allocate(&raw mut a, JSArray::kHeaderSize, allocation_type::kYoung, Type::Any());
                 AllocationBuilder::Store(
                     &raw mut a,
@@ -765,7 +772,7 @@ impl JSCreateLowering {
         // where this limit is protected.
         effect = TFGraph::NewNode_Node_ptr_7d0a(
             Self::graph(this),
-            SimplifiedOperatorBuilder::CheckBounds(Self::simplified(this), feedback, Flags::<u8, u8>::base_new_c7c33()),
+            SimplifiedOperatorBuilder::CheckBounds(Self::simplified(this), feedback, <Flags<u8>>::base_new_c7c33()),
             length,
             JSGraph::ConstantNoHole(Self::jsgraph(this), JSArray::kInitialMaxFastElementArray as f64),
             effect,
@@ -1515,6 +1522,7 @@ impl JSCreateLowering {
             )
         };
         // Emit code to allocate the JSFunction instance.
+        const { assert!(JSFunctionWithoutPrototype::kHeaderSize == 7 * kTaggedSize) };
         let mut a = AllocationBuilder::new(
             Self::jsgraph(this),
             Self::broker(this),
@@ -1558,12 +1566,14 @@ impl JSCreateLowering {
             &AccessBuilder::ForJSFunctionDispatchHandleNoWriteBarrier(),
             dispatch_handle,
         );
+        const { assert!(JSFunctionWithoutPrototype::kHeaderSize == 7 * kTaggedSize) };
         if IsJSFunctionWithPrototype_InstanceType(MapRef::instance_type(&raw const function_map)) {
             AllocationBuilder::Store(
                 &raw mut a,
                 &AccessBuilder::ForJSFunctionPrototypeOrInitialMap(),
                 JSGraph::TheHoleConstant(Self::jsgraph(this)).to_Node_ptr(),
             );
+            const { assert!(JSFunctionWithPrototype::kHeaderSize == 8 * kTaggedSize) };
         }
         let mut i: i32 = 0;
         while i < MapRef::GetInObjectProperties(&raw const function_map) {
@@ -1609,6 +1619,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::Store(&raw mut a, &AccessBuilder::ForJSIteratorResultValue(), value);
         AllocationBuilder::Store(&raw mut a, &AccessBuilder::ForJSIteratorResultDone(), done);
+        const { assert!(JSIteratorResult::kSize as i32 == 5 * kTaggedSize) };
         AllocationBuilder::FinishAndChange(&raw mut a, node);
         Reducer::Changed(node)
     }
@@ -1651,6 +1662,7 @@ impl JSCreateLowering {
             &AccessBuilder::ForJSStringIteratorIndex(),
             JSGraph::SmiConstant(Self::jsgraph(this), 0),
         );
+        const { assert!(JSIteratorResult::kSize as i32 == 5 * kTaggedSize) };
         AllocationBuilder::FinishAndChange(&raw mut a, node);
         Reducer::Changed(node)
     }
@@ -1705,6 +1717,7 @@ impl JSCreateLowering {
         );
         AllocationBuilder::Store(&raw mut a, &AccessBuilder::ForJSObjectElements(), elements);
         AllocationBuilder::Store(&raw mut a, &AccessBuilder::ForJSArrayLength_ElementsKind(PACKED_ELEMENTS), length);
+        const { assert!(JSArray::kHeaderSize == 4 * kTaggedSize) };
         AllocationBuilder::FinishAndChange(&raw mut a, node);
         Reducer::Changed(node)
     }
@@ -1743,11 +1756,13 @@ impl JSCreateLowering {
             &AccessBuilder::ForJSObjectOffset(offset_of!(JSPromise, reactions_or_result_) as i32, kFullWriteBarrier),
             JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr(),
         );
+        const { assert!(Promise::kPending as i32 == 0) };
         AllocationBuilder::Store(
             &raw mut a,
             &AccessBuilder::ForJSObjectOffset(offset_of!(JSPromise, flags_) as i32, kFullWriteBarrier),
             JSGraph::ZeroConstant(Self::jsgraph(this)).to_Node_ptr(),
         );
+        const { assert!(size_of::<JSPromise>() == (5 * kTaggedSize) as usize) };
         let mut offset = size_of::<JSPromise>() as i32;
         while offset < size_of::<JSPromise>() as i32 + Promise::kEmbedderFieldCount * kEmbedderDataSlotSize {
             AllocationBuilder::Store(
@@ -1946,6 +1961,8 @@ impl JSCreateLowering {
             let control = NodeProperties::GetControlInput(node, 0);
             let context = NodeProperties::GetContextInput(node);
             let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+            // Ensure fully covered.
+            const { assert!(Context::MIN_CONTEXT_SLOTS as i32 == 2) };
             let context_length = slot_count.wrapping_add(Context::MIN_CONTEXT_SLOTS as i32);
             match scope_type {
                 EVAL_SCOPE => {
@@ -1997,6 +2014,8 @@ impl JSCreateLowering {
         let control = NodeProperties::GetControlInput(node, 0);
         let context = NodeProperties::GetContextInput(node);
         let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+        // Ensure fully covered.
+        const { assert!(Context::MIN_CONTEXT_EXTENDED_SLOTS as i32 == 3) };
         AllocationBuilder::AllocateContext(
             &raw mut a,
             Context::MIN_CONTEXT_EXTENDED_SLOTS as i32,
@@ -2025,6 +2044,8 @@ impl JSCreateLowering {
         let control = NodeProperties::GetControlInput(node, 0);
         let context = NodeProperties::GetContextInput(node);
         let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+        // Ensure fully covered.
+        const { assert!(Context::MIN_CONTEXT_SLOTS as i32 == 2) };
         AllocationBuilder::AllocateContext(
             &raw mut a,
             Context::MIN_CONTEXT_SLOTS as i32 + 1,
@@ -2056,6 +2077,8 @@ impl JSCreateLowering {
             let control = NodeProperties::GetControlInput(node, 0);
             let context = NodeProperties::GetContextInput(node);
             let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
+            // Ensure fully covered.
+            const { assert!(Context::MIN_CONTEXT_SLOTS as i32 == 2) };
             AllocationBuilder::AllocateContext(
                 &raw mut a,
                 context_length,
@@ -2130,7 +2153,7 @@ impl JSCreateLowering {
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kEntrySize_247f6 },
                 { HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd },
             >(InternalIndex::new(capacity as usize));
-            let size = TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length);
+            let size = <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length);
             let mut a = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
             AllocationBuilder::Allocate(&raw mut a, size, allocation_type::kYoung, Type::Any());
             AllocationBuilder::Store_ObjectRef(
@@ -2178,6 +2201,12 @@ impl JSCreateLowering {
             );
             // Initialize the Properties fields.
             let undefined = JSGraph::UndefinedConstant(Self::jsgraph(this)).to_Node_ptr();
+            const {
+                assert!(
+                    HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd
+                        == NameDictionary::kFlagsIndex + 1
+                )
+            };
             for index in HashTable::<NameDictionary, NameDictionaryShape>::internal_kElementsStartIndex_b4dfd..length {
                 AllocationBuilder::Store(
                     &raw mut a,
@@ -2934,9 +2963,9 @@ impl JSCreateLowering {
         let mut elements_values =
             ZoneVector::<*mut Node>::internal_new_usize_Zone_ptr_b8ab7(elements_length as usize, Self::zone(this));
         if ObjectRef::IsFixedDoubleArray(&raw const boilerplate_elements.base.base) {
-            let size = PrimitiveArrayBase_FixedDoubleArray_f64::internal_SizeFor_i32_1c1a1(FixedArrayBaseRef::length(
-                &raw const boilerplate_elements,
-            ) as i32) as u32;
+            let size = <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_SizeFor_i32_1c1a1(
+                FixedArrayBaseRef::length(&raw const boilerplate_elements) as i32,
+            ) as u32;
             if size > kMaxRegularHeapObjectSize as u32 {
                 return __Cr_optional_15d95::<*mut Node>::__Cr_new_192e9();
             }
@@ -3029,6 +3058,10 @@ impl JSCreateLowering {
             Self::broker(this),
         );
         // Sanity check that JSRegExp object layout hasn't changed.
+        const { assert!(offset_of!(JSRegExp, data_) == JSObject::kHeaderSize as usize) };
+        const { assert!(offset_of!(JSRegExp, flags_) == offset_of!(JSRegExp, data_) + kTaggedSize as usize) };
+        const { assert!(JSRegExp::kHeaderSize as usize == offset_of!(JSRegExp, flags_) + kTaggedSize as usize) };
+        const { assert!(JSRegExp::kLastIndexOffset == JSRegExp::kHeaderSize) };
         let mut builder = AllocationBuilder::new(Self::jsgraph(this), Self::broker(this), effect, control);
         AllocationBuilder::Allocate(
             &raw mut builder,

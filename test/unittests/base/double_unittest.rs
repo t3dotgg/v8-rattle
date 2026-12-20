@@ -32,7 +32,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_417b_e417b, __Cr_unique_ptr_8736_f8736, make_unique_T_712, unique_ptr_150c, unique_ptr_25b0,
     unique_ptr_2de7, unique_ptr_5b6a, unique_ptr_5c4b, unique_ptr_6350, unique_ptr_e20d,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpEQImpl_i32_usize, CmpGTImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::numbers::diy_fp::DiyFp;
 use crate::src::base::numbers::double::Double;
@@ -106,11 +106,11 @@ pub static DoubleTest_Uint64Conversions_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DoubleTest_Uint64Conversions_Test_test_info_() {
     *DoubleTest_Uint64Conversions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2de7);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Uint64Conversions".as_ptr(),
@@ -120,7 +120,7 @@ pub unsafe fn start_DoubleTest_Uint64Conversions_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -225,11 +225,11 @@ pub static DoubleTest_AsDiyFp_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_DoubleTest_AsDiyFp_Test_test_info_() {
     *DoubleTest_AsDiyFp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8736_f8736);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsDiyFp".as_ptr(),
@@ -239,7 +239,7 @@ pub unsafe fn start_DoubleTest_AsDiyFp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -351,11 +351,11 @@ pub static DoubleTest_AsNormalizedDiyFp_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DoubleTest_AsNormalizedDiyFp_Test_test_info_() {
     *DoubleTest_AsNormalizedDiyFp_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_417b_e417b);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AsNormalizedDiyFp".as_ptr(),
@@ -365,7 +365,7 @@ pub unsafe fn start_DoubleTest_AsNormalizedDiyFp_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -456,11 +456,11 @@ pub static DoubleTest_IsDenormal_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_DoubleTest_IsDenormal_Test_test_info_() {
     *DoubleTest_IsDenormal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_150c);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsDenormal".as_ptr(),
@@ -470,7 +470,7 @@ pub unsafe fn start_DoubleTest_IsDenormal_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -579,11 +579,11 @@ pub static DoubleTest_IsSpecial_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_DoubleTest_IsSpecial_Test_test_info_() {
     *DoubleTest_IsSpecial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e20d);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsSpecial".as_ptr(),
@@ -593,7 +593,7 @@ pub unsafe fn start_DoubleTest_IsSpecial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -691,11 +691,11 @@ pub static DoubleTest_IsInfinite_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_DoubleTest_IsInfinite_Test_test_info_() {
     *DoubleTest_IsInfinite_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5b6a);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsInfinite".as_ptr(),
@@ -705,7 +705,7 @@ pub unsafe fn start_DoubleTest_IsInfinite_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -803,11 +803,11 @@ pub static DoubleTest_Sign_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_DoubleTest_Sign_Test_test_info_() {
     *DoubleTest_Sign_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c4b);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sign".as_ptr(),
@@ -817,7 +817,7 @@ pub unsafe fn start_DoubleTest_Sign_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1021,11 +1021,11 @@ pub static DoubleTest_NormalizedBoundaries_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DoubleTest_NormalizedBoundaries_Test_test_info_() {
     *DoubleTest_NormalizedBoundaries_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6350);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NormalizedBoundaries".as_ptr(),
@@ -1035,7 +1035,7 @@ pub unsafe fn start_DoubleTest_NormalizedBoundaries_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1148,11 +1148,11 @@ pub static DoubleTest_NextDouble_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_DoubleTest_NextDouble_Test_test_info_() {
     *DoubleTest_NextDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25b0);
-        string::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DoubleTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NextDouble".as_ptr(),
@@ -1162,7 +1162,7 @@ pub unsafe fn start_DoubleTest_NextDouble_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/double-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

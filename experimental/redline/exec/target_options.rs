@@ -8,26 +8,26 @@ use crate::experimental::redline::base::flags::Flags;
 use crate::experimental::redline::base::log::StringPrintf;
 use crate::experimental::redline::exec::reprl::ReprlChild_Options;
 use crate::imports::{__errno_location, access, getenv, strerror};
-use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
+use crate::lib::__functional::function::__Cr_function_703b7;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_BigO, vector_pair_string_string, vector_string};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::istream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::copies::lib::istream::op_shr_i8_char_traits_i8_allocator_i8;
 use crate::src::copies::lib::sstream::istringstream;
 
-pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: *const string) {
+pub unsafe fn SplitWhitespace(ret: *mut vector_string, text: *const basic_string<i8>) {
     *ret = vector_string::new();
     let _result = rt::guard(ret);
     rt::local!(stream, istringstream);
     istringstream::__Cr_ctor_string_ref_u32_1dc80(stream, text, ios_base::in_);
     let _stream = rt::guard(stream);
-    rt::local!(piece, string);
-    string::ctor(piece);
+    rt::local!(piece, basic_string<i8>);
+    <basic_string<i8>>::ctor(piece);
     let _piece = rt::guard(piece);
     while ios::to_bool(rt::virtual_base_const::<istream, ios>(
         op_shr_i8_char_traits_i8_allocator_i8(stream as *mut istream, piece),
@@ -44,33 +44,33 @@ impl TargetOptions {
     pub unsafe fn DefaultArgs(ret: *mut vector_string) {
         // Keep in sync with v8ProcessArgs() in Fuzzilli's V8CommonProfile.swift.
         {
-            rt::temp!(t_1, [string; 12]);
-            let a_2 = t_1.p() as *mut string;
-            string::ctor_0(a_2, c"--expose-gc".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(1), c"--expose-externalize-string".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(2), c"--omit-quit".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(3), c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(4), c"--fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(5), c"--harmony".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(6), c"--experimental-fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(7), c"--js-staging".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(8), c"--wasm-staging".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(9), c"--wasm-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(10), c"--expose-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_2.add(11), c"--wasm-test-streaming".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, [basic_string<i8>; 12]);
+            let a_2 = t_1.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::ctor_0(a_2, c"--expose-gc".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(1), c"--expose-externalize-string".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(2), c"--omit-quit".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(3), c"--allow-natives-syntax".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(4), c"--fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(5), c"--harmony".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(6), c"--experimental-fuzzing".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(7), c"--js-staging".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(8), c"--wasm-staging".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(9), c"--wasm-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(10), c"--expose-fast-api".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_2.add(11), c"--wasm-test-streaming".as_ptr(), rt::zeroed!(allocator<i8>));
             vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                 ret,
-                initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 12 },
+                initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 12 },
             );
         }
     }
 
     /// Parses the shared target flags. Returns false with a message if the
     /// target is not usable.
-    pub unsafe fn FromFlags(flags: *const Flags, out: *mut Self, error: *mut string) -> bool {
+    pub unsafe fn FromFlags(flags: *const Flags, out: *mut Self, error: *mut basic_string<i8>) -> bool {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             Flags::GetString(
                 t_1.p(),
                 flags,
@@ -80,34 +80,34 @@ impl TargetOptions {
                     _of: std::marker::PhantomData,
                 },
                 {
-                    string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*out).executable, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*out).executable, t_1.live());
         }
-        if string::__Cr_empty_const_672c8(&raw const (*out).executable) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*out).executable) {
             let from_env = getenv(c"REDLINE_D8".as_ptr()) as *const i8;
             if !from_env.is_null() {
-                string::op_assign_i8_ptr(&raw mut (*out).executable, from_env);
+                <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*out).executable, from_env);
             }
         }
-        if string::__Cr_empty_const_672c8(&raw const (*out).executable) {
-            string::op_assign_i8_ptr(error, c"No target given: pass --d8=PATH or set $REDLINE_D8".as_ptr());
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*out).executable) {
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"No target given: pass --d8=PATH or set $REDLINE_D8".as_ptr());
             return false;
         }
-        if access(string::__Cr_c_str_const_e0295(&raw const (*out).executable), 1) != 0 {
+        if access(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*out).executable), 1) != 0 {
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 StringPrintf(
                     t_3.p(),
                     c"--d8=%s is not an executable file: %s".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(&raw const (*out).executable),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*out).executable),
                         strerror(*__errno_location())
                     ),
                 );
-                string::__Cr_op_assign_string_ref_7549b(error, t_3.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_3.live());
             }
             return false;
         }
@@ -120,8 +120,8 @@ impl TargetOptions {
             },
         ) {
             {
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_4, vector_string);
                 SplitWhitespace(t_4.p(), {
                     Flags::GetString(
@@ -133,7 +133,7 @@ impl TargetOptions {
                             _of: std::marker::PhantomData,
                         },
                         {
-                            string::ctor_0(t_6.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_6.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                             t_6.live()
                         },
                     );
@@ -151,8 +151,8 @@ impl TargetOptions {
         {
             rt::local!(range_1, vector_string);
             {
-                rt::temp!(t_9, string);
-                rt::temp!(t_8, string);
+                rt::temp!(t_9, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
                 Flags::GetString(
                     t_8.p(),
                     flags,
@@ -162,7 +162,7 @@ impl TargetOptions {
                         _of: std::marker::PhantomData,
                     },
                     {
-                        string::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_9.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                         t_9.live()
                     },
                 );
@@ -187,25 +187,30 @@ impl TargetOptions {
             );
             let _range_2 = rt::guard(range_2);
             for entry in rt::each(vector_string::begin(range_2).__i_, vector_string::end(range_2).__i_) {
-                let eq = string::find(entry, b'=' as i8, 0);
+                let eq = <basic_string<i8>>::find(entry, b'=' as i8, 0);
                 if eq == usize::MAX {
                     {
-                        rt::temp!(t_10, string);
+                        rt::temp!(t_10, basic_string<i8>);
                         StringPrintf(
                             t_10.p(),
                             c"--d8-env entry '%s' is not of the form KEY=VALUE".as_ptr(),
-                            rt::va!(string::__Cr_c_str_const_e0295(entry)),
+                            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(entry)),
                         );
-                        string::__Cr_op_assign_string_ref_7549b(error, t_10.live());
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_10.live());
                     }
                     return false;
                 }
                 {
-                    rt::temp!(t_11, string);
-                    rt::temp!(t_12, string);
-                    string::__Cr_substr_usize_usize_const_bd081(t_11.p(), entry, 0, eq);
+                    rt::temp!(t_11, basic_string<i8>);
+                    rt::temp!(t_12, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_11.p(), entry, 0, eq);
                     vector_pair_string_string::emplace_back_string_string(&raw mut (*out).extra_env, t_11.live(), {
-                        string::__Cr_substr_usize_usize_const_bd081(t_12.p(), entry, eq.wrapping_add(1), usize::MAX);
+                        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
+                            t_12.p(),
+                            entry,
+                            eq.wrapping_add(1),
+                            usize::MAX,
+                        );
                         t_12.live()
                     });
                 }
@@ -221,7 +226,7 @@ impl TargetOptions {
             1000,
         );
         if timeout_ms <= 0 {
-            string::op_assign_i8_ptr(error, c"--timeout-ms must be positive".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"--timeout-ms must be positive".as_ptr());
             return false;
         }
         (*out).timeout_us = (timeout_ms as usize).wrapping_mul(1000);
@@ -249,15 +254,15 @@ impl TargetOptions {
     /// Builds the REPRL options for a child whose coverage bitmap is named
     /// `shm_name`. The environment is deliberately minimal: a small allowlist
     /// inherited from this process, SHM_ID, and extra_env.
-    pub unsafe fn ToReprlOptions(ret: *mut ReprlChild_Options, this: *const Self, shm_name: *const string) {
+    pub unsafe fn ToReprlOptions(ret: *mut ReprlChild_Options, this: *const Self, shm_name: *const basic_string<i8>) {
         ReprlChild_Options::ctor(ret);
         let _options = rt::guard(ret);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).executable, &raw const (*this).executable);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*ret).executable, &raw const (*this).executable);
         vector_string::__Cr_op_assign_vector_string_ref_aa8bf(&raw mut (*ret).args, &raw const (*this).args);
         (*ret).capture_stdout = (*this).capture_output;
         (*ret).capture_stderr = (*this).capture_output;
         (*ret).max_execs_before_respawn = (*this).max_execs_before_respawn;
-        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_op_assign_function_fn_ref_b9da7(
+        <__Cr_function_703b7<*mut vector_string>>::__Cr_op_assign_function_fn_ref_b9da7(
             &raw mut (*ret).random_args,
             &raw const (*this).random_args,
         );
@@ -325,15 +330,15 @@ impl TargetOptions {
         core::mem::forget(_env);
     }
 
-    pub unsafe fn CommandLine(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).executable);
+    pub unsafe fn CommandLine(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).executable);
         let _result = rt::guard(ret);
         for arg in rt::each(
             vector_string::begin_const(&raw const (*this).args).__i_,
             vector_string::end_const(&raw const (*this).args).__i_,
         ) {
-            string::op_add_assign(ret, b' ' as i8);
-            string::op_add_assign_string_ref(ret, arg);
+            <basic_string<i8>>::op_add_assign(ret, b' ' as i8);
+            <basic_string<i8>>::op_add_assign_string_ref(ret, arg);
         }
         core::mem::forget(_result);
     }
@@ -353,7 +358,7 @@ impl TargetOptions {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TargetOptions {
-    pub executable: string,
+    pub executable: basic_string<i8>,
     pub args: vector_string,
     pub extra_env: vector_pair_string_string,
     pub timeout_us: usize,
@@ -366,7 +371,7 @@ pub struct TargetOptions {
     /// If set, each new target process gets these flags before `args`
     /// (ReprlChild::Options::random_args). A fuzzing session sets it when the
     /// configuration has randomize_d8_flags.
-    pub random_args: __Cr_function_703b7<*mut vector_string, *const __policy_storage>,
+    pub random_args: __Cr_function_703b7<*mut vector_string>,
 }
 
 impl rt::Destroy for TargetOptions {
@@ -377,7 +382,7 @@ impl rt::Destroy for TargetOptions {
 impl TargetOptions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).executable);
+        <basic_string<i8>>::ctor(&raw mut (*this).executable);
         (*this).args = vector_string::new();
         (*this).extra_env = vector_pair_string_string::new();
         (*this).timeout_us = 1000 * 1000;
@@ -385,12 +390,12 @@ impl TargetOptions {
         (*this).capture_output = true;
         (*this).watch_edges = vector_BigO::new();
         (*this).watch_optimized = true;
-        (*this).random_args = __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_new_268cf();
+        (*this).random_args = <__Cr_function_703b7<*mut vector_string>>::__Cr_new_268cf();
     }
 
     #[inline]
     pub unsafe fn redline_ctor_TargetOptions_ref_5ac21(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).executable, &raw const (*p1).executable);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).executable, &raw const (*p1).executable);
         vector_string::__Cr_ctor_vector_string_ref_80f08(&raw mut (*this).args, &raw const (*p1).args);
         vector_pair_string_string::ctor_vector_pair_string_string_ref(
             &raw mut (*this).extra_env,
@@ -402,14 +407,12 @@ impl TargetOptions {
         vector_BigO::__Cr_ctor_T_b7b0f(&raw mut (*this).watch_edges, &raw const (*p1).watch_edges);
         (*this).watch_optimized = (*p1).watch_optimized;
         (*this).random_args =
-            __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_new_function_fn_ref_591e5(
-                &raw const (*p1).random_args,
-            );
+            <__Cr_function_703b7<*mut vector_string>>::__Cr_new_function_fn_ref_591e5(&raw const (*p1).random_args);
     }
 
     #[inline]
     pub unsafe fn redline_ctor_TargetOptions_ref_c0f63(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).executable, &raw mut (*p1).executable);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).executable, &raw mut (*p1).executable);
         (*this).args = vector_string::__Cr_new_T_8c437(&raw mut (*p1).args);
         (*this).extra_env = vector_pair_string_string::__Cr_new_T_8c437(&raw mut (*p1).extra_env);
         (*this).timeout_us = (*p1).timeout_us;
@@ -418,14 +421,12 @@ impl TargetOptions {
         (*this).watch_edges = vector_BigO::__Cr_new_T_8c437(&raw mut (*p1).watch_edges);
         (*this).watch_optimized = (*p1).watch_optimized;
         (*this).random_args =
-            __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_new_function_fn_ref_2f61b(
-                &raw mut (*p1).random_args,
-            );
+            <__Cr_function_703b7<*mut vector_string>>::__Cr_new_function_fn_ref_2f61b(&raw mut (*p1).random_args);
     }
 
     #[inline]
     pub unsafe fn redline_op_assign_TargetOptions_ref_18ced(this: *mut Self, p1: *const Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).executable, &raw const (*p1).executable);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).executable, &raw const (*p1).executable);
         vector_string::__Cr_op_assign_vector_string_ref_aa8bf(&raw mut (*this).args, &raw const (*p1).args);
         vector_pair_string_string::__Cr_op_assign_vector_pair_string_string_ref_bbaa3(
             &raw mut (*this).extra_env,
@@ -436,7 +437,7 @@ impl TargetOptions {
         (*this).capture_output = (*p1).capture_output;
         vector_BigO::__Cr_op_assign_T_d372b(&raw mut (*this).watch_edges, &raw const (*p1).watch_edges);
         (*this).watch_optimized = (*p1).watch_optimized;
-        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_op_assign_function_fn_ref_b9da7(
+        <__Cr_function_703b7<*mut vector_string>>::__Cr_op_assign_function_fn_ref_b9da7(
             &raw mut (*this).random_args,
             &raw const (*p1).random_args,
         );
@@ -445,7 +446,7 @@ impl TargetOptions {
 
     #[inline]
     pub unsafe fn redline_op_assign_TargetOptions_ref_ead44(this: *mut Self, p1: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).executable, &raw mut (*p1).executable);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).executable, &raw mut (*p1).executable);
         vector_string::__Cr_op_assign_vector_string_ref_03688(&raw mut (*this).args, &raw mut (*p1).args);
         vector_pair_string_string::__Cr_op_assign_vector_pair_string_string_ref_781a2(
             &raw mut (*this).extra_env,
@@ -456,7 +457,7 @@ impl TargetOptions {
         (*this).capture_output = (*p1).capture_output;
         vector_BigO::__Cr_op_assign_T_3184f(&raw mut (*this).watch_edges, &raw mut (*p1).watch_edges);
         (*this).watch_optimized = (*p1).watch_optimized;
-        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_op_assign_function_fn_ref_83cfe(
+        <__Cr_function_703b7<*mut vector_string>>::__Cr_op_assign_function_fn_ref_83cfe(
             &raw mut (*this).random_args,
             &raw mut (*p1).random_args,
         );
@@ -465,12 +466,10 @@ impl TargetOptions {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_703b7::<*mut vector_string, *const __policy_storage>::__Cr_dtor_a99a7(
-            &raw mut (*this).random_args,
-        );
+        <__Cr_function_703b7<*mut vector_string>>::__Cr_dtor_a99a7(&raw mut (*this).random_args);
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).watch_edges);
         vector_pair_string_string::__Cr_dtor_5f2f3(&raw mut (*this).extra_env);
         vector_string::__Cr_dtor_617c0(&raw mut (*this).args);
-        string::__Cr_dtor_8796b(&raw mut (*this).executable);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).executable);
     }
 }

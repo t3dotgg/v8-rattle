@@ -10,7 +10,7 @@ use crate::include::v8_internal::{kHeapObjectTag, kHeapObjectTagMask, kSmiTag, k
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::src::base::logging::{CmpEQImpl_bool_bool, V8_Fatal};
@@ -472,11 +472,13 @@ pub unsafe fn ShortPrint_StringStream_ptr<const kRefType: i32>(
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, &Brief::new::<kRefType>(ptr));
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), os);
         StringStream::Add(
             accumulator,
-            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(t_1.live())),
+            basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(<basic_string<i8>>::__Cr_c_str_const_e0295(
+                t_1.live(),
+            )),
         );
     }
 }

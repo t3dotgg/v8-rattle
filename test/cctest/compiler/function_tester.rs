@@ -12,7 +12,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_88ed3};
@@ -58,10 +58,10 @@ impl FunctionTester {
         InitializedHandleScope::ctor(this as *mut InitializedHandleScope, std::ptr::null_mut::<Isolate>());
         (*this).isolate = InitializedHandleScope::main_isolate(this as *mut InitializedHandleScope);
         (*this).function = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
             Self::BuildFunction(t_1.p(), this, param_count);
-            Self::NewFunction(this, string::__Cr_c_str_const_e0295(t_1.live()))
+            Self::NewFunction(this, <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()))
         };
         (*this).flags_ = 0;
         let _cmp = CmpLEImpl_i32_i32(0, param_count);
@@ -680,17 +680,17 @@ impl FunctionTester {
     }
 
     #[inline]
-    pub unsafe fn BuildFunction(ret: *mut string, this: *mut Self, param_count: i32) {
-        string::ctor_0(ret, c"(function(".as_ptr(), rt::zeroed!(allocator<i8>));
+    pub unsafe fn BuildFunction(ret: *mut basic_string<i8>, this: *mut Self, param_count: i32) {
+        <basic_string<i8>>::ctor_0(ret, c"(function(".as_ptr(), rt::zeroed!(allocator<i8>));
         let _function_string = rt::guard(ret);
         if param_count > 0 {
-            string::op_add_assign(ret, b'a' as i8);
+            <basic_string<i8>>::op_add_assign(ret, b'a' as i8);
             for i in 1..param_count {
-                string::op_add_assign(ret, b',' as i8);
-                string::op_add_assign(ret, (b'a' as i32).wrapping_add(i) as i8);
+                <basic_string<i8>>::op_add_assign(ret, b',' as i8);
+                <basic_string<i8>>::op_add_assign(ret, (b'a' as i32).wrapping_add(i) as i8);
             }
         }
-        string::op_add_assign_i8_ptr(ret, c"){})".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(ret, c"){})".as_ptr());
         core::mem::forget(_function_string);
     }
 }

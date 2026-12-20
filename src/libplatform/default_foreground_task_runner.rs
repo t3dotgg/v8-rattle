@@ -27,13 +27,9 @@ use crate::src::base::platform::time::{TimeConstants, TimeDelta};
 use crate::src::copies::base::logging::CmpEQImpl_IdleTaskSupport_IdleTaskSupport;
 
 impl DefaultForegroundTaskRunner_RunTaskScope {
-    pub unsafe fn ctor(
-        this: *mut Self,
-        mut task_runner: shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
-    ) {
+    pub unsafe fn ctor(this: *mut Self, mut task_runner: shared_ptr<DefaultForegroundTaskRunner>) {
         let _task_runner = rt::guard(&raw mut task_runner);
-        (*this).task_runner_ =
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_new_T_d58d3(task_runner);
+        (*this).task_runner_ = <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_new_T_d58d3(task_runner);
         let p_1 = &raw mut (*task_runner.op_arrow()).nesting_depth_;
         *p_1 = (*p_1).wrapping_add(1);
     }
@@ -41,9 +37,7 @@ impl DefaultForegroundTaskRunner_RunTaskScope {
     pub unsafe fn dtor(this: *mut Self) {
         let p_1 = &raw mut (*(*this).task_runner_.op_arrow()).nesting_depth_;
         *p_1 = (*p_1).wrapping_sub(1);
-        shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::dtor(
-            &raw mut (*this).task_runner_,
-        );
+        <shared_ptr<DefaultForegroundTaskRunner>>::dtor(&raw mut (*this).task_runner_);
     }
 }
 
@@ -454,7 +448,7 @@ impl DefaultForegroundTaskRunner {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefaultForegroundTaskRunner_RunTaskScope {
-    pub task_runner_: shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+    pub task_runner_: shared_ptr<DefaultForegroundTaskRunner>,
 }
 
 impl rt::Destroy for DefaultForegroundTaskRunner_RunTaskScope {

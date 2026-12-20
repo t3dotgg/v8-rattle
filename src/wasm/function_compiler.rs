@@ -223,7 +223,7 @@ impl WasmCompilationUnit {
         DelayedCounterUpdates::AddIncrement(
             counter_updates,
             rt::MemberFn::new(Counters::wasm_deopt_data_size as unsafe fn(*mut Counters) -> *mut StatsCounter),
-            UniqueArray::<u8, *mut u8>::size(&raw const (*ret).deopt_data) as i32,
+            <UniqueArray<u8>>::size(&raw const (*ret).deopt_data) as i32,
         );
         (*ret).func_index = (*this).func_index_;
         if compile_timer.IsStarted() {
@@ -411,11 +411,11 @@ pub struct WasmCompilationResult {
     pub frame_slot_count: u32,
     pub ool_spill_count: u32,
     pub tagged_parameter_slots: u32,
-    pub source_positions: UniqueArray<u8, *mut u8>,
-    pub inlining_positions: UniqueArray<u8, *mut u8>,
-    pub trapping_instructions_data: UniqueArray<u8, *mut u8>,
-    pub deopt_data: UniqueArray<u8, *mut u8>,
-    pub effect_handlers: UniqueArray<u8, *mut u8>,
+    pub source_positions: UniqueArray<u8>,
+    pub inlining_positions: UniqueArray<u8>,
+    pub trapping_instructions_data: UniqueArray<u8>,
+    pub deopt_data: UniqueArray<u8>,
+    pub effect_handlers: UniqueArray<u8>,
     pub assumptions: unique_ptr_AssumptionsJournal,
     pub liftoff_frame_descriptions: unique_ptr_LiftoffFrameDescriptionForDeopt,
     pub func_index: i32,
@@ -436,11 +436,11 @@ impl WasmCompilationResult {
     pub unsafe fn dtor(this: *mut Self) {
         unique_ptr_LiftoffFrameDescriptionForDeopt::__Cr_dtor_40dcb(&raw mut (*this).liftoff_frame_descriptions);
         unique_ptr_AssumptionsJournal::__Cr_dtor_ca6b9(&raw mut (*this).assumptions);
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).effect_handlers);
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).deopt_data);
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).trapping_instructions_data);
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).inlining_positions);
-        UniqueArray::<u8, *mut u8>::base_dtor_4cf7b(&raw mut (*this).source_positions);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).effect_handlers);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).deopt_data);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).trapping_instructions_data);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).inlining_positions);
+        <UniqueArray<u8>>::base_dtor_4cf7b(&raw mut (*this).source_positions);
         unique_ptr_AssemblerBuffer::__Cr_dtor_7168a(&raw mut (*this).instr_buffer);
     }
 
@@ -451,11 +451,11 @@ impl WasmCompilationResult {
         (*this).frame_slot_count = 0;
         (*this).ool_spill_count = 0;
         (*this).tagged_parameter_slots = 0;
-        (*this).source_positions = UniqueArray::<u8, *mut u8>::base_new_491a7();
-        (*this).inlining_positions = UniqueArray::<u8, *mut u8>::base_new_491a7();
-        (*this).trapping_instructions_data = UniqueArray::<u8, *mut u8>::base_new_491a7();
-        (*this).deopt_data = UniqueArray::<u8, *mut u8>::base_new_491a7();
-        (*this).effect_handlers = UniqueArray::<u8, *mut u8>::base_new_491a7();
+        (*this).source_positions = <UniqueArray<u8>>::base_new_491a7();
+        (*this).inlining_positions = <UniqueArray<u8>>::base_new_491a7();
+        (*this).trapping_instructions_data = <UniqueArray<u8>>::base_new_491a7();
+        (*this).deopt_data = <UniqueArray<u8>>::base_new_491a7();
+        (*this).effect_handlers = <UniqueArray<u8>>::base_new_491a7();
         (*this).assumptions = unique_ptr_AssumptionsJournal::new_157();
         (*this).liftoff_frame_descriptions = unique_ptr_LiftoffFrameDescriptionForDeopt::new_157();
         (*this).func_index = kAnonymousFuncIndex;
@@ -473,23 +473,14 @@ impl WasmCompilationResult {
         (*this).frame_slot_count = (*p1).frame_slot_count;
         (*this).ool_spill_count = (*p1).ool_spill_count;
         (*this).tagged_parameter_slots = (*p1).tagged_parameter_slots;
-        UniqueArray::<u8, *mut u8>::base_ctor_T_79_06f03(
-            &raw mut (*this).source_positions,
-            &raw mut (*p1).source_positions,
-        );
-        UniqueArray::<u8, *mut u8>::base_ctor_T_79_06f03(
-            &raw mut (*this).inlining_positions,
-            &raw mut (*p1).inlining_positions,
-        );
-        UniqueArray::<u8, *mut u8>::base_ctor_T_79_06f03(
+        <UniqueArray<u8>>::base_ctor_T_79_06f03(&raw mut (*this).source_positions, &raw mut (*p1).source_positions);
+        <UniqueArray<u8>>::base_ctor_T_79_06f03(&raw mut (*this).inlining_positions, &raw mut (*p1).inlining_positions);
+        <UniqueArray<u8>>::base_ctor_T_79_06f03(
             &raw mut (*this).trapping_instructions_data,
             &raw mut (*p1).trapping_instructions_data,
         );
-        UniqueArray::<u8, *mut u8>::base_ctor_T_79_06f03(&raw mut (*this).deopt_data, &raw mut (*p1).deopt_data);
-        UniqueArray::<u8, *mut u8>::base_ctor_T_79_06f03(
-            &raw mut (*this).effect_handlers,
-            &raw mut (*p1).effect_handlers,
-        );
+        <UniqueArray<u8>>::base_ctor_T_79_06f03(&raw mut (*this).deopt_data, &raw mut (*p1).deopt_data);
+        <UniqueArray<u8>>::base_ctor_T_79_06f03(&raw mut (*this).effect_handlers, &raw mut (*p1).effect_handlers);
         (*this).assumptions = unique_ptr_AssumptionsJournal::new(&raw mut (*p1).assumptions);
         (*this).liftoff_frame_descriptions =
             unique_ptr_LiftoffFrameDescriptionForDeopt::new(&raw mut (*p1).liftoff_frame_descriptions);
@@ -511,23 +502,20 @@ impl WasmCompilationResult {
         (*this).frame_slot_count = (*p1).frame_slot_count;
         (*this).ool_spill_count = (*p1).ool_spill_count;
         (*this).tagged_parameter_slots = (*p1).tagged_parameter_slots;
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(
             &raw mut (*this).source_positions,
             &raw mut (*p1).source_positions,
         );
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(
             &raw mut (*this).inlining_positions,
             &raw mut (*p1).inlining_positions,
         );
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(
             &raw mut (*this).trapping_instructions_data,
             &raw mut (*p1).trapping_instructions_data,
         );
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(&raw mut (*this).deopt_data, &raw mut (*p1).deopt_data);
-        UniqueArray::<u8, *mut u8>::base_op_assign_T_85_a9415(
-            &raw mut (*this).effect_handlers,
-            &raw mut (*p1).effect_handlers,
-        );
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).deopt_data, &raw mut (*p1).deopt_data);
+        <UniqueArray<u8>>::base_op_assign_T_85_a9415(&raw mut (*this).effect_handlers, &raw mut (*p1).effect_handlers);
         unique_ptr_AssumptionsJournal::op_assign_unique_ptr_AssumptionsJournal_ref(
             &raw mut (*this).assumptions,
             &raw mut (*p1).assumptions,

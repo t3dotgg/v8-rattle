@@ -35,8 +35,8 @@ use crate::src::objects::oddball_predicates::{IsTheHole, IsUndefined_Tagged_Heap
 use crate::src::objects::script::Script;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::struct_::Struct;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedMember_FixedArray;
+use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::roots::roots::ReadOnlyRoots;
 
 impl TemplateObjectDescription {
@@ -48,16 +48,16 @@ impl TemplateObjectDescription {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        raw_strings: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-        cooked_strings: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        raw_strings: internal_Tagged_c3d49<FixedArray>,
+        cooked_strings: internal_Tagged_c3d49<FixedArray>,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).template_object_description_map());
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).raw_strings_,
             witness,
             raw_strings,
         );
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).cooked_strings_,
             witness,
             cooked_strings,
@@ -65,20 +65,20 @@ impl TemplateObjectDescription {
     }
 
     #[inline]
-    pub unsafe fn raw_strings(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn raw_strings(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).raw_strings_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn cooked_strings(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn cooked_strings(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).cooked_strings_.internal_load_const_2c95f()
     }
 }
 
 pub unsafe fn CachedTemplateMatches(
     isolate: *mut Isolate,
-    native_context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-    entry: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+    native_context: internal_Tagged_c3d49<NativeContext>,
+    entry: internal_Tagged_c3d49<JSArray>,
     function_literal_id: i32,
     slot_id: i32,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -279,6 +279,6 @@ impl TemplateObjectDescription {
 #[derive(Clone, Copy)]
 pub struct TemplateObjectDescription {
     pub base: Struct,
-    pub raw_strings_: TaggedMember_FixedArray,
-    pub cooked_strings_: TaggedMember_FixedArray,
+    pub raw_strings_: TaggedMember<FixedArray>,
+    pub cooked_strings_: TaggedMember<FixedArray>,
 }

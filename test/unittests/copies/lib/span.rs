@@ -19,7 +19,7 @@ use crate::lib::array::__Cr_array_389e5;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::src::wasm::wasm_module_builder::ZoneBuffer;
 
-impl __Cr_span_af3c9<i32, *mut i32> {
+impl __Cr_span_af3c9<i32> {
     #[inline]
     pub unsafe fn new_7c8f(__first: __wrap_iter<*mut i32>, __last: __wrap_iter<*mut i32>) -> Self {
         let this = Self {

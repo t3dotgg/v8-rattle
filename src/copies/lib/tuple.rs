@@ -19,9 +19,7 @@ use crate::lib::__compare::synth_three_way::{Lambda, __synth_three_way_};
 use crate::lib::__hash_table::{__hash_iterator_846e, __hash_iterator_ba9d};
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr___thread_struct;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_FixedOpIndexSidetable_Liveness_0,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_FixedOpIndexSidetable_Liveness};
 use crate::lib::__ranges::transform_view::{ranges_transform_view_iota_view_i32_i32_Lambda_7d220, transform_view};
 use crate::lib::__tree::__tree_const_iterator_const_Block_ptr_9e07;
 use crate::lib::__tuple::ignore::__ignore_type;
@@ -101,20 +99,20 @@ use crate::lib::tuple::{
     __tuple_leaf_0_Tagged_AbstractCode_ref_0, __tuple_leaf_0_Tagged_Code_ref_0, __tuple_leaf_0_Tagged_GcSafeCode_ref_0,
     __tuple_leaf_0_Tagged_Script_ref_0, __tuple_leaf_0_Tagged_String__ref_0, __tuple_leaf_0_V_Any_0,
     __tuple_leaf_0_V_Object_0, __tuple_leaf_0_V_Word32_0, __tuple_leaf_0_V_Word64_ref_0, __tuple_leaf_0_Vector_Case_0,
-    __tuple_leaf_0_Vector_u8_ref_0, __tuple_leaf_0_ZoneCompactSet_MapRef_0, __tuple_leaf_0_ae86, __tuple_leaf_0_b463,
-    __tuple_leaf_0_d639, __tuple_leaf_0_f1bb, __tuple_leaf_0_shared_ptr_NativeModule_0,
-    __tuple_leaf_0_shared_ptr_NativeModule_ref_0, __tuple_leaf_1_0651, __tuple_leaf_1_18c3, __tuple_leaf_1_4fea,
-    __tuple_leaf_1_7c63, __tuple_leaf_1_8a78, __tuple_leaf_1_CheckMapsFlags_0,
-    __tuple_leaf_1_FormattedStringPart_u32_0, __tuple_leaf_1_FormattedStringPart_u32_ref_0,
-    __tuple_leaf_1_FormattedStringPart_usize_0, __tuple_leaf_1_Handle_ByteArray_0,
-    __tuple_leaf_1_Handle_FeedbackCell_0, __tuple_leaf_1_Handle_FeedbackVector_ref_0,
-    __tuple_leaf_1_Handle_InternalizedString_0, __tuple_leaf_1_Handle_Name_0, __tuple_leaf_1_Handle_Name_ref_0,
-    __tuple_leaf_1_Handle_Object_ref_0, __tuple_leaf_1_Handle_ScopeInfo_ref_0, __tuple_leaf_1_LazyDeoptOnThrow_0,
-    __tuple_leaf_1_Local_Context_ref_0, __tuple_leaf_1_MaybeHandle_Map_0, __tuple_leaf_1_MaybeHandle_Object_ref_0,
-    __tuple_leaf_1_OptionalObjectRef_ref_0, __tuple_leaf_1_SharedFlag_0, __tuple_leaf_1_TNode_Object_ref_0,
-    __tuple_leaf_1_V_Any_0, __tuple_leaf_1_V_BigInt_0, __tuple_leaf_1_V_BigInt_ref_0, __tuple_leaf_1_V_Boolean_0,
-    __tuple_leaf_1_V_Boolean_ref_0, __tuple_leaf_1_V_Float64_0, __tuple_leaf_1_V_Float64_ref_0,
-    __tuple_leaf_1_V_HeapObject_0, __tuple_leaf_1_V_HeapObject_ref_0, __tuple_leaf_1_V_InternalizedString_0,
+    __tuple_leaf_0_Vector_u8_ref_0, __tuple_leaf_0_ZoneCompactSet_MapRef_0, __tuple_leaf_0_b463, __tuple_leaf_0_d639,
+    __tuple_leaf_0_f1bb, __tuple_leaf_0_shared_ptr_NativeModule_0, __tuple_leaf_0_shared_ptr_NativeModule_ref_0,
+    __tuple_leaf_1_0651, __tuple_leaf_1_18c3, __tuple_leaf_1_4fea, __tuple_leaf_1_7c63, __tuple_leaf_1_8a78,
+    __tuple_leaf_1_CheckMapsFlags_0, __tuple_leaf_1_FormattedStringPart_u32_0,
+    __tuple_leaf_1_FormattedStringPart_u32_ref_0, __tuple_leaf_1_FormattedStringPart_usize_0,
+    __tuple_leaf_1_Handle_ByteArray_0, __tuple_leaf_1_Handle_FeedbackCell_0,
+    __tuple_leaf_1_Handle_FeedbackVector_ref_0, __tuple_leaf_1_Handle_InternalizedString_0,
+    __tuple_leaf_1_Handle_Name_0, __tuple_leaf_1_Handle_Name_ref_0, __tuple_leaf_1_Handle_Object_ref_0,
+    __tuple_leaf_1_Handle_ScopeInfo_ref_0, __tuple_leaf_1_LazyDeoptOnThrow_0, __tuple_leaf_1_Local_Context_ref_0,
+    __tuple_leaf_1_MaybeHandle_Map_0, __tuple_leaf_1_MaybeHandle_Object_ref_0, __tuple_leaf_1_OptionalObjectRef_ref_0,
+    __tuple_leaf_1_SharedFlag_0, __tuple_leaf_1_TNode_Object_ref_0, __tuple_leaf_1_V_Any_0, __tuple_leaf_1_V_BigInt_0,
+    __tuple_leaf_1_V_BigInt_ref_0, __tuple_leaf_1_V_Boolean_0, __tuple_leaf_1_V_Boolean_ref_0,
+    __tuple_leaf_1_V_Float64_0, __tuple_leaf_1_V_Float64_ref_0, __tuple_leaf_1_V_HeapObject_0,
+    __tuple_leaf_1_V_HeapObject_ref_0, __tuple_leaf_1_V_InternalizedString_0,
     __tuple_leaf_1_V_InternalizedString_ref_0, __tuple_leaf_1_V_Map_0, __tuple_leaf_1_V_Object_0,
     __tuple_leaf_1_V_Object_ref_0, __tuple_leaf_1_V_Smi_0, __tuple_leaf_1_V_Smi_ref_0, __tuple_leaf_1_V_String__0,
     __tuple_leaf_1_V_String__ref_0, __tuple_leaf_1_V_WasmFuncRef_0, __tuple_leaf_1_V_WasmFuncRef_ref_0,
@@ -321,7 +319,7 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, MemoryRepresentation_Enum, RegisterRepresentation, WordRepresentation,
 };
-use crate::src::compiler::turboshaft::sidetable::{FixedOpIndexSidetable, SparseOpIndexSideTable};
+use crate::src::compiler::turboshaft::sidetable::SparseOpIndexSideTable;
 use crate::src::compiler::turboshaft::types::Type;
 use crate::src::compiler::wasm_compiler_definitions::{BoundsCheckResult, CheckForNull};
 use crate::src::compiler::wasm_load_elimination::WasmLoadElimination_FieldOrElementValue;
@@ -442,52 +440,19 @@ use crate::src::maglev::maglev_ir::{
 };
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::{
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda,
+    CommonSubexpressionEliminationProcessor_TryCSE_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertInt32_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertPeeled_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntBinaryOperation_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntCompare_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDynamicValue_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInt32Condition_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSDataViewBounds_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Compare_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Binary_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Compare_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_NewConsString_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_StringEqual_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda,
 };
 use crate::src::maglev::x64::maglev_ir_x64::ReduceInterruptBudgetType;
 use crate::src::objects::abstract_code::AbstractCode;
@@ -1466,13 +1431,11 @@ pub unsafe fn __tuple_compare_three_way_weak_ordering_92c3(
 
 impl __tuple_leaf_0_shared_ptr_NativeModule_0 {
     #[inline]
-    pub unsafe fn __Cr_dtor_77b24(this: *mut Self) {
-        shared_ptr::<NativeModule, *mut NativeModule>::dtor(&raw mut (*this).__value_);
-    }
+    pub unsafe fn __Cr_dtor_77b24(this: *mut Self) { <shared_ptr<NativeModule>>::dtor(&raw mut (*this).__value_); }
 
     #[inline]
-    pub unsafe fn new_shared_ptr_NativeModule_ref_0(__t: shared_ptr<NativeModule, *mut NativeModule>) -> Self {
-        Self { __value_: shared_ptr::<NativeModule, *mut NativeModule>::__Cr_new_T_d58d3(__t) }
+    pub unsafe fn new_shared_ptr_NativeModule_ref_0(__t: shared_ptr<NativeModule>) -> Self {
+        Self { __value_: <shared_ptr<NativeModule>>::__Cr_new_T_d58d3(__t) }
     }
 }
 
@@ -5286,7 +5249,7 @@ pub struct __tuple_impl_1d8b {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct __tuple_impl_3aa7 {
-    pub base___tuple_leaf_0_ae86: __tuple_leaf_0_ae86,
+    pub base___tuple_leaf_0_ae86: __Cr___tuple_leaf_ee905<0, *mut optional_FixedOpIndexSidetable_Liveness>,
     pub base___tuple_leaf_1_8a78: __tuple_leaf_1_8a78,
 }
 
@@ -5315,7 +5278,7 @@ impl __tuple_impl_9b4c {
     #[inline]
     pub unsafe fn new_shared_ptr_NativeModule_ref_bool(
         p1: __forward_args,
-        __args: shared_ptr<NativeModule, *mut NativeModule>,
+        __args: shared_ptr<NativeModule>,
         __args_3: *mut bool,
     ) -> Self {
         Self {
@@ -10247,7 +10210,7 @@ impl __tuple_impl_021b {
     #[inline]
     pub unsafe fn new_e2d3(
         p1: __forward_args,
-        __args: *mut internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<Script>,
         __args_3: *mut *mut Isolate,
         __args_4: *mut *mut AllocationTracker,
         __args_5: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -11705,7 +11668,7 @@ impl __tuple_impl_36e1 {
     pub unsafe fn new_d415(
         p1: __forward_args,
         __args: ZoneCompactSet<MapRef>,
-        __args_3: Flags<u8, u8>,
+        __args_3: Flags<u8>,
         __args_4: FeedbackSource,
     ) -> Self {
         Self {
@@ -13343,14 +13306,12 @@ impl __tuple_impl_3aa7 {
     #[inline]
     pub unsafe fn new_654b(
         p1: __forward_args,
-        __args: *mut __Cr_optional_695cf<
-            FixedOpIndexSidetable<u8>,
-            __optional_move_base_FixedOpIndexSidetable_Liveness_0,
-        >,
+        __args: *mut optional_FixedOpIndexSidetable_Liveness,
         __args_3: *mut SparseOpIndexSideTable<BlockIndex>,
     ) -> Self {
         Self {
-            base___tuple_leaf_0_ae86: __tuple_leaf_0_ae86::__Cr_new_T_373_ff57d(__args),
+            base___tuple_leaf_0_ae86:
+                __Cr___tuple_leaf_ee905::<0, *mut optional_FixedOpIndexSidetable_Liveness>::__Cr_new_T_373_ff57d(__args),
             base___tuple_leaf_1_8a78: __tuple_leaf_1_8a78::__Cr_new_T_373_ff57d(__args_3),
         }
     }
@@ -13358,11 +13319,7 @@ impl __tuple_impl_3aa7 {
 
 impl __tuple_impl_9a49 {
     #[inline]
-    pub unsafe fn new_4ce1(
-        p1: __forward_args,
-        __args: *mut shared_ptr<NativeModule, *mut NativeModule>,
-        __args_3: *mut bool,
-    ) -> Self {
+    pub unsafe fn new_4ce1(p1: __forward_args, __args: *mut shared_ptr<NativeModule>, __args_3: *mut bool) -> Self {
         Self {
             base___tuple_leaf_0_shared_ptr_NativeModule_ref_0:
                 __tuple_leaf_0_shared_ptr_NativeModule_ref_0::__Cr_new_T_373_ff57d(__args),
@@ -13823,7 +13780,7 @@ impl __tuple_impl_4828 {
     #[inline]
     pub unsafe fn new_Tagged_AbstractCode_ref_i32_ref(
         p1: __forward_args,
-        __args: *mut internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<AbstractCode>,
         __args_3: *mut i32,
     ) -> Self {
         Self {
@@ -13838,7 +13795,7 @@ impl __tuple_impl_7f3a {
     #[inline]
     pub unsafe fn new_Tagged_AbstractCode_ref_i32_ref(
         p1: __forward_args,
-        __args: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        __args: internal_Tagged_c3d49<AbstractCode>,
         __args_3: i32,
     ) -> Self {
         Self {
@@ -13854,7 +13811,7 @@ impl __tuple_impl_c6e2 {
     #[inline]
     pub unsafe fn new_Tagged_Code_ref_i32_ref(
         p1: __forward_args,
-        __args: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<Code>,
         __args_3: *mut i32,
     ) -> Self {
         Self {
@@ -13868,7 +13825,7 @@ impl __tuple_impl_e75f {
     #[inline]
     pub unsafe fn new_Tagged_GcSafeCode_ref_i32_ref(
         p1: __forward_args,
-        __args: *mut internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<GcSafeCode>,
         __args_3: *mut i32,
     ) -> Self {
         Self {
@@ -13884,7 +13841,7 @@ impl __tuple_impl_f29a {
     #[inline]
     pub unsafe fn new_Tagged_String__ref_i32_ref(
         p1: __forward_args,
-        __args: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<String_>,
         __args_3: *mut i32,
     ) -> Self {
         Self {
@@ -14661,7 +14618,7 @@ pub unsafe fn __memberwise_forward_assign_7cf5(
     p3: __type_list_shared_ptr_NativeModule_bool,
     p4: __integer_sequence_usize_0_1,
 ) {
-    shared_ptr::<NativeModule, *mut NativeModule>::__Cr_op_assign_T_9eac1(
+    <shared_ptr<NativeModule>>::__Cr_op_assign_T_9eac1(
         get_0_c68d(__dest),
         get_0_shared_ptr_NativeModule_bool(__source),
     );
@@ -14737,7 +14694,7 @@ impl tuple_shared_ptr_NativeModule_bool {
     pub unsafe fn __Cr_dtor_3873a(this: *mut Self) { __tuple_impl_9b4c::dtor(&raw mut (*this).__base_); }
 
     #[inline]
-    pub unsafe fn new_df03(__u: shared_ptr<NativeModule, *mut NativeModule>, __u_2: *mut bool) -> Self {
+    pub unsafe fn new_df03(__u: shared_ptr<NativeModule>, __u_2: *mut bool) -> Self {
         Self {
             __base_: __tuple_impl_9b4c::new_shared_ptr_NativeModule_ref_bool(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -15541,7 +15498,7 @@ impl tuple_36be {
 impl tuple_98a2 {
     #[inline]
     pub unsafe fn new__And_0_optional_FixedOpIndexSidetable_Liveness_ref(
-        __t: *mut __Cr_optional_695cf<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>,
+        __t: *mut optional_FixedOpIndexSidetable_Liveness,
         __t_2: *mut SparseOpIndexSideTable<BlockIndex>,
     ) -> Self {
         Self {
@@ -15552,7 +15509,10 @@ impl tuple_98a2 {
 
     #[inline]
     pub unsafe fn op_assign_eca1(this: *mut Self, __pair: *mut pair_ddc6) -> *mut Self {
-        __Cr_optional_695cf::<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>::op_assign_FixedOpIndexSidetable_Liveness_0(get_0_f2e2(this), &raw mut (*__pair).first);
+        optional_FixedOpIndexSidetable_Liveness::op_assign_FixedOpIndexSidetable_Liveness_0(
+            get_0_f2e2(this),
+            &raw mut (*__pair).first,
+        );
         SparseOpIndexSideTable::<BlockIndex>::op_assign(get_1_dfa5(this), &raw mut (*__pair).second);
         this
     }
@@ -15560,10 +15520,7 @@ impl tuple_98a2 {
 
 impl tuple_6fd1 {
     #[inline]
-    pub unsafe fn new__And_0_shared_ptr_NativeModule_ref(
-        __t: *mut shared_ptr<NativeModule, *mut NativeModule>,
-        __t_2: *mut bool,
-    ) -> Self {
+    pub unsafe fn new__And_0_shared_ptr_NativeModule_ref(__t: *mut shared_ptr<NativeModule>, __t_2: *mut bool) -> Self {
         Self {
             __base_: __tuple_impl_9a49::new_4ce1(__forward_args { _empty: 0 }, __t, __t_2),
             _of: std::marker::PhantomData,
@@ -16274,7 +16231,7 @@ impl tuple_TNode_Number_ref_7f67 {
 impl tuple_Tagged_AbstractCode_ref_i32_ref {
     #[inline]
     pub unsafe fn new__And_0_Tagged_AbstractCode_ref(
-        __t: *mut internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+        __t: *mut internal_Tagged_c3d49<AbstractCode>,
         __t_2: *mut i32,
     ) -> Self {
         Self {
@@ -16300,10 +16257,7 @@ impl tuple_Tagged_AbstractCode_ref_i32_ref {
 
 impl tuple_Tagged_Code_ref_i32_ref {
     #[inline]
-    pub unsafe fn new__And_0_Tagged_Code_ref(
-        __t: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        __t_2: *mut i32,
-    ) -> Self {
+    pub unsafe fn new__And_0_Tagged_Code_ref(__t: *mut internal_Tagged_c3d49<Code>, __t_2: *mut i32) -> Self {
         Self {
             __base_: __tuple_impl_c6e2::new_Tagged_Code_ref_i32_ref(__forward_args { _empty: 0 }, __t, __t_2),
             _of: std::marker::PhantomData,
@@ -16321,7 +16275,7 @@ impl tuple_Tagged_Code_ref_i32_ref {
 impl tuple_Tagged_GcSafeCode_ref_i32_ref {
     #[inline]
     pub unsafe fn new__And_0_Tagged_GcSafeCode_ref(
-        __t: *mut internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
+        __t: *mut internal_Tagged_c3d49<GcSafeCode>,
         __t_2: *mut i32,
     ) -> Self {
         Self {
@@ -16343,10 +16297,7 @@ impl tuple_Tagged_GcSafeCode_ref_i32_ref {
 
 impl tuple_Tagged_String__ref_i32_ref {
     #[inline]
-    pub unsafe fn new__And_0_Tagged_String__ref(
-        __t: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        __t_2: *mut i32,
-    ) -> Self {
+    pub unsafe fn new__And_0_Tagged_String__ref(__t: *mut internal_Tagged_c3d49<String_>, __t_2: *mut i32) -> Self {
         Self {
             __base_: __tuple_impl_f29a::new_Tagged_String__ref_i32_ref(__forward_args { _empty: 0 }, __t, __t_2),
             _of: std::marker::PhantomData,
@@ -16388,7 +16339,7 @@ impl tuple_28dc {
     #[inline]
     pub unsafe fn new__And_0_ZoneCompactSet_MapRef_ref(
         __t: ZoneCompactSet<MapRef>,
-        __t_2: Flags<u8, u8>,
+        __t_2: Flags<u8>,
         __t_3: FeedbackSource,
     ) -> Self {
         Self {
@@ -19872,7 +19823,7 @@ impl tuple_SourcePosition_i32 {
 
 impl tuple_Tagged_AbstractCode_i32 {
     #[inline]
-    pub unsafe fn new_7bfd(__u: internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>, __u_2: i32) -> Self {
+    pub unsafe fn new_7bfd(__u: internal_Tagged_c3d49<AbstractCode>, __u_2: i32) -> Self {
         Self {
             __base_: __tuple_impl_7f3a::new_Tagged_AbstractCode_ref_i32_ref(__forward_args { _empty: 0 }, __u, __u_2),
             _of: std::marker::PhantomData,
@@ -19893,7 +19844,7 @@ impl tuple_Tagged_HeapObject_SlotType_usize {
 impl tuple_8fad {
     #[inline]
     pub unsafe fn new_32df(
-        __u: *mut internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        __u: *mut internal_Tagged_c3d49<Script>,
         __u_2: *mut *mut Isolate,
         __u_3: *mut *mut AllocationTracker,
         __u_4: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -23277,14 +23228,14 @@ pub unsafe fn get_0_0b36(__t: *mut tuple_208d) -> *mut __tree_const_iterator_con
 }
 
 #[inline]
-pub unsafe fn get_0_f2e2(
-    __t: *mut tuple_98a2,
-) -> *mut __Cr_optional_695cf<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0> {
-    __tuple_leaf_0_ae86::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_ae86)
+pub unsafe fn get_0_f2e2(__t: *mut tuple_98a2) -> *mut optional_FixedOpIndexSidetable_Liveness {
+    __Cr___tuple_leaf_ee905::<0, *mut optional_FixedOpIndexSidetable_Liveness>::__Cr_get_6bd9f(
+        &raw mut (*__t).__base_.base___tuple_leaf_0_ae86,
+    )
 }
 
 #[inline]
-pub unsafe fn get_0_c68d(__t: *mut tuple_6fd1) -> *mut shared_ptr<NativeModule, *mut NativeModule> {
+pub unsafe fn get_0_c68d(__t: *mut tuple_6fd1) -> *mut shared_ptr<NativeModule> {
     __tuple_leaf_0_shared_ptr_NativeModule_ref_0::__Cr_get_6bd9f(
         &raw mut (*__t).__base_.base___tuple_leaf_0_shared_ptr_NativeModule_ref_0,
     )
@@ -23293,7 +23244,7 @@ pub unsafe fn get_0_c68d(__t: *mut tuple_6fd1) -> *mut shared_ptr<NativeModule, 
 #[inline]
 pub unsafe fn get_0_shared_ptr_NativeModule_bool(
     __t: *mut tuple_shared_ptr_NativeModule_bool,
-) -> *mut shared_ptr<NativeModule, *mut NativeModule> {
+) -> *mut shared_ptr<NativeModule> {
     __tuple_leaf_0_shared_ptr_NativeModule_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_shared_ptr_NativeModule_0,
     )
@@ -23535,9 +23486,7 @@ pub unsafe fn get_0_864b(__t: *mut tuple_TNode_Number_ref_7f67) -> *mut TNode_Nu
 }
 
 #[inline]
-pub unsafe fn get_0_046c(
-    __t: *mut tuple_Tagged_AbstractCode_ref_i32_ref,
-) -> *mut internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> {
+pub unsafe fn get_0_046c(__t: *mut tuple_Tagged_AbstractCode_ref_i32_ref) -> *mut internal_Tagged_c3d49<AbstractCode> {
     __tuple_leaf_0_Tagged_AbstractCode_ref_0::__Cr_get_6bd9f(
         &raw mut (*__t).__base_.base___tuple_leaf_0_Tagged_AbstractCode_ref_0,
     )
@@ -23546,7 +23495,7 @@ pub unsafe fn get_0_046c(
 #[inline]
 pub unsafe fn get_0_Tagged_AbstractCode_i32(
     __t: *mut tuple_Tagged_AbstractCode_i32,
-) -> *mut internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject> {
+) -> *mut internal_Tagged_c3d49<AbstractCode> {
     __tuple_leaf_0_Tagged_AbstractCode_0::__Cr_get_de6a9(
         &raw mut (*__t).__base_.base___tuple_leaf_0_Tagged_AbstractCode_0,
     )
@@ -23555,14 +23504,14 @@ pub unsafe fn get_0_Tagged_AbstractCode_i32(
 #[inline]
 pub unsafe fn get_0_Tagged_Code_ref_i32_ref(
     __t: *mut tuple_Tagged_Code_ref_i32_ref,
-) -> *mut internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+) -> *mut internal_Tagged_c3d49<Code> {
     __tuple_leaf_0_Tagged_Code_ref_0::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_Tagged_Code_ref_0)
 }
 
 #[inline]
 pub unsafe fn get_0_Tagged_GcSafeCode_ref_i32_ref(
     __t: *mut tuple_Tagged_GcSafeCode_ref_i32_ref,
-) -> *mut internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject> {
+) -> *mut internal_Tagged_c3d49<GcSafeCode> {
     __tuple_leaf_0_Tagged_GcSafeCode_ref_0::__Cr_get_6bd9f(
         &raw mut (*__t).__base_.base___tuple_leaf_0_Tagged_GcSafeCode_ref_0,
     )
@@ -23576,14 +23525,14 @@ pub unsafe fn get_0_17f7(__t: *mut tuple_Tagged_HeapObject_SlotType_usize) -> *m
 }
 
 #[inline]
-pub unsafe fn get_0_9baf(__t: *mut tuple_8fad) -> *mut internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+pub unsafe fn get_0_9baf(__t: *mut tuple_8fad) -> *mut internal_Tagged_c3d49<Script> {
     __tuple_leaf_0_Tagged_Script_ref_0::__Cr_get_6bd9f(&raw mut (*__t).__base_.base___tuple_leaf_0_Tagged_Script_ref_0)
 }
 
 #[inline]
 pub unsafe fn get_0_Tagged_String__ref_i32_ref(
     __t: *mut tuple_Tagged_String__ref_i32_ref,
-) -> *mut internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+) -> *mut internal_Tagged_c3d49<String_> {
     __tuple_leaf_0_Tagged_String__ref_0::__Cr_get_6bd9f(
         &raw mut (*__t).__base_.base___tuple_leaf_0_Tagged_String__ref_0,
     )
@@ -26546,7 +26495,7 @@ pub unsafe fn get_1_Register_Register(__t: *const tuple_Register_Register) -> *c
 }
 
 #[inline]
-pub unsafe fn get_1_cffb(__t: *const tuple_28dc) -> *const Flags<u8, u8> {
+pub unsafe fn get_1_cffb(__t: *const tuple_28dc) -> *const Flags<u8> {
     __tuple_leaf_1_CheckMapsFlags_0::__Cr_get_const_31685(
         &raw const (*__t).__base_.base___tuple_leaf_1_CheckMapsFlags_0,
     )
@@ -35102,17 +35051,14 @@ pub unsafe fn tie_77cb(__t: *mut __hash_map_iterator<__hash_iterator_ba9d>, __t_
 
 #[inline]
 pub unsafe fn tie_a287(
-    __t: *mut __Cr_optional_695cf<FixedOpIndexSidetable<u8>, __optional_move_base_FixedOpIndexSidetable_Liveness_0>,
+    __t: *mut optional_FixedOpIndexSidetable_Liveness,
     __t_2: *mut SparseOpIndexSideTable<BlockIndex>,
 ) -> tuple_98a2 {
     tuple_98a2::new__And_0_optional_FixedOpIndexSidetable_Liveness_ref(__t, __t_2)
 }
 
 #[inline]
-pub unsafe fn tie_shared_ptr_NativeModule_bool(
-    __t: *mut shared_ptr<NativeModule, *mut NativeModule>,
-    __t_2: *mut bool,
-) -> tuple_6fd1 {
+pub unsafe fn tie_shared_ptr_NativeModule_bool(__t: *mut shared_ptr<NativeModule>, __t_2: *mut bool) -> tuple_6fd1 {
     tuple_6fd1::new__And_0_shared_ptr_NativeModule_ref(__t, __t_2)
 }
 
@@ -35177,7 +35123,7 @@ pub unsafe fn tie_TNode_Number_TNode_Object(
 
 #[inline]
 pub unsafe fn tie_Tagged_AbstractCode_i32(
-    __t: *mut internal_Tagged_c3d49<AbstractCode, Tagged_HeapObject>,
+    __t: *mut internal_Tagged_c3d49<AbstractCode>,
     __t_2: *mut i32,
 ) -> tuple_Tagged_AbstractCode_ref_i32_ref {
     tuple_Tagged_AbstractCode_ref_i32_ref::new__And_0_Tagged_AbstractCode_ref(__t, __t_2)
@@ -35185,7 +35131,7 @@ pub unsafe fn tie_Tagged_AbstractCode_i32(
 
 #[inline]
 pub unsafe fn tie_Tagged_Code_i32(
-    __t: *mut internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+    __t: *mut internal_Tagged_c3d49<Code>,
     __t_2: *mut i32,
 ) -> tuple_Tagged_Code_ref_i32_ref {
     tuple_Tagged_Code_ref_i32_ref::new__And_0_Tagged_Code_ref(__t, __t_2)
@@ -35193,7 +35139,7 @@ pub unsafe fn tie_Tagged_Code_i32(
 
 #[inline]
 pub unsafe fn tie_Tagged_GcSafeCode_i32(
-    __t: *mut internal_Tagged_c3d49<GcSafeCode, Tagged_HeapObject>,
+    __t: *mut internal_Tagged_c3d49<GcSafeCode>,
     __t_2: *mut i32,
 ) -> tuple_Tagged_GcSafeCode_ref_i32_ref {
     tuple_Tagged_GcSafeCode_ref_i32_ref::new__And_0_Tagged_GcSafeCode_ref(__t, __t_2)
@@ -35201,7 +35147,7 @@ pub unsafe fn tie_Tagged_GcSafeCode_i32(
 
 #[inline]
 pub unsafe fn tie_Tagged_String__i32(
-    __t: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    __t: *mut internal_Tagged_c3d49<String_>,
     __t_2: *mut i32,
 ) -> tuple_Tagged_String__ref_i32_ref {
     tuple_Tagged_String__ref_i32_ref::new__And_0_Tagged_String__ref(__t, __t_2)
@@ -36336,7 +36282,7 @@ pub unsafe fn forward_as_tuple_Isolate_ptr_Local_Context(
 
 #[inline]
 pub unsafe fn forward_as_tuple_15f0(
-    __t: *mut internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+    __t: *mut internal_Tagged_c3d49<Script>,
     __t_2: *mut *mut Isolate,
     __t_3: *mut *mut AllocationTracker,
     __t_4: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -42591,7 +42537,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_Lambda_ref_tuple_ref_integer_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_Lambda_ref_tuple_ref_integer_sequence_usize_136_a6336(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToSilencedFloat64>,
     __t: __Cr_tuple_ae173,
     p3: __Cr_integer_sequence_b4991<usize>,
 ) -> *mut Float64ToSilencedFloat64 {
@@ -42636,7 +42582,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_Operation_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_ref_integer_sequence_usiz_1afc4(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean>,
     __t: *mut __Cr_tuple_39ed7<bool>,
     p3: integer_sequence_usize_0,
 ) -> *mut Int32ToBoolean {
@@ -42645,7 +42591,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_ref_integer_sequence_usiz_c9907(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean>,
     __t: *mut __Cr_tuple_39ed7<bool>,
     p3: integer_sequence_usize_0,
 ) -> *mut IntPtrToBoolean {
@@ -42654,7 +42600,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_ref_integer_sequence_usiz_df5ef(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean>,
     __t: *mut __Cr_tuple_39ed7<bool>,
     p3: integer_sequence_usize_0,
 ) -> *mut Float64ToBoolean {
@@ -42672,7 +42618,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_5348(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32>,
     __t: *mut tuple_i32_DeoptimizeReason,
     p3: __Cr_integer_sequence_9525d<usize>,
 ) -> *mut CheckValueEqualsInt32 {
@@ -42703,7 +42649,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_tuple_ExternalArrayType_0(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_56eb(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue>,
     __t: *mut tuple_Float64_DeoptimizeReason,
     p3: __Cr_integer_sequence_9525d<usize>,
 ) -> *mut CheckFloat64SameValue {
@@ -42716,7 +42662,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_56eb(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_tuple_Conversion_0(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckNumber {
@@ -42725,7 +42671,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_tuple_Conversion_0(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_fe6b(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue>,
     __t: *mut tuple_HeapObjectRef_DeoptimizeReason,
     p3: __Cr_integer_sequence_9525d<usize>,
 ) -> *mut CheckValue {
@@ -42738,7 +42684,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_fe6b(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_808c(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString>,
     __t: *mut tuple_5e6e,
     p3: __Cr_integer_sequence_9525d<usize>,
 ) -> *mut CheckValueEqualsString {
@@ -42747,7 +42693,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_808c(
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NameRef_0_Lambda_ref_tuple_NameRef_ref_integer_sequence_u_3c781(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowReferenceErrorIfTdzHole>,
     __t: *mut __Cr_tuple_39ed7<NameRef>,
     p3: integer_sequence_usize_0,
 ) -> *mut ThrowReferenceErrorIfTdzHole {
@@ -42756,7 +42702,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NameRef_0_Lambda_ref_tuple_Na
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_tuple_LiteralFlag_0(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf>,
     __t: *mut __Cr_tuple_39ed7<u8>,
     p3: integer_sequence_usize_0,
 ) -> *mut TestTypeOf {
@@ -42783,7 +42729,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_e5fa(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_4b66(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType>,
     __t: *mut tuple_CheckType_89cc,
     p3: __Cr_integer_sequence_b668b<usize>,
 ) -> *mut CheckInstanceType {
@@ -42792,7 +42738,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_4b66(
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_fc2b5(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckStringOrOddball {
@@ -42801,7 +42747,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_f8041(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckDetectableCallable {
@@ -42810,7 +42756,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_b079d(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrStringWrapper>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckStringOrStringWrapper {
@@ -42819,7 +42765,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_ae9c8(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut ToBooleanLogicalNot {
@@ -42828,7 +42774,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_f76b3(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckString {
@@ -42837,7 +42783,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_9927e(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckedObjectToIndex {
@@ -42846,7 +42792,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_cd5ae(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut TestUndetectable {
@@ -42855,7 +42801,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_0c289(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut ToBoolean {
@@ -42864,7 +42810,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_e9dfb(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckSymbol {
@@ -42873,7 +42819,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_9b1a1(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInternalizedString>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckedInternalizedString {
@@ -42882,7 +42828,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_bbed8(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSReceiverOrNullOrUndefined>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckJSReceiverOrNullOrUndefined {
@@ -42903,7 +42849,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_Ieee754Function_0_Lambda_ref_
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_Ieee754Function_0_Lambda_ref_tuple_Ieee754Function_ref_integer_se_962aa(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary>,
     __t: *mut __Cr_tuple_39ed7<u8>,
     p3: integer_sequence_usize_0,
 ) -> *mut Float64Ieee754Unary {
@@ -42915,7 +42861,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_Ieee754Function_0_Lambda_ref_
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_tuple_Kind_0(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut Float64Round {
@@ -42924,7 +42870,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_tuple_Kind_0(
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__3dce9(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
     p3: integer_sequence_usize_0,
 ) -> *mut UnsafeNumberOrOddballToFloat64 {
@@ -42933,7 +42879,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_N
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__831ce(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateCheckedNumberOrOddballToInt32>,
     __t: *mut __Cr_tuple_39ed7<u32>,
     p3: integer_sequence_usize_0,
 ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
@@ -42942,7 +42888,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_N
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__8558c(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckedNumberOrOddballToFloat64 {
@@ -42951,7 +42897,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_N
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__12494(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToHoleyFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
     p3: integer_sequence_usize_0,
 ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
@@ -42960,7 +42906,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_N
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__3ca48(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateUnsafeNumberOrOddballToInt32>,
     __t: *mut __Cr_tuple_39ed7<u32>,
     p3: integer_sequence_usize_0,
 ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
@@ -42969,7 +42915,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_N
 
 #[inline]
 pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__9efc6(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToHoleyFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
     p3: integer_sequence_usize_0,
 ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
@@ -42978,7 +42924,7 @@ pub unsafe fn __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_N
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_d3a9(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut HoleyFloat64ToTagged {
@@ -42990,7 +42936,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_d3a9(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_9938(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut Float64ToTagged {
@@ -43002,7 +42948,7 @@ pub unsafe fn __apply_tuple_impl_Lambda_9938(
 
 #[inline]
 pub unsafe fn __apply_tuple_impl_Lambda_3125(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber>,
     __t: *mut __Cr_tuple_39ed7<i32>,
     p3: integer_sequence_usize_0,
 ) -> *mut Int32ToNumber {
@@ -44946,7 +44892,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_e3245(
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_Lambda_ref_tuple_ref_1370_05512(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToSilencedFloat64>,
     __t: __Cr_tuple_ae173,
 ) -> *mut Float64ToSilencedFloat64 {
     __Cr___apply_tuple_impl_Lambda_tuple_Lambda_ref_tuple_ref_integer_sequence_usize_136_a6336(
@@ -45006,7 +44952,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_Operation_Lambda_ref_tuple_Operation_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_7b9ab(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean>,
     __t: *mut __Cr_tuple_39ed7<bool>,
 ) -> *mut Int32ToBoolean {
     __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_ref_integer_sequence_usiz_1afc4(
@@ -45018,7 +44964,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_7b9ab(
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_afa7d(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean>,
     __t: *mut __Cr_tuple_39ed7<bool>,
 ) -> *mut IntPtrToBoolean {
     __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_ref_integer_sequence_usiz_c9907(
@@ -45030,7 +44976,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_afa7d(
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_19b96(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean>,
     __t: *mut __Cr_tuple_39ed7<bool>,
 ) -> *mut Float64ToBoolean {
     __Cr___apply_tuple_impl_Lambda_tuple_bool_0_Lambda_ref_tuple_bool_ref_integer_sequence_usiz_df5ef(
@@ -45054,7 +45000,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_bool_Lambda_ref_tuple_bool_ref_1370_b5124(
 
 #[inline]
 pub unsafe fn apply_Lambda_436b(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32>,
     __t: *mut tuple_i32_DeoptimizeReason,
 ) -> *mut CheckValueEqualsInt32 {
     __apply_tuple_impl_Lambda_5348(__f, __t, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
@@ -45078,7 +45024,7 @@ pub unsafe fn apply_Lambda_tuple_ExternalArrayType(
 
 #[inline]
 pub unsafe fn apply_Lambda_355f(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue>,
     __t: *mut tuple_Float64_DeoptimizeReason,
 ) -> *mut CheckFloat64SameValue {
     __apply_tuple_impl_Lambda_56eb(__f, __t, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
@@ -45086,7 +45032,7 @@ pub unsafe fn apply_Lambda_355f(
 
 #[inline]
 pub unsafe fn apply_Lambda_tuple_Conversion(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckNumber {
     __apply_tuple_impl_Lambda_tuple_Conversion_0(__f, __t, rt::zeroed!(integer_sequence_usize_0))
@@ -45094,7 +45040,7 @@ pub unsafe fn apply_Lambda_tuple_Conversion(
 
 #[inline]
 pub unsafe fn apply_Lambda_469e(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue>,
     __t: *mut tuple_HeapObjectRef_DeoptimizeReason,
 ) -> *mut CheckValue {
     __apply_tuple_impl_Lambda_fe6b(__f, __t, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
@@ -45102,7 +45048,7 @@ pub unsafe fn apply_Lambda_469e(
 
 #[inline]
 pub unsafe fn apply_Lambda_3c50(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString>,
     __t: *mut tuple_5e6e,
 ) -> *mut CheckValueEqualsString {
     __apply_tuple_impl_Lambda_808c(__f, __t, rt::zeroed!(__Cr_integer_sequence_9525d<usize>))
@@ -45110,7 +45056,7 @@ pub unsafe fn apply_Lambda_3c50(
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NameRef_Lambda_ref_tuple_NameRef_ref_1370_91211(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowReferenceErrorIfTdzHole>,
     __t: *mut __Cr_tuple_39ed7<NameRef>,
 ) -> *mut ThrowReferenceErrorIfTdzHole {
     __Cr___apply_tuple_impl_Lambda_tuple_NameRef_0_Lambda_ref_tuple_NameRef_ref_integer_sequence_u_3c781(
@@ -45122,7 +45068,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NameRef_Lambda_ref_tuple_NameRef_ref_1370_
 
 #[inline]
 pub unsafe fn apply_Lambda_tuple_LiteralFlag(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf>,
     __t: *mut __Cr_tuple_39ed7<u8>,
 ) -> *mut TestTypeOf {
     __apply_tuple_impl_Lambda_tuple_LiteralFlag_0(__f, __t, rt::zeroed!(integer_sequence_usize_0))
@@ -45146,7 +45092,7 @@ pub unsafe fn apply_Lambda_4985(
 
 #[inline]
 pub unsafe fn apply_Lambda_ed05(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType>,
     __t: *mut tuple_CheckType_89cc,
 ) -> *mut CheckInstanceType {
     __apply_tuple_impl_Lambda_4b66(__f, __t, rt::zeroed!(__Cr_integer_sequence_b668b<usize>))
@@ -45154,7 +45100,7 @@ pub unsafe fn apply_Lambda_ed05(
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a2a3(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckStringOrOddball {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_fc2b5(
@@ -45166,7 +45112,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_745ec(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckDetectableCallable {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_f8041(
@@ -45178,7 +45124,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_5cba1(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrStringWrapper>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckStringOrStringWrapper {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_b079d(
@@ -45190,7 +45136,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_fca5c(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut ToBooleanLogicalNot {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_ae9c8(
@@ -45202,7 +45148,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_51356(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckString {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_f76b3(
@@ -45214,7 +45160,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_ef75c(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckedObjectToIndex {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_9927e(
@@ -45226,7 +45172,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_49284(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut TestUndetectable {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_cd5ae(
@@ -45238,7 +45184,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_9b9d4(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut ToBoolean {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_0c289(
@@ -45250,7 +45196,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_2a147(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckSymbol {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_e9dfb(
@@ -45262,7 +45208,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_8e98a(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInternalizedString>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckedInternalizedString {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_9b1a1(
@@ -45274,7 +45220,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_CheckType_Lambda_ref_tuple_CheckType_ref_1370_bf5db(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSReceiverOrNullOrUndefined>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut CheckJSReceiverOrNullOrUndefined {
     __Cr___apply_tuple_impl_Lambda_tuple_CheckType_0_Lambda_ref_tuple_CheckType_ref_integer_sequence_bbed8(
@@ -45298,7 +45244,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Fu
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Function_ref_1370_7668c(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary>,
     __t: *mut __Cr_tuple_39ed7<u8>,
 ) -> *mut Float64Ieee754Unary {
     __Cr___apply_tuple_impl_Lambda_tuple_Ieee754Function_0_Lambda_ref_tuple_Ieee754Function_ref_integer_se_962aa(
@@ -45310,7 +45256,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_Ieee754Function_Lambda_ref_tuple_Ieee754Fu
 
 #[inline]
 pub unsafe fn apply_Lambda_tuple_Kind(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut Float64Round {
     __apply_tuple_impl_Lambda_tuple_Kind_0(__f, __t, rt::zeroed!(integer_sequence_usize_0))
@@ -45318,7 +45264,7 @@ pub unsafe fn apply_Lambda_tuple_Kind(
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_762ce(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
 ) -> *mut UnsafeNumberOrOddballToFloat64 {
     __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__3dce9(
@@ -45330,7 +45276,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_137
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_c425a(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateCheckedNumberOrOddballToInt32>,
     __t: *mut __Cr_tuple_39ed7<u32>,
 ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
     __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__831ce(
@@ -45342,7 +45288,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_137
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_8e39a(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
 ) -> *mut CheckedNumberOrOddballToFloat64 {
     __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__8558c(
@@ -45354,7 +45300,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_137
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_b4aea(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToHoleyFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
 ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
     __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__12494(
@@ -45366,7 +45312,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_137
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_3b9b9(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateUnsafeNumberOrOddballToInt32>,
     __t: *mut __Cr_tuple_39ed7<u32>,
 ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
     __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__3ca48(
@@ -45378,7 +45324,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_137
 
 #[inline]
 pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_1370_9bbce(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToHoleyFloat64>,
     __t: *mut __Cr_tuple_39ed7<u32>,
 ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
     __Cr___apply_tuple_impl_Lambda_tuple_NodeType_0_Lambda_ref_tuple_NodeType_ref_integer_sequence__9efc6(
@@ -45390,7 +45336,7 @@ pub unsafe fn __Cr_apply_Lambda_tuple_NodeType_Lambda_ref_tuple_NodeType_ref_137
 
 #[inline]
 pub unsafe fn apply_Lambda_ae1b(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut HoleyFloat64ToTagged {
     __apply_tuple_impl_Lambda_d3a9(__f, __t, rt::zeroed!(integer_sequence_usize_0))
@@ -45398,7 +45344,7 @@ pub unsafe fn apply_Lambda_ae1b(
 
 #[inline]
 pub unsafe fn apply_Lambda_ac4d(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut Float64ToTagged {
     __apply_tuple_impl_Lambda_9938(__f, __t, rt::zeroed!(integer_sequence_usize_0))
@@ -45406,7 +45352,7 @@ pub unsafe fn apply_Lambda_ac4d(
 
 #[inline]
 pub unsafe fn apply_Lambda_4b08(
-    __f: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda,
+    __f: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber>,
     __t: *mut __Cr_tuple_39ed7<i32>,
 ) -> *mut Int32ToNumber {
     __apply_tuple_impl_Lambda_3125(__f, __t, rt::zeroed!(integer_sequence_usize_0))

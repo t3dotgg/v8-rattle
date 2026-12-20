@@ -11,9 +11,7 @@ use crate::imports::{__errno_location, cerr, exit, stderr, stdout, strcmp, strto
 use crate::include::v8_internal::{Internals, KB};
 use crate::lib::__algorithm::lower_bound::lower_bound_Flag_ptr_const_void_ptr_Lambda;
 use crate::lib::__algorithm::upper_bound::upper_bound_4d15;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_bool_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7, atomic_u32};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__iterator::access::{__Cr_begin_T_23_a9371, __Cr_end_T_28_6c3bd};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
@@ -33,7 +31,7 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::ctype::isspace;
 use crate::lib::ios::{ios, ios_vtable};
 use crate::lib::sstream::{ostringstream, ostringstream_vtable, stringbuf};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Flag_ptr_Flag_ptr;
 use crate::lib::unordered_map::unordered_map_string_vector_Flag_ptr;
 use crate::src::base::abort_mode::FatalErrorsWithNoSecurityImpactShouldExit;
@@ -1752,10 +1750,10 @@ impl FlagError {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(5);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             OS::PrintError(
                 c"Flag processing error: %s.\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_1.p(), this as *const ostringstream);
                     t_1.live()
                 })),
@@ -11582,9 +11580,9 @@ pub unsafe fn op_shl_Flag_ref(os: *mut ostream, flag: *const Flag) -> *mut ostre
     os
 }
 
-pub static flag_hash: rt::Global<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>> = rt::Global::zeroed();
+pub static flag_hash: rt::Global<atomic_u32> = rt::Global::zeroed();
 
-pub static flags_frozen: rt::Global<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>> = rt::Global::zeroed();
+pub static flags_frozen: rt::Global<__Cr_atomic_d82f7<bool>> = rt::Global::zeroed();
 
 pub unsafe fn ComputeFlagListHash() -> u32 {
     rt::local!(modified_args_as_string, ostringstream);
@@ -11646,13 +11644,14 @@ pub unsafe fn ComputeFlagListHash() -> u32 {
         }
         op_shl_Flag_ref(modified_args_as_string as *mut ostream, flag);
     }
-    let mut args = rt::room!(string);
+    let mut args = rt::room!(basic_string<i8>);
     ostringstream::str__const(&raw mut args, modified_args_as_string);
     let _args = rt::guard(&raw mut args);
     // Generate a hash that is not 0.
     let hash = hash_range_const_i8_ptr(
-        string::__Cr_c_str_const_e0295(&raw const args),
-        string::__Cr_c_str_const_e0295(&raw const args).add(string::__Cr_length_const_f9999(&raw const args)),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const args),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const args)
+            .add(<basic_string<i8>>::__Cr_length_const_f9999(&raw const args)),
     ) as u32
         | 1;
     hash
@@ -12030,14 +12029,14 @@ impl FlagList {
             argc = argc.wrapping_add(1);
         }
         // Allocate argument array.
-        let mut argv = rt::room!(UniqueArray<*mut i8, *mut *mut i8>);
-        UniqueArray::<*mut i8, *mut *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut argv, argc as usize);
+        let mut argv = rt::room!(UniqueArray<*mut i8>);
+        <UniqueArray<*mut i8>>::base_NewForOverwrite_usize_e4919(&raw mut argv, argc as usize);
         let _argv = rt::guard(&raw mut argv);
         // Split the flags string into arguments.
         argc = 1; // be compatible with SetFlagsFromCommandLine()
         let mut p = copy;
         while *p != 0 {
-            *UniqueArray::<*mut i8, *mut *mut i8>::base_op_index_usize_const_9276d(&raw const argv, argc as usize) = p;
+            *<UniqueArray<*mut i8>>::base_op_index_usize_const_9276d(&raw const argv, argc as usize) = p;
             p = SkipBlackSpace(p);
             if *p != 0 {
                 let v_1 = p;
@@ -12049,7 +12048,7 @@ impl FlagList {
         }
         Self::SetFlagsFromCommandLine(
             &raw mut argc,
-            UniqueArray::<*mut i8, *mut *mut i8>::begin(&raw const argv),
+            <UniqueArray<*mut i8>>::begin(&raw const argv),
             false,
             FlagList_HelpOptions::new(FlagList_HelpOptions::kExit, std::ptr::null::<i8>()),
         )
@@ -12058,7 +12057,11 @@ impl FlagList {
     /// Freeze the current flag values (disallow changes via the API).
     pub unsafe fn FreezeFlags() {
         // Disallow changes via the API by setting {flags_frozen}.
-        __atomic_base_bool_0::store(flags_frozen.p() as *mut __atomic_base_bool_0, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(
+            flags_frozen.p() as *mut __Cr___atomic_base_65f19<bool>,
+            true,
+            memory_order_relaxed,
+        );
         // Also memory-protect the memory that holds the flag values. This makes it
         // impossible for attackers to overwrite values, except if they find a way to
         // first unprotect the memory again.
@@ -12069,8 +12072,8 @@ impl FlagList {
 
     /// Returns true if the flags are currently frozen.
     pub unsafe fn IsFrozen() -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
-            flags_frozen.p() as *const __atomic_base_bool_0,
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
+            flags_frozen.p() as *const __Cr___atomic_base_65f19<bool>,
             memory_order_relaxed,
         )
     }
@@ -12078,7 +12081,7 @@ impl FlagList {
     /// Free dynamically allocated memory of strings. This is called during
     /// teardown; flag values cannot be used afterwards any more.
     pub unsafe fn ReleaseDynamicAllocations() {
-        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(flag_hash.p(), 0);
+        atomic_u32::op_assign(flag_hash.p(), 0);
         for i in 0..kNumFlags {
             Flag::ReleaseDynamicAllocations((flags_.p() as *mut Flag).add(i));
         }
@@ -17670,7 +17673,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*trace_zone_stats).to_bool() {
-            __atomic_base_ForceState_0::store(
+            <__Cr___atomic_base_65f19<u32>>::store(
                 &raw mut (*TracingFlags_zone_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -17695,7 +17698,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*trace_zone_type_stats).to_bool() {
-            __atomic_base_ForceState_0::store(
+            <__Cr___atomic_base_65f19<u32>>::store(
                 &raw mut (*TracingFlags_zone_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -17711,14 +17714,14 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*track_gc_object_stats).to_bool() {
-            __atomic_base_ForceState_0::store(
+            <__Cr___atomic_base_65f19<u32>>::store(
                 &raw mut (*TracingFlags_gc_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
             );
         }
         if (*trace_gc_object_stats).to_bool() {
-            __atomic_base_ForceState_0::store(
+            <__Cr___atomic_base_65f19<u32>>::store(
                 &raw mut (*TracingFlags_gc_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -18433,7 +18436,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*log_ic).to_bool() {
-            __atomic_base_ForceState_0::store(
+            <__Cr___atomic_base_65f19<u32>>::store(
                 &raw mut (*TracingFlags_ic_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -18624,7 +18627,7 @@ impl ImplicationProcessor {
             Self::kStrongImplication,
         );
         if (*runtime_call_stats).to_bool() {
-            __atomic_base_ForceState_0::store(
+            <__Cr___atomic_base_65f19<u32>>::store(
                 &raw mut (*TracingFlags_runtime_stats.p()).base.base,
                 TracingCategoryObserver::ENABLED_BY_NATIVE,
                 memory_order_seq_cst,
@@ -20993,8 +20996,8 @@ impl ImplicationProcessor {
     pub unsafe fn ResetFlagsImpliedBy(this: *mut Self, implier_flag: *const Flag) {
         let implier_flag_name = FlagName::new(Flag::name(implier_flag)).name;
         let range_1: *mut vector_Flag_ptr = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
             unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                 &raw mut (*this).implied_by_map_,
                 t_1.live(),
@@ -21008,8 +21011,8 @@ impl ImplicationProcessor {
             Self::ResetFlagsImpliedBy(this, flag);
         }
         {
-            rt::temp!(t_2, string);
-            string::ctor_0(t_2.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), implier_flag_name, rt::zeroed!(allocator<i8>));
             unordered_map_string_vector_Flag_ptr::erase_string_ref(&raw mut (*this).implied_by_map_, t_2.live());
         }
     }
@@ -21062,8 +21065,8 @@ impl ImplicationProcessor {
             // implication iteration.
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
                 vector_Flag_ptr::__Cr_push_back_T_7444b(
                     unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                         &raw mut (*this).implied_by_map_,
@@ -21127,8 +21130,8 @@ impl ImplicationProcessor {
             // implication iteration.
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
                 vector_Flag_ptr::__Cr_push_back_T_7444b(
                     unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                         &raw mut (*this).implied_by_map_,
@@ -21188,8 +21191,8 @@ impl ImplicationProcessor {
             // implication iteration.
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
                 vector_Flag_ptr::__Cr_push_back_T_7444b(
                     unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                         &raw mut (*this).implied_by_map_,
@@ -21249,8 +21252,8 @@ impl ImplicationProcessor {
             // implication iteration.
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
                 vector_Flag_ptr::__Cr_push_back_T_7444b(
                     unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                         &raw mut (*this).implied_by_map_,
@@ -21310,8 +21313,8 @@ impl ImplicationProcessor {
             // implication iteration.
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
                 vector_Flag_ptr::__Cr_push_back_T_7444b(
                     unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                         &raw mut (*this).implied_by_map_,
@@ -21371,8 +21374,8 @@ impl ImplicationProcessor {
             // implication iteration.
             Self::ResetFlagsImpliedBy(this, conclusion_flag);
             {
-                rt::temp!(t_1, string);
-                string::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(t_1.p(), FlagName::new(premise_name).name, rt::zeroed!(allocator<i8>));
                 vector_Flag_ptr::__Cr_push_back_T_7444b(
                     unordered_map_string_vector_Flag_ptr::__Cr_op_index_string_ref_38866(
                         &raw mut (*this).implied_by_map_,
@@ -21434,10 +21437,10 @@ impl ImplicationProcessor {
         if ComputeFlagListHash() == (*this).cycle_start_hash_ {
             // {cycle_} starts with a newline.
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 FatalNoSecurityImpact(
                     c"Cycle in flag implications:%s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295({
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                         ostringstream::str__const(t_1.p(), &raw const (*this).cycle_);
                         t_1.live()
                     })),
@@ -22178,7 +22181,7 @@ impl FlagList {
     /// Hash of flags (to quickly determine mismatching flag expectations).
     /// This hash is calculated during V8::Initialize and cached.
     pub unsafe fn Hash() -> u32 {
-        let hash = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let hash = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*flag_hash.p()).base.base,
             memory_order_relaxed,
         );
@@ -22186,7 +22189,7 @@ impl FlagList {
             return hash;
         }
         let hash = ComputeFlagListHash();
-        __atomic_base_ForceState_0::store(&raw mut (*flag_hash.p()).base.base, hash, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<u32>>::store(&raw mut (*flag_hash.p()).base.base, hash, memory_order_relaxed);
         hash
     }
 
@@ -22197,7 +22200,7 @@ impl FlagList {
         // If flags are frozen, we should not need to reset the hash since we cannot
         // change flag values anyway.
         rt::check!(!Self::IsFrozen(), V8_Fatal, c"!IsFrozen()");
-        __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::op_assign(flag_hash.p(), 0);
+        atomic_u32::op_assign(flag_hash.p(), 0);
     }
 }
 

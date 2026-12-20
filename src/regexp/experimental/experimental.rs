@@ -33,7 +33,7 @@ use crate::src::objects::fixed_array_base::TrustedFixedArrayBase;
 use crate::src::objects::fixed_primitive_array::{PrimitiveArrayBase_TrustedByteArray_4388, TrustedByteArray};
 use crate::src::objects::js_regexp::{IrRegExpData, JSRegExp, RegExpData};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::experimental::experimental_bytecode::Instruction;
 use crate::src::regexp::experimental::experimental_compiler::ExperimentalCompiler;
@@ -58,7 +58,7 @@ impl ExperimentalRegExp {
     pub unsafe fn CanBeHandled(
         tree: *mut Tree,
         original_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         capture_count: i32,
     ) -> bool {
         let can_be_handled = ExperimentalCompiler::CanBeHandled(tree, flags, capture_count);
@@ -86,7 +86,7 @@ impl ExperimentalRegExp {
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         capture_count: i32,
         named_captures: *mut ZoneVector<*mut Capture>,
     ) {
@@ -237,7 +237,7 @@ impl ExperimentalRegExp {
 }
 
 pub unsafe fn AsInstructionSequence(
-    raw_bytes: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
+    raw_bytes: internal_Tagged_c3d49<TrustedByteArray>,
 ) -> base_Vector_02473<Instruction> {
     let inst_begin = PrimitiveArrayBase_TrustedByteArray_4388::internal_begin_61dbb(
         raw_bytes.op_arrow() as *mut PrimitiveArrayBase_TrustedByteArray_4388
@@ -252,8 +252,8 @@ pub unsafe fn AsInstructionSequence(
 pub unsafe fn ExecRawImpl(
     isolate: *mut Isolate,
     call_origin: RegExp_CallOrigin,
-    bytecode: internal_Tagged_c3d49<TrustedByteArray, Tagged_HeapObject>,
-    subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    bytecode: internal_Tagged_c3d49<TrustedByteArray>,
+    subject: internal_Tagged_c3d49<String_>,
     capture_count: i32,
     output_registers: *mut i32,
     output_register_count: i32,
@@ -283,8 +283,8 @@ impl ExperimentalRegExp {
     pub unsafe fn ExecRaw(
         isolate: *mut Isolate,
         call_origin: RegExp_CallOrigin,
-        regexp_data: internal_Tagged_c3d49<IrRegExpData, Tagged_HeapObject>,
-        subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        regexp_data: internal_Tagged_c3d49<IrRegExpData>,
+        subject: internal_Tagged_c3d49<String_>,
         output_registers: *mut i32,
         output_register_count: i32,
         subject_index: i32,

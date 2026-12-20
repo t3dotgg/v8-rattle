@@ -38,13 +38,14 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_b159, unique_ptr_b15d, unique_ptr_c187, unique_ptr_fd91, unique_ptr_i8_array, unique_ptr_vector_i32,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_iterator_5040, __tree_node_f348};
-use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_cca7};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_5040};
+use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair_cca7, pair_const_string_9b1d};
 use crate::lib::__vector::vector::{vector_i32, vector_string};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __map_iterator, map_string_unique_ptr_vector_i32};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::basic_string_view;
+use crate::opaque::__value_type_string_unique_ptr_vector_i32;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_88ed3,
@@ -65,8 +66,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_CompileHintsTest, GetTypeId_ScriptTest,
 };
 use crate::test_::unittests::test_utils::{
-    StreamerThread, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform,
-    WithIsolateScopeMixin,
+    StreamerThread, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -89,11 +89,11 @@ pub unsafe fn ValueEqualsString(isolate: *mut Isolate, lhs: Local<Value>, rhs: *
     strcmp(rhs, String__Utf8Value::op_deref(utf8_lhs)) == 0
 }
 
-pub unsafe fn from_v8_string(ret: *mut string, isolate: *mut Isolate, str_: Local<String_>) {
+pub unsafe fn from_v8_string(ret: *mut basic_string<i8>, isolate: *mut Isolate, str_: Local<String_>) {
     rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(utf8, isolate, Local::<Value>::new_T_373::<String_>(str_));
     let _utf8 = rt::guard(utf8);
-    string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
 }
 
 pub unsafe fn ResolveToTopLevelAwait(
@@ -120,20 +120,20 @@ pub unsafe fn ResolveToTopLevelAwait(
     rt::local!(specifier_string, String__Utf8Value);
     String__Utf8Value::ctor(specifier_string, isolate, Local::<Value>::new_T_373::<String_>(specifier));
     let _specifier_string = rt::guard(specifier_string);
-    rt::local!(source_string, string);
-    string::ctor_0(source_string, c"const promise = new Promise((resolve, reject) => {\n  if (should_resolve) {\n    resolve();\n  }\n});\nawait promise;\n".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(source_string, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(source_string, c"const promise = new Promise((resolve, reject) => {\n  if (should_resolve) {\n    resolve();\n  }\n});\nawait promise;\n".as_ptr(), rt::zeroed!(allocator<i8>));
     let _source_string = rt::guard(source_string);
     if strncmp(String__Utf8Value::op_deref(specifier_string), c"stall".as_ptr(), 5) == 0 {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"const should_resolve = false;\n".as_ptr(), source_string);
-            string::__Cr_op_assign_string_ref_7549b(source_string, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(source_string, t_1.live());
         }
     } else if strncmp(String__Utf8Value::op_deref(specifier_string), c"resolve".as_ptr(), 7) == 0 {
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_2.p(), c"const should_resolve = true;\n".as_ptr(), source_string);
-            string::__Cr_op_assign_string_ref_7549b(source_string, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(source_string, t_2.live());
         }
     } else {
         rt::fatal!(V8_Fatal, c"unreachable code");
@@ -141,7 +141,7 @@ pub unsafe fn ResolveToTopLevelAwait(
     let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
         MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
             isolate,
-            string::__Cr_c_str_const_e0295(source_string),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(source_string),
             new_string_type::kNormal,
             -1,
         )),
@@ -166,7 +166,7 @@ pub unsafe fn ResolveToTopLevelAwait_plain(p0: usize, p1: usize, p2: usize, p3: 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScriptTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -199,17 +199,13 @@ pub static ScriptTest_VTABLE: rt::Const<(rt::VTable<ScriptTest_vtable>,)> = rt::
 impl ScriptTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const ScriptTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
@@ -218,17 +214,10 @@ impl ScriptTest {
         source_str: *const i8,
         expected_stalled: *mut vector_string,
     ) {
-        let _iscope =
-            rt::scoped(Isolate_Scope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _iscope = rt::scoped(Isolate_Scope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -243,12 +232,10 @@ impl ScriptTest {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"root.mjs".as_ptr(),
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"root.mjs".as_ptr(),
+            )),
             0,
             0,
             false,
@@ -260,19 +247,14 @@ impl ScriptTest {
             Local::<Data>::new(),
         );
         let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                source_str,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, source_str),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _source = rt::guard(&raw mut source);
         let root = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -293,9 +275,7 @@ impl ScriptTest {
             context,
         ))
         .v8_As_const_432_aaad3();
-        Isolate::PerformMicrotaskCheckpoint(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        Isolate::PerformMicrotaskCheckpoint(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _cmp = base_CmpEQImpl_T_T_424_88ed3(
             if vector_string::size(expected_stalled) > 0 { Promise::kPending } else { Promise::kFulfilled },
             Promise::State(Local::<Promise>::op_arrow(&raw const promise)),
@@ -305,9 +285,7 @@ impl ScriptTest {
         Module::GetStalledTopLevelAwaitMessages(
             parts,
             Local::<Module>::op_arrow(&raw const root),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
         );
         let _parts = rt::guard(parts);
         let stalled_modules = __Cr_get_T_610_8d36b::<LocalVector<Module>, LocalVector<Message>>(parts);
@@ -324,13 +302,11 @@ impl ScriptTest {
         while i < vector_string::size(expected_stalled) {
             let message = *LocalVector::<Message>::op_index(stalled_messages, i);
             let _cmp: bool = {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 CmpEQImpl_const_i8_ptr_string_ref(c"Top-level await promise never resolved".as_ptr(), {
                     from_v8_string(
                         t_1.p(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         Message::Get(Local::<Message>::op_arrow(&raw const message)),
                     );
                     t_1.live()
@@ -342,13 +318,11 @@ impl ScriptTest {
                 c"\"Top-level await promise never resolved\" == from_v8_string(isolate(), message->Get())"
             );
             let _cmp: bool = {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 CmpEQImpl_string_ref_string_ref(vector_string::op_index(expected_stalled, i), {
                     from_v8_string(
                         t_2.p(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         Message::GetScriptResourceName(Local::<Message>::op_arrow(&raw const message))
                             .v8_As_const_432_fa655::<String_>(),
                     );
@@ -362,13 +336,11 @@ impl ScriptTest {
             );
             let _cmp: bool = {
                 let mut t_4 = rt::room!(MaybeLocal<String_>);
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 CmpEQImpl_const_i8_ptr_string_ref(c"await promise;".as_ptr(), {
                     from_v8_string(
                         t_3.p(),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         MaybeLocal::<String_>::ToLocalChecked({
                             t_4 = Message::GetSourceLine(Local::<Message>::op_arrow(&raw const message), context);
                             &raw mut t_4
@@ -464,12 +436,7 @@ impl CompileHintsTest {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -484,20 +451,15 @@ impl CompileHintsTest {
         let mut first = true;
         for source in rt::values(sources.begin(), sources.end()) {
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    source,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, source),
                 origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _script_source = rt::guard(&raw mut script_source);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 ScriptCompiler::kProduceCompileHints,
@@ -509,10 +471,8 @@ impl CompileHintsTest {
             }
             let result = Script::Run(
                 Local::<Script>::op_arrow(&raw const script),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             );
             {
@@ -527,7 +487,7 @@ impl CompileHintsTest {
                             t_1,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_1.p(),
@@ -542,7 +502,7 @@ impl CompileHintsTest {
                                 _of: std::marker::PhantomData,
                             },
                             140,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -563,7 +523,9 @@ impl CompileHintsTest {
             Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(Local::<Script>::op_arrow(
                 &raw const top_level_script,
             ))),
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
     }
 
@@ -573,12 +535,7 @@ impl CompileHintsTest {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -590,28 +547,25 @@ impl CompileHintsTest {
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                name,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, name),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
         ));
         let mut result = Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         let function = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSFunction>(
             Utils::OpenHandle_Data_ptr(
@@ -623,9 +577,7 @@ impl CompileHintsTest {
         let builtin = Code::builtin_id(
             JSFunction::code(
                 function.internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             )
             .op_arrow(),
         );
@@ -681,12 +633,7 @@ impl ScriptTest_UnboundScriptPosition_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -698,19 +645,16 @@ impl ScriptTest_UnboundScriptPosition_Test {
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"var foo;".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"var foo;".as_ptr()),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -719,9 +663,7 @@ impl ScriptTest_UnboundScriptPosition_Test {
             let mut gtest_are_ =
                 AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(ValueEqualsString(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         UnboundScript::GetScriptName(Local::<UnboundScript>::op_arrow(&Script::GetUnboundScript(
                             Local::<Script>::op_arrow(&raw const script),
                         ))),
@@ -736,7 +678,7 @@ impl ScriptTest_UnboundScriptPosition_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -751,7 +693,7 @@ impl ScriptTest_UnboundScriptPosition_Test {
                             _of: std::marker::PhantomData,
                         },
                         176,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -842,11 +784,11 @@ pub static ScriptTest_UnboundScriptPosition_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_ScriptTest_UnboundScriptPosition_Test_test_info_() {
     *ScriptTest_UnboundScriptPosition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7625);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UnboundScriptPosition".as_ptr(),
@@ -856,7 +798,7 @@ pub unsafe fn start_ScriptTest_UnboundScriptPosition_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -942,12 +884,7 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             0,
             0,
             false,
@@ -959,8 +896,8 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr(),
             ),
             origin,
@@ -969,9 +906,9 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -980,7 +917,7 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_2 = rt::room!(Local<UnboundScript>);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<11>(
                     &raw mut gtest_ar,
                     c"\"foo.js.map\"".as_ptr(),
@@ -990,9 +927,7 @@ impl ScriptTest_GetSourceMappingUrlFromComment_Test {
                     {
                         from_v8_string(
                             t_1.p(),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             UnboundScript::GetSourceMappingURL(Local::<UnboundScript>::op_arrow({
                                 t_2 = Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script));
                                 &raw const t_2
@@ -1033,11 +968,11 @@ pub static ScriptTest_GetSourceMappingUrlFromComment_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_ScriptTest_GetSourceMappingUrlFromComment_Test_test_info_() {
     *ScriptTest_GetSourceMappingUrlFromComment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5317_75317);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetSourceMappingUrlFromComment".as_ptr(),
@@ -1047,7 +982,7 @@ pub unsafe fn start_ScriptTest_GetSourceMappingUrlFromComment_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1134,30 +1069,23 @@ impl ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
             -1,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    api_source_map,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                api_source_map,
+            )),
             false,
             false,
             false,
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr(),
             ),
             origin,
@@ -1166,9 +1094,9 @@ impl ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -1177,7 +1105,7 @@ impl ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_2 = rt::room!(Local<UnboundScript>);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 EqHelper::Compare_const_i8_ptr_string(
                     &raw mut gtest_ar,
                     c"api_source_map".as_ptr(),
@@ -1187,9 +1115,7 @@ impl ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test {
                     {
                         from_v8_string(
                             t_1.p(),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             UnboundScript::GetSourceMappingURL(Local::<UnboundScript>::op_arrow({
                                 t_2 = Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script));
                                 &raw const t_2
@@ -1231,11 +1157,11 @@ pub static ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test_test_
 
 pub unsafe fn start_ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test_test_info_() {
     *ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0dd7);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OriginSourceMapOverridesSourceMappingUrlComment".as_ptr(),
@@ -1245,7 +1171,7 @@ pub unsafe fn start_ScriptTest_OriginSourceMapOverridesSourceMappingUrlComment_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1332,30 +1258,23 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
             -1,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    api_source_map,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                api_source_map,
+            )),
             false,
             false,
             false,
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"var foo;\n//# sourceMappingURL=foo.js.map".as_ptr(),
             ),
             origin,
@@ -1364,9 +1283,9 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -1375,7 +1294,7 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
                 let mut t_2 = rt::room!(Local<UnboundScript>);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 EqHelper::Compare_i8_ptr_i8_ptr_i8_array_ref_string_ref_1415::<11>(
                     &raw mut gtest_ar,
                     c"\"foo.js.map\"".as_ptr(),
@@ -1385,9 +1304,7 @@ impl ScriptTest_IgnoreOriginSourceMapEmptyString_Test {
                     {
                         from_v8_string(
                             t_1.p(),
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::isolate(this as *const TestWithIsolate),
                             UnboundScript::GetSourceMappingURL(Local::<UnboundScript>::op_arrow({
                                 t_2 = Script::GetUnboundScript(Local::<Script>::op_arrow(&raw const script));
                                 &raw const t_2
@@ -1428,11 +1345,11 @@ pub static ScriptTest_IgnoreOriginSourceMapEmptyString_Test_test_info_: rt::Late
 
 pub unsafe fn start_ScriptTest_IgnoreOriginSourceMapEmptyString_Test_test_info_() {
     *ScriptTest_IgnoreOriginSourceMapEmptyString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c187);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IgnoreOriginSourceMapEmptyString".as_ptr(),
@@ -1442,7 +1359,7 @@ pub unsafe fn start_ScriptTest_IgnoreOriginSourceMapEmptyString_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1523,16 +1440,20 @@ impl ScriptTest_GetSingleStalledTopLevelAwaitMessage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, [string; 1]);
+            rt::temp!(t_2, [basic_string<i8>; 1]);
             rt::temp!(t_1, vector_string);
             ScriptTest::TestGetStalledTopLevelAwaitMessage(this as *mut ScriptTest, c"import 'stall.mjs';".as_ptr(), {
                 vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                     t_1.p(),
-                    initializer_list::<string> {
+                    initializer_list::<basic_string<i8>> {
                         __begin_: {
-                            string::ctor_0(t_2.p() as *mut string, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_2.p() as *mut basic_string<i8>,
+                                c"stall.mjs".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_2.live()
-                        } as *const string,
+                        } as *const basic_string<i8>,
                         __size_: 1,
                     },
                 );
@@ -1547,11 +1468,11 @@ pub static ScriptTest_GetSingleStalledTopLevelAwaitMessage_Test_test_info_: rt::
 
 pub unsafe fn start_ScriptTest_GetSingleStalledTopLevelAwaitMessage_Test_test_info_() {
     *ScriptTest_GetSingleStalledTopLevelAwaitMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_47cd);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetSingleStalledTopLevelAwaitMessage".as_ptr(),
@@ -1561,7 +1482,7 @@ pub unsafe fn start_ScriptTest_GetSingleStalledTopLevelAwaitMessage_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1643,7 +1564,7 @@ impl ScriptTest_GetMultipleStalledTopLevelAwaitMessage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, [string; 4]);
+            rt::temp!(t_2, [basic_string<i8>; 4]);
             rt::temp!(t_1, vector_string);
             ScriptTest::TestGetStalledTopLevelAwaitMessage(
                 this as *mut ScriptTest,
@@ -1651,15 +1572,27 @@ impl ScriptTest_GetMultipleStalledTopLevelAwaitMessage_Test {
                 {
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_3.add(1), c"stall_2.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_3.add(2), c"stall_3.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_3.add(3), c"stall_4.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_3, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(1),
+                                    c"stall_2.mjs".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(2),
+                                    c"stall_3.mjs".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(3),
+                                    c"stall_4.mjs".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 4,
                         },
                     );
@@ -1675,11 +1608,11 @@ pub static ScriptTest_GetMultipleStalledTopLevelAwaitMessage_Test_test_info_: rt
 
 pub unsafe fn start_ScriptTest_GetMultipleStalledTopLevelAwaitMessage_Test_test_info_() {
     *ScriptTest_GetMultipleStalledTopLevelAwaitMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4959_f059dd6acbfc4959);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetMultipleStalledTopLevelAwaitMessage".as_ptr(),
@@ -1689,7 +1622,7 @@ pub unsafe fn start_ScriptTest_GetMultipleStalledTopLevelAwaitMessage_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1768,7 +1701,7 @@ impl ScriptTest_GetMixedStalledTopLevelAwaitMessage_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            rt::temp!(t_2, [string; 2]);
+            rt::temp!(t_2, [basic_string<i8>; 2]);
             rt::temp!(t_1, vector_string);
             ScriptTest::TestGetStalledTopLevelAwaitMessage(
                 this as *mut ScriptTest,
@@ -1776,13 +1709,17 @@ impl ScriptTest_GetMixedStalledTopLevelAwaitMessage_Test {
                 {
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_1.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_3 = t_2.p() as *mut string;
-                                string::ctor_0(a_3, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_3.add(1), c"stall_2.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_3 = t_2.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_3, c"stall.mjs".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_3.add(1),
+                                    c"stall_2.mjs".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_2.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -1797,11 +1734,11 @@ pub static ScriptTest_GetMixedStalledTopLevelAwaitMessage_Test_test_info_: rt::L
 
 pub unsafe fn start_ScriptTest_GetMixedStalledTopLevelAwaitMessage_Test_test_info_() {
     *ScriptTest_GetMixedStalledTopLevelAwaitMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7711);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetMixedStalledTopLevelAwaitMessage".as_ptr(),
@@ -1811,7 +1748,7 @@ pub unsafe fn start_ScriptTest_GetMixedStalledTopLevelAwaitMessage_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1903,11 +1840,11 @@ pub static ScriptTest_GetEmptyStalledTopLevelAwaitMessage_Test_test_info_: rt::L
 
 pub unsafe fn start_ScriptTest_GetEmptyStalledTopLevelAwaitMessage_Test_test_info_() {
     *ScriptTest_GetEmptyStalledTopLevelAwaitMessage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a87c);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetEmptyStalledTopLevelAwaitMessage".as_ptr(),
@@ -1917,7 +1854,7 @@ pub unsafe fn start_ScriptTest_GetEmptyStalledTopLevelAwaitMessage_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2000,12 +1937,7 @@ impl ScriptTest_ProduceCompileHints_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -2018,10 +1950,7 @@ impl ScriptTest_ProduceCompileHints_Test {
         );
         let code: *const i8 = c"function lazy1() {} function lazy2() {} lazy1();".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
@@ -2030,10 +1959,8 @@ impl ScriptTest_ProduceCompileHints_Test {
         // Test producing compile hints.
         {
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 ScriptCompiler::kProduceCompileHints,
@@ -2046,7 +1973,9 @@ impl ScriptTest_ProduceCompileHints_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints = rt::guard(compile_hints);
                 {
@@ -2081,9 +2010,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                 }
             }
             let context = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -2105,7 +2032,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                             t_4,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_4.p(),
@@ -2120,7 +2047,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                                 _of: std::marker::PhantomData,
                             },
                             289,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2142,7 +2069,9 @@ impl ScriptTest_ProduceCompileHints_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_2 = rt::guard(compile_hints);
                 {
@@ -2214,7 +2143,9 @@ impl ScriptTest_ProduceCompileHints_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_3 = rt::guard(compile_hints);
                 {
@@ -2281,20 +2212,15 @@ impl ScriptTest_ProduceCompileHints_Test {
             // Call the other lazy function and retrieve compile hints again.
             let code2: *const i8 = c"lazy2();".as_ptr();
             let mut script_source2 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    code2,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, code2),
                 origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _script_source2 = rt::guard(&raw mut script_source2);
             let script2 = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source2,
                 ScriptCompiler::kNoCompileOptions,
@@ -2313,7 +2239,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                             t_20,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_23, string);
+                        rt::temp!(t_23, basic_string<i8>);
                         rt::temp!(t_22, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_20.p(),
@@ -2328,7 +2254,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                                 _of: std::marker::PhantomData,
                             },
                             313,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_23.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2350,7 +2276,9 @@ impl ScriptTest_ProduceCompileHints_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_4 = rt::guard(compile_hints);
                 {
@@ -2451,20 +2379,15 @@ impl ScriptTest_ProduceCompileHints_Test {
             let nohints_code: *const i8 =
                 c"function nohints_lazy1() {} function nohints_lazy2() {} nohints_lazy1();".as_ptr();
             let mut nohints_script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    nohints_code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, nohints_code),
                 origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _nohints_script_source = rt::guard(&raw mut nohints_script_source);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut nohints_script_source,
                 ScriptCompiler::kNoCompileOptions,
@@ -2477,7 +2400,9 @@ impl ScriptTest_ProduceCompileHints_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_5 = rt::guard(compile_hints);
                 {
@@ -2512,9 +2437,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                 }
             }
             let context = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -2536,7 +2459,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                             t_36,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_39, string);
+                        rt::temp!(t_39, basic_string<i8>);
                         rt::temp!(t_38, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_36.p(),
@@ -2551,7 +2474,7 @@ impl ScriptTest_ProduceCompileHints_Test {
                                 _of: std::marker::PhantomData,
                             },
                             343,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_39.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2573,7 +2496,9 @@ impl ScriptTest_ProduceCompileHints_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_6 = rt::guard(compile_hints);
                 {
@@ -2615,11 +2540,11 @@ pub static ScriptTest_ProduceCompileHints_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_ScriptTest_ProduceCompileHints_Test_test_info_() {
     *ScriptTest_ProduceCompileHints_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_626e);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProduceCompileHints".as_ptr(),
@@ -2629,7 +2554,7 @@ pub unsafe fn start_ScriptTest_ProduceCompileHints_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2715,12 +2640,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -2733,10 +2653,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
         );
         let code: *const i8 = c"lazy1 = () => {}; (() => { lazy2 = () => {} })()".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
@@ -2745,10 +2662,8 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
         // Test producing compile hints.
         {
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 ScriptCompiler::kProduceCompileHints,
@@ -2761,7 +2676,9 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints = rt::guard(compile_hints);
                 {
@@ -2796,9 +2713,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                 }
             }
             let context = Context::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 std::ptr::null_mut::<ExtensionConfiguration>(),
                 MaybeLocal::<ObjectTemplate>::new(),
                 MaybeLocal::<Value>::new(),
@@ -2820,7 +2735,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                             t_4,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_4.p(),
@@ -2835,7 +2750,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                                 _of: std::marker::PhantomData,
                             },
                             374,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2857,7 +2772,9 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_2 = rt::guard(compile_hints);
                 {
@@ -2894,20 +2811,15 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
             // Call one of the lazy functions and retrieve compile hints again.
             let code2: *const i8 = c"lazy1();".as_ptr();
             let mut script_source2 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    code2,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, code2),
                 origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _script_source2 = rt::guard(&raw mut script_source2);
             let script2 = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source2,
                 ScriptCompiler::kNoCompileOptions,
@@ -2926,7 +2838,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                             t_11,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_11.p(),
@@ -2941,7 +2853,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                                 _of: std::marker::PhantomData,
                             },
                             389,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2963,7 +2875,9 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_3 = rt::guard(compile_hints);
                 {
@@ -3030,20 +2944,15 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
             // Call the other lazy function and retrieve the compile hints again.
             let code3: *const i8 = c"lazy2();".as_ptr();
             let mut script_source3 = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    code3,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, code3),
                 origin,
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _script_source3 = rt::guard(&raw mut script_source3);
             let script3 = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source3,
                 ScriptCompiler::kNoCompileOptions,
@@ -3062,7 +2971,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                             t_21,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_21.p(),
@@ -3077,7 +2986,7 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                                 _of: std::marker::PhantomData,
                             },
                             405,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3099,7 +3008,9 @@ impl ScriptTest_ProduceCompileHintsForArrowFunctions_Test {
                     Local::<CompileHintsCollector>::op_arrow(&Script::GetCompileHintsCollector(
                         Local::<Script>::op_arrow(&raw const script),
                     )),
-                    WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+                    <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                        this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+                    ),
                 );
                 let _compile_hints_4 = rt::guard(compile_hints);
                 {
@@ -3202,11 +3113,11 @@ pub static ScriptTest_ProduceCompileHintsForArrowFunctions_Test_test_info_: rt::
 
 pub unsafe fn start_ScriptTest_ProduceCompileHintsForArrowFunctions_Test_test_info_() {
     *ScriptTest_ProduceCompileHintsForArrowFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8de0);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProduceCompileHintsForArrowFunctions".as_ptr(),
@@ -3216,7 +3127,7 @@ pub unsafe fn start_ScriptTest_ProduceCompileHintsForArrowFunctions_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3307,12 +3218,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -3324,9 +3230,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3353,20 +3257,15 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
         {
             let code: *const i8 = c"function func1() {} function func2() {}".as_ptr();
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_fn_void_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
                 origin,
                 Some(CompileHintsCallback),
                 &raw mut compile_hints as *mut rt::c_void,
             );
             let _script_source = rt::guard(&raw mut script_source);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 ScriptCompiler::kConsumeCompileHints,
@@ -3385,7 +3284,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
                             t_1,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_1.p(),
@@ -3400,7 +3299,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
                                 _of: std::marker::PhantomData,
                             },
                             447,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3431,7 +3330,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -3446,7 +3345,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
                             _of: std::marker::PhantomData,
                         },
                         450,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3476,7 +3375,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -3491,7 +3390,7 @@ impl CompileHintsTest_ConsumeCompileHints_Test {
                             _of: std::marker::PhantomData,
                         },
                         451,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3514,11 +3413,11 @@ pub static CompileHintsTest_ConsumeCompileHints_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_CompileHintsTest_ConsumeCompileHints_Test_test_info_() {
     *CompileHintsTest_ConsumeCompileHints_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_dad1_edad1);
-            string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ConsumeCompileHints".as_ptr(),
@@ -3528,7 +3427,7 @@ pub unsafe fn start_CompileHintsTest_ConsumeCompileHints_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3613,12 +3512,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -3630,9 +3524,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -3659,20 +3551,15 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
         {
             let code: *const i8 = c"func1 = (a, b, c) => {}; func2 = () => {}".as_ptr();
             let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_fn_void_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
                 origin,
                 Some(CompileHintsCallback),
                 &raw mut compile_hints as *mut rt::c_void,
             );
             let _script_source = rt::guard(&raw mut script_source);
             let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 ScriptCompiler::kConsumeCompileHints,
@@ -3691,7 +3578,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
                             t_1,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_1.p(),
@@ -3706,7 +3593,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
                                 _of: std::marker::PhantomData,
                             },
                             478,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3737,7 +3624,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -3752,7 +3639,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         481,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3782,7 +3669,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -3797,7 +3684,7 @@ impl CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         482,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3820,11 +3707,11 @@ pub static CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test_test_info_
 
 pub unsafe fn start_CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test_test_info_() {
     *CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d0e);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConsumeCompileHintsForArrowFunctions".as_ptr(),
@@ -3834,7 +3721,7 @@ pub unsafe fn start_CompileHintsTest_ConsumeCompileHintsForArrowFunctions_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3919,12 +3806,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -3965,9 +3847,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
         );
         let _source = rt::guard(source);
         let mut task = unique_ptr_ScriptStreamingTask::new_165(ScriptCompiler::StartStreaming(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             source,
             script_type::kClassic,
             ScriptCompiler::kConsumeCompileHints,
@@ -3986,21 +3866,18 @@ impl CompileHintsTest_StreamingCompileHints_Test {
             unique_ptr_i8_array::new_445(TestSourceStream::FullSourceString(&raw mut chunks as *mut *const i8));
         let _full_source = rt::guard(&raw mut full_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            source,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                full_source.get(),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            source,
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, full_source.get()),
             origin,
         ));
         let result = Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -4014,7 +3891,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -4029,7 +3906,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
                             _of: std::marker::PhantomData,
                         },
                         525,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4059,7 +3936,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -4074,7 +3951,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
                             _of: std::marker::PhantomData,
                         },
                         527,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4104,7 +3981,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -4119,7 +3996,7 @@ impl CompileHintsTest_StreamingCompileHints_Test {
                             _of: std::marker::PhantomData,
                         },
                         528,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4141,11 +4018,11 @@ pub static CompileHintsTest_StreamingCompileHints_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_CompileHintsTest_StreamingCompileHints_Test_test_info_() {
     *CompileHintsTest_StreamingCompileHints_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aac8);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StreamingCompileHints".as_ptr(),
@@ -4155,7 +4032,7 @@ pub unsafe fn start_CompileHintsTest_StreamingCompileHints_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4239,12 +4116,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -4256,9 +4128,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4270,19 +4140,16 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
         // Run the top level code.
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nfunction f1() {}\nlet f2 = function() { }".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -4300,7 +4167,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -4315,7 +4182,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         552,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4345,7 +4212,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -4360,7 +4227,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         554,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4390,7 +4257,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -4405,7 +4272,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBasic_Test {
                             _of: std::marker::PhantomData,
                         },
                         555,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4427,11 +4294,11 @@ pub static CompileHintsTest_CompileHintsMagicCommentBasic_Test_test_info_: rt::L
 
 pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentBasic_Test_test_info_() {
     *CompileHintsTest_CompileHintsMagicCommentBasic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_514f);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentBasic".as_ptr(),
@@ -4441,7 +4308,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentBasic_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4527,12 +4394,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -4544,9 +4406,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4558,19 +4418,16 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
         // Run the top level code.
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nf1 = () => {};\nclass C { f2() { } set f3(x) { } }\no = { get f4() { } };\n".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -4588,7 +4445,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -4603,7 +4460,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         580,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4633,7 +4490,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -4648,7 +4505,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         581,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4678,7 +4535,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -4693,7 +4550,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         582,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4723,7 +4580,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                         t_13,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_13.p(),
@@ -4738,7 +4595,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         584,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4769,7 +4626,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                         t_17,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_17.p(),
@@ -4784,7 +4641,7 @@ impl CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test {
                             _of: std::marker::PhantomData,
                         },
                         586,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4807,11 +4664,11 @@ pub static CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test_
 
 pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test_test_info_() {
     *CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTypes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_214d);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentDifferentFunctionTypes".as_ptr(),
@@ -4821,7 +4678,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentDifferentFunctionTy
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4909,12 +4766,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -4926,9 +4778,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -4940,19 +4790,16 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
         // Run the top level code.
         let code: *const i8 = c"function f1() {}\n//# allFunctionsCalledOnLoad\nfunction f2() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -4970,7 +4817,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -4985,7 +4832,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         610,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5015,7 +4862,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -5030,7 +4877,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         612,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5061,7 +4908,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -5076,7 +4923,7 @@ impl CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test {
                             _of: std::marker::PhantomData,
                         },
                         614,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5099,11 +4946,11 @@ pub static CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test_test_i
 
 pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test_test_info_() {
     *CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b15d);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentBetweenFunctions".as_ptr(),
@@ -5113,7 +4960,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentBetweenFunctions_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5200,12 +5047,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -5217,9 +5059,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5235,19 +5075,16 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
         let code: *const i8 =
             c"//# allFunctionsCalledOnLoadAndSomeStuffAfter\n//@ allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -5265,7 +5102,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -5280,7 +5117,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
                             _of: std::marker::PhantomData,
                         },
                         639,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5311,7 +5148,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -5326,7 +5163,7 @@ impl CompileHintsTest_CompileHintsMagicCommentInvalid_Test {
                             _of: std::marker::PhantomData,
                         },
                         642,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5349,11 +5186,11 @@ pub static CompileHintsTest_CompileHintsMagicCommentInvalid_Test_test_info_: rt:
 
 pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentInvalid_Test_test_info_() {
     *CompileHintsTest_CompileHintsMagicCommentInvalid_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5753);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentInvalid".as_ptr(),
@@ -5363,7 +5200,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentInvalid_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5453,12 +5290,7 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -5470,9 +5302,7 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5484,19 +5314,16 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
         // Two byte character
         let code: *const i8 = c"//# functionsCalledOnLoad=π\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -5514,7 +5341,7 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -5529,7 +5356,7 @@ impl ScriptTest_CompileHintsMagicCommentInvalid2_Test {
                             _of: std::marker::PhantomData,
                         },
                         668,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5551,11 +5378,11 @@ pub static ScriptTest_CompileHintsMagicCommentInvalid2_Test_test_info_: rt::Late
 
 pub unsafe fn start_ScriptTest_CompileHintsMagicCommentInvalid2_Test_test_info_() {
     *ScriptTest_CompileHintsMagicCommentInvalid2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_609c);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentInvalid2".as_ptr(),
@@ -5565,7 +5392,7 @@ pub unsafe fn start_ScriptTest_CompileHintsMagicCommentInvalid2_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5651,12 +5478,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -5668,9 +5490,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -5682,10 +5502,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
         // Run the top level code.
         let code: *const i8 = c"//# allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
@@ -5693,9 +5510,9 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
         let _script_source = rt::guard(&raw mut script_source);
         // Not enabling the magic comment with compile options!
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints,
             ScriptCompiler::kNoCacheNoReason,
@@ -5713,7 +5530,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -5728,7 +5545,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
                             _of: std::marker::PhantomData,
                         },
                         689,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5758,7 +5575,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -5773,7 +5590,7 @@ impl CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test {
                             _of: std::marker::PhantomData,
                         },
                         691,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5797,11 +5614,11 @@ pub static CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_T
 
 pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test_test_info_() {
     *CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompileOptions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7dd3_57dd3);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentNotEnabledByCompileOptions".as_ptr(),
@@ -5811,7 +5628,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentNotEnabledByCompile
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5897,12 +5714,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -5934,9 +5746,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
         );
         let _source = rt::guard(source);
         let mut task = unique_ptr_ScriptStreamingTask::new_165(ScriptCompiler::StartStreaming(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             source,
             script_type::kClassic,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
@@ -5955,21 +5765,18 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
             unique_ptr_i8_array::new_445(TestSourceStream::FullSourceString(&raw mut chunks as *mut *const i8));
         let _full_source = rt::guard(&raw mut full_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            source,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                full_source.get(),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            source,
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, full_source.get()),
             origin,
         ));
         let result = Script::Run(
             Local::<Script>::op_arrow(&raw const script),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -5983,7 +5790,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -5998,7 +5805,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
                             _of: std::marker::PhantomData,
                         },
                         727,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6028,7 +5835,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -6043,7 +5850,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
                             _of: std::marker::PhantomData,
                         },
                         729,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6073,7 +5880,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -6088,7 +5895,7 @@ impl CompileHintsTest_StreamingCompileHintsMagic_Test {
                             _of: std::marker::PhantomData,
                         },
                         730,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6110,11 +5917,11 @@ pub static CompileHintsTest_StreamingCompileHintsMagic_Test_test_info_: rt::Late
 
 pub unsafe fn start_CompileHintsTest_StreamingCompileHintsMagic_Test_test_info_() {
     *CompileHintsTest_StreamingCompileHintsMagic_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b159);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StreamingCompileHintsMagic".as_ptr(),
@@ -6124,7 +5931,7 @@ pub unsafe fn start_CompileHintsTest_StreamingCompileHintsMagic_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6209,12 +6016,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -6226,9 +6028,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -6240,19 +6040,16 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
         // Run the top level code.
         let code: *const i8 = c"// a single-line comment\n/* a multi-\nline comment */\n// another single-line comment\n//# allFunctionsCalledOnLoad\nfunction f1() {}".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kProduceCompileHints | ScriptCompiler::kFollowCompileHintsMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -6270,7 +6067,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -6285,7 +6082,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
                             _of: std::marker::PhantomData,
                         },
                         757,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6315,7 +6112,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -6330,7 +6127,7 @@ impl CompileHintsTest_CompileHintsMagicCommentAfterComments_Test {
                             _of: std::marker::PhantomData,
                         },
                         759,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6353,11 +6150,11 @@ pub static CompileHintsTest_CompileHintsMagicCommentAfterComments_Test_test_info
 
 pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentAfterComments_Test_test_info_() {
     *CompileHintsTest_CompileHintsMagicCommentAfterComments_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ae9);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsMagicCommentAfterComments".as_ptr(),
@@ -6367,7 +6164,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsMagicCommentAfterComments_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6454,12 +6251,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -6471,9 +6263,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -6488,19 +6278,16 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}".as_ptr();
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -6518,7 +6305,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -6533,7 +6320,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
                             _of: std::marker::PhantomData,
                         },
                         786,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6563,7 +6350,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -6578,7 +6365,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
                             _of: std::marker::PhantomData,
                         },
                         788,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6608,7 +6395,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -6623,7 +6410,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicComment_Test {
                             _of: std::marker::PhantomData,
                         },
                         789,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6646,11 +6433,11 @@ pub static CompileHintsTest_CompileHintsPerFunctionMagicComment_Test_test_info_:
 
 pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicComment_Test_test_info_() {
     *CompileHintsTest_CompileHintsPerFunctionMagicComment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa80);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsPerFunctionMagicComment".as_ptr(),
@@ -6660,7 +6447,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicComment_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6748,12 +6535,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -6765,9 +6547,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -6779,19 +6559,16 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
         // Run the top level code.
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=0GkF\nfunction test_function_1(test_param1) {}\nfunction test_function_2(test_param1) {}\nfunction test_function_3(test_param1) {}\nfunction test_function_4(test_param1) {}\nfunction test_function_5(test_param1) {}\nfunction test_function_6(test_param1) {}\nfunction test_function_7(test_param1) {}\n".as_ptr();
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -6809,7 +6586,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -6824,7 +6601,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         819,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6854,7 +6631,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -6869,7 +6646,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         821,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6899,7 +6676,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -6914,7 +6691,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         822,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6944,7 +6721,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_13,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_13.p(),
@@ -6959,7 +6736,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         824,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6989,7 +6766,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_17,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_17.p(),
@@ -7004,7 +6781,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         825,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7034,7 +6811,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_21,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_21.p(),
@@ -7049,7 +6826,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         826,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7079,7 +6856,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_25,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_25.p(),
@@ -7094,7 +6871,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         827,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7124,7 +6901,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                         t_29,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_29.p(),
@@ -7139,7 +6916,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test {
                             _of: std::marker::PhantomData,
                         },
                         828,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7162,11 +6939,11 @@ pub static CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test_test_in
 
 pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test_test_info_() {
     *CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd91);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsPerFunctionMagicCommentSome".as_ptr(),
@@ -7176,7 +6953,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicCommentSome_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7264,12 +7041,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -7281,9 +7053,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -7301,19 +7071,16 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}//# functionsCalledOnLoad=wBuC\nfunction test_function_3(test_param3) {}\nlet test_function_4 = (test_param4) => {}".as_ptr();
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kFollowCompileHintsPerFunctionMagicComment,
             ScriptCompiler::kNoCacheNoReason,
@@ -7331,7 +7098,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -7346,7 +7113,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                             _of: std::marker::PhantomData,
                         },
                         860,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7376,7 +7143,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -7391,7 +7158,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                             _of: std::marker::PhantomData,
                         },
                         862,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7421,7 +7188,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -7436,7 +7203,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                             _of: std::marker::PhantomData,
                         },
                         863,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7466,7 +7233,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                         t_13,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_13.p(),
@@ -7481,7 +7248,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                             _of: std::marker::PhantomData,
                         },
                         864,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7511,7 +7278,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                         t_17,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_17.p(),
@@ -7526,7 +7293,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test {
                             _of: std::marker::PhantomData,
                         },
                         865,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7549,11 +7316,11 @@ pub static CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test_te
 
 pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test_test_info_() {
     *CompileHintsTest_CompileHintsPerFunctionMagicCommentContinued_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c8f6_7c8f6);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsPerFunctionMagicCommentContinued".as_ptr(),
@@ -7563,7 +7330,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicCommentContinue
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7653,12 +7420,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    url,
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, url)),
             13,
             0,
             false,
@@ -7670,9 +7432,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
             Local::<Data>::new(),
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -7687,19 +7447,16 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
         let code: *const i8 = c"// a comment here tests that the positions are handled correctly asbeing relative to the compile hints comment end position\n//# functionsCalledOnLoad=wBuC\nfunction test_function_1(test_param1) {}\nlet test_function_2 = (test_param2) => {}".as_ptr();
         //                        ^ function position
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, code),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -7717,7 +7474,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
                         t_1,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_1.p(),
@@ -7732,7 +7489,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
                             _of: std::marker::PhantomData,
                         },
                         892,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7762,7 +7519,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
                         t_5,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_5.p(),
@@ -7777,7 +7534,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
                             _of: std::marker::PhantomData,
                         },
                         894,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7807,7 +7564,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
                         t_9,
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                     );
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                         t_9.p(),
@@ -7822,7 +7579,7 @@ impl CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOpti
                             _of: std::marker::PhantomData,
                         },
                         895,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7846,11 +7603,11 @@ pub static CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompi
 
 pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOptions_Test_test_info_() {
     *CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabledByCompileOptions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3053_33053);
-        string::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompileHintsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileHintsPerFunctionMagicCommentNotEnabledByCompileOptions".as_ptr(),
@@ -7860,7 +7617,7 @@ pub unsafe fn start_CompileHintsTest_CompileHintsPerFunctionMagicCommentNotEnabl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7916,8 +7673,8 @@ impl HistogramRecorder {
     pub unsafe fn CreateHistogram(name: *const i8, min: i32, max: i32, buckets: usize) -> *mut rt::c_void {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(HistogramRecorder_mutex_.p()));
         let entry: *mut unique_ptr_vector_i32 = {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), name, rt::zeroed!(allocator<i8>));
             map_string_unique_ptr_vector_i32::__Cr_op_index_string_ref_ac09b(
                 HistogramRecorder_histograms_.p(),
                 t_1.live(),
@@ -7942,9 +7699,15 @@ impl HistogramRecorder {
     pub unsafe fn Count(name: *const i8) -> usize {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(HistogramRecorder_mutex_.p()));
         let it = map_string_unique_ptr_vector_i32::find_i8_ptr_ref(HistogramRecorder_histograms_.p(), &raw const name);
-        if __Cr_op_eq_T_T_414b9::<string, unique_ptr_vector_i32, __tree_node_f348>(
+        if __Cr_op_eq_T_T_414b9::<
+            basic_string<i8>,
+            unique_ptr_vector_i32,
+            __Cr___tree_node_c55ed<__value_type_string_unique_ptr_vector_i32, pair_const_string_9b1d>,
+        >(
             it,
-            map_string_unique_ptr_vector_i32::end::<__tree_node_f348>(HistogramRecorder_histograms_.p()),
+            map_string_unique_ptr_vector_i32::end::<
+                __Cr___tree_node_c55ed<__value_type_string_unique_ptr_vector_i32, pair_const_string_9b1d>,
+            >(HistogramRecorder_histograms_.p()),
         ) || !(*__map_iterator::<__tree_iterator_5040>::__Cr_op_arrow_const_f7497(&raw const it)).second.to_bool()
         {
             return 0;
@@ -8078,26 +7841,20 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         HistogramRecorder::Reset();
         Isolate::SetCreateHistogramFunction(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(HistogramRecorder::CreateHistogram),
         );
         Isolate::SetAddHistogramSampleFunction(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Some(HistogramRecorder::AddHistogramSample),
         );
         rt::local!(classic_origin, ScriptOrigin);
         ScriptOrigin::ctor(
             classic_origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"classic.js".as_ptr(),
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"classic.js".as_ptr(),
+            )),
             0,
             0,
             false,
@@ -8111,12 +7868,10 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         rt::local!(module_origin, ScriptOrigin);
         ScriptOrigin::ctor(
             module_origin,
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"module.mjs".as_ptr(),
-                ),
-            ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"module.mjs".as_ptr(),
+            )),
             0,
             0,
             false,
@@ -8130,19 +7885,16 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         // 1. Main-thread classic script compile.
         let classic_code: *const i8 = c"function classic_fn() { return 1; }".as_ptr();
         let mut classic_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                classic_code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, classic_code),
             classic_origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _classic_source = rt::guard(&raw mut classic_source);
         let classic_script = MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut classic_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -8346,19 +8098,14 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
         // 2. Main-thread module script compile.
         let module_code: *const i8 = c"export function module_fn() { return 2; }".as_ptr();
         let mut module_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                module_code,
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, module_code),
             module_origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _module_source = rt::guard(&raw mut module_source);
         let module = MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut module_source,
             ScriptCompiler::kNoCompileOptions,
             ScriptCompiler::kNoCacheNoReason,
@@ -8561,11 +8308,9 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             }
         }
         // 3. Main-thread classic script deserialize.
-        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         {
             let cached_data =
                 rt::operator_new(size_of::<ScriptCompiler_CachedData>()) as *mut ScriptCompiler_CachedData;
@@ -8576,20 +8321,15 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 ScriptCompiler_CachedData::BufferNotOwned,
             );
             let mut cached_classic_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    classic_code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, classic_code),
                 classic_origin,
                 cached_data,
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _cached_classic_source = rt::guard(&raw mut cached_classic_source);
             MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut cached_classic_source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -8609,7 +8349,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                             t_38,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_41, string);
+                        rt::temp!(t_41, basic_string<i8>);
                         rt::temp!(t_40, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_38.p(),
@@ -8624,7 +8364,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1020,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_41.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8961,11 +8701,9 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             }
         }
         // 4. Main-thread module script deserialize.
-        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         {
             let cached_data =
                 rt::operator_new(size_of::<ScriptCompiler_CachedData>()) as *mut ScriptCompiler_CachedData;
@@ -8976,19 +8714,14 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 ScriptCompiler_CachedData::BufferNotOwned,
             );
             let mut cached_module_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    module_code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, module_code),
                 module_origin,
                 cached_data,
                 std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
             );
             let _cached_module_source = rt::guard(&raw mut cached_module_source);
             MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut cached_module_source,
                 ScriptCompiler::kConsumeCodeCache,
                 ScriptCompiler::kNoCacheNoReason,
@@ -9007,7 +8740,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                             t_73,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_76, string);
+                        rt::temp!(t_76, basic_string<i8>);
                         rt::temp!(t_75, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_73.p(),
@@ -9022,7 +8755,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1053,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_76.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9375,9 +9108,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let _streamed_source = rt::guard(streamed_source);
             let mut task = unique_ptr_ScriptStreamingTask::new_165(ScriptCompiler::StartStreaming(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 streamed_source,
                 script_type::kClassic,
                 ScriptCompiler::kNoCompileOptions,
@@ -9394,16 +9125,11 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 unique_ptr_i8_array::new_445(TestSourceStream::FullSourceString(&raw mut chunks as *mut *const i8));
             let _full_source = rt::guard(&raw mut full_source);
             MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile_StreamedSource_ptr(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 streamed_source,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    full_source.get(),
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, full_source.get()),
                 classic_origin,
             ));
         }
@@ -9648,9 +9374,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let _streamed_source_2 = rt::guard(streamed_source);
             let mut task = unique_ptr_ScriptStreamingTask::new_165(ScriptCompiler::StartStreaming(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 streamed_source,
                 script_type::kModule,
                 ScriptCompiler::kNoCompileOptions,
@@ -9667,16 +9391,11 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 unique_ptr_i8_array::new_445(TestSourceStream::FullSourceString(&raw mut chunks as *mut *const i8));
             let _full_source_2 = rt::guard(&raw mut full_source);
             MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule_Local_Context(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 streamed_source,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    full_source.get(),
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, full_source.get()),
                 module_origin,
             ));
         }
@@ -9905,19 +9624,15 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             }
         }
         // 7. Background classic script deserialize.
-        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         {
             rt::local!(deserialize_thread, OffThreadDeserializeThread);
             OffThreadDeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     make_unique_CachedData_0(
                         (*classic_cache.op_arrow()).data,
                         (*classic_cache.op_arrow()).length,
@@ -9937,10 +9652,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 ScriptCompiler_CachedData::BufferNotOwned,
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    classic_code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, classic_code),
                 classic_origin,
                 cached_data,
                 unique_ptr_ConsumeCodeCacheTask::release(
@@ -9949,10 +9661,8 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let _source = rt::guard(&raw mut source);
             MaybeLocal::<Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::v8_context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
@@ -9972,7 +9682,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                             t_150,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_153, string);
+                        rt::temp!(t_153, basic_string<i8>);
                         rt::temp!(t_152, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_150.p(),
@@ -9987,7 +9697,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1164,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_153.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10225,19 +9935,15 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             }
         }
         // 8. Background module script deserialize.
-        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        CompilationCache::Clear(crate::src::execution::isolate::Isolate::compilation_cache(
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+        ));
         {
             rt::local!(deserialize_thread, OffThreadDeserializeThread);
             OffThreadDeserializeThread::ctor(
                 deserialize_thread,
                 ScriptCompiler::StartConsumingCodeCache(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::isolate(this as *const TestWithIsolate),
                     make_unique_CachedData_0(
                         (*module_cache.op_arrow()).data,
                         (*module_cache.op_arrow()).length,
@@ -10257,10 +9963,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 ScriptCompiler_CachedData::BufferNotOwned,
             );
             let mut source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    module_code,
-                ),
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, module_code),
                 module_origin,
                 cached_data,
                 unique_ptr_ConsumeCodeCacheTask::release(
@@ -10269,9 +9972,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
             );
             let _source_2 = rt::guard(&raw mut source);
             MaybeLocal::<Module>::ToLocalChecked(&mut ScriptCompiler::CompileModule(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 &raw mut source,
                 ScriptCompiler::kConsumeCodeCache,
                 ScriptCompiler::kNoCacheNoReason,
@@ -10290,7 +9991,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                             t_176,
                             crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message
                         );
-                        rt::temp!(t_179, string);
+                        rt::temp!(t_179, basic_string<i8>);
                         rt::temp!(t_178, AssertHelper);
                         crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message::ctor(
                             t_176.p(),
@@ -10305,7 +10006,7 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                                 _of: std::marker::PhantomData,
                             },
                             1205,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_179.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -10542,18 +10243,8 @@ impl ScriptTest_CompileAndDeserializeHistograms_Test {
                 }
             }
         }
-        Isolate::SetCreateHistogramFunction(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            None,
-        );
-        Isolate::SetAddHistogramSampleFunction(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            None,
-        );
+        Isolate::SetCreateHistogramFunction(TestWithIsolate::isolate(this as *const TestWithIsolate), None);
+        Isolate::SetAddHistogramSampleFunction(TestWithIsolate::isolate(this as *const TestWithIsolate), None);
         HistogramRecorder::Reset();
     }
 }
@@ -10562,11 +10253,11 @@ pub static ScriptTest_CompileAndDeserializeHistograms_Test_test_info_: rt::Late<
 
 pub unsafe fn start_ScriptTest_CompileAndDeserializeHistograms_Test_test_info_() {
     *ScriptTest_CompileAndDeserializeHistograms_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f5aa_37bf59f97065f5aa);
-        string::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ScriptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileAndDeserializeHistograms".as_ptr(),
@@ -10576,7 +10267,7 @@ pub unsafe fn start_ScriptTest_CompileAndDeserializeHistograms_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/v8-script-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -50,7 +50,7 @@ use crate::src::objects::string::{
     ExternalOneByteString, ExternalString, ExternalTwoByteString, InternalizedString, SeqOneByteString,
     SeqTwoByteString, SlicedString, ThinString,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::parsing::scanner::Utf16CharacterStream;
 use crate::src::strings::unicode::{Utf16, Utf8};
 use crate::src::strings::unicode_decoder::NonAsciiStart;
@@ -66,7 +66,7 @@ pub struct ScopedExternalStringLock {
 
 impl ScopedExternalStringLock {
     #[inline]
-    pub unsafe fn new(string: internal_Tagged_c3d49<ExternalString, Tagged_HeapObject>) -> Self {
+    pub unsafe fn new(string: internal_Tagged_c3d49<ExternalString>) -> Self {
         let mut this = Self { resource_: std::ptr::null::<String__ExternalStringResourceBase>() };
         if IsExternalOneByteString_Tagged_HeapObject(string.base) {
             this.resource_ = ExternalOneByteString::resource(
@@ -120,7 +120,7 @@ impl<Char: Copy> Range<Char> {
 /// A Char stream backed by an on-heap SeqOneByteString or SeqTwoByteString.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct OnHeapStream<Char, T> {
+pub struct OnHeapStream<Char, T = SeqOneByteString> {
     pub string_: Handle<T>,
     pub start_offset_: usize,
     pub length_: usize,
@@ -140,7 +140,7 @@ impl<Char: Copy, T: Copy> OnHeapStream<Char, T> {
     }
 }
 
-impl OnHeapStream<u8, SeqOneByteString> {
+impl OnHeapStream<u8> {
     /// The no_gc argument is only here because of the templated way this class
     /// is used along with other implementations that require V8 heap access.
     #[inline]
@@ -219,16 +219,14 @@ impl<Char: Copy> ExternalStringStream<Char> {
 impl ExternalStringStream<u8> {
     #[inline]
     pub unsafe fn new_Tagged_ExternalOneByteString(
-        string: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<ExternalOneByteString>,
         start_offset: usize,
         length: usize,
     ) -> Self {
         Self {
-            lock_: ScopedExternalStringLock::new(
-                internal_Tagged_c3d49::<ExternalString, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    ExternalOneByteString,
-                >(string),
-            ),
+            lock_: ScopedExternalStringLock::new(<internal_Tagged_c3d49<ExternalString>>::internal_new_T_768_2b277::<
+                ExternalOneByteString,
+            >(string)),
             data_: ExternalOneByteString::GetChars(string.op_arrow()).add(start_offset),
             length_: length,
         }
@@ -238,16 +236,14 @@ impl ExternalStringStream<u8> {
 impl ExternalStringStream<u16> {
     #[inline]
     pub unsafe fn new_Tagged_ExternalTwoByteString(
-        string: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<ExternalTwoByteString>,
         start_offset: usize,
         length: usize,
     ) -> Self {
         Self {
-            lock_: ScopedExternalStringLock::new(
-                internal_Tagged_c3d49::<ExternalString, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    ExternalTwoByteString,
-                >(string),
-            ),
+            lock_: ScopedExternalStringLock::new(<internal_Tagged_c3d49<ExternalString>>::internal_new_T_768_2b277::<
+                ExternalTwoByteString,
+            >(string)),
             data_: ExternalTwoByteString::GetChars(string.op_arrow()).add(start_offset),
             length_: length,
         }
@@ -294,6 +290,7 @@ pub const internal_kCanAccessHeap_d17cc: bool = false;
 #[derive(Clone, Copy)]
 pub struct ChunkedStream_vtable<Char> {
     pub ProcessChunk: unsafe fn(*mut ChunkedStream<Char>, *const u8, usize, usize),
+    pub _of: std::marker::PhantomData<Char>,
 }
 
 #[repr(C)]
@@ -301,10 +298,8 @@ pub struct ChunkedStream_vtable<Char> {
 pub struct ChunkedStream<Char> {
     pub vptr: *const rt::Table,
     pub source_: *mut ScriptCompiler_ExternalSourceStream,
-    pub chunks_: shared_ptr<
-        __Cr_vector_a38e9<ChunkedStream_Chunk<Char>, allocator<ChunkedStream_Chunk<Char>>>,
-        *mut __Cr_vector_a38e9<ChunkedStream_Chunk<Char>, allocator<ChunkedStream_Chunk<Char>>>,
-    >,
+    pub chunks_: shared_ptr<__Cr_vector_a38e9<ChunkedStream_Chunk<Char>, allocator<ChunkedStream_Chunk<Char>>>>,
+    pub _of: std::marker::PhantomData<Char>,
 }
 
 pub static ChunkedStream_u8_VTABLE: rt::Const<(rt::VTable<ChunkedStream_vtable<u8>>,)> = rt::Const::new((rt::VTable {
@@ -312,6 +307,7 @@ pub static ChunkedStream_u8_VTABLE: rt::Const<(rt::VTable<ChunkedStream_vtable<u
     type_info: std::ptr::null(),
     slots: ChunkedStream_vtable::<u8> {
         ProcessChunk: ChunkedStream::<u8>::internal_ProcessChunk_u8_ptr_usize_usize_8afd0,
+        _of: std::marker::PhantomData,
     },
 },));
 
@@ -319,7 +315,7 @@ impl ChunkedStream<u8> {
     #[inline]
     pub unsafe fn internal_dtor_eba8d(this: *mut Self) {
         (*this).vptr = &raw const ChunkedStream_u8_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<__Cr_vector_Chunk_a85c2, *mut __Cr_vector_Chunk_a85c2>::dtor(&raw mut (*this).chunks_);
+        <shared_ptr<__Cr_vector_Chunk_a85c2>>::dtor(&raw mut (*this).chunks_);
     }
 
     #[inline]
@@ -330,6 +326,7 @@ impl ChunkedStream<u8> {
             vptr: &raw const ChunkedStream_u8_VTABLE.0.0.slots as *const rt::Table,
             source_: source,
             chunks_: __Cr_make_shared_vector_Chunk_0_684_a175d(),
+            _of: std::marker::PhantomData,
         }
     }
 
@@ -338,9 +335,8 @@ impl ChunkedStream<u8> {
         Self {
             vptr: &raw const ChunkedStream_u8_VTABLE.0.0.slots as *const rt::Table,
             source_: std::ptr::null_mut::<ScriptCompiler_ExternalSourceStream>(),
-            chunks_: shared_ptr::<__Cr_vector_Chunk_a85c2, *mut __Cr_vector_Chunk_a85c2>::__Cr_new_T_d58d3(
-                (*other).chunks_,
-            ),
+            chunks_: <shared_ptr<__Cr_vector_Chunk_a85c2>>::__Cr_new_T_d58d3((*other).chunks_),
+            _of: std::marker::PhantomData,
         }
     }
 
@@ -435,6 +431,7 @@ pub static ChunkedStream_u16_VTABLE: rt::Const<(rt::VTable<ChunkedStream_vtable<
         type_info: std::ptr::null(),
         slots: ChunkedStream_vtable::<u16> {
             ProcessChunk: ChunkedStream::<u16>::internal_ProcessChunk_u8_ptr_usize_usize_b72bb,
+            _of: std::marker::PhantomData,
         },
     },));
 
@@ -442,7 +439,7 @@ impl ChunkedStream<u16> {
     #[inline]
     pub unsafe fn internal_dtor_0737d(this: *mut Self) {
         (*this).vptr = &raw const ChunkedStream_u16_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<__Cr_vector_Chunk_72ce0, *mut __Cr_vector_Chunk_72ce0>::dtor(&raw mut (*this).chunks_);
+        <shared_ptr<__Cr_vector_Chunk_72ce0>>::dtor(&raw mut (*this).chunks_);
     }
 
     #[inline]
@@ -453,6 +450,7 @@ impl ChunkedStream<u16> {
             vptr: &raw const ChunkedStream_u16_VTABLE.0.0.slots as *const rt::Table,
             source_: source,
             chunks_: __Cr_make_shared_vector_Chunk_0_684_3a78b(),
+            _of: std::marker::PhantomData,
         }
     }
 
@@ -461,9 +459,8 @@ impl ChunkedStream<u16> {
         Self {
             vptr: &raw const ChunkedStream_u16_VTABLE.0.0.slots as *const rt::Table,
             source_: std::ptr::null_mut::<ScriptCompiler_ExternalSourceStream>(),
-            chunks_: shared_ptr::<__Cr_vector_Chunk_72ce0, *mut __Cr_vector_Chunk_72ce0>::__Cr_new_T_d58d3(
-                (*other).chunks_,
-            ),
+            chunks_: <shared_ptr<__Cr_vector_Chunk_72ce0>>::__Cr_new_T_d58d3((*other).chunks_),
+            _of: std::marker::PhantomData,
         }
     }
 
@@ -627,7 +624,7 @@ pub struct FlexibleUnbufferedCharacterStream {
     pub has_parser_error_: bool,
     pub local_buffer_: [u16; FlexibleUnbufferedCharacterStream::kLocalBufferSize],
     pub source_: *mut ScriptCompiler_FlexibleExternalSourceStream,
-    pub chunks_: shared_ptr<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677>,
+    pub chunks_: shared_ptr<__Cr_vector_Chunk_9d677>,
 }
 
 pub static FlexibleUnbufferedCharacterStream_VTABLE: rt::Const<
@@ -652,7 +649,7 @@ impl FlexibleUnbufferedCharacterStream {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).vptr = &raw const FlexibleUnbufferedCharacterStream_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677>::dtor(&raw mut (*this).chunks_);
+        <shared_ptr<__Cr_vector_Chunk_9d677>>::dtor(&raw mut (*this).chunks_);
         Utf16CharacterStream::dtor(this as *mut Utf16CharacterStream);
     }
 
@@ -732,8 +729,7 @@ impl FlexibleUnbufferedCharacterStream {
         );
         (*this).vptr = &raw const FlexibleUnbufferedCharacterStream_VTABLE.0.0.slots as *const rt::Table;
         (*this).source_ = (*other).source_;
-        (*this).chunks_ =
-            shared_ptr::<__Cr_vector_Chunk_9d677, *mut __Cr_vector_Chunk_9d677>::__Cr_new_T_d58d3((*other).chunks_);
+        (*this).chunks_ = <shared_ptr<__Cr_vector_Chunk_9d677>>::__Cr_new_T_d58d3((*other).chunks_);
     }
 
     pub const kLocalBufferSize: usize = 512;
@@ -954,7 +950,7 @@ impl BufferedCharacterStream<ExternalStringStream<u8>> {
     pub unsafe fn ctor_80ee(
         this: *mut Self,
         pos: usize,
-        args: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<ExternalOneByteString>,
         args_3: usize,
         args_4: usize,
     ) {
@@ -1014,30 +1010,25 @@ impl BufferedCharacterStream<ExternalStringStream<u8>> {
     }
 }
 
-pub type BufferedCharacterStream_OnHeapStream_vtable =
-    BufferedCharacterStream_vtable<OnHeapStream<u8, SeqOneByteString>>;
-
-pub type BufferedCharacterStream_OnHeapStream = BufferedCharacterStream<OnHeapStream<u8, SeqOneByteString>>;
-
 pub static BufferedCharacterStream_OnHeapStream_VTABLE: rt::Const<(
-    rt::VTable<BufferedCharacterStream_OnHeapStream_vtable>,
+    rt::VTable<BufferedCharacterStream_vtable<OnHeapStream<u8>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: BufferedCharacterStream_OnHeapStream_vtable {
-        destroy: BufferedCharacterStream_OnHeapStream::internal_dtor_0be12,
+    slots: BufferedCharacterStream_vtable::<OnHeapStream<u8>> {
+        destroy: BufferedCharacterStream::<OnHeapStream<u8>>::internal_dtor_0be12,
         delete: |p0| unsafe {
-            BufferedCharacterStream_OnHeapStream::internal_dtor_0be12(p0);
+            BufferedCharacterStream::<OnHeapStream<u8>>::internal_dtor_0be12(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        can_be_cloned: BufferedCharacterStream_OnHeapStream::internal_can_be_cloned_const_ca075,
-        Clone_: BufferedCharacterStream_OnHeapStream::internal_Clone__const_e0b88,
-        can_access_heap: BufferedCharacterStream_OnHeapStream::internal_can_access_heap_const_27d1d,
-        ReadBlock: BufferedCharacterStream_OnHeapStream::internal_ReadBlock_usize_3d251,
+        can_be_cloned: BufferedCharacterStream::<OnHeapStream<u8>>::internal_can_be_cloned_const_ca075,
+        Clone_: BufferedCharacterStream::<OnHeapStream<u8>>::internal_Clone__const_e0b88,
+        can_access_heap: BufferedCharacterStream::<OnHeapStream<u8>>::internal_can_access_heap_const_27d1d,
+        ReadBlock: BufferedCharacterStream::<OnHeapStream<u8>>::internal_ReadBlock_usize_3d251,
     },
 },));
 
-impl BufferedCharacterStream_OnHeapStream {
+impl BufferedCharacterStream<OnHeapStream<u8>> {
     #[inline]
     pub unsafe fn internal_dtor_0be12(this: *mut Self) {
         Utf16CharacterStream::dtor(this as *mut Utf16CharacterStream);
@@ -1047,7 +1038,7 @@ impl BufferedCharacterStream_OnHeapStream {
     pub unsafe fn ctor_a1cb(this: *mut Self, pos: usize, args: Handle<SeqOneByteString>, args_3: usize, args_4: usize) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
         (*this).vptr = &raw const BufferedCharacterStream_OnHeapStream_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream_ = OnHeapStream::<u8, SeqOneByteString>::new_usize(args, args_3, args_4);
+        (*this).byte_stream_ = <OnHeapStream<u8>>::new_usize(args, args_3, args_4);
         (*this).buffer_pos_ = pos;
     }
 
@@ -1070,7 +1061,12 @@ impl BufferedCharacterStream_OnHeapStream {
         (*this).buffer_start_ = &raw const (*this).buffer_[0];
         (*this).buffer_cursor_ = (*this).buffer_start_;
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
-        let mut range = OnHeapStream::<u8, SeqOneByteString>::internal_GetDataAt_usize_RuntimeCallStats_ptr_DisallowGarbageColle_1093d(&raw mut (*this).byte_stream_, position, Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream), &raw mut no_gc);
+        let mut range = <OnHeapStream<u8>>::internal_GetDataAt_usize_RuntimeCallStats_ptr_DisallowGarbageColle_1093d(
+            &raw mut (*this).byte_stream_,
+            position,
+            Utf16CharacterStream::runtime_call_stats(this as *const Utf16CharacterStream),
+            &raw mut no_gc,
+        );
         if Range::<u8>::length(&raw mut range) == 0 {
             (*this).buffer_end_ = (*this).buffer_start_;
             return false;
@@ -1092,7 +1088,7 @@ impl BufferedCharacterStream_OnHeapStream {
     pub unsafe fn ctor(this: *mut Self, other: *const Self) {
         *(this as *mut Utf16CharacterStream) = Utf16CharacterStream::new();
         (*this).vptr = &raw const BufferedCharacterStream_OnHeapStream_VTABLE.0.0.slots as *const rt::Table;
-        (*this).byte_stream_ = OnHeapStream::<u8, SeqOneByteString>::new(&raw const (*other).byte_stream_);
+        (*this).byte_stream_ = <OnHeapStream<u8>>::new(&raw const (*other).byte_stream_);
     }
 }
 
@@ -1319,7 +1315,7 @@ impl UnbufferedCharacterStream<ExternalStringStream<u16>> {
     pub unsafe fn ctor_ed4e(
         this: *mut Self,
         pos: usize,
-        args: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        args: internal_Tagged_c3d49<ExternalTwoByteString>,
         args_3: usize,
         args_4: usize,
     ) {
@@ -1946,7 +1942,7 @@ impl Windows1252CharacterStream {
 #[derive(Clone, Copy)]
 pub struct Utf8ExternalStreamingStream {
     pub base: BufferedUtf16CharacterStream,
-    pub chunks_: shared_ptr<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac>,
+    pub chunks_: shared_ptr<__Cr_vector_Chunk_c13ac>,
     pub current_: Utf8ExternalStreamingStream_Position,
     pub source_stream_: *mut ScriptCompiler_ExternalSourceStream,
 }
@@ -2003,7 +1999,7 @@ impl Utf8ExternalStreamingStream {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        shared_ptr::<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac>::dtor(&raw mut (*this).chunks_);
+        <shared_ptr<__Cr_vector_Chunk_c13ac>>::dtor(&raw mut (*this).chunks_);
         BufferedUtf16CharacterStream::dtor(this as *mut BufferedUtf16CharacterStream);
     }
 
@@ -2083,9 +2079,7 @@ impl Utf8ExternalStreamingStream {
     pub unsafe fn ctor_Utf8ExternalStreamingStream_ref(this: *mut Self, source_stream: *const Self) {
         BufferedUtf16CharacterStream::ctor(this as *mut BufferedUtf16CharacterStream);
         (*this).base.vptr = &raw const Utf8ExternalStreamingStream_VTABLE.0.0.slots as *const rt::Table;
-        (*this).chunks_ = shared_ptr::<__Cr_vector_Chunk_c13ac, *mut __Cr_vector_Chunk_c13ac>::__Cr_new_T_d58d3(
-            (*source_stream).chunks_,
-        );
+        (*this).chunks_ = <shared_ptr<__Cr_vector_Chunk_c13ac>>::__Cr_new_T_d58d3((*source_stream).chunks_);
         (*this).current_ = Utf8ExternalStreamingStream_Position {
             chunk_no: 0,
             pos: Utf8ExternalStreamingStream_StreamPosition {
@@ -2419,7 +2413,18 @@ impl ScannerStream {
             start_offset = SlicedString::offset(string.op_arrow()) as usize;
             let mut parent = SlicedString::parent(string.op_arrow());
             if IsThinString_Tagged_HeapObject(parent.base) {
-                internal_Tagged_c3d49::<crate::src::objects::string::String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(&raw mut parent, ThinString::actual(internal_Cast_T_SourceLocation_520_d1ea1::<crate::src::objects::string::String_, ThinString>(parent, SourceLocation::CurrentIfDebug()).op_arrow()));
+                <internal_Tagged_c3d49<crate::src::objects::string::String_>>::internal_op_assign_T_758_80109::<
+                    InternalizedString,
+                >(
+                    &raw mut parent,
+                    ThinString::actual(
+                        internal_Cast_T_SourceLocation_520_d1ea1::<crate::src::objects::string::String_, ThinString>(
+                            parent,
+                            SourceLocation::CurrentIfDebug(),
+                        )
+                        .op_arrow(),
+                    ),
+                );
             }
             data = internal_handle_T_Isolate_ptr_72_3c72b::<crate::src::objects::string::String_>(parent, isolate);
         } else {
@@ -2454,9 +2459,9 @@ impl ScannerStream {
             );
             p_2 as *mut Utf16CharacterStream
         } else if IsSeqOneByteString_Tagged_HeapObject(data.internal_op_deref_const_a21ff().base) {
-            let p_3 = rt::operator_new(size_of::<BufferedCharacterStream_OnHeapStream>())
-                as *mut BufferedCharacterStream_OnHeapStream;
-            BufferedCharacterStream_OnHeapStream::ctor_a1cb(
+            let p_3 = rt::operator_new(size_of::<BufferedCharacterStream<OnHeapStream<u8>>>())
+                as *mut BufferedCharacterStream<OnHeapStream<u8>>;
+            BufferedCharacterStream::<OnHeapStream<u8>>::ctor_a1cb(
                 p_3,
                 start_pos as usize,
                 internal_Cast_T_SourceLocation_520_d4b93::<crate::src::objects::string::String_, SeqOneByteString>(

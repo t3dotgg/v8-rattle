@@ -17,7 +17,7 @@ use crate::src::objects::map::Map;
 use crate::src::objects::object_predicates::IsHeapObject;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 
 impl FieldType {
     pub unsafe fn None_() -> internal_Tagged_c3d49<Self, Tagged_Object> {
@@ -36,9 +36,7 @@ impl FieldType {
         direct_handle_FieldType(Self::Any(), isolate)
     }
 
-    pub unsafe fn Class(
-        map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<Self, Tagged_Object> {
+    pub unsafe fn Class(map: internal_Tagged_c3d49<Map>) -> internal_Tagged_c3d49<Self, Tagged_Object> {
         Cast_FieldType_Object_Tagged(
             Tagged_Object::new_TaggedImpl_1_usize(map.base.base),
             SourceLocation::CurrentIfDebug(),
@@ -53,9 +51,7 @@ impl FieldType {
 pub unsafe fn IsClass(obj: internal_Tagged_c3d49<FieldType, Tagged_Object>) -> bool { IsMap(obj.base) }
 
 impl FieldType {
-    pub unsafe fn AsClass(
-        type_: internal_Tagged_c3d49<Self, Tagged_Object>,
-    ) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+    pub unsafe fn AsClass(type_: internal_Tagged_c3d49<Self, Tagged_Object>) -> internal_Tagged_c3d49<Map> {
         Cast_Map_FieldType_Tagged(type_, SourceLocation::CurrentIfDebug())
     }
 

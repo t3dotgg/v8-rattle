@@ -11,7 +11,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_48dd, unique_ptr_59c1, unique_ptr_7298, unique_ptr_772e, unique_ptr_8a68, unique_ptr_ac2f,
     unique_ptr_bf6a, unique_ptr_d54a, unique_ptr_e68c, unique_ptr_eef4,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_Node_ptr, CmpEQImpl_T_Tagged_HeapObject_ref_424, V8_Fatal, base_CmpEQImpl_T_T_424_4928f,
     base_CmpEQImpl_T_T_424_88ed3, base_CmpEQImpl_T_T_424_a67a9,
@@ -48,9 +48,7 @@ use crate::test_::common::value_helper::ValueHelper;
 use crate::test_::unittests::compiler::js_heap_broker_base::JSHeapBrokerTestBase;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_Node_ptr_TNode_Number_ref;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithNativeContextAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithNativeContext, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin, WithZoneMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, TestWithNativeContextAndZone};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -171,7 +169,7 @@ impl JSConstantCacheTester {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_ZeroConstant1_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -206,7 +204,7 @@ pub static JSConstantCacheTest_ZeroConstant1_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_ZeroConstant1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_ZeroConstant1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -215,10 +213,8 @@ impl JSConstantCacheTest_ZeroConstant1_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let zero = JSGraph::ZeroConstant(&raw mut (*T).base_JSGraph).to_Node_ptr();
@@ -243,64 +239,63 @@ impl JSConstantCacheTest_ZeroConstant1_Test {
 pub static JSConstantCacheTest_ZeroConstant1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_JSConstantCacheTest_ZeroConstant1_Test_test_info_() {
-    *JSConstantCacheTest_ZeroConstant1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_783f_3783f);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ZeroConstant1".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *JSConstantCacheTest_ZeroConstant1_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_783f_3783f);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ZeroConstant1".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        68,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                     68,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                68,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                68,
-            ),
-            __Cr_unique_ptr_783f_3783f::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_ZeroConstant1_Test>>(TestFactoryImpl::<
-                        JSConstantCacheTest_ZeroConstant1_Test,
-                    >::internal_new_40f6e(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                    68,
+                ),
+                __Cr_unique_ptr_783f_3783f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_ZeroConstant1_Test>>(
+                        TestFactoryImpl::<JSConstantCacheTest_ZeroConstant1_Test>::internal_new_40f6e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl JSConstantCacheTest_ZeroConstant1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_MinusZeroConstant_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -335,7 +330,7 @@ pub static JSConstantCacheTest_MinusZeroConstant_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_MinusZeroConstant_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_MinusZeroConstant_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -344,10 +339,8 @@ impl JSConstantCacheTest_MinusZeroConstant_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let minus_zero = JSGraph::ConstantNoHole(&raw mut (*T).base_JSGraph, -0.0);
@@ -392,11 +385,11 @@ pub static JSConstantCacheTest_MinusZeroConstant_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_JSConstantCacheTest_MinusZeroConstant_Test_test_info_() {
     *JSConstantCacheTest_MinusZeroConstant_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48dd);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinusZeroConstant".as_ptr(),
@@ -406,7 +399,7 @@ pub unsafe fn start_JSConstantCacheTest_MinusZeroConstant_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -418,11 +411,11 @@ pub unsafe fn start_JSConstantCacheTest_MinusZeroConstant_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 82,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 82,
             ),
@@ -439,14 +432,14 @@ pub unsafe fn start_JSConstantCacheTest_MinusZeroConstant_Test_test_info_() {
 impl JSConstantCacheTest_MinusZeroConstant_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_ZeroConstant2_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -481,7 +474,7 @@ pub static JSConstantCacheTest_ZeroConstant2_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_ZeroConstant2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_ZeroConstant2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -490,10 +483,8 @@ impl JSConstantCacheTest_ZeroConstant2_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let zero = JSGraph::ConstantNoHole(&raw mut (*T).base_JSGraph, 0.0);
@@ -518,64 +509,63 @@ impl JSConstantCacheTest_ZeroConstant2_Test {
 pub static JSConstantCacheTest_ZeroConstant2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_JSConstantCacheTest_ZeroConstant2_Test_test_info_() {
-    *JSConstantCacheTest_ZeroConstant2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2b92);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"ZeroConstant2".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *JSConstantCacheTest_ZeroConstant2_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2b92);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"ZeroConstant2".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        103,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                     103,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                103,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                103,
-            ),
-            unique_ptr_2b92::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_ZeroConstant2_Test>>(TestFactoryImpl::<
-                        JSConstantCacheTest_ZeroConstant2_Test,
-                    >::internal_new_e99f8(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                    103,
+                ),
+                unique_ptr_2b92::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_ZeroConstant2_Test>>(
+                        TestFactoryImpl::<JSConstantCacheTest_ZeroConstant2_Test>::internal_new_e99f8(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl JSConstantCacheTest_ZeroConstant2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_OneConstant1_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -610,7 +600,7 @@ pub static JSConstantCacheTest_OneConstant1_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_OneConstant1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_OneConstant1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -619,10 +609,8 @@ impl JSConstantCacheTest_OneConstant1_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let one = JSGraph::OneConstant(&raw mut (*T).base_JSGraph).to_Node_ptr();
@@ -650,11 +638,11 @@ pub static JSConstantCacheTest_OneConstant1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JSConstantCacheTest_OneConstant1_Test_test_info_() {
     *JSConstantCacheTest_OneConstant1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7298);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneConstant1".as_ptr(),
@@ -664,7 +652,7 @@ pub unsafe fn start_JSConstantCacheTest_OneConstant1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -676,11 +664,11 @@ pub unsafe fn start_JSConstantCacheTest_OneConstant1_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 117,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 117,
             ),
@@ -699,14 +687,14 @@ pub unsafe fn start_JSConstantCacheTest_OneConstant1_Test_test_info_() {
 impl JSConstantCacheTest_OneConstant1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_OneConstant2_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -741,7 +729,7 @@ pub static JSConstantCacheTest_OneConstant2_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_OneConstant2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_OneConstant2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -750,10 +738,8 @@ impl JSConstantCacheTest_OneConstant2_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let one = JSGraph::ConstantNoHole(&raw mut (*T).base_JSGraph, 1.0);
@@ -781,11 +767,11 @@ pub static JSConstantCacheTest_OneConstant2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_JSConstantCacheTest_OneConstant2_Test_test_info_() {
     *JSConstantCacheTest_OneConstant2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_38d2);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneConstant2".as_ptr(),
@@ -795,7 +781,7 @@ pub unsafe fn start_JSConstantCacheTest_OneConstant2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -807,11 +793,11 @@ pub unsafe fn start_JSConstantCacheTest_OneConstant2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 132,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 132,
             ),
@@ -830,14 +816,14 @@ pub unsafe fn start_JSConstantCacheTest_OneConstant2_Test_test_info_() {
 impl JSConstantCacheTest_OneConstant2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_Canonicalizations_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -872,7 +858,7 @@ pub static JSConstantCacheTest_Canonicalizations_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_Canonicalizations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_Canonicalizations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -881,10 +867,8 @@ impl JSConstantCacheTest_Canonicalizations_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let _cmp = base_CmpEQImpl_T_T_424_4928f::<internal_Union_e13b5<Smi, HeapNumber>>(
@@ -939,11 +923,11 @@ pub static JSConstantCacheTest_Canonicalizations_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_JSConstantCacheTest_Canonicalizations_Test_test_info_() {
     *JSConstantCacheTest_Canonicalizations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac2f);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Canonicalizations".as_ptr(),
@@ -953,7 +937,7 @@ pub unsafe fn start_JSConstantCacheTest_Canonicalizations_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -965,11 +949,11 @@ pub unsafe fn start_JSConstantCacheTest_Canonicalizations_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 147,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 147,
             ),
@@ -986,14 +970,14 @@ pub unsafe fn start_JSConstantCacheTest_Canonicalizations_Test_test_info_() {
 impl JSConstantCacheTest_Canonicalizations_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_NoAliasing_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1028,7 +1012,7 @@ pub static JSConstantCacheTest_NoAliasing_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_NoAliasing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_NoAliasing_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1037,10 +1021,8 @@ impl JSConstantCacheTest_NoAliasing_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut nodes: [*mut Node; 10] = [
@@ -1073,11 +1055,11 @@ pub static JSConstantCacheTest_NoAliasing_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_JSConstantCacheTest_NoAliasing_Test_test_info_() {
     *JSConstantCacheTest_NoAliasing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5caa_25caa);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoAliasing".as_ptr(),
@@ -1087,7 +1069,7 @@ pub unsafe fn start_JSConstantCacheTest_NoAliasing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1099,11 +1081,11 @@ pub unsafe fn start_JSConstantCacheTest_NoAliasing_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 161,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 161,
             ),
@@ -1122,14 +1104,14 @@ pub unsafe fn start_JSConstantCacheTest_NoAliasing_Test_test_info_() {
 impl JSConstantCacheTest_NoAliasing_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_CanonicalizingNumbers_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1165,7 +1147,7 @@ pub static JSConstantCacheTest_CanonicalizingNumbers_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_CanonicalizingNumbers_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_CanonicalizingNumbers_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1174,10 +1156,8 @@ impl JSConstantCacheTest_CanonicalizingNumbers_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let range_1 = ValueHelper::float64_vector();
@@ -1196,11 +1176,11 @@ pub static JSConstantCacheTest_CanonicalizingNumbers_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_JSConstantCacheTest_CanonicalizingNumbers_Test_test_info_() {
     *JSConstantCacheTest_CanonicalizingNumbers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2177);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CanonicalizingNumbers".as_ptr(),
@@ -1210,7 +1190,7 @@ pub unsafe fn start_JSConstantCacheTest_CanonicalizingNumbers_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1222,11 +1202,11 @@ pub unsafe fn start_JSConstantCacheTest_CanonicalizingNumbers_Test_test_info_() 
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 177,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 177,
             ),
@@ -1243,14 +1223,14 @@ pub unsafe fn start_JSConstantCacheTest_CanonicalizingNumbers_Test_test_info_() 
 impl JSConstantCacheTest_CanonicalizingNumbers_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_HeapNumbers_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1285,7 +1265,7 @@ pub static JSConstantCacheTest_HeapNumbers_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_HeapNumbers_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_HeapNumbers_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1294,10 +1274,8 @@ impl JSConstantCacheTest_HeapNumbers_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let range_1 = ValueHelper::float64_vector();
@@ -1345,11 +1323,11 @@ pub static JSConstantCacheTest_HeapNumbers_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_JSConstantCacheTest_HeapNumbers_Test_test_info_() {
     *JSConstantCacheTest_HeapNumbers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eef4);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HeapNumbers".as_ptr(),
@@ -1359,7 +1337,7 @@ pub unsafe fn start_JSConstantCacheTest_HeapNumbers_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1371,11 +1349,11 @@ pub unsafe fn start_JSConstantCacheTest_HeapNumbers_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 188,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 188,
             ),
@@ -1394,14 +1372,14 @@ pub unsafe fn start_JSConstantCacheTest_HeapNumbers_Test_test_info_() {
 impl JSConstantCacheTest_HeapNumbers_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_OddballHandle_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1436,7 +1414,7 @@ pub static JSConstantCacheTest_OddballHandle_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_OddballHandle_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_OddballHandle_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1445,10 +1423,8 @@ impl JSConstantCacheTest_OddballHandle_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let _cmp = CmpEQImpl_Node_ptr::<Undefined>(
@@ -1509,64 +1485,63 @@ impl JSConstantCacheTest_OddballHandle_Test {
 pub static JSConstantCacheTest_OddballHandle_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_JSConstantCacheTest_OddballHandle_Test_test_info_() {
-    *JSConstantCacheTest_OddballHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_59c1);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"OddballHandle".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *JSConstantCacheTest_OddballHandle_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_59c1);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"OddballHandle".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        203,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                     203,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                203,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                203,
-            ),
-            unique_ptr_59c1::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_OddballHandle_Test>>(TestFactoryImpl::<
-                        JSConstantCacheTest_OddballHandle_Test,
-                    >::internal_new_78641(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                    203,
+                ),
+                unique_ptr_59c1::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_OddballHandle_Test>>(
+                        TestFactoryImpl::<JSConstantCacheTest_OddballHandle_Test>::internal_new_78641(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl JSConstantCacheTest_OddballHandle_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_OddballValues_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1601,7 +1576,7 @@ pub static JSConstantCacheTest_OddballValues_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_OddballValues_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_OddballValues_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1610,10 +1585,8 @@ impl JSConstantCacheTest_OddballValues_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let _cmp = CmpEQImpl_T_Tagged_HeapObject_ref_424::<Undefined>(
@@ -1667,64 +1640,63 @@ impl JSConstantCacheTest_OddballValues_Test {
 pub static JSConstantCacheTest_OddballValues_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_JSConstantCacheTest_OddballValues_Test_test_info_() {
-    *JSConstantCacheTest_OddballValues_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_0879);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"OddballValues".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
+    *JSConstantCacheTest_OddballValues_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_0879);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"OddballValues".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        218,
+                    );
+                    t_2.live()
+                },
+                GetTypeId_TestWithNativeContextAndZone(),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                     218,
-                );
-                t_2.live()
-            },
-            GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                218,
-            ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
-                218,
-            ),
-            unique_ptr_0879::release({
-                *t_4.p() =
-                    make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_OddballValues_Test>>(TestFactoryImpl::<
-                        JSConstantCacheTest_OddballValues_Test,
-                    >::internal_new_425e6(
-                    ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
-    };
+                ),
+                SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
+                    218,
+                ),
+                unique_ptr_0879::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<JSConstantCacheTest_OddballValues_Test>>(
+                        TestFactoryImpl::<JSConstantCacheTest_OddballValues_Test>::internal_new_425e6(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl JSConstantCacheTest_OddballValues_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_ExternalReferences_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1759,7 +1731,7 @@ pub static JSConstantCacheTest_ExternalReferences_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_ExternalReferences_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_ExternalReferences_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1773,11 +1745,11 @@ pub static JSConstantCacheTest_ExternalReferences_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_JSConstantCacheTest_ExternalReferences_Test_test_info_() {
     *JSConstantCacheTest_ExternalReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf6a);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExternalReferences".as_ptr(),
@@ -1787,7 +1759,7 @@ pub unsafe fn start_JSConstantCacheTest_ExternalReferences_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1799,11 +1771,11 @@ pub unsafe fn start_JSConstantCacheTest_ExternalReferences_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 228,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 228,
             ),
@@ -1820,7 +1792,7 @@ pub unsafe fn start_JSConstantCacheTest_ExternalReferences_Test_test_info_() {
 impl JSConstantCacheTest_ExternalReferences_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
@@ -1842,7 +1814,7 @@ pub unsafe fn CheckGetCachedNodesContains(T: *mut JSConstantCacheTester, n: *mut
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes1_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -1878,7 +1850,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_VTABLE: rt::Const<(
 impl JSConstantCacheTest_JSGraph_GetCachedNodes1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1887,10 +1859,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes1_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         CheckGetCachedNodesContains(T, JSGraph::TrueConstant(&raw mut (*T).base_JSGraph).to_Node_ptr());
@@ -1909,11 +1879,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_test_info_: rt::Late
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e68c);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes1".as_ptr(),
@@ -1923,7 +1893,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1935,11 +1905,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 245,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 245,
             ),
@@ -1956,14 +1926,14 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes1_Test_test_info_(
 impl JSConstantCacheTest_JSGraph_GetCachedNodes1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2000,7 +1970,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_VTABLE: rt::Con
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2009,10 +1979,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut constants: [i32; 41] = [
@@ -2043,11 +2011,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_test_info_: rt:
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_078d);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes_int32".as_ptr(),
@@ -2057,7 +2025,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2069,11 +2037,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 258,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 258,
             ),
@@ -2090,14 +2058,14 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test_test_i
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_int32_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2134,7 +2102,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_VTABLE: rt::C
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2143,10 +2111,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut constants: [f64; 22] = [
@@ -2179,11 +2145,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_test_info_: r
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_772e);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes_float64".as_ptr(),
@@ -2193,7 +2159,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2205,11 +2171,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 280,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 280,
             ),
@@ -2226,14 +2192,14 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test_test
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_float64_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2270,7 +2236,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_VTABLE: rt::Con
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2279,10 +2245,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut constants: [i32; 27] = [
@@ -2315,11 +2279,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_test_info_: rt:
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a68);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes_int64".as_ptr(),
@@ -2329,7 +2293,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2341,11 +2305,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_test_i
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 301,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 301,
             ),
@@ -2362,14 +2326,14 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test_test_i
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_int64_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2406,7 +2370,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_VTABLE: rt::Co
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2415,10 +2379,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut constants: [f64; 22] = [
@@ -2448,11 +2410,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_test_info_: rt
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1796);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes_number".as_ptr(),
@@ -2462,7 +2424,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2474,11 +2436,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 322,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 322,
             ),
@@ -2495,14 +2457,14 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test_test_
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_number_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2539,7 +2501,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_VTABLE: rt::
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2548,10 +2510,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut constants: [ExternalReference; 8] = [
@@ -2590,11 +2550,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_test_info_: 
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d54a);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes_external".as_ptr(),
@@ -2604,7 +2564,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2616,11 +2576,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 343,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 343,
             ),
@@ -2637,14 +2597,14 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test_tes
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_external_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
 }
 
 #[repr(C)]
@@ -2681,7 +2641,7 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_VTABLE: rt::
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) =
             &raw const JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2690,10 +2650,8 @@ impl JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test {
         rt::local!(T, JSConstantCacheTester);
         JSConstantCacheTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
         let _T = rt::guard(T);
         let mut constants: [*mut Node; 18] = [
@@ -2736,11 +2694,11 @@ pub static JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_test_info_: 
 
 pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_test_info_() {
     *JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_98f1_098f1);
-        string::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSConstantCacheTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"JSGraph_GetCachedNodes_together".as_ptr(),
@@ -2750,7 +2708,7 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2762,11 +2720,11 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithNativeContextAndZone(),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 369,
             ),
-            SuiteApiResolver::<WithZoneMixin<TestWithNativeContext>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<TestWithNativeContextAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/js-constant-cache-unittest.cc".as_ptr(),
                 369,
             ),
@@ -2783,6 +2741,6 @@ pub unsafe fn start_JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test_tes
 impl JSConstantCacheTest_JSGraph_GetCachedNodes_together_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 }

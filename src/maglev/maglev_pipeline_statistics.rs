@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::unique_ptr_i8_array;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::compiler::pipeline_statistics::PipelineStatisticsBase;
 use crate::src::compiler::zone_stats::ZoneStats;
 use crate::src::diagnostics::compilation_statistics::{CompilationStatistics, CompilationStatistics_BasicStats};
@@ -20,7 +20,7 @@ impl MaglevPipelineStatistics {
     pub unsafe fn ctor(
         this: *mut Self,
         info: *mut MaglevCompilationInfo,
-        mut compilation_stats: shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
+        mut compilation_stats: shared_ptr<CompilationStatistics>,
         zone_stats: *mut ZoneStats,
     ) {
         let _compilation_stats = rt::guard(&raw mut compilation_stats);
@@ -28,13 +28,13 @@ impl MaglevPipelineStatistics {
             this as *mut PipelineStatisticsBase,
             MaglevCompilationInfo::zone(info),
             zone_stats,
-            shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_d58d3(compilation_stats),
+            <shared_ptr<CompilationStatistics>>::__Cr_new_T_d58d3(compilation_stats),
             code_kind::MAGLEV,
         );
         {
             rt::temp!(t_2, unique_ptr_i8_array);
-            rt::temp!(t_1, string);
-            string::ctor_0(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 t_1.p(),
                 (*{
                     *t_2.p() = SharedFunctionInfo::DebugNameCStr(

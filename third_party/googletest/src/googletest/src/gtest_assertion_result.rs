@@ -31,7 +31,7 @@
 
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, op_eq, swap, unique_ptr_string};
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_assertion_result::AssertionResult;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 
@@ -47,15 +47,15 @@ impl AssertionResult {
     pub unsafe fn ctor(this: *mut Self, other: *const Self) {
         (*this).success_ = (*other).success_;
         (*this).message_ = unique_ptr_string::new_165(
-            if !op_eq::<string, __Cr_default_delete_b7b17<string>>(
+            if !op_eq::<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>(
                 (*other).message_,
                 std::ptr::null_mut::<rt::c_void>(),
             ) {
-                let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-                string::__Cr_ctor_string_ref_366d5(p_1, (*other).message_.op_deref());
+                let p_1 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(p_1, (*other).message_.op_deref());
                 p_1
             } else {
-                std::ptr::null_mut::<string>()
+                std::ptr::null_mut::<basic_string<i8>>()
             },
         );
     }
@@ -64,14 +64,17 @@ impl AssertionResult {
     /// Swaps two AssertionResults.
     pub unsafe fn swap(this: *mut Self, other: *mut Self) {
         __Cr_swap_T_T_41_4e003::<bool>(&raw mut (*this).success_, &raw mut (*other).success_);
-        swap::<string>(&raw mut (*this).message_, &raw mut (*other).message_);
+        swap::<basic_string<i8>>(&raw mut (*this).message_, &raw mut (*other).message_);
     }
 
     /// Returns the assertion's negation. Used with EXPECT/ASSERT_FALSE.
     pub unsafe fn op_lnot(ret: *mut Self, this: *const Self) {
         *ret = Self::new_bool_0(!(*this).success_);
         let _negation = rt::guard(ret);
-        if !op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
+        if !op_eq::<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>(
+            (*this).message_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             Self::op_shl_string(ret, (*this).message_.op_deref());
         }
         core::mem::forget(_negation);

@@ -197,18 +197,12 @@ pub struct PersistentHandles {
 
 impl PersistentHandles {
     #[inline]
-    pub unsafe fn internal_NewHandle_T_36_5a981<T: Copy>(
-        this: *mut Self,
-        obj: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn internal_NewHandle_T_36_5a981<T: Copy>(this: *mut Self, obj: internal_Tagged_c3d49<T>) -> Handle<T> {
         Handle::<T>::new_usize_ptr(Self::GetHandle(this, obj.base.base.ptr()))
     }
 
     #[inline]
-    pub unsafe fn internal_NewHandle_T_36_ba94d<T: Copy>(
-        this: *mut Self,
-        obj: internal_Tagged_351e1<T, Tagged_HeapObject>,
-    ) -> Handle<T> {
+    pub unsafe fn internal_NewHandle_T_36_ba94d<T: Copy>(this: *mut Self, obj: internal_Tagged_351e1<T>) -> Handle<T> {
         Handle::<T>::new_usize_ptr(Self::GetHandle(this, obj.base.base.ptr()))
     }
 

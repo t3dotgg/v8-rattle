@@ -11,18 +11,18 @@ use crate::src::execution::simulator::{
     GeneratedCode_bool_i32_ptr_i32_ptr, GeneratedCode_f64_f64, GeneratedCode_f64_f64_f64,
     GeneratedCode_f64_f64_f64_f64_3298, GeneratedCode_f64_isize_isize_8731, GeneratedCode_i32_i32,
     GeneratedCode_i32_i32_i32, GeneratedCode_i32_i32_i32_i32, GeneratedCode_i32_i32_i32_u32,
-    GeneratedCode_i32_i32_u32_i32, GeneratedCode_i32_i32_u32_u32, GeneratedCode_i32_isize, GeneratedCode_i32_u32,
-    GeneratedCode_i32_u32_i32_u32, GeneratedCode_i32_u32_u32, GeneratedCode_i32_u32_u32_u32, GeneratedCode_i32_usize,
-    GeneratedCode_i32_void_ptr, GeneratedCode_i32_void_ptr_3196, GeneratedCode_i32_void_ptr_void_ptr,
-    GeneratedCode_i32_void_ptr_void_ptr_i32, GeneratedCode_i32_void_ptr_void_ptr_void_ptr,
-    GeneratedCode_isize_f64_f64_0eb3, GeneratedCode_isize_f64_f64_83b9, GeneratedCode_isize_f64_f64_eb14,
-    GeneratedCode_isize_f64_isize_e13c, GeneratedCode_isize_isize, GeneratedCode_isize_isize_a07f,
-    GeneratedCode_isize_isize_bd22, GeneratedCode_isize_isize_c73c, GeneratedCode_isize_isize_f64_a5f0,
-    GeneratedCode_isize_isize_f64_isize, GeneratedCode_isize_isize_isize, GeneratedCode_u32_f32_f32_f32_f32,
-    GeneratedCode_u32_f64_f64_f64_f64, GeneratedCode_u32_u32, GeneratedCode_u32_u32_u32_f32_f64,
-    GeneratedCode_u32_u32_u32_u32, GeneratedCode_u32_u32_u32_u32_u32, GeneratedCode_u32_usize_usize_usize_usize,
-    GeneratedCode_usize_i32, GeneratedCode_usize_usize, GeneratedCode_void_void_ptr, GeneratedCode_void_void_ptr_8696,
-    GeneratedCode_void_void_ptr_void_ptr, GeneratedCode_void_void_ptr_void_ptr_void_ptr, internal_GeneratedCode_f6563,
+    GeneratedCode_i32_i32_u32_i32, GeneratedCode_i32_i32_u32_u32, GeneratedCode_i32_u32_i32_u32,
+    GeneratedCode_i32_u32_u32, GeneratedCode_i32_u32_u32_u32, GeneratedCode_i32_void_ptr_3196,
+    GeneratedCode_i32_void_ptr_void_ptr, GeneratedCode_i32_void_ptr_void_ptr_i32,
+    GeneratedCode_i32_void_ptr_void_ptr_void_ptr, GeneratedCode_isize_f64_f64_0eb3, GeneratedCode_isize_f64_f64_83b9,
+    GeneratedCode_isize_f64_f64_eb14, GeneratedCode_isize_f64_isize_e13c, GeneratedCode_isize_isize,
+    GeneratedCode_isize_isize_a07f, GeneratedCode_isize_isize_bd22, GeneratedCode_isize_isize_c73c,
+    GeneratedCode_isize_isize_f64_a5f0, GeneratedCode_isize_isize_f64_isize, GeneratedCode_isize_isize_isize,
+    GeneratedCode_u32_f32_f32_f32_f32, GeneratedCode_u32_f64_f64_f64_f64, GeneratedCode_u32_u32,
+    GeneratedCode_u32_u32_u32_f32_f64, GeneratedCode_u32_u32_u32_u32, GeneratedCode_u32_u32_u32_u32_u32,
+    GeneratedCode_u32_usize_usize_usize_usize, GeneratedCode_usize_usize, GeneratedCode_void_void_ptr,
+    GeneratedCode_void_void_ptr_8696, GeneratedCode_void_void_ptr_void_ptr,
+    GeneratedCode_void_void_ptr_void_ptr_void_ptr, internal_GeneratedCode_5aa81, internal_GeneratedCode_f6563,
 };
 use crate::src::handles::handles::{DirectHandle, Handle};
 use crate::src::objects::code::Code;
@@ -301,11 +301,8 @@ impl CallHelper<f64> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_f64::Generate(this as *mut RawMachineAssemblerTester_f64);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<f64, unsafe fn() -> f64>::internal_FromAddress_Isolate_ptr_usize_50195(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<f64, unsafe fn() -> f64>::internal_CallSandboxed_98d59(&raw mut fn_)
+            <internal_GeneratedCode_f6563<f64>>::internal_FromAddress_Isolate_ptr_usize_50195((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<f64>>::internal_CallSandboxed_98d59(&raw mut fn_)
     }
 
     #[inline]
@@ -410,8 +407,11 @@ impl CallHelper<*mut i32> {
     pub unsafe fn compiler_Call_27_98cdd(this: *mut Self) -> *mut i32 {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_i32_ptr::Generate(this as *mut RawMachineAssemblerTester_i32_ptr);
-        let mut fn_ = internal_GeneratedCode_f6563::<*mut i32, unsafe fn() -> *mut i32>::internal_FromAddress_Isolate_ptr_usize_48f43((*this).isolate_, entry);
-        internal_GeneratedCode_f6563::<*mut i32, unsafe fn() -> *mut i32>::internal_CallSandboxed_57d3f(&raw mut fn_)
+        let mut fn_ = <internal_GeneratedCode_f6563<*mut i32>>::internal_FromAddress_Isolate_ptr_usize_48f43(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_f6563<*mut i32>>::internal_CallSandboxed_57d3f(&raw mut fn_)
     }
 }
 
@@ -435,11 +435,8 @@ impl CallHelper<i32> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = ((**(this as *const *const CallHelper_vtable<i32>)).Generate)(this);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_FromAddress_Isolate_ptr_usize_095f4(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<i32, unsafe fn() -> i32>::internal_CallSandboxed_66bc5(&raw mut fn_)
+            <internal_GeneratedCode_f6563<i32>>::internal_FromAddress_Isolate_ptr_usize_095f4((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<i32>>::internal_CallSandboxed_66bc5(&raw mut fn_)
     }
 
     #[inline]
@@ -498,8 +495,11 @@ impl CallHelper<i32> {
     pub unsafe fn compiler_Call_isize_isize_27_85d77(this: *mut Self, args: isize) -> i32 {
         CSignature::VerifyParams_isize((*this).csig_);
         let entry: usize = ((**(this as *const *const CallHelper_vtable<i32>)).Generate)(this);
-        let mut fn_ = GeneratedCode_i32_isize::internal_FromAddress_Isolate_ptr_usize_7c671((*this).isolate_, entry);
-        GeneratedCode_i32_isize::internal_CallSandboxed_isize_9da92(&raw mut fn_, args)
+        let mut fn_ = <internal_GeneratedCode_5aa81<i32, isize>>::internal_FromAddress_Isolate_ptr_usize_7c671(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_5aa81<i32, isize>>::internal_CallSandboxed_isize_9da92(&raw mut fn_, args)
     }
 
     #[inline]
@@ -537,16 +537,22 @@ impl CallHelper<i32> {
     pub unsafe fn compiler_Call_u32_u32_27_8ccd1(this: *mut Self, args: u32) -> i32 {
         CSignature::VerifyParams_u32((*this).csig_);
         let entry: usize = ((**(this as *const *const CallHelper_vtable<i32>)).Generate)(this);
-        let mut fn_ = GeneratedCode_i32_u32::internal_FromAddress_Isolate_ptr_usize_51c9b((*this).isolate_, entry);
-        GeneratedCode_i32_u32::internal_CallSandboxed_u32_04d97(&raw mut fn_, args)
+        let mut fn_ = <internal_GeneratedCode_5aa81<i32, u32>>::internal_FromAddress_Isolate_ptr_usize_51c9b(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_5aa81<i32, u32>>::internal_CallSandboxed_u32_04d97(&raw mut fn_, args)
     }
 
     #[inline]
     pub unsafe fn compiler_Call_usize_usize_27_cc277(this: *mut Self, args: usize) -> i32 {
         CSignature::VerifyParams_usize((*this).csig_);
         let entry: usize = ((**(this as *const *const CallHelper_vtable<i32>)).Generate)(this);
-        let mut fn_ = GeneratedCode_i32_usize::internal_FromAddress_Isolate_ptr_usize_14be6((*this).isolate_, entry);
-        GeneratedCode_i32_usize::internal_CallSandboxed_usize_45cc7(&raw mut fn_, args)
+        let mut fn_ = <internal_GeneratedCode_5aa81<i32, usize>>::internal_FromAddress_Isolate_ptr_usize_14be6(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_5aa81<i32, usize>>::internal_CallSandboxed_usize_45cc7(&raw mut fn_, args)
     }
 
     #[inline]
@@ -639,8 +645,12 @@ impl CallHelper<i32> {
     pub unsafe fn compiler_Call_void_ptr_void_ptr_27_b67b6(this: *mut Self, args: *mut rt::c_void) -> i32 {
         CSignature::VerifyParams_void_ptr((*this).csig_);
         let entry: usize = ((**(this as *const *const CallHelper_vtable<i32>)).Generate)(this);
-        let mut fn_ = GeneratedCode_i32_void_ptr::internal_FromAddress_Isolate_ptr_usize_502c9((*this).isolate_, entry);
-        GeneratedCode_i32_void_ptr::internal_CallSandboxed_void_ptr_b0dd7(&raw mut fn_, args)
+        let mut fn_ =
+            <internal_GeneratedCode_5aa81<i32, *mut rt::c_void>>::internal_FromAddress_Isolate_ptr_usize_502c9(
+                (*this).isolate_,
+                entry,
+            );
+        <internal_GeneratedCode_5aa81<i32, *mut rt::c_void>>::internal_CallSandboxed_void_ptr_b0dd7(&raw mut fn_, args)
     }
 }
 
@@ -663,12 +673,11 @@ impl CallHelper<isize> {
     pub unsafe fn compiler_Call_27_c4de9(this: *mut Self) -> isize {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_isize::Generate(this as *mut RawMachineAssemblerTester_isize);
-        let mut fn_ =
-            internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_FromAddress_Isolate_ptr_usize_5e5fa(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<isize, unsafe fn() -> isize>::internal_CallSandboxed_95d25(&raw mut fn_)
+        let mut fn_ = <internal_GeneratedCode_f6563<isize>>::internal_FromAddress_Isolate_ptr_usize_5e5fa(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_f6563<isize>>::internal_CallSandboxed_95d25(&raw mut fn_)
     }
 
     #[inline]
@@ -1136,11 +1145,8 @@ impl CallHelper<i16> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_i16::Generate(this as *mut RawMachineAssemblerTester_i16);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<i16, unsafe fn() -> i16>::internal_FromAddress_Isolate_ptr_usize_8b2d8(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<i16, unsafe fn() -> i16>::internal_CallSandboxed_d799b(&raw mut fn_)
+            <internal_GeneratedCode_f6563<i16>>::internal_FromAddress_Isolate_ptr_usize_8b2d8((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<i16>>::internal_CallSandboxed_d799b(&raw mut fn_)
     }
 }
 
@@ -1164,11 +1170,8 @@ impl CallHelper<i8> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_i8::Generate(this as *mut RawMachineAssemblerTester_i8);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<i8, unsafe fn() -> i8>::internal_FromAddress_Isolate_ptr_usize_775be(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<i8, unsafe fn() -> i8>::internal_CallSandboxed_17daa(&raw mut fn_)
+            <internal_GeneratedCode_f6563<i8>>::internal_FromAddress_Isolate_ptr_usize_775be((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<i8>>::internal_CallSandboxed_17daa(&raw mut fn_)
     }
 }
 
@@ -1192,11 +1195,8 @@ impl CallHelper<u8> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_u8::Generate(this as *mut RawMachineAssemblerTester_u8);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<u8, unsafe fn() -> u8>::internal_FromAddress_Isolate_ptr_usize_f5089(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<u8, unsafe fn() -> u8>::internal_CallSandboxed_77635(&raw mut fn_)
+            <internal_GeneratedCode_f6563<u8>>::internal_FromAddress_Isolate_ptr_usize_f5089((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<u8>>::internal_CallSandboxed_77635(&raw mut fn_)
     }
 }
 
@@ -1220,11 +1220,8 @@ impl CallHelper<u32> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = ((**(this as *const *const CallHelper_vtable<u32>)).Generate)(this);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<u32, unsafe fn() -> u32>::internal_FromAddress_Isolate_ptr_usize_e2862(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<u32, unsafe fn() -> u32>::internal_CallSandboxed_b6f34(&raw mut fn_)
+            <internal_GeneratedCode_f6563<u32>>::internal_FromAddress_Isolate_ptr_usize_e2862((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<u32>>::internal_CallSandboxed_b6f34(&raw mut fn_)
     }
 
     #[inline]
@@ -1322,12 +1319,11 @@ impl CallHelper<usize> {
     pub unsafe fn compiler_Call_27_963fe(this: *mut Self) -> usize {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_usize::Generate(this as *mut RawMachineAssemblerTester_usize);
-        let mut fn_ =
-            internal_GeneratedCode_f6563::<usize, unsafe fn() -> usize>::internal_FromAddress_Isolate_ptr_usize_42632(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<usize, unsafe fn() -> usize>::internal_CallSandboxed_27427(&raw mut fn_)
+        let mut fn_ = <internal_GeneratedCode_f6563<usize>>::internal_FromAddress_Isolate_ptr_usize_42632(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_f6563<usize>>::internal_CallSandboxed_27427(&raw mut fn_)
     }
 
     #[inline]
@@ -1359,11 +1355,8 @@ impl CallHelper<u16> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize = RawMachineAssemblerTester_u16::Generate(this as *mut RawMachineAssemblerTester_u16);
         let mut fn_ =
-            internal_GeneratedCode_f6563::<u16, unsafe fn() -> u16>::internal_FromAddress_Isolate_ptr_usize_cfaf8(
-                (*this).isolate_,
-                entry,
-            );
-        internal_GeneratedCode_f6563::<u16, unsafe fn() -> u16>::internal_CallSandboxed_b1177(&raw mut fn_)
+            <internal_GeneratedCode_f6563<u16>>::internal_FromAddress_Isolate_ptr_usize_cfaf8((*this).isolate_, entry);
+        <internal_GeneratedCode_f6563<u16>>::internal_CallSandboxed_b1177(&raw mut fn_)
     }
 }
 
@@ -1387,14 +1380,11 @@ impl CallHelper<Tagged_Object> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize =
             RawMachineAssemblerTester_Tagged_Object::Generate(this as *mut RawMachineAssemblerTester_Tagged_Object);
-        let mut fn_ =
-            internal_GeneratedCode_f6563::<usize, unsafe fn() -> usize>::internal_FromAddress_Isolate_ptr_usize_42632(
-                (*this).isolate_,
-                entry,
-            );
-        Tagged_Object::new_usize(
-            internal_GeneratedCode_f6563::<usize, unsafe fn() -> usize>::internal_CallSandboxed_27427(&raw mut fn_),
-        )
+        let mut fn_ = <internal_GeneratedCode_f6563<usize>>::internal_FromAddress_Isolate_ptr_usize_42632(
+            (*this).isolate_,
+            entry,
+        );
+        Tagged_Object::new_usize(<internal_GeneratedCode_f6563<usize>>::internal_CallSandboxed_27427(&raw mut fn_))
     }
 
     #[inline]
@@ -1402,8 +1392,14 @@ impl CallHelper<Tagged_Object> {
         CSignature::VerifyParams_i32((*this).csig_);
         let entry: usize =
             RawMachineAssemblerTester_Tagged_Object::Generate(this as *mut RawMachineAssemblerTester_Tagged_Object);
-        let mut fn_ = GeneratedCode_usize_i32::internal_FromAddress_Isolate_ptr_usize_c5aee((*this).isolate_, entry);
-        Tagged_Object::new_usize(GeneratedCode_usize_i32::internal_CallSandboxed_i32_400d5(&raw mut fn_, args))
+        let mut fn_ = <internal_GeneratedCode_5aa81<usize, i32>>::internal_FromAddress_Isolate_ptr_usize_c5aee(
+            (*this).isolate_,
+            entry,
+        );
+        Tagged_Object::new_usize(<internal_GeneratedCode_5aa81<usize, i32>>::internal_CallSandboxed_i32_400d5(
+            &raw mut fn_,
+            args,
+        ))
     }
 }
 
@@ -1427,10 +1423,11 @@ impl CallHelper<*mut rt::c_void> {
         CSignature::VerifyParams((*this).csig_);
         let entry: usize =
             RawMachineAssemblerTester_void_ptr::Generate(this as *mut RawMachineAssemblerTester_void_ptr);
-        let mut fn_ = internal_GeneratedCode_f6563::<*mut rt::c_void, unsafe fn() -> *mut rt::c_void>::internal_FromAddress_Isolate_ptr_usize_b87d4((*this).isolate_, entry);
-        internal_GeneratedCode_f6563::<*mut rt::c_void, unsafe fn() -> *mut rt::c_void>::internal_CallSandboxed_60827(
-            &raw mut fn_,
-        )
+        let mut fn_ = <internal_GeneratedCode_f6563<*mut rt::c_void>>::internal_FromAddress_Isolate_ptr_usize_b87d4(
+            (*this).isolate_,
+            entry,
+        );
+        <internal_GeneratedCode_f6563<*mut rt::c_void>>::internal_CallSandboxed_60827(&raw mut fn_)
     }
 }
 

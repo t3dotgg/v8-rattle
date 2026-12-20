@@ -42,8 +42,8 @@ use crate::src::objects::map::Map;
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball::{Boolean, Undefined};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_99ae, Tagged_HeapObject, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_String_, TaggedMember_e0a6};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember};
 
 impl JSSegments {
     // Include the non-inl header before the rest of the headers.
@@ -52,7 +52,9 @@ impl JSSegments {
 
     /// SegmentIterator accessors.
     #[inline]
-    pub unsafe fn icu_iterator_with_text(this: *const Self) -> Tagged_99ae {
+    pub unsafe fn icu_iterator_with_text(
+        this: *const Self,
+    ) -> internal_Tagged_c3d49<CppGCManaged<IcuBreakIteratorWithText>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<
             CppGCManaged<IcuBreakIteratorWithText>,
             CppGCManaged<IcuBreakIteratorWithText>,
@@ -60,8 +62,12 @@ impl JSSegments {
     }
 
     #[inline]
-    pub unsafe fn set_icu_iterator_with_text(this: *mut Self, value: Tagged_99ae, mode: WriteBarrierMode) {
-        TaggedMember_e0a6::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_iterator_with_text(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<CppGCManaged<IcuBreakIteratorWithText>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_iterator_with_text_,
             &raw mut (*this).base.base.base,
             value,
@@ -70,17 +76,13 @@ impl JSSegments {
     }
 
     #[inline]
-    pub unsafe fn raw_string(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn raw_string(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).raw_string_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_raw_string(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_raw_string(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).raw_string_,
             &raw mut (*this).base.base.base,
             value,
@@ -126,9 +128,7 @@ impl JSSegments {
             CppGCManaged::<IcuBreakIteratorWithText>::Create_shared_ptr_IcuBreakIteratorWithText(
                 isolate,
                 0,
-                shared_ptr::<IcuBreakIteratorWithText, *mut IcuBreakIteratorWithText>::__Cr_new_T_d58d3(
-                    iterator_with_text,
-                ),
+                <shared_ptr<IcuBreakIteratorWithText>>::__Cr_new_T_d58d3(iterator_with_text),
                 allocation_type::kYoung,
             ),
         );
@@ -339,8 +339,8 @@ impl JSSegments {
 #[derive(Clone, Copy)]
 pub struct JSSegments {
     pub base: JSObject,
-    pub icu_iterator_with_text_: TaggedMember_e0a6,
-    pub raw_string_: TaggedMember_String_,
+    pub icu_iterator_with_text_: TaggedMember<CppGCManaged<IcuBreakIteratorWithText>>,
+    pub raw_string_: TaggedMember<String_>,
     pub flags_: SmiBitFieldMember<JSSegments_Flags>,
 }
 

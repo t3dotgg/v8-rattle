@@ -33,7 +33,7 @@ use crate::src::objects::casting::{
     internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::cell::Cell;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::foreign::Foreign;
 use crate::src::objects::hash_table::{ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape};
@@ -44,12 +44,8 @@ use crate::src::objects::module::{Module, Module_InState_SyntheticModule_1_2_3_5
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball_predicates::{IsTheHole, IsUndefined_Tagged_HeapObject};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_JSPromise_Undefined, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{
-    TaggedMember_FixedArray, TaggedMember_Foreign, TaggedMember_Object, TaggedMember_String_,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_JSPromise_Undefined, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 
 impl SyntheticModule {
     // Include the non-inl header before the rest of the headers.
@@ -57,17 +53,13 @@ impl SyntheticModule {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn name(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).name_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_name(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_name(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).name_,
             &raw mut (*this).base.base,
             value,
@@ -76,17 +68,13 @@ impl SyntheticModule {
     }
 
     #[inline]
-    pub unsafe fn export_names(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn export_names(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).export_names_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_export_names(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_export_names(this: *mut Self, value: internal_Tagged_c3d49<FixedArray>, mode: WriteBarrierMode) {
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).export_names_,
             &raw mut (*this).base.base,
             value,
@@ -95,17 +83,13 @@ impl SyntheticModule {
     }
 
     #[inline]
-    pub unsafe fn evaluation_steps(this: *const Self) -> internal_Tagged_c3d49<Foreign, Tagged_HeapObject> {
+    pub unsafe fn evaluation_steps(this: *const Self) -> internal_Tagged_c3d49<Foreign> {
         (*this).evaluation_steps_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_evaluation_steps(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Foreign, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_evaluation_steps(this: *mut Self, value: internal_Tagged_c3d49<Foreign>, mode: WriteBarrierMode) {
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).evaluation_steps_,
             &raw mut (*this).base.base,
             value,
@@ -120,7 +104,7 @@ impl SyntheticModule {
 
     #[inline]
     pub unsafe fn set_host_defined_options(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(
+        <TaggedMember<Object>>::store_Tagged_Object(
             &raw mut (*this).host_defined_options_,
             &raw mut (*this).base.base,
             value,
@@ -280,9 +264,9 @@ impl SyntheticModule {
             let cell = DirectHandle::<Cell>::internal_new_T_674_f08ef(Factory::NewCell(Isolate::factory(isolate)));
             let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         export_names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -392,8 +376,8 @@ impl SyntheticModule {
 #[derive(Clone, Copy)]
 pub struct SyntheticModule {
     pub base: Module,
-    pub name_: TaggedMember_String_,
-    pub export_names_: TaggedMember_FixedArray,
-    pub evaluation_steps_: TaggedMember_Foreign,
-    pub host_defined_options_: TaggedMember_Object,
+    pub name_: TaggedMember<String_>,
+    pub export_names_: TaggedMember<FixedArray>,
+    pub evaluation_steps_: TaggedMember<Foreign>,
+    pub host_defined_options_: TaggedMember<Object>,
 }

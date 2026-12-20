@@ -10,11 +10,11 @@
 
 use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_0b41, __in_out_result_1878, __in_out_result_39a3, __in_out_result_3c2d,
-    __in_out_result_5d65, __in_out_result_9bb8,
+    __in_out_result_5d65, __in_out_result_9bb8, __in_out_result_const_string_ptr_string_ptr,
 };
-use crate::lib::__iterator::reverse_iterator::reverse_iterator;
+use crate::lib::__iterator::reverse_iterator::reverse_iterator___wrap_iter_string_ptr;
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::torque::ast::{ClassFieldExpression, ConditionalAnnotation, Declaration};
 use crate::src::torque::copies::lib::__algorithm::copy::{
     __copy_1670, __copy_1915, __copy_6102, __copy_638c, __copy_7c84, __copy_bdd7, __copy_c4f8,
@@ -25,12 +25,12 @@ use crate::src::torque::types::{Field, TypeChecker, VisitResult};
 
 #[inline]
 pub unsafe fn __copy_n_52ce(
-    __first: *const string,
+    __first: *const basic_string<i8>,
     __n: isize,
-    __result: *mut string,
-) -> __in_out_result<*const string, *mut string> {
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_const_string_ptr_string_ptr {
     if __n <= 0 {
-        return __in_out_result::<*const string, *mut string> { __in_: __first, __out_: __result };
+        return __in_out_result_const_string_ptr_string_ptr { __in_: __first, __out_: __result };
     }
     __copy_const_string_ptr_b06e(__first, __first.offset(__n), __result)
 }
@@ -127,9 +127,9 @@ pub unsafe fn __copy_n_ecfc(
 
 #[inline]
 pub unsafe fn __copy_n_5c6f(
-    __first: reverse_iterator<__wrap_iter<*mut string>>,
+    __first: reverse_iterator___wrap_iter_string_ptr,
     __n: isize,
-    __result: *mut string,
+    __result: *mut basic_string<i8>,
 ) -> __in_out_result_9bb8 {
     if __n <= 0 {
         return __in_out_result_9bb8 { __in_: __first, __out_: __result };

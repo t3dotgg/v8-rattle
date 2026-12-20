@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_61aa_261aa, make_unique_T_712};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::wasm::wasm_constants::kVoidCode;
 use crate::src::wasm::wasm_opcodes::{kExprBr, kExprEnd, kExprI32Const, kExprLoop};
 use crate::test_::common::wasm::wasm_run_utils::{WasmRunnerBase, test_execution_tier, wasm_CommonWasmRunner_43501};
@@ -96,11 +96,11 @@ pub static LiftoffForFuzzingTest_MaxSteps_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_LiftoffForFuzzingTest_MaxSteps_Test_test_info_() {
     *LiftoffForFuzzingTest_MaxSteps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_61aa_261aa);
-        string::ctor_0(t_1.p(), c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"LiftoffForFuzzingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MaxSteps".as_ptr(),
@@ -110,7 +110,7 @@ pub unsafe fn start_LiftoffForFuzzingTest_MaxSteps_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/liftoff-for-fuzzing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

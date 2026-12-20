@@ -238,13 +238,13 @@ pub unsafe fn Align(n: usize, m: usize) -> usize { n.wrapping_add(m).wrapping_su
 /// can compute offsets).
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, const N: usize> {
+pub struct LayoutImpl<StaticSizeSeq, RuntimeSizeSeq, const N: usize = 1> {
     /// Arguments of `Layout::Partial()` or `Layout::Layout()`.
     pub size_: [usize; N],
     pub _of: std::marker::PhantomData<(StaticSizeSeq, RuntimeSizeSeq)>,
 }
 
-pub type LayoutImpl_2625 = LayoutImpl<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>, 1>;
+pub type LayoutImpl_2625 = LayoutImpl<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>>;
 
 pub type LayoutImpl_68a0 = LayoutImpl<__Cr_integer_sequence_b668b<usize>, __Cr_integer_sequence_9525d<usize>, 2>;
 
@@ -457,15 +457,12 @@ impl LayoutImpl_68a0 {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct LayoutWithStaticSizes<StaticSizeSeq, T, const N: usize> {
+pub struct LayoutWithStaticSizes<StaticSizeSeq, T = __Cr_integer_sequence_b4991<usize>, const N: usize = 1> {
     pub base: LayoutImpl<StaticSizeSeq, T, N>,
     pub _of: std::marker::PhantomData<(StaticSizeSeq, T)>,
 }
 
-pub type LayoutWithStaticSizes_8726 =
-    LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>, __Cr_integer_sequence_b4991<usize>, 1>;
-
-impl LayoutWithStaticSizes_8726 {
+impl LayoutWithStaticSizes<__Cr_integer_sequence_092f5<usize>> {
     #[inline]
     pub unsafe fn new() -> Self { Self { base: LayoutImpl_2625::new(), _of: std::marker::PhantomData } }
 }

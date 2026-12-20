@@ -58,7 +58,7 @@ pub struct StackTrace {
 pub type StackTrace_StackTraceOptions = u32;
 impl StackTrace {
     pub const kLineNumber: StackTrace_StackTraceOptions = 1;
-    pub const kColumnOffset: StackTrace_StackTraceOptions = (1 << 1) | StackTrace::kLineNumber;
+    pub const kColumnOffset: StackTrace_StackTraceOptions = (1 << 1) | Self::kLineNumber;
     pub const kScriptName: StackTrace_StackTraceOptions = 1 << 2;
     pub const kFunctionName: StackTrace_StackTraceOptions = 1 << 3;
     pub const kIsEval: StackTrace_StackTraceOptions = 1 << 4;
@@ -67,9 +67,9 @@ impl StackTrace {
     pub const kScriptId: StackTrace_StackTraceOptions = 1 << 7;
     pub const kExposeFramesAcrossSecurityOrigins: StackTrace_StackTraceOptions = 1 << 8;
     pub const kOverview: StackTrace_StackTraceOptions =
-        StackTrace::kLineNumber | StackTrace::kColumnOffset | StackTrace::kScriptName | StackTrace::kFunctionName;
+        Self::kLineNumber | Self::kColumnOffset | Self::kScriptName | Self::kFunctionName;
     pub const kDetailed: StackTrace_StackTraceOptions =
-        StackTrace::kOverview | StackTrace::kIsEval | StackTrace::kIsConstructor | StackTrace::kScriptNameOrSourceURL;
+        Self::kOverview | Self::kIsEval | Self::kIsConstructor | Self::kScriptNameOrSourceURL;
 }
 
 #[repr(C)]

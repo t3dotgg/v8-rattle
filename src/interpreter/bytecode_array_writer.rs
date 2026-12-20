@@ -25,6 +25,7 @@ use crate::src::interpreter::bytecode_jump_table::BytecodeJumpTable;
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLoopHeader};
 use crate::src::interpreter::bytecode_node::BytecodeNode;
 use crate::src::interpreter::bytecode_operands::{implicit_register_use, operand_scale, operand_size};
+use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
 use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
 use crate::src::interpreter::handler_table_builder::HandlerTableBuilder;
@@ -147,7 +148,11 @@ impl BytecodeArrayWriter {
             return;
         }
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(this, BytecodeNode::bytecode(node), (*BytecodeNode::source_info(node)).is_valid());
+        Self::MaybeElideLastBytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
         Self::UpdateSourcePositionTable(this, node);
         Self::EmitBytecode(this, node);
     }
@@ -158,7 +163,11 @@ impl BytecodeArrayWriter {
             return;
         }
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(this, BytecodeNode::bytecode(node), (*BytecodeNode::source_info(node)).is_valid());
+        Self::MaybeElideLastBytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
         Self::UpdateSourcePositionTable(this, node);
         Self::EmitJump(this, node, label);
     }
@@ -169,7 +178,11 @@ impl BytecodeArrayWriter {
             return;
         }
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(this, BytecodeNode::bytecode(node), (*BytecodeNode::source_info(node)).is_valid());
+        Self::MaybeElideLastBytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
         Self::UpdateSourcePositionTable(this, node);
         Self::EmitJumpLoop(this, node, loop_header);
     }
@@ -177,7 +190,11 @@ impl BytecodeArrayWriter {
     pub unsafe fn WriteSwitch(this: *mut Self, node: *mut BytecodeNode, jump_table: *mut BytecodeJumpTable) {
         rt::check!(!(*this).exit_seen_in_block_, V8_Fatal, c"!exit_seen_in_block_");
         Self::UpdateExitSeenInBlock(this, BytecodeNode::bytecode(node));
-        Self::MaybeElideLastBytecode(this, BytecodeNode::bytecode(node), (*BytecodeNode::source_info(node)).is_valid());
+        Self::MaybeElideLastBytecode(
+            this,
+            BytecodeNode::bytecode(node),
+            BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)),
+        );
         Self::UpdateSourcePositionTable(this, node);
         Self::EmitSwitch(this, node, jump_table);
     }
@@ -256,13 +273,13 @@ impl BytecodeArrayWriter {
     pub unsafe fn UpdateSourcePositionTable(this: *mut Self, node: *const BytecodeNode) {
         let bytecode_offset = ZoneVector::<u8>::size(Self::bytecodes(this)) as i32;
         let source_info = BytecodeNode::source_info(node);
-        if (*source_info).is_valid() {
+        if BytecodeSourceInfo::is_valid(source_info) {
             SourcePositionTableBuilder::AddPosition(
                 Self::source_position_table_builder(this),
                 bytecode_offset as usize,
-                SourcePosition::new((*source_info).source_position(), SourcePosition::kNotInlined),
-                (*source_info).is_statement(),
-                (*source_info).is_breakable(),
+                SourcePosition::new(BytecodeSourceInfo::source_position(source_info), SourcePosition::kNotInlined),
+                BytecodeSourceInfo::is_statement(source_info),
+                BytecodeSourceInfo::is_breakable(source_info),
             );
         }
     }
@@ -309,11 +326,12 @@ impl BytecodeArrayWriter {
     /// C++ appends byte by byte and asks for room each time. Here the room is there before, so a bytecode with two operands takes 30 instructions and not 120.
     pub unsafe fn EmitBytecode(this: *mut Self, node: *const BytecodeNode) {
         let bytes: *mut ZoneVector<u8> = &raw mut (*this).bytecodes_;
-        if ((*bytes).capacity_ as usize).wrapping_sub((*bytes).end_ as usize) < LARGEST {
-            let size = ((*bytes).end_ as usize).wrapping_sub((*bytes).data_ as usize);
+        let address = |p| rt::Pointer::address(p) as usize;
+        if address((*bytes).capacity_).wrapping_sub(address((*bytes).end_)) < LARGEST {
+            let size = address((*bytes).end_).wrapping_sub(address((*bytes).data_));
             ZoneVector::<u8>::internal_reserve_usize_5e1d3(bytes, size.wrapping_add(LARGEST));
         }
-        let mut to = (*bytes).end_;
+        let mut to = rt::Pointer::address((*bytes).end_);
         let (bytecode, scale) = ((*node).bytecode_, (*node).operand_scale_);
         if scale != operand_scale::kSingle {
             *to = Bytecodes::OperandScaleToPrefixBytecode(scale) as u8;
@@ -321,14 +339,14 @@ impl BytecodeArrayWriter {
         }
         *to = bytecode as u8;
         to = to.add(1);
-        let sizes = Bytecodes::GetOperandSizes(bytecode, scale);
+        let sizes = rt::Pointer::address(Bytecodes::GetOperandSizes(bytecode, scale));
         let operands = (&raw const (*node).operands_).cast::<u32>();
         for i in 0..(*node).operand_count_ as isize {
             // An operand's size is its number of bytes. What these four are too many the next operand overwrites.
             to.cast::<u32>().write_unaligned(*operands.offset(i));
             to = to.add(*sizes.offset(i) as usize);
         }
-        (*bytes).end_ = to;
+        (*bytes).end_ = to.into();
     }
 }
 

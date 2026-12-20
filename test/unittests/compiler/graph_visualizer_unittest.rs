@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_e71b_de71b, make_unique_T_712, unique_ptr_361e, unique_ptr_394f, unique_ptr_9f6f, unique_ptr_b038,
     unique_ptr_b075,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::machine_type::machine_representation;
@@ -41,7 +41,7 @@ pub unsafe fn start_dummy_operator1() {
     Operator::ctor(
         dummy_operator1.p(),
         IrOpcode::kParameter as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"dummy".as_ptr(),
         1,
         0,
@@ -58,7 +58,7 @@ pub unsafe fn start_dummy_operator6() {
     Operator::ctor(
         dummy_operator6.p(),
         IrOpcode::kParameter as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoWrite),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoWrite),
         c"dummy".as_ptr(),
         6,
         0,
@@ -159,11 +159,11 @@ pub static GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_test_info_
 
 pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_test_info_() {
     *GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9f6f);
-        string::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeWithNullInputReachableFromEnd".as_ptr(),
@@ -173,7 +173,7 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromEnd_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -305,11 +305,11 @@ pub static GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_test_inf
 
 pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_test_info_() {
     *GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e71b_de71b);
-        string::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeWithNullControlReachableFromEnd".as_ptr(),
@@ -319,7 +319,7 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromEnd_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -451,11 +451,11 @@ pub static GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_test_inf
 
 pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_test_info_() {
     *GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b038);
-        string::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeWithNullInputReachableFromStart".as_ptr(),
@@ -465,7 +465,7 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullInputReachableFromStart_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -591,11 +591,11 @@ pub static GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_test_i
 
 pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_test_info_() {
     *GraphVisualizerTest_NodeWithNullControlReachableFromStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_394f);
-        string::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeWithNullControlReachableFromStart".as_ptr(),
@@ -605,7 +605,7 @@ pub unsafe fn start_GraphVisualizerTest_NodeWithNullControlReachableFromStart_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -742,11 +742,11 @@ pub static GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_test_in
 
 pub unsafe fn start_GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_test_info_() {
     *GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_361e);
-        string::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeNetworkOfDummiesReachableFromEnd".as_ptr(),
@@ -756,7 +756,7 @@ pub unsafe fn start_GraphVisualizerTest_NodeNetworkOfDummiesReachableFromEnd_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -863,11 +863,11 @@ pub static GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_() {
     *GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b075);
-        string::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GraphVisualizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestSourceIdAssigner".as_ptr(),
@@ -877,7 +877,7 @@ pub unsafe fn start_GraphVisualizerTest_TestSourceIdAssigner_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/graph-visualizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

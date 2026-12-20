@@ -434,7 +434,9 @@ impl MachineType {
             c_type_info_type::kInt32 => return Self::Int32(),
             c_type_info_type::kUint32 => return Self::Uint32(),
             c_type_info_type::kInt64 => return Self::Int64(),
-            c_type_info_type::kAny => return Self::Int64(),
+            c_type_info_type::kAny => {
+                return Self::Int64();
+            }
             c_type_info_type::kUint64 => return Self::Uint64(),
             c_type_info_type::kFloat32 => return Self::Float32(),
             c_type_info_type::kFloat64 => return Self::Float64(),

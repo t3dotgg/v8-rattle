@@ -60,7 +60,7 @@ use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc6
 use crate::lib::__memory::valid_range::{__Cr___assume_valid_range_T_T_56_04ffb, __Cr___assume_valid_range_T_T_56_eac0f};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::invoke::{__invoke_Lambda_ref_string_view_ref_88, __invoke___identity_ref};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[inline]
@@ -102,16 +102,16 @@ pub unsafe fn __find_if_4c55(
 
 #[inline]
 pub unsafe fn __find_if_const_string_ptr_9544(
-    mut __first: *const string,
-    mut __last: *const string,
+    mut __first: *const basic_string<i8>,
+    mut __last: *const basic_string<i8>,
     __pred: *mut __find_generic_const_string_ptr_7c73_Lambda,
     __proj: __identity,
-) -> *const string {
-    __Cr___assume_valid_range_T_T_56_04ffb::<*const string>(&raw mut __first, &raw mut __last);
+) -> *const basic_string<i8> {
+    __Cr___assume_valid_range_T_T_56_04ffb::<*const basic_string<i8>>(&raw mut __first, &raw mut __last);
     while __first != __last {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_c55db(
             __pred,
-            __invoke___identity_ref::<*const string>(__proj, __first),
+            __invoke___identity_ref::<*const basic_string<i8>>(__proj, __first),
         ) {
             break;
         }
@@ -268,20 +268,20 @@ pub unsafe fn __find_if_5309(
 
 #[inline]
 pub unsafe fn __find_if_7d4d(
-    mut __first: __wrap_iter<*const string>,
-    mut __last: __wrap_iter<*const string>,
+    mut __first: __wrap_iter<*const basic_string<i8>>,
+    mut __last: __wrap_iter<*const basic_string<i8>>,
     __pred: *mut ContainsFlag_Lambda,
     __proj: __identity,
-) -> __wrap_iter<*const string> {
-    __Cr___assume_valid_range_T_T_56_eac0f::<*const string>(&raw mut __first, &raw mut __last);
-    while !__Cr_op_eq_T_T_1f82b::<string>(__first, __last) {
+) -> __wrap_iter<*const basic_string<i8>> {
+    __Cr___assume_valid_range_T_T_56_eac0f::<*const basic_string<i8>>(&raw mut __first, &raw mut __last);
+    while !__Cr_op_eq_T_T_1f82b::<basic_string<i8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_7c615(
             __pred,
-            __invoke___identity_ref::<*const string>(__proj, __first.op_deref()),
+            __invoke___identity_ref::<*const basic_string<i8>>(__proj, __first.op_deref()),
         ) {
             break;
         }
-        __wrap_iter::<*const string>::__Cr_op_inc_9f5ff(&raw mut __first);
+        __wrap_iter::<*const basic_string<i8>>::__Cr_op_inc_9f5ff(&raw mut __first);
     }
     __first
 }
@@ -448,100 +448,100 @@ pub unsafe fn __find_if_8e3b(
 
 #[inline]
 pub unsafe fn __find_if_90f2(
-    mut __first: __wrap_iter<*mut string>,
-    mut __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    mut __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_477,
     __proj: *mut __identity,
-) -> __wrap_iter<*mut string> {
-    __Cr___assume_valid_range_T_T_56_eac0f::<*mut string>(&raw mut __first, &raw mut __last);
-    while !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+) -> __wrap_iter<*mut basic_string<i8>> {
+    __Cr___assume_valid_range_T_T_56_eac0f::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6951d(
             __pred,
-            __invoke___identity_ref::<*mut string>(*__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(*__proj, __first.op_deref()),
         ) {
             break;
         }
-        __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
 
 #[inline]
 pub unsafe fn __find_if_3e0b(
-    mut __first: __wrap_iter<*mut string>,
-    mut __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    mut __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_call_Lambda_495,
     __proj: __identity,
-) -> __wrap_iter<*mut string> {
-    __Cr___assume_valid_range_T_T_56_eac0f::<*mut string>(&raw mut __first, &raw mut __last);
-    while !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+) -> __wrap_iter<*mut basic_string<i8>> {
+    __Cr___assume_valid_range_T_T_56_eac0f::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_328fc(
             __pred,
-            __invoke___identity_ref::<*mut string>(__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(__proj, __first.op_deref()),
         ) {
             break;
         }
-        __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
 
 #[inline]
 pub unsafe fn __find_if_ccd6(
-    mut __first: __wrap_iter<*mut string>,
-    mut __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    mut __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_call_Lambda_500,
     __proj: *mut __identity,
-) -> __wrap_iter<*mut string> {
-    __Cr___assume_valid_range_T_T_56_eac0f::<*mut string>(&raw mut __first, &raw mut __last);
-    while !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+) -> __wrap_iter<*mut basic_string<i8>> {
+    __Cr___assume_valid_range_T_T_56_eac0f::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_ca84b(
             __pred,
-            __invoke___identity_ref::<*mut string>(*__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(*__proj, __first.op_deref()),
         ) {
             break;
         }
-        __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
 
 #[inline]
 pub unsafe fn __find_if_ed06(
-    mut __first: __wrap_iter<*mut string>,
-    mut __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    mut __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_582,
     __proj: *mut __identity,
-) -> __wrap_iter<*mut string> {
-    __Cr___assume_valid_range_T_T_56_eac0f::<*mut string>(&raw mut __first, &raw mut __last);
-    while !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+) -> __wrap_iter<*mut basic_string<i8>> {
+    __Cr___assume_valid_range_T_T_56_eac0f::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_6b1b8(
             __pred,
-            __invoke___identity_ref::<*mut string>(*__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(*__proj, __first.op_deref()),
         ) {
             break;
         }
-        __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
 
 #[inline]
 pub unsafe fn __find_if_2e33(
-    mut __first: __wrap_iter<*mut string>,
-    mut __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    mut __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_586,
     __proj: *mut __identity,
-) -> __wrap_iter<*mut string> {
-    __Cr___assume_valid_range_T_T_56_eac0f::<*mut string>(&raw mut __first, &raw mut __last);
-    while !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+) -> __wrap_iter<*mut basic_string<i8>> {
+    __Cr___assume_valid_range_T_T_56_eac0f::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_string_ref_Lambda_ref_string_ref_88_652f3(
             __pred,
-            __invoke___identity_ref::<*mut string>(*__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(*__proj, __first.op_deref()),
         ) {
             break;
         }
-        __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     __first
 }
@@ -662,37 +662,37 @@ pub unsafe fn find_if_be8c(
 
 #[inline]
 pub unsafe fn find_if_bad4(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_call_Lambda_495,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     __find_if_3e0b(__first, __last, __pred, rt::zeroed!(__identity))
 }
 
 #[inline]
 pub unsafe fn find_if_9435(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __pred: *mut SanitizeD8Flags_Lambda_call_Lambda_500,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     __find_if_ccd6(__first, __last, __pred, &mut rt::zeroed!(__identity))
 }
 
 #[inline]
 pub unsafe fn __Cr_find_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_ptr___wrap_iter_string_ptr_L_a7fe5(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __pred: SanitizeD8Flags_Lambda_582,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     __find_if_ed06(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
 }
 
 #[inline]
 pub unsafe fn __Cr_find_if___wrap_iter_string_ptr_Lambda___wrap_iter_string_ptr___wrap_iter_string_ptr_L_9f9e0(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     mut __pred: SanitizeD8Flags_Lambda_586,
-) -> __wrap_iter<*mut string> {
+) -> __wrap_iter<*mut basic_string<i8>> {
     __find_if_2e33(__first, __last, &raw mut __pred, &mut rt::zeroed!(__identity))
 }
 

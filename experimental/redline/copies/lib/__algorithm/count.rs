@@ -12,7 +12,7 @@
 use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__type_traits::invoke::__invoke___identity_ref;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 
 /// generic implementation
 #[inline]
@@ -34,20 +34,20 @@ pub unsafe fn __count_e337(
 
 #[inline]
 pub unsafe fn __count_3377(
-    mut __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    mut __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __value: *const [i8; 18],
     __proj: __identity,
 ) -> isize {
     let mut r: isize = 0;
-    while !__Cr_op_eq_T_T_bc68b::<string>(__first, __last) {
+    while !__Cr_op_eq_T_T_bc68b::<basic_string<i8>>(__first, __last) {
         if op_eq_i8_char_traits_i8_allocator_i8(
-            __invoke___identity_ref::<*mut string>(__proj, __first.op_deref()),
+            __invoke___identity_ref::<*mut basic_string<i8>>(__proj, __first.op_deref()),
             __value as *const i8,
         ) {
             r = r.wrapping_add(1);
         }
-        __wrap_iter::<*mut string>::__Cr_op_inc_0be8d(&raw mut __first);
+        __wrap_iter::<*mut basic_string<i8>>::__Cr_op_inc_0be8d(&raw mut __first);
     }
     r
 }
@@ -64,8 +64,8 @@ pub unsafe fn count___wrap_iter_const_i8_ptr_i8(
 
 #[inline]
 pub unsafe fn count___wrap_iter_string_ptr_i8_array(
-    __first: __wrap_iter<*mut string>,
-    __last: __wrap_iter<*mut string>,
+    __first: __wrap_iter<*mut basic_string<i8>>,
+    __last: __wrap_iter<*mut basic_string<i8>>,
     __value: *const [i8; 18],
 ) -> isize {
     let proj = rt::room!(__identity);

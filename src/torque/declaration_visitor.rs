@@ -9,14 +9,14 @@ use crate::copies::lib::__ostream::basic_ostream::{
 };
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__vector::vector::{
     GenericParameters, __Cr_vector_Identifier_ptr_91199, vector_Declarable_ptr, vector_Declaration_ptr,
     vector_GenericCallable_ptr, vector_Namespace_ptr, vector_TypeExpression_ptr, vector_const_Type_ptr,
     vector_optional_const_Type_ptr, vector_unique_ptr_Declarable,
 };
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{FatalNoSecurityImpact, kUnimplementedCodeMessage};
@@ -50,16 +50,16 @@ use crate::src::torque::utils::{
 };
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
-pub unsafe fn GetOrCreateNamespace(name: *const string) -> *mut Namespace {
+pub unsafe fn GetOrCreateNamespace(name: *const basic_string<i8>) -> *mut Namespace {
     let mut existing_namespaces = rt::room!(vector_Namespace_ptr);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, QualifiedName);
         rt::temp!(t_1, vector_Declarable_ptr);
         FilterDeclarables_Namespace(&raw mut existing_namespaces, {
             rt::ok!(Declarations::TryLookupShallow(t_1.p(), {
                 QualifiedName::ctor(t_2.p(), {
-                    string::__Cr_ctor_string_ref_366d5(t_3.p(), name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), name);
                     t_3.live()
                 });
                 t_2.live()
@@ -203,10 +203,10 @@ impl DeclarationVisitor {
 
     pub unsafe fn CreateBuiltin(
         decl: *mut BuiltinDeclaration,
-        external_name: *mut string,
-        readable_name: *mut string,
+        external_name: *mut basic_string<i8>,
+        readable_name: *mut basic_string<i8>,
         signature: *mut Signature,
-        use_counter_name: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        use_counter_name: *mut optional_string,
         body: __Cr_optional_15d95<*mut Statement>,
     ) -> *mut Builtin {
         let javascript = (*decl).javascript_linkage;
@@ -348,25 +348,25 @@ impl DeclarationVisitor {
                 t_8.live();
             }
         }
-        let mut flags: Flags<i32, i32> = Flags::<i32, i32>::base_new_T_a7beb(builtin_flag::kNone);
+        let mut flags: Flags<i32> = <Flags<i32>>::base_new_T_a7beb(builtin_flag::kNone);
         if has_custom_interface_descriptor {
-            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, builtin_flag::kCustomInterfaceDescriptor);
+            <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, builtin_flag::kCustomInterfaceDescriptor);
         }
         if supports_tsa {
-            Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut flags, builtin_flag::kSupportsTSA);
+            <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut flags, builtin_flag::kSupportsTSA);
         }
         let builtin: *mut Builtin = {
-            rt::temp!(t_9, string);
-            rt::temp!(t_10, string);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
             rt::temp!(t_11, Signature);
-            rt::temp!(t_12, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_12, optional_string);
             Declarations::CreateBuiltin(
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_9.p(), external_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_9.p(), external_name);
                     t_9.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_10.p(), readable_name);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_10.p(), readable_name);
                     t_10.live()
                 },
                 kind,
@@ -376,10 +376,7 @@ impl DeclarationVisitor {
                     t_11.live()
                 },
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_aba3b(
-                        t_12.p(),
-                        use_counter_name,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_aba3b(t_12.p(), use_counter_name);
                     t_12.live()
                 },
                 body,
@@ -392,18 +389,18 @@ impl DeclarationVisitor {
 
     pub unsafe fn Visit_ExternalBuiltinDeclaration_ptr(decl: *mut ExternalBuiltinDeclaration) {
         let builtin: *mut Builtin = {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, Signature);
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             rt::ok!(Self::CreateBuiltin(
                 decl as *mut BuiltinDeclaration,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*(*decl).base.base.name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*(*decl).base.base.name).value);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*decl).base.base.name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*decl).base.base.name).value);
                     t_2.live()
                 },
                 {
@@ -411,8 +408,7 @@ impl DeclarationVisitor {
                     t_3.live()
                 },
                 {
-                    *t_4.p() =
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+                    *t_4.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
                     t_4.live()
                 },
                 __Cr_optional_15d95::<*mut Statement>::__Cr_new_nullopt_t_f4201(nullopt)
@@ -489,17 +485,14 @@ impl DeclarationVisitor {
 
     pub unsafe fn Visit_ExternalMacroDeclaration_ptr(decl: *mut ExternalMacroDeclaration) {
         let macro_: *mut Macro = {
-            rt::temp!(t_1, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_1, optional_string);
             rt::temp!(t_2, Signature);
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             rt::ok!(Declarations::DeclareMacro(
                 &raw const (*(*decl).base.base.name).value,
                 true,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_57ad3(
-                        t_1.p(),
-                        &raw mut (*decl).external_assembler_name,
-                    );
+                    optional_string::__Cr_ctor_string_ref_389_57ad3(t_1.p(), &raw mut (*decl).external_assembler_name);
                     t_1.live()
                 },
                 {
@@ -508,10 +501,7 @@ impl DeclarationVisitor {
                 },
                 __Cr_optional_15d95::<*mut Statement>::__Cr_new_nullopt_t_f4201(nullopt),
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                        t_3.p(),
-                        &raw const (*decl).base.op,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_3.p(), &raw const (*decl).base.op);
                     t_3.live()
                 },
                 true
@@ -528,13 +518,12 @@ impl DeclarationVisitor {
         rt::local!(signature, Signature);
         rt::ok!(TypeVisitor::MakeSignature(signature, decl as *const CallableDeclaration));
         let _signature = rt::guard(signature);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(
-            &raw const (*decl).use_counter_name,
-        ) && (vector_const_Type_ptr::empty(Signature::types(signature))
-            || (*vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
-                != rt::ok!(TypeOracle::GetNativeContextType())
-                && *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
-                    != rt::ok!(TypeOracle::GetContextType())))
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const (*decl).use_counter_name)
+            && (vector_const_Type_ptr::empty(Signature::types(signature))
+                || (*vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
+                    != rt::ok!(TypeOracle::GetNativeContextType())
+                    && *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0)
+                        != rt::ok!(TypeOracle::GetContextType())))
         {
             {
                 ReportError_i8_array_ref_Type_ref_95::<116>(c"@incrementUseCounter requires the builtin's first parameter to be of type Context or NativeContext, but found type ".as_ptr() as *const [i8; 116], *vector_const_Type_ptr::op_index_const(Signature::types(signature), 0));
@@ -542,18 +531,18 @@ impl DeclarationVisitor {
             };
         }
         let builtin: *mut Builtin = {
-            rt::temp!(t_1, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_3, Signature);
-            rt::temp!(t_4, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_4, optional_string);
             rt::ok!(Self::CreateBuiltin(
                 decl as *mut BuiltinDeclaration,
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*(*decl).base.name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*(*decl).base.name).value);
                     t_1.live()
                 },
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*decl).base.name).value);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*(*decl).base.name).value);
                     t_2.live()
                 },
                 {
@@ -561,10 +550,7 @@ impl DeclarationVisitor {
                     t_3.live()
                 },
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                        t_4.p(),
-                        &raw const (*decl).use_counter_name,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_4.p(), &raw const (*decl).use_counter_name);
                     t_4.live()
                 },
                 (*decl).body
@@ -580,15 +566,14 @@ impl DeclarationVisitor {
 
     pub unsafe fn Visit_TorqueMacroDeclaration_ptr(decl: *mut TorqueMacroDeclaration) {
         let macro_: *mut Macro = {
-            rt::temp!(t_3, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_3, optional_string);
             rt::temp!(t_1, Signature);
-            rt::temp!(t_2, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+            rt::temp!(t_2, optional_string);
             rt::ok!(Declarations::DeclareMacro(
                 &raw const (*(*decl).base.base.name).value,
                 (*decl).export_to_csa,
                 {
-                    *t_3.p() =
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+                    *t_3.p() = optional_string::__Cr_new_nullopt_t_77985(nullopt);
                     t_3.live()
                 },
                 {
@@ -597,10 +582,7 @@ impl DeclarationVisitor {
                 },
                 (*decl).body,
                 {
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(
-                        t_2.p(),
-                        &raw const (*decl).base.op,
-                    );
+                    optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_2.p(), &raw const (*decl).base.op);
                     t_2.live()
                 },
                 true
@@ -720,7 +702,7 @@ impl DeclarationVisitor {
                         c")".as_ptr(),
                     );
                     {
-                        rt::temp!(t_5, string);
+                        rt::temp!(t_5, basic_string<i8>);
                         {
                             ReportError_string({
                                 stringstream::str__const(t_5.p(), stream);
@@ -746,7 +728,7 @@ impl DeclarationVisitor {
                     (*decl).base.name,
                 );
                 {
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     {
                         ReportError_string({
                             stringstream::str__const(t_6.p(), stream);
@@ -800,7 +782,7 @@ impl DeclarationVisitor {
                 }
             }
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_10.p(), stream);
@@ -857,7 +839,7 @@ impl DeclarationVisitor {
                 c"\"\n".as_ptr(),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_1.p(), stream);
@@ -868,9 +850,9 @@ impl DeclarationVisitor {
             }
         }
         let constant: *mut ExternConstant = {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::ok!(Declarations::DeclareExternConstant((*decl).name, type_, {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*decl).literal);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), &raw const (*decl).literal);
                 t_2.live()
             }))
         };
@@ -881,10 +863,10 @@ impl DeclarationVisitor {
 
     pub unsafe fn Visit_CppIncludeDeclaration_ptr(decl: *mut CppIncludeDeclaration) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             GlobalContext::AddCppInclude(
                 {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*decl).include_path);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*decl).include_path);
                     t_1.live()
                 },
                 (*decl).include_selector,
@@ -927,7 +909,7 @@ impl DeclarationVisitor {
                 vector_const_Type_ptr::size(&raw const (*key).specialized_types),
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_1.p(), stream);
@@ -959,9 +941,9 @@ impl DeclarationVisitor {
         // specialization aliases for the generic types to create a signature.
         rt::local!(tmp_namespace, Namespace);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Namespace::ctor(tmp_namespace, {
-                string::ctor_0(t_1.p(), c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"_tmp".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -1007,13 +989,13 @@ impl DeclarationVisitor {
         }
         rt::local!(requester, SpecializationRequester);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SpecializationRequester::ctor_SourcePosition(
                 requester,
                 *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56(),
                 *ContextualVariable::<CurrentScope, *mut Scope>::base_Get_20bd7(),
                 {
-                    string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
             );
@@ -1035,7 +1017,7 @@ impl DeclarationVisitor {
             *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56()
         ));
         Declarable::SetIsUserDefined(result as *mut Declarable, false);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*requester).name, Callable::ReadableName(result));
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*requester).name, Callable::ReadableName(result));
         Scope::SetSpecializationRequester(result as *mut Scope, requester);
         rt::local!(callable_scope, ContextualVariable_Scope<CurrentScope, *mut Scope>);
         ContextualVariable_Scope::<CurrentScope, *mut Scope>::base_ctor_T_39_a03a3::<Callable>(callable_scope, result);
@@ -1068,8 +1050,8 @@ impl DeclarationVisitor {
             stringstream::ctor(stream);
             let _stream = rt::guard(stream);
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
@@ -1103,7 +1085,7 @@ impl DeclarationVisitor {
                 );
             }
             {
-                rt::temp!(t_3, string);
+                rt::temp!(t_3, basic_string<i8>);
                 {
                     ReportError_string({
                         stringstream::str__const(t_3.p(), stream);
@@ -1128,7 +1110,7 @@ impl DeclarationVisitor {
             rt::ok!(Self::MakeSpecializedSignature(type_signature, key));
         }
         let _type_signature = rt::guard(type_signature);
-        rt::local!(generated_name, string);
+        rt::local!(generated_name, basic_string<i8>);
         rt::ok!(Declarations::GetGeneratedCallableName(
             generated_name,
             &raw const (*(*declaration).name).value,
@@ -1159,12 +1141,12 @@ impl DeclarationVisitor {
         op_shl_char_traits_i8_i8_ptr((readable_name as *mut u8).add(16) as *mut ostream, c">".as_ptr());
         let callable: *mut Callable = if !MacroDeclaration::DynamicCast(declaration as *mut AstNode).is_null() {
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 rt::temp!(t_6, Signature);
                 rt::ok!(Declarations::CreateTorqueMacro(
                     {
-                        string::__Cr_ctor_string_ref_366d5(t_4.p(), generated_name);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_4.p(), generated_name);
                         t_4.live()
                     },
                     {
@@ -1187,27 +1169,23 @@ impl DeclarationVisitor {
                 as *mut Callable
         } else {
             let builtin: *mut BuiltinDeclaration = BuiltinDeclaration::cast(declaration as *mut AstNode);
-            let mut use_counter_name: __Cr_optional_695cf<string, __optional_move_base_string_0> =
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+            let mut use_counter_name: optional_string = optional_string::__Cr_new_5e35f();
             let _use_counter_name = rt::guard(&raw mut use_counter_name);
             let torque_builtin: *mut TorqueBuiltinDeclaration =
                 TorqueBuiltinDeclaration::DynamicCast(builtin as *mut AstNode);
             if !torque_builtin.is_null() {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_optional_string_ref_956fb(
+                optional_string::__Cr_op_assign_optional_string_ref_956fb(
                     &raw mut use_counter_name,
                     &raw const (*torque_builtin).use_counter_name,
                 );
             } else {
-                __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_assign_nullopt_t_8daeb(
-                    &raw mut use_counter_name,
-                    nullopt,
-                );
+                optional_string::__Cr_op_assign_nullopt_t_8daeb(&raw mut use_counter_name, nullopt);
             }
             {
-                rt::temp!(t_7, string);
-                rt::temp!(t_8, string);
+                rt::temp!(t_7, basic_string<i8>);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_9, Signature);
-                rt::temp!(t_10, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+                rt::temp!(t_10, optional_string);
                 rt::ok!(Self::CreateBuiltin(
                     builtin,
                     {
@@ -1223,7 +1201,7 @@ impl DeclarationVisitor {
                         t_9.live()
                     },
                     {
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_optional_string_ref_c1eb7(t_10.p(), &raw const use_counter_name);
+                        optional_string::__Cr_ctor_optional_string_ref_c1eb7(t_10.p(), &raw const use_counter_name);
                         t_10.live()
                     },
                     __Cr_optional_15d95::<*mut Statement>::__Cr_new_T_389_124fd(

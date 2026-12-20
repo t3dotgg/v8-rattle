@@ -10,7 +10,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_Inst, vector_i32, vector_pair_i32_i32, vector_vector_i32};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::{memchr_void_ptr_i32_usize_a01e3, string};
+use crate::lib::string::{basic_string, memchr_void_ptr_i32_usize_a01e3};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::call_once::once_flag;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::kLogDebugFatal;
@@ -73,7 +73,7 @@ impl Prog_Inst {
     pub unsafe fn InitFail(this: *mut Self) { Self::set_opcode(this, kInstFail); }
 
     /// Returns string representation for debugging.
-    pub unsafe fn Dump(ret: *mut string, this: *mut Self) {
+    pub unsafe fn Dump(ret: *mut basic_string<i8>, this: *mut Self) {
         match Self::opcode(this) {
             kInstAlt => {
                 StrFormat_i32_u32(
@@ -196,8 +196,8 @@ pub unsafe fn AddToQueue(q: *mut SparseSet, id: i32) {
     }
 }
 
-pub unsafe fn ProgToString(ret: *mut string, prog: *mut Prog, q: *mut SparseSet) {
-    string::ctor(ret);
+pub unsafe fn ProgToString(ret: *mut basic_string<i8>, prog: *mut Prog, q: *mut SparseSet) {
+    <basic_string<i8>>::ctor(ret);
     let _s = rt::guard(ret);
     let mut i = SparseSet::begin(q);
     while i != SparseSet::end(q) {
@@ -205,8 +205,8 @@ pub unsafe fn ProgToString(ret: *mut string, prog: *mut Prog, q: *mut SparseSet)
         let ip = Prog::inst(prog, id);
         {
             let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             StrFormat_i32_string(
                 t_1.p(),
                 {
@@ -219,7 +219,7 @@ pub unsafe fn ProgToString(ret: *mut string, prog: *mut Prog, q: *mut SparseSet)
                     t_2.live()
                 },
             );
-            string::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
         }
         AddToQueue(q, Prog_Inst::out(ip));
         if Prog_Inst::opcode(ip) == kInstAlt || Prog_Inst::opcode(ip) == kInstAltMatch {
@@ -230,8 +230,8 @@ pub unsafe fn ProgToString(ret: *mut string, prog: *mut Prog, q: *mut SparseSet)
     core::mem::forget(_s);
 }
 
-pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i32) {
-    string::ctor(ret);
+pub unsafe fn FlattenedProgToString(ret: *mut basic_string<i8>, prog: *mut Prog, start: i32) {
+    <basic_string<i8>>::ctor(ret);
     let _s = rt::guard(ret);
     let mut id = start;
     while id < Prog::size(prog) {
@@ -239,8 +239,8 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
         if Prog_Inst::last(ip) != 0 {
             {
                 let mut t_3 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>);
-                rt::temp!(t_2, string);
-                rt::temp!(t_1, string);
+                rt::temp!(t_2, basic_string<i8>);
+                rt::temp!(t_1, basic_string<i8>);
                 StrFormat_i32_string(
                     t_1.p(),
                     {
@@ -253,13 +253,13 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
                         t_2.live()
                     },
                 );
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
         } else {
             {
                 let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<655355, 524292>);
-                rt::temp!(t_5, string);
-                rt::temp!(t_4, string);
+                rt::temp!(t_5, basic_string<i8>);
+                rt::temp!(t_4, basic_string<i8>);
                 StrFormat_i32_string(
                     t_4.p(),
                     {
@@ -272,7 +272,7 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
                         t_5.live()
                     },
                 );
-                string::op_add_assign_string_ref(ret, t_4.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_4.live());
             }
         }
         id = id.wrapping_add(1);
@@ -282,7 +282,7 @@ pub unsafe fn FlattenedProgToString(ret: *mut string, prog: *mut Prog, start: i3
 
 impl Prog {
     /// Returns string representation of program for debugging.
-    pub unsafe fn Dump(ret: *mut string, this: *mut Self) {
+    pub unsafe fn Dump(ret: *mut basic_string<i8>, this: *mut Self) {
         if (*this).did_flatten_ {
             FlattenedProgToString(ret, this, (*this).start_);
             return;
@@ -293,7 +293,7 @@ impl Prog {
         ProgToString(ret, this, &raw mut q);
     }
 
-    pub unsafe fn DumpUnanchored(ret: *mut string, this: *mut Self) {
+    pub unsafe fn DumpUnanchored(ret: *mut basic_string<i8>, this: *mut Self) {
         if (*this).did_flatten_ {
             FlattenedProgToString(ret, this, (*this).start_unanchored_);
             return;
@@ -304,8 +304,8 @@ impl Prog {
         ProgToString(ret, this, &raw mut q);
     }
 
-    pub unsafe fn DumpByteMap(ret: *mut string, this: *mut Self) {
-        string::ctor(ret);
+    pub unsafe fn DumpByteMap(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::ctor(ret);
         let _map = rt::guard(ret);
         let mut c: i32 = 0;
         while c < 256 {
@@ -318,7 +318,7 @@ impl Prog {
             let hi = c;
             {
                 let mut t_2 = rt::room!(FormatSpecTemplate_655355_655355_655355);
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StrFormat_i32_i32_i32(
                     t_1.p(),
                     {
@@ -329,7 +329,7 @@ impl Prog {
                     &raw const hi,
                     &raw const b,
                 );
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
             c = c.wrapping_add(1);
         }
@@ -1280,10 +1280,10 @@ pub const kShiftDFAFinal: usize = 9;
 
 /// This function takes the prefix as std::string (i.e. not const std::string&
 /// as normal) because it's going to clobber it, so a temporary is convenient.
-pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
+pub unsafe fn BuildShiftDFA(prefix: *mut basic_string<i8>) -> *mut usize {
     // This constant is for convenience now and also for correctness later when
     // we clobber the prefix, but still need to know how long it was initially.
-    let size = string::__Cr_size_const_a6eef(prefix);
+    let size = <basic_string<i8>>::__Cr_size_const_a6eef(prefix);
     // Construct the NFA.
     // The table is indexed by input byte; each element is a bitfield of states
     // reachable by the input byte. Given a bitfield of the current states, the
@@ -1293,7 +1293,7 @@ pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
     // Credits for this technique: the Hyperscan paper by Geoff Langdale et al.
     let mut nfa: [u16; 256] = [0; 256];
     for i in 0..size {
-        let mut b = *string::__Cr_op_index_usize_7901d(prefix, i) as u8;
+        let mut b = *<basic_string<i8>>::__Cr_op_index_usize_7901d(prefix, i) as u8;
         *(&raw mut nfa as *mut u16).offset(b as isize) |= 1i32.wrapping_shl(i.wrapping_add(1) as u32) as u16;
     }
     // This is the `\C*?` for unanchored search.
@@ -1308,7 +1308,7 @@ pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
     let mut states: [u16; kShiftDFAFinal + 1] = [0; kShiftDFAFinal + 1];
     states[0] = 1;
     for dcurr in 0..size {
-        let mut b = *string::__Cr_op_index_usize_7901d(prefix, dcurr) as u8;
+        let mut b = *<basic_string<i8>>::__Cr_op_index_usize_7901d(prefix, dcurr) as u8;
         let ncurr = *(&raw mut states as *mut u16).add(dcurr);
         let nnext = *(&raw mut nfa as *mut u16).offset(b as isize) & ((ncurr << 1) | 1);
         let mut dnext = dcurr.wrapping_add(1);
@@ -1319,14 +1319,14 @@ pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
     }
     // Sort and unique the bytes of the prefix to avoid repeating work while we
     // record transitions. This clobbers the prefix, but it's no longer needed.
-    sort___wrap_iter_i8_ptr(string::__Cr_begin_97e26(prefix), string::end(prefix));
-    string::erase___wrap_iter_const_i8_ptr(
+    sort___wrap_iter_i8_ptr(<basic_string<i8>>::__Cr_begin_97e26(prefix), <basic_string<i8>>::end(prefix));
+    <basic_string<i8>>::erase___wrap_iter_const_i8_ptr(
         prefix,
         __wrap_iter::<*const i8>::new_T_56(unique___wrap_iter_i8_ptr(
-            string::__Cr_begin_97e26(prefix),
-            string::end(prefix),
+            <basic_string<i8>>::__Cr_begin_97e26(prefix),
+            <basic_string<i8>>::end(prefix),
         )),
-        __wrap_iter::<*const i8>::new_T_56(string::end(prefix)),
+        __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end(prefix)),
     );
     // Construct the DFA.
     // The table is indexed by input byte; each element is effectively a packed
@@ -1338,8 +1338,8 @@ pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
     // Record a transition from each state for each of the bytes of the prefix.
     // Note that all other input bytes go back to the initial state by default.
     for dcurr in 0..size {
-        let mut begin_1 = string::__Cr_begin_97e26(prefix);
-        let end_1 = string::end(prefix);
+        let mut begin_1 = <basic_string<i8>>::__Cr_begin_97e26(prefix);
+        let end_1 = <basic_string<i8>>::end(prefix);
         while !__Cr_op_eq_T_T_bc68b::<i8>(begin_1, end_1) {
             let mut b = *begin_1.op_deref() as u8;
             let ncurr = *(&raw mut states as *mut u16).add(dcurr);
@@ -1372,25 +1372,25 @@ pub unsafe fn BuildShiftDFA(prefix: *mut string) -> *mut usize {
 
 impl Prog {
     /// Configures prefix accel using the analysis performed during compilation.
-    pub unsafe fn ConfigurePrefixAccel(this: *mut Self, prefix: *const string, prefix_foldcase: bool) {
+    pub unsafe fn ConfigurePrefixAccel(this: *mut Self, prefix: *const basic_string<i8>, prefix_foldcase: bool) {
         (*this).prefix_foldcase_ = prefix_foldcase;
-        (*this).prefix_size_ = string::__Cr_size_const_a6eef(prefix);
+        (*this).prefix_size_ = <basic_string<i8>>::__Cr_size_const_a6eef(prefix);
         if (*this).prefix_foldcase_ {
             // Use PrefixAccel_ShiftDFA().
             // ... and no more than nine bytes of the prefix. (See above for details.)
             (*this).prefix_size_ = (*this).prefix_size_.min(kShiftDFAFinal);
             {
-                rt::temp!(t_1, string);
-                string::__Cr_substr_usize_usize_const_bd081(t_1.p(), prefix, 0, (*this).prefix_size_);
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_1.p(), prefix, 0, (*this).prefix_size_);
                 (*this).prefix_dfa_ = BuildShiftDFA(t_1.live());
             }
         } else if (*this).prefix_size_ != 1 {
             // Use PrefixAccel_FrontAndBack().
-            *(*this).prefix_front_() = *string::front_const(prefix) as i32;
-            *(*this).prefix_back_() = *string::back_const(prefix) as i32;
+            *(*this).prefix_front_() = *<basic_string<i8>>::front_const(prefix) as i32;
+            *(*this).prefix_back_() = *<basic_string<i8>>::back_const(prefix) as i32;
         } else {
             // Use memchr(3).
-            *(*this).prefix_front_() = *string::front_const(prefix) as i32;
+            *(*this).prefix_front_() = *<basic_string<i8>>::front_const(prefix) as i32;
         }
     }
 

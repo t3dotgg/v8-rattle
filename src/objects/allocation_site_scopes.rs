@@ -14,7 +14,7 @@ use crate::src::objects::casting::internal_Cast_Tagged_Object_SourceLocation_520
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::utils::utils::PrintF;
 
 impl AllocationSiteContext {
@@ -121,7 +121,7 @@ impl AllocationSiteContext {
     pub unsafe fn isolate(this: *mut Self) -> *mut Isolate { (*this).isolate_ }
 
     #[inline]
-    pub unsafe fn update_current_site(this: *mut Self, site: internal_Tagged_c3d49<AllocationSite, Tagged_HeapObject>) {
+    pub unsafe fn update_current_site(this: *mut Self, site: internal_Tagged_c3d49<AllocationSite>) {
         Handle::<AllocationSite>::PatchValue(&raw mut (*this).current_, site);
     }
 }

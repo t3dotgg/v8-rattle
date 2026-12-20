@@ -99,7 +99,7 @@ impl Zone {
     pub unsafe fn New_TestOperator(
         this: *mut Self,
         opcode: u16,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         value_in: usize,
         value_out: usize,
     ) -> *mut TestOperator {

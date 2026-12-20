@@ -25,7 +25,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__random::mersenne_twister_engine::mt19937_64;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_BigO, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 // "redline replay": executes a directory of JavaScript files through the
@@ -73,10 +73,10 @@ impl ReplayTotals {
 /// of edges dropped.
 pub unsafe fn CheckDeterminism(
     runner: *mut ScriptRunner,
-    script: *const string,
+    script: *const basic_string<i8>,
     new_edges: *mut vector_BigO,
     attempts: i32,
-    error: *mut string,
+    error: *mut basic_string<i8>,
 ) -> usize {
     let mut flaky = vector_BigO::new();
     let _flaky = rt::guard(&raw mut flaky);
@@ -88,7 +88,7 @@ pub unsafe fn CheckDeterminism(
             let _execution = rt::guard(execution);
             if !ScriptRunner::RunWithoutEvaluation(
                 runner,
-                string::to_string_view(script),
+                <basic_string<i8>>::to_string_view(script),
                 (*ScriptRunner::options(runner)).timeout_us,
                 execution,
                 error,
@@ -140,11 +140,11 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     rt::local!(target, TargetOptions);
     TargetOptions::ctor(target);
     let _target = rt::guard(target);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     if !TargetOptions::FromFlags(flags, target, error) {
-        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+        Log(log_level::kError, *kLog.p(), c"%s".as_ptr(), rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)));
         return kExitUsage;
     }
     rt::local!(inputs, vector_string);
@@ -167,9 +167,9 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         Log(log_level::kError, *kLog.p(), c"No corpus given: pass --corpus=DIR or directories".as_ptr(), rt::va!());
         return kExitUsage;
     }
-    rt::local!(suffix, string);
+    rt::local!(suffix, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Flags::GetString(
             suffix,
             flags,
@@ -179,7 +179,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c".js".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             },
         );
@@ -221,9 +221,9 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         },
         0,
     ) as i32;
-    rt::local!(events_path, string);
+    rt::local!(events_path, basic_string<i8>);
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         Flags::GetString(
             events_path,
             flags,
@@ -233,15 +233,15 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
         );
     }
     let _events_path = rt::guard(events_path);
-    rt::local!(dump_edges_path, string);
+    rt::local!(dump_edges_path, basic_string<i8>);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         Flags::GetString(
             dump_edges_path,
             flags,
@@ -251,7 +251,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 _of: std::marker::PhantomData,
             },
             {
-                string::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             },
         );
@@ -277,12 +277,15 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                 log_level::kWarning,
                 *kLog.p(),
                 c"No *%s files found in %s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(suffix), string::__Cr_c_str_const_e0295(input)),
+                rt::va!(
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(suffix),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(input)
+                ),
             );
         }
         vector_string::insert___wrap_iter_string_ptr_0(
             &raw mut files,
-            __wrap_iter::<*const string>::new_T_56(vector_string::end(&raw mut files)),
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::end(&raw mut files)),
             vector_string::begin(listed),
             vector_string::end(listed),
         );
@@ -303,7 +306,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     let _events = rt::guard(&raw mut events);
     let mut all_covered_edges = vector_BigO::new();
     let _all_covered_edges = rt::guard(&raw mut all_covered_edges);
-    if !string::__Cr_empty_const_672c8(events_path)
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(events_path)
         && !JsonlWriter::Open(&raw mut events, events_path, /* truncate= */ true)
     {
         return kExitFailure;
@@ -315,17 +318,17 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
             log_level::kError,
             *kLog.p(),
             c"Cannot start target: %s".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(error)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
         );
         return kExitFailure;
     }
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         Log(
             log_level::kInfo,
             *kLog.p(),
             c"Target: %s".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295({
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                 TargetOptions::CommandLine(t_4.p(), target);
                 t_4.live()
             })),
@@ -345,8 +348,8 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         JsonObject::ctor(header);
         let _header = rt::guard(header);
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_6, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
             JsonObject::Add_usize(
                 JsonObject::Add_string_view(
                     JsonObject::Add_i32(
@@ -376,7 +379,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                             __size_: 6,
                                             _of: std::marker::PhantomData,
                                         },
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             TargetOptions::CommandLine(t_5.p(), target);
                                             t_5.live()
                                         }),
@@ -414,7 +417,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                         __size_: 5,
                         _of: std::marker::PhantomData,
                     },
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         Flags::ToString(t_6.p(), flags);
                         t_6.live()
                     }),
@@ -434,25 +437,33 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     let mut i: usize = 0;
     while i < vector_string::size(&raw const files) {
         'next: {
-            let path = vector_string::op_index(&raw mut files, i) as *const string;
+            let path = vector_string::op_index(&raw mut files, i) as *const basic_string<i8>;
             totals.files = totals.files.wrapping_add(1);
-            rt::local!(script, string);
-            string::ctor(script);
+            rt::local!(script, basic_string<i8>);
+            <basic_string<i8>>::ctor(script);
             let _script = rt::guard(script);
             if !ReadFileToString(path, script, error) {
-                Log(log_level::kWarning, *kLog.p(), c"%s".as_ptr(), rt::va!(string::__Cr_c_str_const_e0295(error)));
+                Log(
+                    log_level::kWarning,
+                    *kLog.p(),
+                    c"%s".as_ptr(),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
+                );
                 totals.unreadable = totals.unreadable.wrapping_add(1);
                 break 'next;
             }
             rt::local!(result, ScriptRunner_Result_);
             ScriptRunner_Result_::ctor(result);
             let _result = rt::guard(result);
-            if !ScriptRunner::Run(runner.op_arrow(), string::to_string_view(script), result, error) {
+            if !ScriptRunner::Run(runner.op_arrow(), <basic_string<i8>>::to_string_view(script), result, error) {
                 Log(
                     log_level::kError,
                     *kLog.p(),
                     c"%s: %s".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(path), string::__Cr_c_str_const_e0295(error)),
+                    rt::va!(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(path),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(error)
+                    ),
                 );
                 return kExitFailure;
             }
@@ -470,7 +481,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                         log_level::kWarning,
                         *kLog.p(),
                         c"%s crashed the target (signal %d)".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295(path), (*execution).signal),
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(path), (*execution).signal),
                     );
                 }
                 outcome::kTimedOut => {
@@ -529,7 +540,7 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
                                                         __size_: 4,
                                                         _of: std::marker::PhantomData,
                                                     },
-                                                    string::to_string_view(path),
+                                                    <basic_string<i8>>::to_string_view(path),
                                                 ),
                                                 basic_string_view::<i8, char_traits_i8> {
                                                     __data_: c"outcome".as_ptr(),
@@ -611,10 +622,10 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
     let stats = ScriptRunner::stats(runner.op_arrow());
     let coverage = ScriptRunner::coverage(runner.op_arrow()) as *const CoverageMap;
     {
-        rt::temp!(t_7, string);
+        rt::temp!(t_7, basic_string<i8>);
         rt::printf(c"replay: %llu files (%llu unreadable): %llu succeeded, %llu failed, %llu crashed, %llu timed out\nreplay: %llu files found new edges; %llu edges found of %u (%.4f%%)%s\nreplay: %llu executions in %.1f s (%.1f execs/s, %.1f ms avg target time), %llu target spawns, %llu infrastructure failures\n".as_ptr(), rt::va!(totals.files as u64, totals.unreadable as u64, totals.succeeded as u64, totals.failed as u64, totals.crashed as u64, totals.timed_out as u64, totals.with_new_edges as u64, CoverageMap::found_edges(coverage) as u64, CoverageMap::num_edges(coverage), CoverageMap::coverage_fraction(coverage) * 100.0, if determinism > 0 {
             StringPrintf(t_7.p(), c" after dropping %llu non-deterministic edges".as_ptr(), rt::va!(totals.nondeterministic_edges as u64));
-            string::__Cr_c_str_const_e0295(t_7.live())
+            <basic_string<i8>>::__Cr_c_str_const_e0295(t_7.live())
         } else { rt::EMPTY.as_ptr() }, (*stats).executions as u64, wall_s, (*stats).executions as f64 / rt::max(wall_s, 1e-9f64), if (*stats).executions == 0 { 0.0f64 } else { (*stats).total_exec_time_us as f64 / (*stats).executions as f64 / 1000.0 }, ReprlChild::total_spawns(ScriptRunner::child(runner.op_arrow())) as u64, (*stats).infrastructure_failures as u64));
     }
     if JsonlWriter::is_open(&raw const events) {
@@ -761,12 +772,12 @@ pub unsafe fn RunReplay(flags: *const Flags) -> i32 {
         JsonlWriter::Write(&raw mut events, summary);
         JsonlWriter::Flush(&raw mut events);
     }
-    if !string::__Cr_empty_const_672c8(dump_edges_path) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(dump_edges_path) {
         sort___wrap_iter_u32_ptr(
             vector_BigO::begin(&raw mut all_covered_edges),
             vector_BigO::end(&raw mut all_covered_edges),
         );
-        let f = fopen(string::__Cr_c_str_const_e0295(dump_edges_path), c"w".as_ptr());
+        let f = fopen(<basic_string<i8>>::__Cr_c_str_const_e0295(dump_edges_path), c"w".as_ptr());
         if !f.is_null() {
             for e in rt::values(
                 vector_BigO::begin(&raw mut all_covered_edges).__i_,

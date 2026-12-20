@@ -17,6 +17,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::ios::{ios, ios_base_seekdir, ios_vtable};
 use crate::lib::streambuf::streambuf;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::src::base::lazy_instance::LeakyObject;
 use crate::src::base::platform::mutex::{LockGuard, RecursiveMutex};
@@ -956,6 +957,8 @@ pub struct PrintIteratorRange<T> {
     pub startBracket: *const i8,
     pub endBracket: *const i8,
 }
+
+pub type PrintIteratorRange___wrap_iter_const_string_ptr = PrintIteratorRange<__wrap_iter<*const basic_string<i8>>>;
 
 impl<T: Copy> PrintIteratorRange<T> {
     #[inline]

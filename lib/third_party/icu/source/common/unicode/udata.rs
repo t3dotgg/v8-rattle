@@ -57,13 +57,13 @@ pub const UDATA_FILES_FIRST: UDataFileAccess = 0;
 /// * An alias for the default access mode. @stable ICU 3.4
 pub const UDATA_DEFAULT_ACCESS: UDataFileAccess = UDATA_FILES_FIRST;
 /// * ICU only loads data from packages, not from single files. @stable ICU 3.4
-pub const UDATA_ONLY_PACKAGES: UDataFileAccess = 1;
+pub const UDATA_ONLY_PACKAGES: UDataFileAccess = UDATA_DEFAULT_ACCESS + 1;
 /// * ICU loads data from packages first, and only from single files
 /// if the data cannot be found in a package. @stable ICU 3.4
-pub const UDATA_PACKAGES_FIRST: UDataFileAccess = 2;
+pub const UDATA_PACKAGES_FIRST: UDataFileAccess = UDATA_ONLY_PACKAGES + 1;
 /// * ICU does not access the file system for data loading. @stable ICU 3.4
-pub const UDATA_NO_FILES: UDataFileAccess = 3;
+pub const UDATA_NO_FILES: UDataFileAccess = UDATA_PACKAGES_FIRST + 1;
 /// *
 /// Number of real UDataFileAccess values.
 /// @deprecated ICU 58 The numeric value may change over time, see ICU ticket #12420.
-pub const UDATA_FILE_ACCESS_COUNT: UDataFileAccess = 4;
+pub const UDATA_FILE_ACCESS_COUNT: UDataFileAccess = UDATA_NO_FILES + 1;

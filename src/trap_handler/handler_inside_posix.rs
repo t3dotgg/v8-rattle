@@ -5,7 +5,7 @@
 // From src/trap-handler/handler-inside-posix.cc, src/trap-handler/handler-inside-posix.h
 
 use crate::imports::{pthread_sigmask, raise, sigaddset, sigemptyset};
-use crate::lib::__atomic::atomic::__atomic_base_usize_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::x86_64_linux_gnu::bits::siginfo_consts::{SI_ASYNCIO, SI_MESGQ, SI_QUEUE, SI_TIMER, SI_USER};
 use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
@@ -117,7 +117,7 @@ pub unsafe fn TryHandleSignal(signum: i32, info: *mut siginfo_t, context: *mut r
             return false;
         }
         // Tell the caller to return to the landing pad.
-        *context_ip = __atomic_base_usize_0::to_usize(&raw const (*gLandingPad.p()).base.base) as i64;
+        *context_ip = <__Cr___atomic_base_65f19<usize>>::to_usize(&raw const (*gLandingPad.p()).base.base) as i64;
         let fault_address_reg = &raw mut (*uc).uc_mcontext.gregs[2];
         *fault_address_reg = fault_addr as i64;
     }

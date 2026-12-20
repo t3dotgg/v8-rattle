@@ -53,7 +53,7 @@ impl builtin_Descriptor<builtin_Add> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Add::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Add::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -89,7 +89,7 @@ impl builtin_Descriptor<builtin_BitwiseAnd> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_BitwiseAnd::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseAnd::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -126,7 +126,7 @@ impl builtin_Descriptor<builtin_BitwiseNot> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_BitwiseNot::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseNot::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -163,7 +163,7 @@ impl builtin_Descriptor<builtin_BitwiseOr> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_BitwiseOr::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseOr::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -200,7 +200,7 @@ impl builtin_Descriptor<builtin_BitwiseXor> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_BitwiseXor::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_BitwiseXor::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -237,7 +237,7 @@ impl builtin_Descriptor<builtin_CheckMaglevType> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_CheckMaglevType::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_CheckMaglevType::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -274,13 +274,11 @@ impl builtin_Descriptor<builtin_CheckTurbofanType> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_CheckTurbofanType::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_CheckTurbofanType::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_CheckTurbofanType::kProperties,
             call_mode,
         );
@@ -313,7 +311,7 @@ impl builtin_Descriptor<builtin_CopyFastSmiOrObjectElements> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_CopyFastSmiOrObjectElements::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -352,7 +350,7 @@ impl<const N: i32> builtin_Descriptor<builtin_CreateFunctionContext<N>> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_62c02 && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_62c02 && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -389,7 +387,7 @@ impl builtin_Descriptor<builtin_Decrement> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Decrement::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Decrement::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -426,13 +424,11 @@ impl builtin_Descriptor<builtin_DetachContextCell> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_DetachContextCell::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_DetachContextCell::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_DetachContextCell::kProperties,
             call_mode,
         );
@@ -465,7 +461,7 @@ impl builtin_Descriptor<builtin_Divide> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Divide::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Divide::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -502,7 +498,7 @@ impl builtin_Descriptor<builtin_Equal> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Equal::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Equal::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -539,7 +535,7 @@ impl builtin_Descriptor<builtin_Exponentiate> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Exponentiate::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Exponentiate::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -576,7 +572,7 @@ impl builtin_Descriptor<builtin_FastNewClosure> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_FastNewClosure::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_FastNewClosure::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -613,7 +609,7 @@ impl<const N: i32> builtin_Descriptor<builtin_FindOrderedHashEntry<N>> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_ef2d7 && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_ef2d7 && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -650,7 +646,7 @@ impl builtin_Descriptor<builtin_Float64ToString> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Float64ToString::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Float64ToString::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -687,7 +683,7 @@ impl builtin_Descriptor<builtin_GreaterThan> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_GreaterThan::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_GreaterThan::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -724,13 +720,11 @@ impl builtin_Descriptor<builtin_GreaterThanOrEqual> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_GreaterThanOrEqual::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_GreaterThanOrEqual::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_GreaterThanOrEqual::kProperties,
             call_mode,
         );
@@ -763,7 +757,7 @@ impl<const N: i32> builtin_Descriptor<builtin_GrowFastElements<N>> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_9083b && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_9083b && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -800,7 +794,7 @@ impl builtin_Descriptor<builtin_Increment> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Increment::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Increment::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -837,7 +831,7 @@ impl builtin_Descriptor<builtin_Int32ToString> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Int32ToString::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Int32ToString::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -874,7 +868,7 @@ impl builtin_Descriptor<builtin_LessThan> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_LessThan::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_LessThan::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -911,7 +905,7 @@ impl builtin_Descriptor<builtin_LessThanOrEqual> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_LessThanOrEqual::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_LessThanOrEqual::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -948,7 +942,7 @@ impl builtin_Descriptor<builtin_LoadIC> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_LoadIC::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_LoadIC::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -985,7 +979,7 @@ impl builtin_Descriptor<builtin_LoadSuperIC> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_LoadSuperIC::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_LoadSuperIC::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1022,7 +1016,7 @@ impl builtin_Descriptor<builtin_Modulus> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Modulus::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Modulus::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1059,7 +1053,7 @@ impl builtin_Descriptor<builtin_Multiply> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Multiply::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Multiply::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1096,7 +1090,7 @@ impl builtin_Descriptor<builtin_Negate> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Negate::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Negate::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1133,7 +1127,7 @@ impl<const N: i32> builtin_Descriptor<builtin_NewArgumentsElements<N>> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_7fbe1 && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_7fbe1 && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1170,7 +1164,7 @@ impl builtin_Descriptor<builtin_NumberToString> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_NumberToString::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_NumberToString::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1207,7 +1201,7 @@ impl builtin_Descriptor<builtin_PlainPrimitiveToNumber> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_PlainPrimitiveToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -1246,7 +1240,7 @@ impl builtin_Descriptor<builtin_SameValue> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_SameValue::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_SameValue::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1283,13 +1277,11 @@ impl builtin_Descriptor<builtin_SameValueNumbersOnly> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_SameValueNumbersOnly::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_SameValueNumbersOnly::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_SameValueNumbersOnly::kProperties,
             call_mode,
         );
@@ -1322,7 +1314,7 @@ impl builtin_Descriptor<builtin_ShiftLeft> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ShiftLeft::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ShiftLeft::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1359,7 +1351,7 @@ impl builtin_Descriptor<builtin_ShiftRight> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ShiftRight::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ShiftRight::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1396,13 +1388,11 @@ impl builtin_Descriptor<builtin_ShiftRightLogical> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_ShiftRightLogical::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ShiftRightLogical::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_ShiftRightLogical::kProperties,
             call_mode,
         );
@@ -1435,7 +1425,7 @@ impl builtin_Descriptor<builtin_SmiToString> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_SmiToString::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_SmiToString::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1472,7 +1462,7 @@ impl builtin_Descriptor<builtin_StrictEqual> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_StrictEqual::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_StrictEqual::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1509,13 +1499,11 @@ impl builtin_Descriptor<builtin_StringAdd_NoMapCheck> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
-                if builtin_StringAdd_NoMapCheck::kCanTriggerLazyDeopt && caller_can_deopt {
-                    CallDescriptor::kNeedsFrameState
-                } else {
-                    CallDescriptor::kNoFlags
-                },
-            ),
+            <Flags<u32>>::base_new_T_a7beb(if builtin_StringAdd_NoMapCheck::kCanTriggerLazyDeopt && caller_can_deopt {
+                CallDescriptor::kNeedsFrameState
+            } else {
+                CallDescriptor::kNoFlags
+            }),
             builtin_StringAdd_NoMapCheck::kProperties,
             call_mode,
         );
@@ -1548,7 +1536,7 @@ impl<const N: i32> builtin_Descriptor<builtin_StringComparison<N>> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_b84e7 && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if turboshaft_kCanTriggerLazyDeopt_b84e7 && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1585,7 +1573,7 @@ impl builtin_Descriptor<builtin_StringEqual> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_StringEqual::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_StringEqual::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1622,7 +1610,7 @@ impl builtin_Descriptor<builtin_StringFastLocaleCompare> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_StringFastLocaleCompare::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -1661,7 +1649,7 @@ impl builtin_Descriptor<builtin_StringFromCodePointAt> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_StringFromCodePointAt::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -1700,7 +1688,7 @@ impl builtin_Descriptor<builtin_StringIndexOf> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_StringIndexOf::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_StringIndexOf::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1737,7 +1725,7 @@ impl builtin_Descriptor<builtin_StringSubstring> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_StringSubstring::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_StringSubstring::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1774,7 +1762,7 @@ impl builtin_Descriptor<builtin_StringToLowerCaseIntl> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_StringToLowerCaseIntl::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -1813,7 +1801,7 @@ impl builtin_Descriptor<builtin_StringToNumber> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_StringToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_StringToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1850,7 +1838,7 @@ impl builtin_Descriptor<builtin_Subtract> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Subtract::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Subtract::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1887,7 +1875,7 @@ impl builtin_Descriptor<builtin_ToBoolean> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ToBoolean::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ToBoolean::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1924,7 +1912,7 @@ impl builtin_Descriptor<builtin_ToNumber> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ToNumber::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1961,7 +1949,7 @@ impl builtin_Descriptor<builtin_ToNumeric> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ToNumeric::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ToNumeric::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -1998,7 +1986,7 @@ impl builtin_Descriptor<builtin_ToObject> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ToObject::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ToObject::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -2035,7 +2023,7 @@ impl builtin_Descriptor<builtin_ToString> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_ToString::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_ToString::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -2072,7 +2060,7 @@ impl builtin_Descriptor<builtin_Typeof> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_Typeof::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_Typeof::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -2109,7 +2097,7 @@ impl builtin_Descriptor<builtin_WasmRefFunc> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(if builtin_WasmRefFunc::kCanTriggerLazyDeopt && caller_can_deopt {
+            <Flags<u32>>::base_new_T_a7beb(if builtin_WasmRefFunc::kCanTriggerLazyDeopt && caller_can_deopt {
                 CallDescriptor::kNeedsFrameState
             } else {
                 CallDescriptor::kNoFlags
@@ -2146,7 +2134,7 @@ impl builtin_Descriptor<builtin_WasmTypeAssertionFailed> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_WasmTypeAssertionFailed::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -2185,7 +2173,7 @@ impl builtin_Descriptor<builtin_WeakMapLookupHashIndex> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if builtin_WeakMapLookupHashIndex::kCanTriggerLazyDeopt && caller_can_deopt {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -2299,7 +2287,7 @@ impl builtin_CheckTurbofanType_Arguments {
 impl builtin_CheckTurbofanType {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 3 },
@@ -2374,7 +2362,7 @@ impl builtin_CheckMaglevType_Arguments {
 impl builtin_CheckMaglevType {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -2455,7 +2443,7 @@ impl builtin_Add {
 
     pub const kFunction: Builtin = builtin::Add;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2529,7 +2517,7 @@ impl builtin_BitwiseAnd {
 
     pub const kFunction: Builtin = builtin::BitwiseAnd;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2603,7 +2591,7 @@ impl builtin_BitwiseOr {
 
     pub const kFunction: Builtin = builtin::BitwiseOr;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2677,7 +2665,7 @@ impl builtin_BitwiseXor {
 
     pub const kFunction: Builtin = builtin::BitwiseXor;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2751,7 +2739,7 @@ impl builtin_Divide {
 
     pub const kFunction: Builtin = builtin::Divide;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2825,7 +2813,7 @@ impl builtin_Equal {
 
     pub const kFunction: Builtin = builtin::Equal;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2899,7 +2887,7 @@ impl builtin_Exponentiate {
 
     pub const kFunction: Builtin = builtin::Exponentiate;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -2973,7 +2961,7 @@ impl builtin_GreaterThan {
 
     pub const kFunction: Builtin = builtin::GreaterThan;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3047,7 +3035,7 @@ impl builtin_GreaterThanOrEqual {
 
     pub const kFunction: Builtin = builtin::GreaterThanOrEqual;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3121,7 +3109,7 @@ impl builtin_LessThan {
 
     pub const kFunction: Builtin = builtin::LessThan;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3195,7 +3183,7 @@ impl builtin_LessThanOrEqual {
 
     pub const kFunction: Builtin = builtin::LessThanOrEqual;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3269,7 +3257,7 @@ impl builtin_Modulus {
 
     pub const kFunction: Builtin = builtin::Modulus;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3343,7 +3331,7 @@ impl builtin_Multiply {
 
     pub const kFunction: Builtin = builtin::Multiply;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3417,7 +3405,7 @@ impl builtin_ShiftLeft {
 
     pub const kFunction: Builtin = builtin::ShiftLeft;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3491,7 +3479,7 @@ impl builtin_ShiftRight {
 
     pub const kFunction: Builtin = builtin::ShiftRight;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3565,7 +3553,7 @@ impl builtin_ShiftRightLogical {
 
     pub const kFunction: Builtin = builtin::ShiftRightLogical;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3639,7 +3627,7 @@ impl builtin_StrictEqual {
 
     pub const kFunction: Builtin = builtin::StrictEqual;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3713,7 +3701,7 @@ impl builtin_Subtract {
 
     pub const kFunction: Builtin = builtin::Subtract;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3764,7 +3752,7 @@ impl builtin_BitwiseNot {
 
     pub const kFunction: Builtin = builtin::BitwiseNot;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3815,7 +3803,7 @@ impl builtin_Decrement {
 
     pub const kFunction: Builtin = builtin::Decrement;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3866,7 +3854,7 @@ impl builtin_Increment {
 
     pub const kFunction: Builtin = builtin::Increment;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -3917,7 +3905,7 @@ impl builtin_Negate {
 
     pub const kFunction: Builtin = builtin::Negate;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 }
 
@@ -4009,7 +3997,7 @@ impl builtin_DetachContextCell_Arguments {
 impl builtin_DetachContextCell {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4062,7 +4050,7 @@ impl builtin_ToNumber_Arguments {
 impl builtin_ToNumber {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4115,7 +4103,7 @@ impl builtin_ToNumeric_Arguments {
 impl builtin_ToNumeric {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4159,7 +4147,7 @@ impl builtin_NonNumberToNumeric_Arguments {
 impl builtin_NonNumberToNumeric {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4212,7 +4200,7 @@ impl builtin_CopyFastSmiOrObjectElements_Arguments {
 impl builtin_CopyFastSmiOrObjectElements {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4291,7 +4279,7 @@ impl<const B: i32> builtin_FindOrderedHashEntry_Arguments<B> {
 
 pub const turboshaft_kCanTriggerLazyDeopt_ef2d7: bool = false;
 
-pub const turboshaft_kProperties_a4298: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+pub const turboshaft_kProperties_a4298: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 
 /// Looking up a string key can internalize it in place into a ThinString.
 pub const turboshaft_kEffects_ab3f3: OpEffects = OpEffects {
@@ -4366,7 +4354,7 @@ impl builtin_WeakMapLookupHashIndex_Arguments {
 impl builtin_WeakMapLookupHashIndex {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4445,7 +4433,7 @@ impl<const B: i32> builtin_GrowFastElements_Arguments<B> {
 
 pub const turboshaft_kCanTriggerLazyDeopt_9083b: bool = false;
 
-pub const turboshaft_kProperties_65c3d: Flags<u8, u8> =
+pub const turboshaft_kProperties_65c3d: Flags<u8> =
     Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
 pub const turboshaft_kEffects_7de61: OpEffects = OpEffects {
@@ -4568,7 +4556,7 @@ impl<const B: i32> builtin_NewArgumentsElements_Arguments<B> {
 
 pub const turboshaft_kCanTriggerLazyDeopt_7fbe1: bool = false;
 
-pub const turboshaft_kProperties_1fbf0: Flags<u8, u8> =
+pub const turboshaft_kProperties_1fbf0: Flags<u8> =
     Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
 pub const turboshaft_kEffects_61af4: OpEffects = OpEffects {
@@ -4625,7 +4613,7 @@ impl builtin_Int32ToString {
 
     pub const kFunction: Builtin = builtin::Int32ToString;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 }
 
@@ -4676,7 +4664,7 @@ impl builtin_Float64ToString {
 
     pub const kFunction: Builtin = builtin::Float64ToString;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 }
 
@@ -4727,7 +4715,7 @@ impl builtin_SmiToString {
 
     pub const kFunction: Builtin = builtin::SmiToString;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 }
 
@@ -4778,7 +4766,7 @@ impl builtin_NumberToString {
 
     pub const kFunction: Builtin = builtin::NumberToString;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 }
 
@@ -4824,7 +4812,7 @@ impl builtin_ToString_Arguments {
 impl builtin_ToString {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4877,7 +4865,7 @@ impl builtin_PlainPrimitiveToNumber_Arguments {
 impl builtin_PlainPrimitiveToNumber {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -4953,7 +4941,7 @@ impl builtin_SameValue_Arguments {
 impl builtin_SameValue {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5029,7 +5017,7 @@ impl builtin_SameValueNumbersOnly_Arguments {
 impl builtin_SameValueNumbersOnly {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5105,7 +5093,7 @@ impl builtin_StringAdd_NoMapCheck_Arguments {
 impl builtin_StringAdd_NoMapCheck {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     /// This will only write in a fresh object, so the writes are not visible
     /// from Turboshaft, and CanAllocate is enough.
@@ -5205,7 +5193,7 @@ impl builtin_StringEqual_Arguments {
 impl builtin_StringEqual {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// If the strings aren't flat, StringEqual could flatten them, which will
@@ -5283,7 +5271,7 @@ impl builtin_StringFromCodePointAt_Arguments {
 impl builtin_StringFromCodePointAt {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5382,7 +5370,7 @@ impl builtin_StringIndexOf_Arguments {
 impl builtin_StringIndexOf {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// StringIndexOf does a ToString on the receiver, which can allocate a new
@@ -5463,7 +5451,7 @@ impl<const B: i32> builtin_StringComparison_Arguments<B> {
 
 pub const turboshaft_kCanTriggerLazyDeopt_b84e7: bool = false;
 
-pub const turboshaft_kProperties_aef9a: Flags<u8, u8> =
+pub const turboshaft_kProperties_aef9a: Flags<u8> =
     Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
 pub const turboshaft_kEffects_71cd5: OpEffects = OpEffects {
@@ -5561,7 +5549,7 @@ impl builtin_StringSubstring_Arguments {
 impl builtin_StringSubstring {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5614,7 +5602,7 @@ impl builtin_StringToLowerCaseIntl_Arguments {
 impl builtin_StringToLowerCaseIntl {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 28, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 28, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -5735,7 +5723,7 @@ impl builtin_StringFastLocaleCompare_Arguments {
 impl builtin_StringFastLocaleCompare {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     /// The bailout calls back into JS via String.prototype.localeCompare, so
@@ -5790,7 +5778,7 @@ impl builtin_StringToNumber_Arguments {
 impl builtin_StringToNumber {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5843,7 +5831,7 @@ impl builtin_ToBoolean_Arguments {
 impl builtin_ToBoolean {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5896,7 +5884,7 @@ impl builtin_ToObject_Arguments {
 impl builtin_ToObject {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -5975,7 +5963,7 @@ impl<const B: i32> builtin_CreateFunctionContext_Arguments<B> {
 
 pub const turboshaft_kCanTriggerLazyDeopt_62c02: bool = true;
 
-pub const turboshaft_kProperties_81d2a: Flags<u8, u8> =
+pub const turboshaft_kProperties_81d2a: Flags<u8> =
     Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
 pub const turboshaft_kEffects_fcf8c: OpEffects = OpEffects {
@@ -6050,7 +6038,7 @@ impl builtin_FastNewClosure_Arguments {
 impl builtin_FastNewClosure {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 112, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 112, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 31 },
@@ -6102,7 +6090,7 @@ impl builtin_Typeof_Arguments {
 impl builtin_Typeof {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -6124,7 +6112,7 @@ impl builtin_WasmTypeAssertionFailed {
 
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 0 },
@@ -6199,7 +6187,7 @@ impl builtin_WasmRefFunc_Arguments {
 impl builtin_WasmRefFunc {
     pub const kCanTriggerLazyDeopt: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
 
     /// TODO(nicohartmann@): Use more precise effects.
     pub const kEffects: OpEffects = OpEffects {
@@ -6321,7 +6309,7 @@ impl builtin_LoadIC_Arguments {
 impl builtin_LoadIC {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -6466,7 +6454,7 @@ impl builtin_LoadSuperIC_Arguments {
 impl builtin_LoadSuperIC {
     pub const kCanTriggerLazyDeopt: bool = true;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -6498,7 +6486,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewDetache
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_ThrowDataViewDetachedError::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6539,7 +6527,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewOutOfBo
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_ThrowDataViewOutOfBounds::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6580,7 +6568,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowDataViewTypeErr
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_ThrowDataViewTypeError::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6621,7 +6609,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowIndexOfCalledOn
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_ThrowIndexOfCalledOnNull::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6662,7 +6650,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_ThrowToLowerCaseCall
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6703,7 +6691,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmAllocateDescript
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmAllocateDescriptorStruct::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6744,7 +6732,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmAllocateFixedArr
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmAllocateFixedArray::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6785,7 +6773,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmArrayInitSegment
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmArrayInitSegment::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6826,7 +6814,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmArrayNewSegment>
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmArrayNewSegment::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6866,7 +6854,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResume> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFXResume::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6906,7 +6894,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResumeThrow> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFXResumeThrow::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6946,7 +6934,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXResumeThrowRef
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFXResumeThrowRef::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -6986,7 +6974,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXSuspend> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFXSuspend::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7025,7 +7013,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFXSwitch> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFXSwitch::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7065,7 +7053,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFastApiCallTypeC
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7108,7 +7096,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFloat64ToString>
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFloat64ToString::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7149,7 +7137,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmFunctionTableGet
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmFunctionTableGet::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7190,7 +7178,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmGetOwnProperty> 
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmGetOwnProperty::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7231,7 +7219,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmI32AtomicWait> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmI32AtomicWait::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7271,7 +7259,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmI64AtomicWait> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmI64AtomicWait::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7311,7 +7299,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmIntToString> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmIntToString::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7351,7 +7339,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmJSStringEqual> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmJSStringEqual::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7391,7 +7379,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWai
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmManagedObjectWait32::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7432,7 +7420,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWai
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmManagedObjectWait64::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7473,7 +7461,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmManagedObjectWai
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmManagedObjectWaitRef::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7514,7 +7502,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmMemoryGrow> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmMemoryGrow::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7554,7 +7542,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmPropagateExcepti
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmPropagateException::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7594,7 +7582,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmRethrow> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmRethrow::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7634,7 +7622,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAdd_NoMapC
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringAdd_NoMapCheck::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7675,7 +7663,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAdd_NoMapC
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7718,7 +7706,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAsIter> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringAsIter::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7758,7 +7746,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAsWtf16> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringAsWtf16::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7798,7 +7786,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringAsWtf8> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringAsWtf8::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7838,7 +7826,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringCodePointA
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringCodePointAt::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7879,7 +7867,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringCompare> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringCompare::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7919,7 +7907,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringConst> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringConst::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -7959,7 +7947,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf1
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringEncodeWtf16::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8000,7 +7988,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf1
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringEncodeWtf16Array::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8041,7 +8029,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf8
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringEncodeWtf8::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8082,7 +8070,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringEncodeWtf8
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringEncodeWtf8Array::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8123,7 +8111,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringFromCodePo
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringFromCodePoint::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8164,7 +8152,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringFromDataSe
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringFromDataSegment::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8205,7 +8193,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringHash> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringHash::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8245,7 +8233,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringIndexOf> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringIndexOf::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8285,7 +8273,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringIsUSVSeque
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringIsUSVSequence::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8326,7 +8314,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringMeasureUtf
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringMeasureUtf8::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8367,7 +8355,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringMeasureWtf
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringMeasureWtf8::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8408,7 +8396,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf16> 
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringNewWtf16::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8449,7 +8437,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf16Ar
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringNewWtf16Array::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8490,7 +8478,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf8> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringNewWtf8::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8530,7 +8518,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringNewWtf8Arr
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringNewWtf8Array::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8571,7 +8559,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringSliceShare
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringSliceShared::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8612,7 +8600,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToDouble> 
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringToDouble::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8653,7 +8641,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToLowerCas
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringToLowerCaseIntl::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8694,7 +8682,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringToUtf8Arra
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringToUtf8Array::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8735,7 +8723,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterAd
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewIterAdvance::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8776,7 +8764,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterNe
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewIterNext::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8817,7 +8805,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterRe
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewIterRewind::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8858,7 +8846,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewIterSl
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewIterSlice::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8899,7 +8887,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16E
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewWtf16Encode::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8940,7 +8928,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16G
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -8983,7 +8971,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf16S
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewWtf16Slice::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9024,7 +9012,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Ad
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewWtf8Advance::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9065,7 +9053,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8En
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewWtf8Encode::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9106,7 +9094,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmStringViewWtf8Sl
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmStringViewWtf8Slice::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9146,7 +9134,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableCopy> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmTableCopy::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9185,7 +9173,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableFill> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmTableFill::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9224,7 +9212,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableGrow> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmTableGrow::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9263,7 +9251,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableInit> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmTableInit::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9302,7 +9290,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableSet> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmTableSet::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9342,7 +9330,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmTableSetFuncRef>
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmTableSetFuncRef::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9382,7 +9370,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmThrow> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmThrow::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9421,7 +9409,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmThrowRef> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmThrowRef::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9461,7 +9449,7 @@ impl BuiltinCallDescriptor_Descriptor<BuiltinCallDescriptor_WasmWaitqueueNew> {
             zone,
             &raw const interface_descriptor,
             interface_descriptor.GetStackParameterCount(),
-            Flags::<u32, u32>::base_new_T_a7beb(
+            <Flags<u32>>::base_new_T_a7beb(
                 if BuiltinCallDescriptor_WasmWaitqueueNew::kNeedsFrameState && !compiling_builtins {
                     CallDescriptor::kNeedsFrameState
                 } else {
@@ -9498,7 +9486,7 @@ impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     /// This will only write in a fresh object, so the writes are not visible
     /// from Turboshaft, and CanAllocate is enough.
@@ -9521,7 +9509,7 @@ impl BuiltinCallDescriptor_WasmStringAdd_NoMapCheck_Shared {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     /// This will only write in a fresh object, so the writes are not visible
     /// from Turboshaft, and CanAllocate is enough.
@@ -9544,7 +9532,7 @@ impl BuiltinCallDescriptor_WasmJSStringEqual {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// If the strings aren't flat, StringEqual could flatten them, which will
@@ -9568,7 +9556,7 @@ impl BuiltinCallDescriptor_WasmStringCompare {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9590,7 +9578,7 @@ impl BuiltinCallDescriptor_WasmStringIndexOf {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// StringIndexOf does a ToString on the receiver, which can allocate a new
@@ -9614,7 +9602,7 @@ impl BuiltinCallDescriptor_WasmStringToLowerCaseIntl {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -9635,7 +9623,7 @@ impl BuiltinCallDescriptor_WasmStringAsWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9657,7 +9645,7 @@ impl BuiltinCallDescriptor_WasmStringAsWtf16 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9679,7 +9667,7 @@ impl BuiltinCallDescriptor_WasmAllocateDescriptorStruct {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9701,7 +9689,7 @@ impl BuiltinCallDescriptor_WasmGetOwnProperty {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoThrow, _of: std::marker::PhantomData };
 
     /// Can allocate a HeapNumber when it encounters a MutableHeapNumber. This
     /// won't happen in practice, but can-allocate verification detects it.
@@ -9724,7 +9712,7 @@ impl BuiltinCallDescriptor_WasmRethrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9746,7 +9734,7 @@ impl BuiltinCallDescriptor_WasmThrowRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9768,7 +9756,7 @@ impl BuiltinCallDescriptor_WasmMemoryGrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9790,7 +9778,7 @@ impl BuiltinCallDescriptor_WasmStringFromCodePoint {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -9811,7 +9799,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf8Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -9832,7 +9820,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf16Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -9853,7 +9841,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Slice {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9875,7 +9863,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16Slice {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9897,7 +9885,7 @@ impl BuiltinCallDescriptor_WasmStringSliceShared {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -9919,7 +9907,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf8Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
@@ -9940,7 +9928,7 @@ impl BuiltinCallDescriptor_WasmStringToUtf8Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -9961,7 +9949,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf16Array {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 87 },
@@ -9982,7 +9970,7 @@ impl BuiltinCallDescriptor_WasmFloat64ToString {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10004,7 +9992,7 @@ impl BuiltinCallDescriptor_WasmIntToString {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10025,7 +10013,7 @@ impl BuiltinCallDescriptor_WasmStringToDouble {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
@@ -10048,7 +10036,7 @@ impl BuiltinCallDescriptor_WasmAllocateFixedArray {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     /// Returns an uninitialized array whose elements are filled by later
@@ -10073,7 +10061,7 @@ impl BuiltinCallDescriptor_WasmThrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10095,7 +10083,7 @@ impl BuiltinCallDescriptor_WasmI32AtomicWait {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10117,7 +10105,7 @@ impl BuiltinCallDescriptor_WasmI64AtomicWait {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10139,7 +10127,7 @@ impl BuiltinCallDescriptor_WasmManagedObjectWait32 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10161,7 +10149,7 @@ impl BuiltinCallDescriptor_WasmManagedObjectWait64 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10183,7 +10171,7 @@ impl BuiltinCallDescriptor_WasmManagedObjectWaitRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10205,7 +10193,7 @@ impl BuiltinCallDescriptor_WasmWaitqueueNew {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10227,7 +10215,7 @@ impl BuiltinCallDescriptor_WasmFunctionTableGet {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10249,7 +10237,7 @@ impl BuiltinCallDescriptor_WasmTableSetFuncRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10271,7 +10259,7 @@ impl BuiltinCallDescriptor_WasmTableSet {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10293,7 +10281,7 @@ impl BuiltinCallDescriptor_WasmTableInit {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10315,7 +10303,7 @@ impl BuiltinCallDescriptor_WasmTableCopy {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10337,7 +10325,7 @@ impl BuiltinCallDescriptor_WasmTableGrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10359,7 +10347,7 @@ impl BuiltinCallDescriptor_WasmTableFill {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10381,7 +10369,7 @@ impl BuiltinCallDescriptor_WasmArrayNewSegment {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10403,7 +10391,7 @@ impl BuiltinCallDescriptor_WasmArrayInitSegment {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10425,7 +10413,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10446,7 +10434,7 @@ impl BuiltinCallDescriptor_WasmStringNewWtf16 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10467,7 +10455,7 @@ impl BuiltinCallDescriptor_WasmStringFromDataSegment {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     /// No "CanReadMemory" because data segments are immutable.
     pub const kEffects: OpEffects = OpEffects {
@@ -10489,7 +10477,7 @@ impl BuiltinCallDescriptor_WasmStringConst {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 96, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 17 },
@@ -10510,7 +10498,7 @@ impl BuiltinCallDescriptor_WasmStringMeasureUtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
@@ -10533,7 +10521,7 @@ impl BuiltinCallDescriptor_WasmStringMeasureWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
@@ -10556,7 +10544,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf8 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -10577,7 +10565,7 @@ impl BuiltinCallDescriptor_WasmStringEncodeWtf16 {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -10598,7 +10586,7 @@ impl BuiltinCallDescriptor_WasmStringIsUSVSequence {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
@@ -10621,7 +10609,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Advance {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10643,7 +10631,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf8Encode {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -10664,7 +10652,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16Encode {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoDeopt, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 95 },
@@ -10685,7 +10673,7 @@ impl BuiltinCallDescriptor_WasmStringViewWtf16GetCodeUnit {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10706,7 +10694,7 @@ impl BuiltinCallDescriptor_WasmStringCodePointAt {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: 80, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10727,7 +10715,7 @@ impl BuiltinCallDescriptor_WasmStringAsIter {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10749,7 +10737,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterNext {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10771,7 +10759,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterAdvance {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
@@ -10794,7 +10782,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterRewind {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     /// Can flatten the string, causing allocation.
@@ -10817,7 +10805,7 @@ impl BuiltinCallDescriptor_WasmStringViewIterSlice {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10839,7 +10827,7 @@ impl BuiltinCallDescriptor_WasmStringHash {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kEliminatable, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10861,7 +10849,7 @@ impl BuiltinCallDescriptor_ThrowDataViewDetachedError {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10883,7 +10871,7 @@ impl BuiltinCallDescriptor_ThrowDataViewOutOfBounds {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10905,7 +10893,7 @@ impl BuiltinCallDescriptor_ThrowDataViewTypeError {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -10927,7 +10915,7 @@ impl BuiltinCallDescriptor_ThrowIndexOfCalledOnNull {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10948,7 +10936,7 @@ impl BuiltinCallDescriptor_ThrowToLowerCaseCalledOnNull {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10969,7 +10957,7 @@ impl BuiltinCallDescriptor_WasmFastApiCallTypeCheckAndUpdateIC {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
+    pub const kProperties: Flags<u8> = Flags::<u8, u8> { mask_: Operator::kNoWrite, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
         produces: EffectDimensions { bits: 83 },
@@ -10990,7 +10978,7 @@ impl BuiltinCallDescriptor_WasmPropagateException {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -11012,7 +11000,7 @@ impl BuiltinCallDescriptor_WasmFXResume {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -11034,7 +11022,7 @@ impl BuiltinCallDescriptor_WasmFXResumeThrow {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -11056,7 +11044,7 @@ impl BuiltinCallDescriptor_WasmFXResumeThrowRef {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -11078,7 +11066,7 @@ impl BuiltinCallDescriptor_WasmFXSuspend {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {
@@ -11100,7 +11088,7 @@ impl BuiltinCallDescriptor_WasmFXSwitch {
 
     pub const kNeedsFrameState: bool = false;
 
-    pub const kProperties: Flags<u8, u8> =
+    pub const kProperties: Flags<u8> =
         Flags::<u8, u8> { mask_: Operator::kNoProperties, _of: std::marker::PhantomData };
 
     pub const kEffects: OpEffects = OpEffects {

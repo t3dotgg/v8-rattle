@@ -6,7 +6,7 @@
 
 use crate::include::v8_internal::{TagRange, kHeapObjectTag, kNullAddress, kNullTrustedPointerHandle};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__atomic::memory_order::{memory_order_, memory_order_acquire, memory_order_release};
 use crate::src::base::atomic_utils::AsAtomicImpl;
 use crate::src::common::globals::{AcquireLoadTag, kAcquireLoad};
@@ -204,7 +204,7 @@ impl TrustedPointerField {
         offset: usize,
         isolate: IsolateForSandbox,
         acquire_load: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         let object =
             Self::internal_ReadMaybeEmptyTrustedPointerField_Tagged_HeapObject_usize_IsolateForSandbox_Acqui_afd2d::<
                 T,
@@ -223,7 +223,7 @@ impl TrustedPointerField {
         offset: usize,
         isolate: IsolateForSandbox,
         acquire_load: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         let object =
             Self::internal_ReadMaybeEmptyTrustedPointerField_Tagged_HeapObject_usize_IsolateForSandbox_Acqui_45be9::<
                 T,
@@ -283,7 +283,7 @@ impl TrustedPointerField {
         offset: usize,
         isolate: IsolateForSandbox,
         acquire_load: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<WasmFunctionData, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<WasmFunctionData> {
         let object = Self::ReadMaybeEmptyTrustedPointerField_8_9(host, offset, isolate, acquire_load).base;
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<WasmFunctionData>(
             object,
@@ -335,7 +335,7 @@ impl TrustedPointerMember<RegExpData> {
     pub unsafe fn ctor_AllocationWitness_ref_Tagged_RegExpData(
         this: *mut Self,
         witness: *const AllocationWitness,
-        value: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<RegExpData>,
     ) {
         Self::ctor_AllocationWitness_ref_Tagged_RegExpData_WriteBa(
             this,
@@ -349,11 +349,10 @@ impl TrustedPointerMember<RegExpData> {
     pub unsafe fn ctor_AllocationWitness_ref_Tagged_RegExpData_WriteBa(
         this: *mut Self,
         witness: *const AllocationWitness,
-        value: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<RegExpData>,
         mode: WriteBarrierMode,
     ) {
-        (*this).handle_ =
-            __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(kNullTrustedPointerHandle);
+        (*this).handle_ = atomic_u32::__Cr_new_T_c444d(kNullTrustedPointerHandle);
         Self::internal_store_HeapObject_ptr_T_WriteBarrierMode_9fe3b::<{ kRegExpDataTrustedPointerTag }>(
             this,
             AllocationWitness::object(witness),
@@ -368,7 +367,7 @@ impl TrustedPointerMember<WasmInternalFunction> {
     pub unsafe fn internal_ctor_AllocationWitness_ref_Tagged_WasmInternalFuncti_4e04f(
         this: *mut Self,
         witness: *const AllocationWitness,
-        value: internal_Tagged_c3d49<WasmInternalFunction, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<WasmInternalFunction>,
     ) {
         Self::internal_ctor_AllocationWitness_ref_Tagged_WasmInternalFuncti_a27fa(
             this,
@@ -382,11 +381,10 @@ impl TrustedPointerMember<WasmInternalFunction> {
     pub unsafe fn internal_ctor_AllocationWitness_ref_Tagged_WasmInternalFuncti_a27fa(
         this: *mut Self,
         witness: *const AllocationWitness,
-        value: internal_Tagged_c3d49<WasmInternalFunction, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<WasmInternalFunction>,
         mode: WriteBarrierMode,
     ) {
-        (*this).handle_ =
-            __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(kNullTrustedPointerHandle);
+        (*this).handle_ = atomic_u32::__Cr_new_T_c444d(kNullTrustedPointerHandle);
         Self::internal_store_HeapObject_ptr_T_WriteBarrierMode_7faff::<3>(
             this,
             AllocationWitness::object(witness),
@@ -401,7 +399,7 @@ impl TrustedPointerMember_Union_Code_BytecodeArray_12_13 {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        maybe_value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined, Tagged_HeapObject>,
+        maybe_value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined>,
     ) {
         Self::ctor_WriteBarrierMode(this, witness, maybe_value, AllocationWitness::write_barrier_mode(witness));
     }
@@ -410,11 +408,10 @@ impl TrustedPointerMember_Union_Code_BytecodeArray_12_13 {
     pub unsafe fn ctor_WriteBarrierMode(
         this: *mut Self,
         witness: *const AllocationWitness,
-        maybe_value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined, Tagged_HeapObject>,
+        maybe_value: internal_Tagged_351e1<Union_Code_BytecodeArray_Undefined>,
         mode: WriteBarrierMode,
     ) {
-        (*this).handle_ =
-            __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(kNullTrustedPointerHandle);
+        (*this).handle_ = atomic_u32::__Cr_new_T_c444d(kNullTrustedPointerHandle);
         let mut value = Tagged_Union_Code_BytecodeArray::internal_new_2bde7();
         if TryCast_c22b(maybe_value, &raw mut value) {
             Self::store_Tagged_Union_Code_BytecodeArray(this, AllocationWitness::object(witness), value, mode);
@@ -435,7 +432,7 @@ impl TrustedPointerMember_Union_Code_BytecodeArray_12_13 {
 
     #[inline]
     pub unsafe fn Acquire_Load_maybe_empty(this: *const Self, isolate: IsolateForSandbox) -> Tagged_Object {
-        let handle = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let handle = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).handle_.base.base,
             memory_order_::acquire,
         );
@@ -452,7 +449,7 @@ impl TrustedPointerMember_Union_Code_BytecodeArray_12_13 {
         value: Tagged_Union_Code_BytecodeArray,
         mode: WriteBarrierMode,
     ) {
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).handle_.base.base,
             ExposedTrustedObject::self_trusted_pointer_handle(
                 internal_Cast_T_SourceLocation_520_31341::<
@@ -474,7 +471,7 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_load_IsolateForSandbox_const_10bbf<const N: u16>(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         Self::internal_Acquire_Load_IsolateForSandbox_const_3d039::<N>(this, isolate)
     }
 
@@ -482,7 +479,7 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_load_IsolateForSandbox_const_69df5<const N: u16>(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         Self::internal_Acquire_Load_IsolateForSandbox_const_89c8d::<N>(this, isolate)
     }
 
@@ -490,7 +487,7 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_9fe3b<const N: u16>(
         this: *mut Self,
         host: *mut HeapObject,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         Self::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_feb2d::<N>(this, host, value, mode);
@@ -500,7 +497,7 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_store_HeapObject_ptr_T_WriteBarrierMode_7faff<const N: u16>(
         this: *mut Self,
         host: *mut HeapObject,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
         Self::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_c3407::<N, N>(this, host, value, mode);
@@ -510,10 +507,10 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_Acquire_Load_IsolateForSandbox_const_3d039<const N: u16>(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<T>(
             internal_ReadTrustedPointerHandle_u32_IsolateForSandbox_59_11127::<N>(
-                __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).handle_.base.base,
                     memory_order_::acquire,
                 ),
@@ -527,10 +524,10 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_Acquire_Load_IsolateForSandbox_const_89c8d<const N: u16>(
         this: *const Self,
         isolate: IsolateForSandbox,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<T> {
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<T>(
             internal_ReadTrustedPointerHandle_u32_IsolateForSandbox_59_4ba57::<N>(
-                __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+                <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*this).handle_.base.base,
                     memory_order_::acquire,
                 ),
@@ -544,10 +541,10 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_feb2d<const N: u16>(
         this: *mut Self,
         host: *mut HeapObject,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).handle_.base.base,
             ExposedTrustedObject::self_trusted_pointer_handle(
                 internal_Cast_T_SourceLocation_520_d1ea1::<T, ExposedTrustedObject>(
@@ -567,10 +564,10 @@ impl<T: Copy> TrustedPointerMember<T> {
     pub unsafe fn internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_c3407<const N: u16, const M: u16>(
         this: *mut Self,
         host: *mut HeapObject,
-        value: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<T>,
         mode: WriteBarrierMode,
     ) {
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).handle_.base.base,
             ExposedTrustedObject::self_trusted_pointer_handle(
                 internal_Cast_T_SourceLocation_520_d1ea1::<T, ExposedTrustedObject>(
@@ -588,7 +585,7 @@ impl<T: Copy> TrustedPointerMember<T> {
 
     #[inline]
     pub unsafe fn is_empty(this: *const Self) -> bool {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).handle_.base.base,
             memory_order_acquire,
         ) == kNullTrustedPointerHandle
@@ -596,7 +593,7 @@ impl<T: Copy> TrustedPointerMember<T> {
 
     #[inline]
     pub unsafe fn clear(this: *mut Self, host: *mut HeapObject) {
-        __atomic_base_ForceState_0::store(
+        <__Cr___atomic_base_65f19<u32>>::store(
             &raw mut (*this).handle_.base.base,
             kNullTrustedPointerHandle,
             memory_order_release,
@@ -608,12 +605,7 @@ impl<T: Copy> TrustedPointerMember<T> {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self {
-            handle_: __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(
-                kNullTrustedPointerHandle,
-            ),
-            _of: std::marker::PhantomData,
-        }
+        Self { handle_: atomic_u32::__Cr_new_T_c444d(kNullTrustedPointerHandle), _of: std::marker::PhantomData }
     }
 }
 
@@ -625,7 +617,7 @@ impl TrustedPointerMember<ExposedTrustedObject> {
 
     #[inline]
     pub unsafe fn Acquire_Load_if_published(this: *const Self, mut isolate: IsolateForSandbox) -> Tagged_Object {
-        let handle = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let handle = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).handle_.base.base,
             memory_order_::acquire,
         );
@@ -643,7 +635,7 @@ impl TrustedPointerMember<ExposedTrustedObject> {
 
     #[inline]
     pub unsafe fn is_unpublished(this: *const Self, mut isolate: IsolateForSandbox) -> bool {
-        let handle = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let handle = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).handle_.base.base,
             memory_order_acquire,
         );
@@ -680,7 +672,7 @@ pub struct TrustedPointerField {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TrustedPointerMember<T> {
-    pub handle_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub handle_: atomic_u32,
     pub _of: std::marker::PhantomData<T>,
 }
 

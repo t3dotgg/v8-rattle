@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::make_unique_T_712;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
@@ -205,7 +205,7 @@ impl ZoneCompactSetTest_Empty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -218,7 +218,7 @@ impl ZoneCompactSetTest_Empty_Test {
                             _of: std::marker::PhantomData,
                         },
                         40,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -249,11 +249,11 @@ pub static ZoneCompactSetTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = r
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_Empty_Test_test_info_() {
     *ZoneCompactSetTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_50e4);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -263,7 +263,7 @@ pub unsafe fn start_ZoneCompactSetTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -386,7 +386,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -399,7 +399,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         50,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -450,7 +450,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -463,7 +463,7 @@ impl ZoneCompactSetTest_SingleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -494,11 +494,11 @@ pub static ZoneCompactSetTest_SingleValue_Test_test_info_: rt::Late<*mut TestInf
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_SingleValue_Test_test_info_() {
     *ZoneCompactSetTest_SingleValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e8d);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleValue".as_ptr(),
@@ -508,7 +508,7 @@ pub unsafe fn start_ZoneCompactSetTest_SingleValue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -656,7 +656,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -669,7 +669,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         69,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -693,7 +693,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -706,7 +706,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         71,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -730,7 +730,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -743,7 +743,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         72,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -767,7 +767,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -780,7 +780,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         73,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -804,7 +804,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -817,7 +817,7 @@ impl ZoneCompactSetTest_MultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -848,11 +848,11 @@ pub static ZoneCompactSetTest_MultipleValue_Test_test_info_: rt::Late<*mut TestI
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_MultipleValue_Test_test_info_() {
     *ZoneCompactSetTest_MultipleValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eff3);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MultipleValue".as_ptr(),
@@ -862,7 +862,7 @@ pub unsafe fn start_ZoneCompactSetTest_MultipleValue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1008,7 +1008,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1021,7 +1021,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         89,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1045,7 +1045,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1058,7 +1058,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1082,7 +1082,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -1095,7 +1095,7 @@ impl ZoneCompactSetTest_DuplicateValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         92,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1127,11 +1127,11 @@ pub static ZoneCompactSetTest_DuplicateValue_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_ZoneCompactSetTest_DuplicateValue_Test_test_info_() {
     *ZoneCompactSetTest_DuplicateValue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e024);
-            string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DuplicateValue".as_ptr(),
@@ -1141,7 +1141,7 @@ pub unsafe fn start_ZoneCompactSetTest_DuplicateValue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1297,7 +1297,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1310,7 +1310,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1334,7 +1334,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1347,7 +1347,7 @@ impl ZoneCompactSetTest_RemoveSingleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1379,11 +1379,11 @@ pub static ZoneCompactSetTest_RemoveSingleValue_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ZoneCompactSetTest_RemoveSingleValue_Test_test_info_() {
     *ZoneCompactSetTest_RemoveSingleValue_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a6e1);
-            string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RemoveSingleValue".as_ptr(),
@@ -1393,7 +1393,7 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveSingleValue_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1558,7 +1558,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1571,7 +1571,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1595,7 +1595,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1608,7 +1608,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1632,7 +1632,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1645,7 +1645,7 @@ impl ZoneCompactSetTest_RemoveFromMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1676,11 +1676,11 @@ pub static ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_: rt::Late<
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_() {
     *ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a03a);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemoveFromMultipleValue".as_ptr(),
@@ -1690,7 +1690,7 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveFromMultipleValue_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1872,7 +1872,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -1885,7 +1885,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         150,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1909,7 +1909,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -1922,7 +1922,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1946,7 +1946,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -1959,7 +1959,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1983,7 +1983,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -1996,7 +1996,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2020,7 +2020,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -2033,7 +2033,7 @@ impl ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test {
                             _of: std::marker::PhantomData,
                         },
                         155,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2065,11 +2065,11 @@ pub static ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test_info_: r
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test_info_() {
     *ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f759_cb7412613827f759);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemoveFromEvenMoreMultipleValue".as_ptr(),
@@ -2079,7 +2079,7 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveFromEvenMoreMultipleValue_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2217,7 +2217,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2230,7 +2230,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         171,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2254,7 +2254,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2267,7 +2267,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         173,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2291,7 +2291,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -2304,7 +2304,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         174,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2328,7 +2328,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2341,7 +2341,7 @@ impl ZoneCompactSetTest_RemoveNonExistent_Test {
                             _of: std::marker::PhantomData,
                         },
                         175,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2373,11 +2373,11 @@ pub static ZoneCompactSetTest_RemoveNonExistent_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_ZoneCompactSetTest_RemoveNonExistent_Test_test_info_() {
     *ZoneCompactSetTest_RemoveNonExistent_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2ebe);
-            string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"RemoveNonExistent".as_ptr(),
@@ -2387,7 +2387,7 @@ pub unsafe fn start_ZoneCompactSetTest_RemoveNonExistent_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2491,7 +2491,7 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2504,7 +2504,7 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         188,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2528,7 +2528,7 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2541,7 +2541,7 @@ impl ZoneCompactSetTest_ContainsEmptySubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2572,11 +2572,11 @@ pub static ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_: rt::Late<*mut
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_() {
     *ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f702);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsEmptySubset".as_ptr(),
@@ -2586,7 +2586,7 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsEmptySubset_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2698,7 +2698,7 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2711,7 +2711,7 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2735,7 +2735,7 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2748,7 +2748,7 @@ impl ZoneCompactSetTest_ContainsSingleElementSubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         205,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2779,11 +2779,11 @@ pub static ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_info_: rt::L
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_info_() {
     *ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1f5f_d1f5f);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsSingleElementSubset".as_ptr(),
@@ -2793,7 +2793,7 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsSingleElementSubset_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2928,7 +2928,7 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2941,7 +2941,7 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2965,7 +2965,7 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2978,7 +2978,7 @@ impl ZoneCompactSetTest_ContainsMultiElementSubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         226,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3009,11 +3009,11 @@ pub static ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info_: rt::La
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info_() {
     *ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b79a);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContainsMultiElementSubset".as_ptr(),
@@ -3023,7 +3023,7 @@ pub unsafe fn start_ZoneCompactSetTest_ContainsMultiElementSubset_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3151,7 +3151,7 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3164,7 +3164,7 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3188,7 +3188,7 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3201,7 +3201,7 @@ impl ZoneCompactSetTest_DoesNotContainsNonSubset_Test {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3232,11 +3232,11 @@ pub static ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_: rt::Late
 #[cfg(feature = "unittests")]
 pub unsafe fn start_ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_() {
     *ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ef72);
-        string::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ZoneCompactSetTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoesNotContainsNonSubset".as_ptr(),
@@ -3246,7 +3246,7 @@ pub unsafe fn start_ZoneCompactSetTest_DoesNotContainsNonSubset_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/zone/zone-compact-set-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

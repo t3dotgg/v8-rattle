@@ -69,8 +69,7 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::{branch_hint, goto_hint};
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable,
-    CodeAssembler_CheckedNode_JSAnyNotSmi_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_Object_1,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssemblerVariable, CodeAssembler_CheckedNode,
     ScopedExceptionHandler, TypedCodeAssemblerVariable,
 };
 use crate::src::handles::handles::Handle;
@@ -149,7 +148,7 @@ impl IteratorBuiltinsAssembler {
             &raw mut (*this).base.base_CodeAssembler,
             TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::IsCallable(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     method,
                     rt::EMPTY.as_ptr(),
@@ -197,7 +196,7 @@ impl IteratorBuiltinsAssembler {
                 &raw mut (*this).base.base_CodeAssembler,
                 TNode::<IntegralT>::new_T::<BoolT>(CodeStubAssembler::JSAnyIsNotPrimitive(
                     this as *mut CodeStubAssembler,
-                    CodeAssembler_CheckedNode_JSAny_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
+                    <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<JSAny>(
                         &raw mut (*this).base.base_CodeAssembler,
                         iterator,
                         rt::EMPTY.as_ptr(),
@@ -269,12 +268,9 @@ impl IteratorBuiltinsAssembler {
             if_notobject,
             goto_hint::kNone,
         );
-        let heap_object_result =
-            CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-                &raw mut (*this).base.base_CodeAssembler,
-                result,
-                rt::EMPTY.as_ptr(),
-            ));
+        let heap_object_result = <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(
+            &mut CodeAssembler::Cast_T::<JSAny>(&raw mut (*this).base.base_CodeAssembler, result, rt::EMPTY.as_ptr()),
+        );
         let result_map = CodeStubAssembler::LoadMap(
             this as *mut CodeStubAssembler,
             TNode::<HeapObject>::new_T::<JSAnyNotSmi>(heap_object_result),
@@ -301,7 +297,7 @@ impl IteratorBuiltinsAssembler {
         );
         CodeAssembler::Unreachable(&raw mut (*this).base.base_CodeAssembler);
         CodeStubAssembler::Bind(this as *mut CodeStubAssembler, return_result);
-        CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+        <CodeAssembler_CheckedNode<JSAnyNotSmi, true>>::to_TNode_JSReceiver(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
             &raw mut (*this).base.base_CodeAssembler,
             heap_object_result,
             rt::EMPTY.as_ptr(),
@@ -425,7 +421,7 @@ impl IteratorBuiltinsAssembler {
             );
             TypedCodeAssemblerVariable::<JSAny>::op_assign(
                 var_value,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeStubAssembler::LoadObjectField(
                         this as *mut CodeStubAssembler,
@@ -1149,7 +1145,7 @@ impl IteratorBuiltinsAssembler_StringListFromIterable_Lambda {
         );
         let next_value_type = CodeStubAssembler::LoadInstanceType(
             (*this).this_ as *mut CodeStubAssembler,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_HeapObject(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*(*this).this_).base.base_CodeAssembler,
                 next_value,
                 rt::EMPTY.as_ptr(),
@@ -1601,11 +1597,12 @@ impl IteratorBuiltinsAssembler {
             slow,
             goto_hint::kNone,
         );
-        let iterable = CodeAssembler_CheckedNode_JSAny_1::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
-            &raw mut (*this).base.base_CodeAssembler,
-            maybe_iterable,
-            rt::EMPTY.as_ptr(),
-        ));
+        let iterable =
+            <CodeAssembler_CheckedNode<JSAny, true>>::to_TNode_JSAnyNotSmi(&mut CodeAssembler::Cast_T::<JSAny>(
+                &raw mut (*this).base.base_CodeAssembler,
+                maybe_iterable,
+                rt::EMPTY.as_ptr(),
+            ));
         // Check FastJSArrayForReadWithNoCustomIteration case.
         {
             rt::local!(check_next, CodeAssemblerLabel);
@@ -1630,7 +1627,7 @@ impl IteratorBuiltinsAssembler {
             // Fast path for fast JSArray.
             TypedCodeAssemblerVariable::<JSArray>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeAssembler::CallBuiltin::<JSAnyNotSmi>(
                         &raw mut (*this).base.base_CodeAssembler,
@@ -1675,7 +1672,9 @@ impl IteratorBuiltinsAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
             let length = CodeStubAssembler::LoadStringLengthAsWord32(
                 this as *mut CodeStubAssembler,
-                CodeAssembler_CheckedNode_JSAnyNotSmi_1::to_TNode_String_(&mut CodeAssembler::Cast_T::<JSAnyNotSmi>(
+                <CodeAssembler_CheckedNode<JSAnyNotSmi, true>>::to_TNode_String_(&mut CodeAssembler::Cast_T::<
+                    JSAnyNotSmi,
+                >(
                     &raw mut (*this).base.base_CodeAssembler,
                     iterable,
                     rt::EMPTY.as_ptr(),
@@ -1698,7 +1697,7 @@ impl IteratorBuiltinsAssembler {
             );
             TypedCodeAssemblerVariable::<JSArray>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeAssembler::CallBuiltin::<JSAnyNotSmi>(
                         &raw mut (*this).base.base_CodeAssembler,
@@ -1743,7 +1742,7 @@ impl IteratorBuiltinsAssembler {
             );
             TypedCodeAssemblerVariable::<JSArray>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     result,
                     rt::EMPTY.as_ptr(),
@@ -1778,7 +1777,7 @@ impl IteratorBuiltinsAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
             TypedCodeAssemblerVariable::<JSArray>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeAssembler::CallBuiltin::<JSAnyNotSmi>(
                         &raw mut (*this).base.base_CodeAssembler,
@@ -1818,7 +1817,7 @@ impl IteratorBuiltinsAssembler {
             CodeStubAssembler::Bind(this as *mut CodeStubAssembler, if_fast);
             TypedCodeAssemblerVariable::<JSArray>::op_assign(
                 var_result,
-                CodeAssembler_CheckedNode_Object_1::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
+                <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSArray(&mut CodeAssembler::Cast_T::<Object>(
                     &raw mut (*this).base.base_CodeAssembler,
                     CodeAssembler::CallBuiltin::<JSAnyNotSmi>(
                         &raw mut (*this).base.base_CodeAssembler,
@@ -2296,7 +2295,7 @@ impl ForOfNextResultDeoptContinuationAssembler {
         let var_done = TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::GetProperty(
             &raw mut (*this).base.base,
             context,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result_object,
                 rt::EMPTY.as_ptr(),
@@ -2329,7 +2328,7 @@ impl ForOfNextResultDeoptContinuationAssembler {
         let value = TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::GetProperty(
             &raw mut (*this).base.base,
             context,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result_object,
                 rt::EMPTY.as_ptr(),
@@ -2449,7 +2448,7 @@ impl ForOfNextLoadDoneLazyDeoptContinuationAssembler {
         let value = TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::GetProperty(
             &raw mut (*this).base.base,
             context,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result_object,
                 rt::EMPTY.as_ptr(),
@@ -2537,7 +2536,7 @@ impl ForOfNextLoadValueEagerDeoptContinuationAssembler {
         let value = TNode::<Object>::new_T::<JSAny>(CodeStubAssembler::GetProperty(
             &raw mut (*this).base.base,
             context,
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 result_object,
                 rt::EMPTY.as_ptr(),

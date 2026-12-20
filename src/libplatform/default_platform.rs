@@ -151,7 +151,11 @@ impl DefaultPlatform {
         Mutex::ctor(&raw mut (*this).lock_);
         (*this).thread_pool_size_ = thread_pool_size;
         (*this).idle_task_support_ = idle_task_support;
-        (*this).worker_threads_task_runners_ = [shared_ptr::<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()), shared_ptr::<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>::__Cr_new_2f63b(), shared_ptr::<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>::__Cr_new_2f63b()];
+        (*this).worker_threads_task_runners_ = [
+            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
+            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr_new_2f63b(),
+            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr_new_2f63b(),
+        ];
         map_Isolate_ptr_b792::ctor(&raw mut (*this).foreground_task_runner_map_);
         (*this).tracing_controller_ = __Cr_unique_ptr_TracingController_f7ec3::new(&raw mut tracing_controller);
         (*this).page_allocator_ = {
@@ -185,7 +189,7 @@ impl DefaultPlatform {
                 while i < Self::num_worker_runners(this) {
                     DefaultWorkerThreadsTaskRunner::Terminate(
                         (*(&raw mut (*this).worker_threads_task_runners_
-                            as *mut shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>)
+                            as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>)
                             .offset(i as isize))
                         .op_arrow(),
                     );
@@ -200,7 +204,7 @@ impl DefaultPlatform {
             >(&raw mut (*this).foreground_task_runner_map_);
             while __Cr_op_ne_T_T_c0603::<
                 *mut Isolate,
-                shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+                shared_ptr<DefaultForegroundTaskRunner>,
                 __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
             >(begin_1, end_1)
             {
@@ -215,8 +219,7 @@ impl DefaultPlatform {
         __Cr_unique_ptr_TracingController_f7ec3::__Cr_dtor_d35c7(&raw mut (*this).tracing_controller_);
         map_Isolate_ptr_b792::__Cr_dtor_9b77b(&raw mut (*this).foreground_task_runner_map_);
         rt::destroy_array(
-            &raw mut (*this).worker_threads_task_runners_
-                as *mut shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>,
+            &raw mut (*this).worker_threads_task_runners_ as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>,
             rt::len(&raw const (*this).worker_threads_task_runners_),
         );
         Mutex::dtor(&raw mut (*this).lock_);
@@ -232,9 +235,8 @@ impl DefaultPlatform {
     pub unsafe fn EnsureBackgroundTaskRunnerInitialized(this: *mut Self) {
         let mut i: i32 = 0;
         while i < Self::num_worker_runners(this) {
-            shared_ptr::<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>::__Cr_op_assign_T_9eac1(
-                (&raw mut (*this).worker_threads_task_runners_
-                    as *mut shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>)
+            <shared_ptr<DefaultWorkerThreadsTaskRunner>>::__Cr_op_assign_T_9eac1(
+                (&raw mut (*this).worker_threads_task_runners_ as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>)
                     .offset(i as isize),
                 &mut rt::scoped(make_shared_a8b2(
                     (*this).thread_pool_size_,
@@ -259,8 +261,7 @@ impl DefaultPlatform {
 
     pub unsafe fn PumpMessageLoop(this: *mut Self, isolate: *mut Isolate, wait_for_work: MessageLoopBehavior) -> bool {
         let failed_result = wait_for_work == message_loop_behavior::kWaitForWork;
-        let mut task_runner =
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_new_2f63b();
+        let mut task_runner = <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_new_2f63b();
         let _task_runner = rt::guard(&raw mut task_runner);
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
@@ -270,7 +271,7 @@ impl DefaultPlatform {
             );
             if __Cr_op_eq_T_T_414b9::<
                 *mut Isolate,
-                shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+                shared_ptr<DefaultForegroundTaskRunner>,
                 __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
             >(
                 it,
@@ -280,7 +281,7 @@ impl DefaultPlatform {
             ) {
                 return failed_result;
             }
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_op_assign_T_ad9e7(
+            <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_op_assign_T_ad9e7(
                 &raw mut task_runner,
                 (*__map_iterator::<__tree_iterator_5bfd>::__Cr_op_arrow_const_f7497(&raw const it)).second,
             );
@@ -293,7 +294,7 @@ impl DefaultPlatform {
         rt::local!(scope, DefaultForegroundTaskRunner_RunTaskScope);
         DefaultForegroundTaskRunner_RunTaskScope::ctor(
             scope,
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_new_T_d58d3(task_runner),
+            <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_new_T_d58d3(task_runner),
         );
         let _scope = rt::guard(scope);
         let this_1 = task.op_arrow();
@@ -302,14 +303,13 @@ impl DefaultPlatform {
     }
 
     pub unsafe fn RunIdleTasks(this: *mut Self, isolate: *mut Isolate, idle_time_in_seconds: f64) {
-        let mut task_runner =
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_new_2f63b();
+        let mut task_runner = <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_new_2f63b();
         let _task_runner = rt::guard(&raw mut task_runner);
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
             if __Cr_op_eq_T_T_414b9::<
                 *mut Isolate,
-                shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+                shared_ptr<DefaultForegroundTaskRunner>,
                 __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
             >(
                 map_Isolate_ptr_b792::__Cr_find_T_395df(
@@ -322,7 +322,7 @@ impl DefaultPlatform {
             ) {
                 return;
             }
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_op_assign_T_ad9e7(
+            <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_op_assign_T_ad9e7(
                 &raw mut task_runner,
                 *map_Isolate_ptr_b792::__Cr_op_index_Isolate_ptr_ref_03bcf(
                     &raw mut (*this).foreground_task_runner_map_,
@@ -340,9 +340,7 @@ impl DefaultPlatform {
             rt::local!(scope, DefaultForegroundTaskRunner_RunTaskScope);
             DefaultForegroundTaskRunner_RunTaskScope::ctor(
                 scope,
-                shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_new_T_d58d3(
-                    task_runner,
-                ),
+                <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_new_T_d58d3(task_runner),
             );
             let _scope = rt::guard(scope);
             let this_1 = task.op_arrow();
@@ -354,11 +352,11 @@ impl DefaultPlatform {
         this: *mut Self,
         isolate: *mut Isolate,
         priority: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
+    ) -> shared_ptr<TaskRunner> {
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
         if __Cr_op_eq_T_T_414b9::<
             *mut Isolate,
-            shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+            shared_ptr<DefaultForegroundTaskRunner>,
             __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
         >(
             map_Isolate_ptr_b792::__Cr_find_T_395df(&raw mut (*this).foreground_task_runner_map_, &raw const isolate),
@@ -367,7 +365,7 @@ impl DefaultPlatform {
             ),
         ) {
             {
-                rt::temp!(t_3, shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>);
+                rt::temp!(t_3, shared_ptr<DefaultForegroundTaskRunner>);
                 rt::temp!(t_4, pair_Isolate_ptr_3e0a);
                 *t_3.p() = make_shared_5b27(
                     (*this).idle_task_support_,
@@ -382,7 +380,7 @@ impl DefaultPlatform {
                 map_Isolate_ptr_b792::insert_3221(&raw mut (*this).foreground_task_runner_map_, t_4.live());
             }
         }
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<DefaultForegroundTaskRunner>(
+        <shared_ptr<TaskRunner>>::__Cr_new_T_407_d4e4d::<DefaultForegroundTaskRunner>(
             *map_Isolate_ptr_b792::__Cr_op_index_Isolate_ptr_ref_03bcf(
                 &raw mut (*this).foreground_task_runner_map_,
                 &raw const isolate,
@@ -404,8 +402,7 @@ impl DefaultPlatform {
         //   background task.
         let index = Self::priority_to_index(this, priority);
         TaskRunner::PostTask(
-            (*(&raw mut (*this).worker_threads_task_runners_
-                as *mut shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>)
+            (*(&raw mut (*this).worker_threads_task_runners_ as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>)
                 .offset(index as isize))
             .op_arrow() as *mut TaskRunner,
             __Cr_unique_ptr_Task_abff1::new(&raw mut task),
@@ -428,8 +425,7 @@ impl DefaultPlatform {
         //   and posting a background task.
         let index = Self::priority_to_index(this, priority);
         TaskRunner::PostDelayedTask(
-            (*(&raw mut (*this).worker_threads_task_runners_
-                as *mut shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>)
+            (*(&raw mut (*this).worker_threads_task_runners_ as *mut shared_ptr<DefaultWorkerThreadsTaskRunner>)
                 .offset(index as isize))
             .op_arrow() as *mut TaskRunner,
             __Cr_unique_ptr_Task_abff1::new(&raw mut task),
@@ -504,8 +500,7 @@ impl DefaultPlatform {
     pub unsafe fn GetZeroSegmentSize(this: *mut Self) -> usize { PartitionAddressSpace::GetZeroSegmentSize() }
 
     pub unsafe fn NotifyIsolateShutdown(this: *mut Self, isolate: *mut Isolate) {
-        let mut taskrunner =
-            shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_new_2f63b();
+        let mut taskrunner = <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_new_2f63b();
         let _taskrunner = rt::guard(&raw mut taskrunner);
         {
             let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).lock_));
@@ -515,7 +510,7 @@ impl DefaultPlatform {
             );
             if __Cr_op_ne_T_T_c0603::<
                 *mut Isolate,
-                shared_ptr<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>,
+                shared_ptr<DefaultForegroundTaskRunner>,
                 __Cr___tree_node_c55ed<__value_type_Isolate_ptr_b0c6, pair_Isolate_ptr_3e0a>,
             >(
                 it,
@@ -523,7 +518,7 @@ impl DefaultPlatform {
                     &raw mut (*this).foreground_task_runner_map_,
                 ),
             ) {
-                shared_ptr::<DefaultForegroundTaskRunner, *mut DefaultForegroundTaskRunner>::__Cr_op_assign_T_ad9e7(
+                <shared_ptr<DefaultForegroundTaskRunner>>::__Cr_op_assign_T_ad9e7(
                     &raw mut taskrunner,
                     (*__map_iterator::<__tree_iterator_5bfd>::__Cr_op_arrow_const_f7497(&raw const it)).second,
                 );
@@ -541,8 +536,8 @@ pub struct DefaultPlatform {
     pub lock_: Mutex,
     pub thread_pool_size_: i32,
     pub idle_task_support_: IdleTaskSupport,
-    pub worker_threads_task_runners_: [shared_ptr<DefaultWorkerThreadsTaskRunner, *mut DefaultWorkerThreadsTaskRunner>;
-        (task_priority::kMaxPriority as i32 + 1) as usize],
+    pub worker_threads_task_runners_:
+        [shared_ptr<DefaultWorkerThreadsTaskRunner>; (task_priority::kMaxPriority as i32 + 1) as usize],
     pub foreground_task_runner_map_: map_Isolate_ptr_b792,
     pub tracing_controller_: __Cr_unique_ptr_TracingController_f7ec3,
     pub page_allocator_: __Cr_unique_ptr_PageAllocator_3c9d7,
@@ -561,8 +556,7 @@ pub struct DefaultPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut DefaultPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut DefaultPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut DefaultPlatform) -> i32,
-    pub GetForegroundTaskRunner:
-        unsafe fn(*mut DefaultPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner: unsafe fn(*mut DefaultPlatform, *mut Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut DefaultPlatform, *mut Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut DefaultPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut DefaultPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,

@@ -193,6 +193,7 @@ use crate::third_party::abseil_cpp::absl::container::internal::raw_hash_set::{
     container_internal_op_eq_const_iterator_ref_const_iterator_ref_67755, raw_hash_set_026a,
     raw_hash_set_026a_const_iterator,
 };
+use rt::offset_of;
 
 pub static GetRegConfig: rt::Global<Option<unsafe fn() -> *const RegisterConfiguration>> =
     rt::Global::new(Some(RegisterConfiguration::Default_));
@@ -689,6 +690,7 @@ impl Instruction {
         (*this).parallel_moves_[0] = std::ptr::null_mut::<ParallelMove>();
         (*this).parallel_moves_[1] = std::ptr::null_mut::<ParallelMove>();
         // PendingOperands are required to be 8 byte aligned.
+        const { assert!(offset_of!(Self, operands_) % 8 == 0) };
     }
 
     pub unsafe fn ctor_usize(
@@ -2736,7 +2738,7 @@ impl InstructionOperand {
     pub const PENDING: InstructionOperand_Kind = 4;
     /// Location operand kinds.
     pub const ALLOCATED: InstructionOperand_Kind = 5;
-    pub const FIRST_LOCATION_OPERAND_KIND: InstructionOperand_Kind = InstructionOperand::ALLOCATED;
+    pub const FIRST_LOCATION_OPERAND_KIND: InstructionOperand_Kind = Self::ALLOCATED;
 
     #[inline]
     pub unsafe fn new() -> Self { Self::new_Kind(Self::INVALID) }
@@ -3244,6 +3246,7 @@ impl ImmediateOperand {
 pub struct PendingOperand {
     pub base: InstructionOperand,
 }
+const _: () = assert!(align_of::<InstructionOperand>() >= (1i32 << PendingOperand::kPointerShift) as usize);
 
 impl PendingOperand {
     #[inline]
@@ -4061,8 +4064,8 @@ pub type Instruction_GapPosition = u32;
 impl Instruction {
     pub const START: Instruction_GapPosition = 0;
     pub const END: Instruction_GapPosition = 1;
-    pub const FIRST_GAP_POSITION: Instruction_GapPosition = Instruction::START;
-    pub const LAST_GAP_POSITION: Instruction_GapPosition = Instruction::END;
+    pub const FIRST_GAP_POSITION: Instruction_GapPosition = Self::START;
+    pub const LAST_GAP_POSITION: Instruction_GapPosition = Self::END;
 
     #[inline]
     pub unsafe fn GetOrCreateParallelMove(

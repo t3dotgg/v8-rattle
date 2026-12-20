@@ -10,7 +10,7 @@ use crate::include::cppgc::visitor::Visitor;
 use crate::include::v8_platform::{
     JobDelegate, JobDelegate_vtable, JobHandle, JobHandle_vtable, JobTask, TaskPriority, task_priority,
 };
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_JobTask_1a2db, make_unique_T_712, unique_ptr_JobHandle, unique_ptr_Visitor,
@@ -457,8 +457,7 @@ impl ConcurrentMarkerBase {
         (*this).incremental_marking_schedule_ = incremental_marking_schedule;
         (*this).platform_ = platform;
         (*this).concurrent_marking_handle_ = unique_ptr_JobHandle::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>());
-        (*this).concurrently_marked_bytes_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).concurrently_marked_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).concurrent_marking_priority_increased_ = false;
     }
 
@@ -621,7 +620,7 @@ pub struct ConcurrentMarkerBase {
     pub platform_: *mut Platform,
     /// The job handle doubles as flag to denote concurrent marking was started.
     pub concurrent_marking_handle_: unique_ptr_JobHandle,
-    pub concurrently_marked_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub concurrently_marked_bytes_: atomic_usize,
     pub concurrent_marking_priority_increased_: bool,
 }
 
@@ -653,7 +652,7 @@ impl ConcurrentMarkerBase {
 
     #[inline]
     pub unsafe fn concurrently_marked_bytes(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).concurrently_marked_bytes_.base.base,
             memory_order_relaxed,
         )

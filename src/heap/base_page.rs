@@ -6,7 +6,9 @@
 // From src/heap/base-page-inl.h, src/heap/base-page.cc, src/heap/base-page.h
 
 use crate::include::v8_internal::kNullAddress;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d8969, __atomic_base_BaseSpace_ptr_0, __atomic_base_isize_0, atomic_isize};
+use crate::lib::__atomic::atomic::{
+    __Cr___atomic_base_65f19, __Cr_atomic_d8969, __atomic_base_BaseSpace_ptr_0, atomic_isize,
+};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_relaxed};
 use crate::src::base::bit_field::{
     BitField_bool_0_1, BitField_bool_10_1, BitField_bool_11_1, BitField_bool_12_1, BitField_bool_13_1,
@@ -63,12 +65,12 @@ impl BasePage {
         // NormalPage::FromAllocationAreaAddress.
         let chunk = Self::FromAddress_Isolate_ptr(Isolate::Current(), mark.wrapping_sub(1));
         let new_mark = mark.wrapping_sub(Self::ChunkAddress(chunk)) as isize;
-        let mut old_mark = __atomic_base_isize_0::__Cr_load_memory_order_const_a0a8f(
+        let mut old_mark = <__Cr___atomic_base_65f19<isize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*chunk).high_water_mark_.base.base,
             memory_order_relaxed,
         );
         while new_mark > old_mark
-            && !__atomic_base_isize_0::compare_exchange_weak(
+            && !<__Cr___atomic_base_65f19<isize>>::compare_exchange_weak(
                 &raw mut (*chunk).high_water_mark_.base.base,
                 &raw mut old_mark,
                 new_mark,
@@ -266,8 +268,9 @@ impl BasePage {
 
     #[inline]
     pub unsafe fn HighWaterMark(this: *const Self) -> usize {
-        Self::ChunkAddress(this)
-            .wrapping_add(__atomic_base_isize_0::to_isize(&raw const (*this).high_water_mark_.base.base) as usize)
+        Self::ChunkAddress(this).wrapping_add(<__Cr___atomic_base_65f19<isize>>::to_isize(
+            &raw const (*this).high_water_mark_.base.base,
+        ) as usize)
     }
 
     #[inline]

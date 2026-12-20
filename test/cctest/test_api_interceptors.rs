@@ -45,8 +45,8 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
-    strstr_i8_ptr_i8_ptr_f5909,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, strstr_i8_ptr_i8_ptr_f5909,
 };
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::api::api::Utils;
@@ -6876,8 +6876,8 @@ pub unsafe fn LogDefinerCallsAndContinueCallback(
     );
     let _utf8 = rt::guard(utf8);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_push_back_string_ref_206d1(definer_calls.p(), t_1.live());
     }
     intercepted::kNo
@@ -6906,8 +6906,8 @@ pub unsafe fn LogDefinerCallsAndStopCallback(
     );
     let _utf8 = rt::guard(utf8);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_push_back_string_ref_206d1(definer_calls.p(), t_1.live());
     }
     intercepted::kYes
@@ -6924,7 +6924,7 @@ pub unsafe fn LogDefinerCallsAndStopCallback_plain(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DefineNamedOwnICInterceptorConfig {
-    pub code: string,
+    pub code: basic_string<i8>,
     pub intercepted_defines: vector_string,
 }
 
@@ -6936,7 +6936,7 @@ impl rt::Destroy for DefineNamedOwnICInterceptorConfig {
 impl DefineNamedOwnICInterceptorConfig {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).code, &raw const (*p1).code);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).code, &raw const (*p1).code);
         vector_string::__Cr_ctor_vector_string_ref_80f08(
             &raw mut (*this).intercepted_defines,
             &raw const (*p1).intercepted_defines,
@@ -6946,7 +6946,7 @@ impl DefineNamedOwnICInterceptorConfig {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         vector_string::__Cr_dtor_617c0(&raw mut (*this).intercepted_defines);
-        string::__Cr_dtor_8796b(&raw mut (*this).code);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).code);
     }
 }
 
@@ -6954,53 +6954,53 @@ pub static configs: rt::Global<vector_4d61> = rt::Global::zeroed();
 
 pub unsafe fn start_configs() {
     {
-        rt::temp!(t_3, [string; 3]);
-        rt::temp!(t_6, [string; 3]);
-        rt::temp!(t_9, [string; 3]);
-        rt::temp!(t_12, [string; 3]);
+        rt::temp!(t_3, [basic_string<i8>; 3]);
+        rt::temp!(t_6, [basic_string<i8>; 3]);
+        rt::temp!(t_9, [basic_string<i8>; 3]);
+        rt::temp!(t_12, [basic_string<i8>; 3]);
         rt::temp!(t_1, [DefineNamedOwnICInterceptorConfig; 4]);
         let a_2 = t_1.p() as *mut DefineNamedOwnICInterceptorConfig;
-        string::ctor_0(&raw mut (*a_2).code, c"\n          class ClassWithNormalField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'normalField',\n                { writable: true, configurable: true, value: 'initial'}\n              );\n              return 1;\n            })();\n            normalField = 'written';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          new ClassWithNormalField(obj);\n          stop ? (obj.field === undefined && obj.normalField === undefined)\n            : (obj.field === 1 && obj.normalField === 'written')".as_ptr(), rt::zeroed!(allocator<i8>));
-        let a_4 = t_3.p() as *mut string;
-        string::ctor_0(a_4, c"normalField".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_4.add(2), c"normalField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*a_2).code, c"\n          class ClassWithNormalField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'normalField',\n                { writable: true, configurable: true, value: 'initial'}\n              );\n              return 1;\n            })();\n            normalField = 'written';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          new ClassWithNormalField(obj);\n          stop ? (obj.field === undefined && obj.normalField === undefined)\n            : (obj.field === 1 && obj.normalField === 'written')".as_ptr(), rt::zeroed!(allocator<i8>));
+        let a_4 = t_3.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_4, c"normalField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_4.add(2), c"normalField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*a_2).intercepted_defines,
             /* intercepted defines */
-            initializer_list::<string> { __begin_: t_3.live() as *const string, __size_: 3 },
+            initializer_list::<basic_string<i8>> { __begin_: t_3.live() as *const basic_string<i8>, __size_: 3 },
         );
         let v_5 = a_2.add(1);
-        string::ctor_0(&raw mut (*v_5).code, c"\n            let setterCalled = false;\n            class ClassWithSetterField extends Base {\n              field = (() => {\n                Object.defineProperty(\n                  this,\n                  'setterField',\n                  { configurable: true, set(val) { setterCalled = true; } }\n                );\n                return 1;\n              })();\n              setterField = 'written';\n              constructor(arg) {\n                super(arg);\n              }\n            }\n            new ClassWithSetterField(obj);\n            !setterCalled &&\n              (stop ? (obj.field === undefined && obj.setterField === undefined)\n                : (obj.field === 1 && obj.setterField === 'written'))".as_ptr(), rt::zeroed!(allocator<i8>));
-        let a_7 = t_6.p() as *mut string;
-        string::ctor_0(a_7, c"setterField".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_7.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_7.add(2), c"setterField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*v_5).code, c"\n            let setterCalled = false;\n            class ClassWithSetterField extends Base {\n              field = (() => {\n                Object.defineProperty(\n                  this,\n                  'setterField',\n                  { configurable: true, set(val) { setterCalled = true; } }\n                );\n                return 1;\n              })();\n              setterField = 'written';\n              constructor(arg) {\n                super(arg);\n              }\n            }\n            new ClassWithSetterField(obj);\n            !setterCalled &&\n              (stop ? (obj.field === undefined && obj.setterField === undefined)\n                : (obj.field === 1 && obj.setterField === 'written'))".as_ptr(), rt::zeroed!(allocator<i8>));
+        let a_7 = t_6.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_7, c"setterField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_7.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_7.add(2), c"setterField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*v_5).intercepted_defines,
             /* intercepted defines */
-            initializer_list::<string> { __begin_: t_6.live() as *const string, __size_: 3 },
+            initializer_list::<basic_string<i8>> { __begin_: t_6.live() as *const basic_string<i8>, __size_: 3 },
         );
         let v_8 = a_2.add(2);
-        string::ctor_0(&raw mut (*v_8).code, c"\n          class ClassWithReadOnlyField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'readOnlyField',\n                { writable: false, configurable: true, value: 'initial'}\n              );\n              return 1;\n            })();\n            readOnlyField = 'written';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          new ClassWithReadOnlyField(obj);\n          stop ? (obj.field === undefined && obj.readOnlyField === undefined)\n            : (obj.field === 1 && obj.readOnlyField === 'written')".as_ptr(), rt::zeroed!(allocator<i8>));
-        let a_10 = t_9.p() as *mut string;
-        string::ctor_0(a_10, c"readOnlyField".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_10.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_10.add(2), c"readOnlyField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*v_8).code, c"\n          class ClassWithReadOnlyField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'readOnlyField',\n                { writable: false, configurable: true, value: 'initial'}\n              );\n              return 1;\n            })();\n            readOnlyField = 'written';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          new ClassWithReadOnlyField(obj);\n          stop ? (obj.field === undefined && obj.readOnlyField === undefined)\n            : (obj.field === 1 && obj.readOnlyField === 'written')".as_ptr(), rt::zeroed!(allocator<i8>));
+        let a_10 = t_9.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_10, c"readOnlyField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_10.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_10.add(2), c"readOnlyField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*v_8).intercepted_defines,
             /* intercepted defines */
-            initializer_list::<string> { __begin_: t_9.live() as *const string, __size_: 3 },
+            initializer_list::<basic_string<i8>> { __begin_: t_9.live() as *const basic_string<i8>, __size_: 3 },
         );
         let v_11 = a_2.add(3);
-        string::ctor_0(&raw mut (*v_11).code, c"\n          class ClassWithNonConfigurableField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'nonConfigurableField',\n                { writable: false, configurable: false, value: 'initial'}\n              );\n              return 1;\n            })();\n            nonConfigurableField = 'configured';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          let nonConfigurableThrown = false;\n          try { new ClassWithNonConfigurableField(obj); }\n          catch { nonConfigurableThrown = true; }\n          stop ? (!nonConfigurableThrown && obj.field === undefined\n                  && obj.nonConfigurableField === undefined)\n              : (nonConfigurableThrown && obj.field === 1\n                && obj.nonConfigurableField === 'initial')".as_ptr(), rt::zeroed!(allocator<i8>));
-        let a_13 = t_12.p() as *mut string;
-        string::ctor_0(a_13, c"nonConfigurableField".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_13.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_13.add(2), c"nonConfigurableField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*v_11).code, c"\n          class ClassWithNonConfigurableField extends Base {\n            field = (() => {\n              Object.defineProperty(\n                this,\n                'nonConfigurableField',\n                { writable: false, configurable: false, value: 'initial'}\n              );\n              return 1;\n            })();\n            nonConfigurableField = 'configured';\n            constructor(arg) {\n              super(arg);\n            }\n          }\n          let nonConfigurableThrown = false;\n          try { new ClassWithNonConfigurableField(obj); }\n          catch { nonConfigurableThrown = true; }\n          stop ? (!nonConfigurableThrown && obj.field === undefined\n                  && obj.nonConfigurableField === undefined)\n              : (nonConfigurableThrown && obj.field === 1\n                && obj.nonConfigurableField === 'initial')".as_ptr(), rt::zeroed!(allocator<i8>));
+        let a_13 = t_12.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_13, c"nonConfigurableField".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_13.add(1), c"field".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_13.add(2), c"nonConfigurableField".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             &raw mut (*v_11).intercepted_defines,
-            initializer_list::<string> { __begin_: t_12.live() as *const string, __size_: 3 },
+            initializer_list::<basic_string<i8>> { __begin_: t_12.live() as *const basic_string<i8>, __size_: 3 },
         );
         vector_4d61::ctor_initializer_list_e826(
             configs.p(),
@@ -7033,7 +7033,7 @@ pub unsafe fn CheckPropertyDefinerCallbackInDefineNamedOwnIC(context: Local<Cont
             c"stop = %s, running...\n%s\n".as_ptr(),
             rt::va!(
                 if stop { c"true".as_ptr() } else { c"false".as_ptr() },
-                string::__Cr_c_str_const_e0295(&raw const (*config).code)
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*config).code)
             ),
         );
         vector_string::__Cr_clear_1091c(definer_calls.p());
@@ -7086,7 +7086,9 @@ pub unsafe fn CheckPropertyDefinerCallbackInDefineNamedOwnIC(context: Local<Cont
         ));
         rt::check!(
             Value::IsTrue(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut Script::Run(
-                Local::<Script>::op_arrow(&v8_compile(string::__Cr_c_str_const_e0295(&raw const (*config).code))),
+                Local::<Script>::op_arrow(&v8_compile(<basic_string<i8>>::__Cr_c_str_const_e0295(
+                    &raw const (*config).code
+                ))),
                 context
             )))),
             V8_Fatal,
@@ -7096,7 +7098,7 @@ pub unsafe fn CheckPropertyDefinerCallbackInDefineNamedOwnIC(context: Local<Cont
         while i < vector_string::size(definer_calls.p()) {
             rt::printf(
                 c"define %s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(vector_string::op_index(definer_calls.p(), i))),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(vector_string::op_index(definer_calls.p(), i))),
             );
             i = i.wrapping_add(1);
         }
@@ -14376,7 +14378,7 @@ pub unsafe fn PreprocessExceptionTestCallback(info: ExceptionPropagationMessage)
     let _message = rt::guard(message);
     rt::local!(buf, __Cr_array_b7f31<i8, 256>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(buf),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(buf),
         c"%s:%s:%s: %s".as_ptr(),
         rt::va!(
             String__Utf8Value::op_deref(interface_name),
@@ -14416,11 +14418,11 @@ pub unsafe fn CheckMessage(try_catch: *mut TryCatch, expected_message: *const i8
     let _message = rt::guard(message);
     // Compare as std::string in order to see a readable message on failure.
     let _cmp: bool = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), String__Utf8Value::op_deref(message), rt::zeroed!(allocator<i8>));
         CmpEQImpl_string_ref_string_ref(t_1.live(), {
-            string::ctor_0(t_2.p(), expected_message, rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), expected_message, rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
@@ -15781,11 +15783,11 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
         String__Utf8Value::ctor(utf8, isolate, msg);
         let _utf8 = rt::guard(utf8);
         let _cmp: bool = {
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
-            string::ctor_0(t_2.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_2.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(t_2.live(), {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_3.p(),
                     c"InterceptorHolder:prop:NamedGetter: Named getter failed.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -15813,11 +15815,11 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
         String__Utf8Value::ctor(utf8, isolate, msg);
         let _utf8_2 = rt::guard(utf8);
         let _cmp: bool = {
-            rt::temp!(t_4, string);
-            rt::temp!(t_5, string);
-            string::ctor_0(t_4.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_4.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(t_4.live(), {
-                string::ctor_0(t_5.p(), c"Fast API error.".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_5.p(), c"Fast API error.".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_5.live()
             })
         };
@@ -15846,11 +15848,11 @@ pub unsafe fn RunPreprocessExceptionOnWasmSecondaryStackTest(
         String__Utf8Value::ctor(utf8, isolate, msg);
         let _utf8_3 = rt::guard(utf8);
         let _cmp: bool = {
-            rt::temp!(t_6, string);
-            rt::temp!(t_7, string);
-            string::ctor_0(t_6.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_6.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
             CmpEQImpl_string_ref_string_ref(t_6.live(), {
-                string::ctor_0(
+                <basic_string<i8>>::ctor_0(
                     t_7.p(),
                     c"UnwindHolder:prop:NamedGetter: After nested unwind.".as_ptr(),
                     rt::zeroed!(allocator<i8>),
@@ -17663,8 +17665,8 @@ pub unsafe fn Regress42204611_Getter(name: Local<Name>, info: *const PropertyCal
         kCallsTag,
     ) as *mut vector_string;
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"getter".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"getter".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_push_back_string_ref_206d1(calls, t_1.live());
     }
     intercepted::kNo
@@ -17690,8 +17692,8 @@ pub unsafe fn Regress42204611_Setter(
         kCallsTag,
     ) as *mut vector_string;
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"setter".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"setter".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_push_back_string_ref_206d1(calls, t_1.live());
     }
     intercepted::kNo
@@ -17721,8 +17723,8 @@ pub unsafe fn Regress42204611_Definer(
         kCallsTag,
     ) as *mut vector_string;
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"definer".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"definer".as_ptr(), rt::zeroed!(allocator<i8>));
         vector_string::__Cr_push_back_string_ref_206d1(calls, t_1.live());
     }
     intercepted::kNo
@@ -17786,18 +17788,18 @@ pub unsafe fn TestRegress42204611() {
     //   2. The definer when trying to intercept the define itself,
     //   3. The setter when applying the property descriptor.
     let _cmp: bool = {
-        rt::temp!(t_2, [string; 3]);
+        rt::temp!(t_2, [basic_string<i8>; 3]);
         rt::temp!(t_1, vector_string);
         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
             t_1.p(),
-            initializer_list::<string> {
+            initializer_list::<basic_string<i8>> {
                 __begin_: {
-                    let a_3 = t_2.p() as *mut string;
-                    string::ctor_0(a_3, c"getter".as_ptr(), rt::zeroed!(allocator<i8>));
-                    string::ctor_0(a_3.add(1), c"definer".as_ptr(), rt::zeroed!(allocator<i8>));
-                    string::ctor_0(a_3.add(2), c"setter".as_ptr(), rt::zeroed!(allocator<i8>));
+                    let a_3 = t_2.p() as *mut basic_string<i8>;
+                    <basic_string<i8>>::ctor_0(a_3, c"getter".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(a_3.add(1), c"definer".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(a_3.add(2), c"setter".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
-                } as *const string,
+                } as *const basic_string<i8>,
                 __size_: 3,
             },
         );
@@ -18012,14 +18014,14 @@ pub unsafe fn ReenterOnLexicalQuery(property: Local<Name>, info: *const Property
     {
         return intercepted::kNo;
     }
-    rt::local!(inner, string);
-    string::ctor(inner);
+    rt::local!(inner, basic_string<i8>);
+    <basic_string<i8>>::ctor(inner);
     let _inner = rt::guard(inner);
     for i in 0..9i32 {
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -18031,11 +18033,11 @@ pub unsafe fn ReenterOnLexicalQuery(property: Local<Name>, info: *const Property
                 },
                 c" = 0;\n".as_ptr(),
             );
-            string::op_add_assign_string_ref(inner, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(inner, t_1.live());
         }
     }
-    string::op_add_assign_i8_ptr(inner, c"let c_9 = 1234;\n".as_ptr());
-    CompileRun(string::__Cr_c_str_const_e0295(inner));
+    <basic_string<i8>>::op_add_assign_i8_ptr(inner, c"let c_9 = 1234;\n".as_ptr());
+    CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(inner));
     intercepted::kNo
 }
 
@@ -18064,9 +18066,9 @@ pub unsafe fn FillScriptContextTableToCapacity(context: Local<Context>) {
             break;
         }
         {
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -18078,7 +18080,7 @@ pub unsafe fn FillScriptContextTableToCapacity(context: Local<Context>) {
                 },
                 c" = 0;".as_ptr(),
             );
-            CompileRun(string::__Cr_c_str_const_e0295(t_1.live()));
+            CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()));
         }
         i = i.wrapping_add(1);
     }

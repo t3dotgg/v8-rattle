@@ -7,7 +7,7 @@
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b};
 use crate::lib::array::{__Cr_array_fn_256_99ded, get_548};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::FatalNoSecurityImpact;
 use crate::src::base::strong_alias::StrongAlias;
@@ -22,9 +22,8 @@ use crate::src::wasm::function_body_decoder::{CheckHardwareSupportsSimd, Functio
 use crate::src::wasm::function_body_decoder_impl::{
     ArrayIndexImmediate, FastZoneVector, FieldImmediate, MemoryAccessImmediate, MemoryAccessImmediate_Kind,
     MemoryOrderImmediate, SimdLaneImmediate, StructIndexImmediate, ValueBase_FullValidationTag, WasmDecoder,
-    WasmFullDecoder_c1a8, WasmFullDecoder_c1a8_DecodeFunctionBody_Lambda, WasmFullDecoder_c1a8_TraceLine,
-    WasmFullDecoder_c1a8_vtable, kControlBlock, kReachable, wasm_ControlBase_6524d, wasm_Merge_Union_1366_53d41,
-    wasm_validate_95d5a,
+    WasmFullDecoder, WasmFullDecoder_DecodeFunctionBody_Lambda, WasmFullDecoder_TraceLine, WasmFullDecoder_vtable,
+    kControlBlock, kReachable, wasm_ControlBase_6524d, wasm_Merge_Union_1366_53d41, wasm_validate_95d5a,
 };
 use crate::src::wasm::struct_types::{StructType, StructTypeBase};
 use crate::src::wasm::value_type::{
@@ -78,27 +77,36 @@ use crate::test_::unittests::wasm::function_body_decoder_unittest::{
     EmptyInterfaceBase_PublishTrackingInterface, PublishTrackingInterface,
 };
 
-impl rt::Destroy for WasmFullDecoder_c1a8 {
+impl rt::Destroy for WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut WasmFullDecoder_c1a8) { WasmFullDecoder_c1a8::wasm_dtor_a053c(this) }
+    unsafe fn destroy(this: *mut WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>) {
+        <WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::wasm_dtor_a053c(this)
+    }
 }
 
-pub static WasmFullDecoder_c1a8_VTABLE: rt::Const<(rt::VTable<WasmFullDecoder_c1a8_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WasmFullDecoder_c1a8_vtable {
-            destroy: WasmFullDecoder_c1a8::wasm_dtor_a053c,
-            delete: |p0| unsafe {
-                WasmFullDecoder_c1a8::wasm_dtor_a053c(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            onFirstError: WasmFullDecoder_c1a8::wasm_onFirstError_b9073,
-            _of: std::marker::PhantomData,
+pub static WasmFullDecoder_c1a8_VTABLE: rt::Const<(
+    rt::VTable<WasmFullDecoder_vtable<Decoder_FullValidationTag, PublishTrackingInterface>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WasmFullDecoder_vtable::<
+        Decoder_FullValidationTag,
+        PublishTrackingInterface,
+        0,
+        ValueBase_FullValidationTag,
+        wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
+    > {
+        destroy: <WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::wasm_dtor_a053c,
+        delete: |p0| unsafe {
+            <WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::wasm_dtor_a053c(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        onFirstError: <WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::wasm_onFirstError_b9073,
+        _of: std::marker::PhantomData,
+    },
+},));
 
-impl WasmFullDecoder_c1a8 {
+impl WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface> {
     #[inline]
     pub unsafe fn wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_cda61(
         this: *mut Self,
@@ -108,8 +116,8 @@ impl WasmFullDecoder_c1a8 {
         detected: *mut WasmDetectedFeatures,
         body: *const FunctionBody,
     ) {
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_ctor_Zone_ptr_WasmModule_ptr_WasmEnabledFeatures_Was_75e10(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             zone,
             module,
             enabled,
@@ -142,16 +150,14 @@ impl WasmFullDecoder_c1a8 {
         );
         FastZoneVector::<ValueBase_FullValidationTag>::Reset(&raw mut (*this).stack_, (*this).base.zone_);
         FastZoneVector::<u32>::Reset(&raw mut (*this).locals_initializers_stack_, (*this).base.zone_);
-        WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_dtor_d87e2(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
-        );
+        <WasmDecoder<Decoder_FullValidationTag>>::wasm_dtor_d87e2(this as *mut WasmDecoder<Decoder_FullValidationTag>);
     }
 
     #[inline]
     pub unsafe fn wasm_Decode_92239(this: *mut Self) {
         (*this).locals_offset_ = Decoder::pc_offset(this as *const Decoder);
-        let locals_length = WasmDecoder::<Decoder_FullValidationTag, 0>::wasm_DecodeLocals_u8_ptr_7ae77(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        let locals_length = <WasmDecoder<Decoder_FullValidationTag>>::wasm_DecodeLocals_u8_ptr_7ae77(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             Decoder::pc(this as *const Decoder),
         );
         if !(!Decoder_FullValidationTag::validate || Decoder::ok(this as *const Decoder)) {
@@ -163,12 +169,12 @@ impl WasmFullDecoder_c1a8 {
         let params_count = Signature::<ValueType>::parameter_count((*this).base.sig_) as u32;
         let mut index = params_count;
         while index
-            < WasmDecoder::<Decoder_FullValidationTag, 0>::num_locals(
-                this as *const WasmDecoder<Decoder_FullValidationTag, 0>,
+            < <WasmDecoder<Decoder_FullValidationTag>>::num_locals(
+                this as *const WasmDecoder<Decoder_FullValidationTag>,
             )
         {
-            if !WasmDecoder::<Decoder_FullValidationTag, 0>::local_type(
-                this as *const WasmDecoder<Decoder_FullValidationTag, 0>,
+            if !<WasmDecoder<Decoder_FullValidationTag>>::local_type(
+                this as *const WasmDecoder<Decoder_FullValidationTag>,
                 index,
             )
             .base
@@ -178,8 +184,8 @@ impl WasmFullDecoder_c1a8 {
             }
             // We need this because reference locals are initialized with null, and
             // later we run a lowering step for null based on {detected_}.
-            if WasmDecoder::<Decoder_FullValidationTag, 0>::local_type(
-                this as *const WasmDecoder<Decoder_FullValidationTag, 0>,
+            if <WasmDecoder<Decoder_FullValidationTag>>::local_type(
+                this as *const WasmDecoder<Decoder_FullValidationTag>,
                 index,
             )
             .base
@@ -206,8 +212,8 @@ impl WasmFullDecoder_c1a8 {
             if FastZoneVector::<wasm_ControlBase_6524d<ValueBase_FullValidationTag>>::size(&raw const (*this).control_)
                 > 1
             {
-                WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_u8_ptr_i8_ptr_2013(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_u8_ptr_i8_ptr_2013(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*FastZoneVector::<wasm_ControlBase_6524d<ValueBase_FullValidationTag>>::back(
                         &raw mut (*this).control_,
                     ))
@@ -216,8 +222,8 @@ impl WasmFullDecoder_c1a8 {
                     c"unterminated control structure".as_ptr(),
                 );
             } else {
-                WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                <WasmDecoder<Decoder_FullValidationTag>>::DecodeError(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     c"function body must end with \"end\" opcode".as_ptr(),
                 );
             }
@@ -263,7 +269,15 @@ impl WasmFullDecoder_c1a8 {
             this,
             &raw mut (*c).end_merge,
             Signature::<ValueType>::return_count((*this).base.sig_) as u32,
-            WasmFullDecoder_c1a8_DecodeFunctionBody_Lambda { this_: this, _of: std::marker::PhantomData },
+            WasmFullDecoder_DecodeFunctionBody_Lambda::<
+                Decoder_FullValidationTag,
+                PublishTrackingInterface,
+                ValueBase_FullValidationTag,
+                wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
+            > {
+                this_: this,
+                _of: std::marker::PhantomData,
+            },
         );
         if (*(*this).base.current_inst_trace_).first == 0 {
             // Decode the function body.
@@ -329,8 +343,8 @@ impl WasmFullDecoder_c1a8 {
         // inlining. In those cases, {pc_} did not necessarily advance until {end_}.
         if (*this).base.base.pc_ != (*this).base.base.end_ {
             // `DecodeError` is only available when validating, hence this guard.
-            WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError(
-                this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+            <WasmDecoder<Decoder_FullValidationTag>>::DecodeError(
+                this as *mut WasmDecoder<Decoder_FullValidationTag>,
                 c"Beyond end of code".as_ptr(),
             );
         }
@@ -338,7 +352,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeNop(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -347,7 +361,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeNopForTestingUnsupportedInLiftoff(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -360,7 +374,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Abs(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -369,7 +383,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Add(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -378,7 +392,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Ceil(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -387,7 +401,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32ConvertF64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -396,7 +410,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32CopySign(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -405,7 +419,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Div(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -414,7 +428,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -423,7 +437,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Floor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -432,7 +446,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Ge(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -441,7 +455,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Gt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -450,7 +464,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Le(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -459,7 +473,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Lt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -468,7 +482,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Max(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -477,7 +491,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Min(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -486,7 +500,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Mul(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -495,7 +509,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -504,7 +518,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32NearestInt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -513,7 +527,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Neg(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -522,7 +536,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32ReinterpretI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -531,7 +545,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32SConvertI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -540,7 +554,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32SConvertI64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -549,7 +563,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Sqrt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -558,7 +572,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Sub(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -567,7 +581,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Trunc(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -576,7 +590,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32UConvertI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -585,7 +599,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32UConvertI64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -594,7 +608,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Abs(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -603,7 +617,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Add(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -612,7 +626,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Ceil(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -621,7 +635,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64ConvertF32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -630,7 +644,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64CopySign(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -639,7 +653,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Div(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -648,7 +662,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -657,7 +671,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Floor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -666,7 +680,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Ge(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -675,7 +689,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Gt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -684,7 +698,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Le(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -693,7 +707,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Lt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -702,7 +716,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Max(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -711,7 +725,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Min(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -720,7 +734,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Mul(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -729,7 +743,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -738,7 +752,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64NearestInt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -747,7 +761,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Neg(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -756,7 +770,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64ReinterpretI64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -765,7 +779,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64SConvertI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -774,7 +788,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64SConvertI64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -783,7 +797,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Sqrt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -792,7 +806,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Sub(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -801,7 +815,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Trunc(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -810,7 +824,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64UConvertI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -819,7 +833,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64UConvertI64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -828,7 +842,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32And(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -837,7 +851,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Clz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -846,7 +860,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32ConvertI64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -855,7 +869,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Ctz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -864,7 +878,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32DivS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -873,7 +887,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32DivU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -882,7 +896,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -891,7 +905,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Eqz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -900,7 +914,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32GeS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -909,7 +923,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32GeU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -918,7 +932,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32GtS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -927,7 +941,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32GtU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -936,7 +950,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Ior(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -945,7 +959,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32LeS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -954,7 +968,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32LeU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -963,7 +977,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32LtS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -972,7 +986,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32LtU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -981,7 +995,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -990,7 +1004,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Popcnt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -999,7 +1013,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32ReinterpretF32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1008,7 +1022,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32RemS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1017,7 +1031,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32RemU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1026,7 +1040,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Rol(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1035,7 +1049,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Ror(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1044,7 +1058,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32SConvertF32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1053,7 +1067,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32SConvertF64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1062,7 +1076,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Shl(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1071,7 +1085,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32ShrS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1080,7 +1094,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32ShrU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1089,7 +1103,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32UConvertF32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1098,7 +1112,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32UConvertF64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1107,7 +1121,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Xor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1116,7 +1130,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64And(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1125,7 +1139,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Clz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1134,7 +1148,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Ctz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1143,7 +1157,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64DivS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1152,7 +1166,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64DivU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1161,7 +1175,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Eq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1170,7 +1184,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Eqz(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1179,7 +1193,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64GeS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1188,7 +1202,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64GeU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1197,7 +1211,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64GtS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1206,7 +1220,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64GtU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1215,7 +1229,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Ior(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1224,7 +1238,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64LeS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1233,7 +1247,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64LeU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1242,7 +1256,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64LtS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1251,7 +1265,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64LtU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1260,7 +1274,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Ne(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1269,7 +1283,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Popcnt(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1278,7 +1292,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64ReinterpretF64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1287,7 +1301,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64RemS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1296,7 +1310,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64RemU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1305,7 +1319,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Rol(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1314,7 +1328,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Ror(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1323,7 +1337,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64SConvertF32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1332,7 +1346,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64SConvertF64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1341,7 +1355,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64SConvertI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1350,7 +1364,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Shl(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1359,7 +1373,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64ShrS(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1368,7 +1382,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64ShrU(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1377,7 +1391,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64UConvertF32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1386,7 +1400,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64UConvertF64(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1395,7 +1409,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64UConvertI32(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1404,7 +1418,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Xor(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1413,7 +1427,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Add_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1422,7 +1436,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Mul_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1431,7 +1445,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Sub_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1440,7 +1454,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Add_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1449,7 +1463,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Mul_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1458,7 +1472,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Sub_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1467,7 +1481,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeBlock(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1476,7 +1490,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeRethrow(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1485,7 +1499,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeThrow(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1494,7 +1508,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeTry(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1503,7 +1517,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeCatch(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1512,7 +1526,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeDelegate(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1521,7 +1535,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeCatchAll(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1530,7 +1544,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeTryTable(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1539,7 +1553,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeThrowRef(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1548,7 +1562,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeBrOnNull(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1557,7 +1571,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeBrOnNonNull(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1566,7 +1580,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeLoop(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1575,7 +1589,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeIf(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1584,7 +1598,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeElse(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1593,7 +1607,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeEnd_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1602,7 +1616,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSelect(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1611,7 +1625,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSelectWithType(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1620,7 +1634,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeBr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1629,7 +1643,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeBrIf(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1638,7 +1652,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeBrTable(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1647,7 +1661,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeReturn(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1656,7 +1670,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeUnreachable(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1665,7 +1679,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI32Const_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1674,7 +1688,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeI64Const_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1683,7 +1697,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF32Const_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1692,7 +1706,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeF64Const_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1701,7 +1715,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeRefNull_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1710,7 +1724,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeRefIsNull(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1719,7 +1733,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeRefFunc_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1728,7 +1742,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeRefAsNonNull(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1737,7 +1751,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline(always)]
     pub unsafe fn DecodeLocalGet_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1746,7 +1760,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeLocalSet(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1755,7 +1769,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeLocalTee(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1764,7 +1778,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeDrop(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1773,7 +1787,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeGlobalGet_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1782,7 +1796,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeGlobalSet(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1791,7 +1805,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeTableGet(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1800,7 +1814,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeTableSet(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1809,7 +1823,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeLoadMem_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1818,7 +1832,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeStoreMem_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1827,7 +1841,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeMemoryGrow(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1836,7 +1850,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeMemorySize(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1845,7 +1859,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeCallFunction(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1854,7 +1868,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeCallIndirect(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1863,7 +1877,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeReturnCall(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1872,7 +1886,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeReturnCallIndirect(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1881,7 +1895,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeCallRef(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1890,7 +1904,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeReturnCallRef(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1899,7 +1913,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeRefEq(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1908,7 +1922,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeContNew(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1917,7 +1931,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeContBind(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1926,7 +1940,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeResume(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1935,7 +1949,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeResumeThrow(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1944,7 +1958,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeResumeThrowRef(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1953,7 +1967,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSuspend(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1962,7 +1976,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSwitch(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1971,7 +1985,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeNumeric(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1980,7 +1994,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSimd_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -1990,7 +2004,7 @@ impl WasmFullDecoder_c1a8 {
     #[inline(always)]
     pub unsafe fn wasm_DecodeSimdImpl_TraceLine_ptr_WasmOpcode_a715f(
         this: *mut Self,
-        trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
+        trace_msg: *mut WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>,
         opcode: WasmOpcode,
     ) -> i32 {
         WasmDetectedFeatures::add_simd((*this).base.detected_);
@@ -1998,8 +2012,8 @@ impl WasmFullDecoder_c1a8 {
             if (*v8_flags.p()).correctness_fuzzer_suppressions.to_bool() {
                 FatalNoSecurityImpact(c"Aborting on missing Wasm SIMD support".as_ptr(), rt::va!());
             }
-            WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError(
-                this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+            <WasmDecoder<Decoder_FullValidationTag>>::DecodeError(
+                this as *mut WasmDecoder<Decoder_FullValidationTag>,
                 c"Wasm SIMD unsupported".as_ptr(),
             );
             return 0;
@@ -2024,7 +2038,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeAtomic_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -2034,7 +2048,7 @@ impl WasmFullDecoder_c1a8 {
     #[inline(always)]
     pub unsafe fn wasm_DecodeAtomicImpl_TraceLine_ptr_WasmOpcode_43312(
         this: *mut Self,
-        trace_msg: *mut WasmFullDecoder_c1a8_TraceLine,
+        trace_msg: *mut WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>,
         opcode: WasmOpcode,
     ) -> i32 {
         let mut parts = Decoder::read_prefixed_opcode_FullValidationTag(
@@ -2049,7 +2063,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeGC_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -2058,7 +2072,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSignExtension_i_i(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -2067,7 +2081,7 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn DecodeSignExtension_l_l(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        let mut trace_msg = WasmFullDecoder_c1a8_TraceLine::new::<
+        let mut trace_msg = <WasmFullDecoder_TraceLine<Decoder_FullValidationTag, PublishTrackingInterface>>::new::<
             ValueBase_FullValidationTag,
             wasm_ControlBase_6524d<ValueBase_FullValidationTag>,
         >(decoder);
@@ -2076,8 +2090,8 @@ impl WasmFullDecoder_c1a8 {
 
     #[inline]
     pub unsafe fn UnknownOpcodeError_WasmFullDecoder_c1a8_ptr(decoder: *mut Self, opcode: WasmOpcode) -> i32 {
-        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-            decoder as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+            decoder as *mut WasmDecoder<Decoder_FullValidationTag>,
             c"Invalid opcode 0x%x".as_ptr(),
             opcode,
         );
@@ -2107,8 +2121,8 @@ impl WasmFullDecoder_c1a8 {
             (*this).base.base.pc_.offset(opcode_length as isize),
             wasm_validate_95d5a,
         );
-        if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_WasmOpcode::<{ Decoder_FullValidationTag::validate }>(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_WasmOpcode::<{ Decoder_FullValidationTag::validate }>(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_.offset(opcode_length as isize),
             opcode,
             &raw mut imm,
@@ -2145,8 +2159,8 @@ impl WasmFullDecoder_c1a8 {
             (*this).base.base.pc_.offset(opcode_length as isize),
             wasm_validate_95d5a,
         );
-        if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_WasmOpcode::<{ Decoder_FullValidationTag::validate }>(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+        if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_WasmOpcode::<{ Decoder_FullValidationTag::validate }>(
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_.offset(opcode_length as isize),
             opcode,
             &raw mut imm,
@@ -2192,8 +2206,8 @@ impl WasmFullDecoder_c1a8 {
             kExprF16x8ExtractLane | kExprF32x4ExtractLane => {
                 if opcode == kExprF16x8ExtractLane {
                     if !(*this).base.enabled_.has_fp16() {
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"invalid simd opcode: 0x%x, enable with --wasm-fp16".as_ptr(),
                             opcode,
                         );
@@ -2232,8 +2246,8 @@ impl WasmFullDecoder_c1a8 {
             kExprF16x8ReplaceLane | kExprF32x4ReplaceLane => {
                 if opcode == kExprF16x8ReplaceLane {
                     if !(*this).base.enabled_.has_fp16() {
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"invalid simd opcode: 0x%x, enable with --wasm-fp16".as_ptr(),
                             opcode,
                         );
@@ -2429,8 +2443,8 @@ impl WasmFullDecoder_c1a8 {
                         | kExprF16x8Qfms
                 ) {
                     if !(*this).base.enabled_.has_fp16() {
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"invalid simd opcode: 0x%x, enable with --wasm-fp16".as_ptr(),
                             opcode,
                         );
@@ -2439,8 +2453,8 @@ impl WasmFullDecoder_c1a8 {
                 }
                 let sig = WasmOpcodes::Signature(opcode);
                 if !(!Decoder_FullValidationTag::validate || !sig.is_null()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"invalid simd opcode".as_ptr(),
                     );
                     return 0;
@@ -2463,8 +2477,8 @@ impl WasmFullDecoder_c1a8 {
     ) -> u32 {
         // Fast check for out-of-range opcodes (only allow 0xfeXX).
         if !(!Decoder_FullValidationTag::validate || opcode as i32 >> 8 == kAtomicPrefix as i32) {
-            WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+            <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                this as *mut WasmDecoder<Decoder_FullValidationTag>,
                 c"invalid atomic opcode: 0x%x".as_ptr(),
                 opcode,
             );
@@ -2749,8 +2763,8 @@ impl WasmFullDecoder_c1a8 {
                 }
                 if (*memory_order).order == atomic_memory_order::kAcqRel {
                     if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_acquire_release()) {
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_u8_ptr_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_u8_ptr_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             (*this).base.base.pc_.offset(opcode_length as isize),
                             c"invalid memory ordering: acquire-release requires --wasm-acquire-release flag".as_ptr(),
                         );
@@ -2761,8 +2775,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprPause => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -2773,8 +2787,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprStructAtomicGetS | kExprStructAtomicGetU => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -2798,8 +2812,8 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate::<{ Decoder_FullValidationTag::validate }>(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     field,
                 ) {
@@ -2808,14 +2822,14 @@ impl WasmFullDecoder_c1a8 {
                 let field_type = StructType::field((*field).struct_imm.struct_type, (*field).field_imm.index);
                 if !(!Decoder_FullValidationTag::validate || field_type.base.is_packed()) {
                     {
-                        rt::temp!(t_1, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_1, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Field %d of type %d has type %s. Use struct.atomic.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
                             (*field).field_imm.index,
                             (*field).struct_imm.base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_1.p(), &raw const field_type.base);
                                 t_1.live()
                             }),
@@ -2833,8 +2847,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprStructAtomicGet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -2858,8 +2872,8 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate::<{ Decoder_FullValidationTag::validate }>(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     field,
                 ) {
@@ -2881,13 +2895,13 @@ impl WasmFullDecoder_c1a8 {
                             )))))
                 {
                     {
-                        rt::temp!(t_2, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_u32_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_2, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"struct.atomic.get: Field %d of type %d has invalid type %s ".as_ptr(),
                             (*field).field_imm.index,
                             (*field).struct_imm.base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_2.p(), &raw const field_type.base);
                                 t_2.live()
                             }),
@@ -2909,8 +2923,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprStructAtomicSet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -2934,8 +2948,8 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate::<{ Decoder_FullValidationTag::validate }>(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     field,
                 ) {
@@ -2945,8 +2959,8 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate
                     || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_u32_u32_2013(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_u32_2013(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"struct.atomic.set: Field %d of type %d is immutable.".as_ptr(),
                         (*field).field_imm.index,
                         (*field).struct_imm.base.index.base.index,
@@ -2971,13 +2985,13 @@ impl WasmFullDecoder_c1a8 {
                             )))))
                 {
                     {
-                        rt::temp!(t_3, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_u32_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_3, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"struct.atomic.set: Field %d of type %d has invalid type %s ".as_ptr(),
                             (*field).field_imm.index,
                             (*field).struct_imm.base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_3.p(), &raw const field_type.base);
                                 t_3.live()
                             }),
@@ -3001,8 +3015,8 @@ impl WasmFullDecoder_c1a8 {
             | kExprStructAtomicXor
             | kExprStructAtomicExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3026,8 +3040,8 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate::<{ Decoder_FullValidationTag::validate }>(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     field,
                 ) {
@@ -3037,8 +3051,8 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate
                     || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_u32_2013(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_2013(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
                         (*field).field_imm.index,
@@ -3058,14 +3072,14 @@ impl WasmFullDecoder_c1a8 {
                             ))))
                 {
                     {
-                        rt::temp!(t_4, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_4, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
                             (*field).field_imm.index,
                             (*field).struct_imm.base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_4.p(), &raw const field_type.base);
                                 t_4.live()
                             }),
@@ -3083,8 +3097,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprStructAtomicCompareExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3108,8 +3122,8 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate::<{ Decoder_FullValidationTag::validate }>(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     field,
                 ) {
@@ -3119,8 +3133,8 @@ impl WasmFullDecoder_c1a8 {
                 if !(!Decoder_FullValidationTag::validate
                     || StructTypeBase::mutability(struct_type as *const StructTypeBase, (*field).field_imm.index))
                 {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_u32_2013(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_2013(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Field %d of type %d is immutable.".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
                         (*field).field_imm.index,
@@ -3139,14 +3153,14 @@ impl WasmFullDecoder_c1a8 {
                         )))
                 {
                     {
-                        rt::temp!(t_5, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_5, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Field %d of type %d has invalid type %s ".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
                             (*field).field_imm.index,
                             (*field).struct_imm.base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_5.p(), &raw const field_type.base);
                                 t_5.live()
                             }),
@@ -3165,8 +3179,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprStructWait => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3180,8 +3194,8 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate::<{ Decoder_FullValidationTag::validate }>(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate::<{ Decoder_FullValidationTag::validate }>(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     field,
                 ) {
@@ -3199,8 +3213,8 @@ impl WasmFullDecoder_c1a8 {
                         )))
                 {
                     {
-                        rt::temp!(t_6, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_u32_i8_ptr_2013(this as *mut WasmDecoder<Decoder_FullValidationTag, 0>, c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead".as_ptr(), WasmOpcodes::OpcodeName(opcode), (*field).struct_imm.base.index, (*field).field_imm.index, string::__Cr_c_str_const_e0295({
+                        rt::temp!(t_6, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_u32_i8_ptr_2013(this as *mut WasmDecoder<Decoder_FullValidationTag>, c"%s: Field %d of type %d must be of type i32, i64, or subtype of eqref, found %s instead".as_ptr(), WasmOpcodes::OpcodeName(opcode), (*field).struct_imm.base.index, (*field).field_imm.index, <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ValueTypeBase::name(t_6.p(), &raw const field_type.base);
                             t_6.live()
                         }));
@@ -3230,8 +3244,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprArrayWait => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3245,10 +3259,10 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_ArrayIndexImmediate_ref::<
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_ArrayIndexImmediate_ref::<
                     { Decoder_FullValidationTag::validate },
                 >(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize),
                     imm,
                 ) {
@@ -3265,14 +3279,14 @@ impl WasmFullDecoder_c1a8 {
                         )))
                 {
                     {
-                        rt::temp!(t_7, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_7, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Array type %d must have element type i32, i64, or subtype of eqref, found %s instead"
                                 .as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
                             (*imm).base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_7.p(), &raw const element_type.base);
                                 t_7.live()
                             }),
@@ -3304,8 +3318,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprWaitqueueNotify => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3318,8 +3332,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprWaitqueueNew => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3331,8 +3345,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprPublish => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3370,8 +3384,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprArrayAtomicGet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3395,10 +3409,10 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_ArrayIndexImmediate_ref::<
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_ArrayIndexImmediate_ref::<
                     { Decoder_FullValidationTag::validate },
                 >(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     imm,
                 ) {
@@ -3421,12 +3435,12 @@ impl WasmFullDecoder_c1a8 {
                 {
                     {
                         let mut t_9 = rt::room!(ValueType);
-                        rt::temp!(t_8, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_8, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"array.atomic.get: Array %d has invalid element type %s ".as_ptr(),
                             (*imm).base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_8.p(), {
                                     t_9 = (*(*imm).array_type).element_type();
                                     &raw const t_9.base
@@ -3449,8 +3463,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprArrayAtomicGetS | kExprArrayAtomicGetU => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3474,10 +3488,10 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_ArrayIndexImmediate_ref::<
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_ArrayIndexImmediate_ref::<
                     { Decoder_FullValidationTag::validate },
                 >(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(MemoryOrderImmediate::length as isize).offset(opcode_length as isize),
                     imm,
                 ) {
@@ -3486,13 +3500,13 @@ impl WasmFullDecoder_c1a8 {
                 let element_type = (*(*imm).array_type).element_type();
                 if !(!Decoder_FullValidationTag::validate || element_type.base.is_packed()) {
                     {
-                        rt::temp!(t_10, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_10, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"%s: Array type %d has type %s. Use array.atomic.get instead.".as_ptr(),
                             WasmOpcodes::OpcodeName(opcode),
                             (*imm).base.index.base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_10.p(), &raw const element_type.base);
                                 t_10.live()
                             }),
@@ -3512,8 +3526,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprArrayAtomicSet => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3537,18 +3551,18 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_ArrayIndexImmediate_ref::<
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_ArrayIndexImmediate_ref::<
                     { Decoder_FullValidationTag::validate },
                 >(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     imm,
                 ) {
                     return 0;
                 }
                 if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_u32_2013(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_u32_2013(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"array.atomic.set: Array type %d is immutable".as_ptr(),
                         (*imm).base.index.base.index,
                     );
@@ -3572,12 +3586,12 @@ impl WasmFullDecoder_c1a8 {
                             )))))
                 {
                     {
-                        rt::temp!(t_11, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
-                            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                        rt::temp!(t_11, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
                             c"array.atomic.set: Array type %d has invalid type %s ".as_ptr(),
                             (*imm).base.index,
-                            string::__Cr_c_str_const_e0295({
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ValueTypeBase::name(t_11.p(), &raw const element_type.base);
                                 t_11.live()
                             }),
@@ -3603,8 +3617,8 @@ impl WasmFullDecoder_c1a8 {
             | kExprArrayAtomicXor
             | kExprArrayAtomicExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3628,18 +3642,18 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_ArrayIndexImmediate_ref::<
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_ArrayIndexImmediate_ref::<
                     { Decoder_FullValidationTag::validate },
                 >(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     imm,
                 ) {
                     return 0;
                 }
                 if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_2013(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_2013(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
                         (*imm).base.index.base.index,
@@ -3658,11 +3672,17 @@ impl WasmFullDecoder_c1a8 {
                             ))))
                 {
                     {
-                        rt::temp!(t_12, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_i8_ptr_2013(this as *mut WasmDecoder<Decoder_FullValidationTag, 0>, c"%s: Array type %d has invalid type %s ".as_ptr(), WasmOpcodes::OpcodeName(opcode), (*imm).base.index, string::__Cr_c_str_const_e0295({
-                            ValueTypeBase::name(t_12.p(), &raw const element_type.base);
-                            t_12.live()
-                        }));
+                        rt::temp!(t_12, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
+                            c"%s: Array type %d has invalid type %s ".as_ptr(),
+                            WasmOpcodes::OpcodeName(opcode),
+                            (*imm).base.index,
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                ValueTypeBase::name(t_12.p(), &raw const element_type.base);
+                                t_12.live()
+                            }),
+                        );
                     }
                     return 0;
                 }
@@ -3677,8 +3697,8 @@ impl WasmFullDecoder_c1a8 {
             }
             kExprArrayAtomicCompareExchange => {
                 if !(!Decoder_FullValidationTag::validate || (*this).base.enabled_.has_shared()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"Invalid opcode 0x%02x (enable with --wasm-shared)".as_ptr(),
                         opcode,
                     );
@@ -3702,18 +3722,18 @@ impl WasmFullDecoder_c1a8 {
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     wasm_validate_95d5a,
                 );
-                if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_ArrayIndexImmediate_ref::<
+                if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_ArrayIndexImmediate_ref::<
                     { Decoder_FullValidationTag::validate },
                 >(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     (*this).base.base.pc_.offset(opcode_length as isize).offset(MemoryOrderImmediate::length as isize),
                     imm,
                 ) {
                     return 0;
                 }
                 if !(!Decoder_FullValidationTag::validate || (*(*imm).array_type).base.mutability()) {
-                    WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_u32_2013(
-                        this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                    <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_u32_2013(
+                        this as *mut WasmDecoder<Decoder_FullValidationTag>,
                         c"%s: Array type %d is immutable".as_ptr(),
                         WasmOpcodes::OpcodeName(opcode),
                         (*imm).base.index.base.index,
@@ -3731,11 +3751,17 @@ impl WasmFullDecoder_c1a8 {
                         )))
                 {
                     {
-                        rt::temp!(t_13, string);
-                        WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_i8_ptr_2013(this as *mut WasmDecoder<Decoder_FullValidationTag, 0>, c"%s: Array type %d has invalid type %s ".as_ptr(), WasmOpcodes::OpcodeName(opcode), (*imm).base.index, string::__Cr_c_str_const_e0295({
-                            ValueTypeBase::name(t_13.p(), &raw const element_type.base);
-                            t_13.live()
-                        }));
+                        rt::temp!(t_13, basic_string<i8>);
+                        <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_i8_ptr_i8_ptr_ModuleTypeIndex_i8_ptr_2013(
+                            this as *mut WasmDecoder<Decoder_FullValidationTag>,
+                            c"%s: Array type %d has invalid type %s ".as_ptr(),
+                            WasmOpcodes::OpcodeName(opcode),
+                            (*imm).base.index,
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
+                                ValueTypeBase::name(t_13.p(), &raw const element_type.base);
+                                t_13.live()
+                            }),
+                        );
                     }
                     return 0;
                 }
@@ -3751,8 +3777,8 @@ impl WasmFullDecoder_c1a8 {
             }
             _ => {
                 // This path is only possible if we are validating.
-                WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_WasmOpcode(
-                    this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+                <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_WasmOpcode(
+                    this as *mut WasmDecoder<Decoder_FullValidationTag>,
                     c"invalid atomic opcode: 0x%x".as_ptr(),
                     opcode,
                 );
@@ -3767,18 +3793,18 @@ impl WasmFullDecoder_c1a8 {
         };
         let mut imm =
             Self::wasm_MakeMemoryAccessImmediate_u32_u32_Kind_7e499(this, opcode_length, element_size_log2, kind);
-        if !WasmDecoder::<Decoder_FullValidationTag, 0>::Validate_MemoryAccessImmediate_ref::<
+        if !<WasmDecoder<Decoder_FullValidationTag>>::Validate_MemoryAccessImmediate_ref::<
             { Decoder_FullValidationTag::validate },
         >(
-            this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+            this as *mut WasmDecoder<Decoder_FullValidationTag>,
             (*this).base.base.pc_.offset(opcode_length as isize),
             &raw mut imm,
         ) {
             return false as u32;
         }
         if !(!Decoder_FullValidationTag::validate || imm.alignment == element_size_log2) {
-            WasmDecoder::<Decoder_FullValidationTag, 0>::DecodeError_u8_ptr_i8_ptr_u32_u32_2013(
-                this as *mut WasmDecoder<Decoder_FullValidationTag, 0>,
+            <WasmDecoder<Decoder_FullValidationTag>>::DecodeError_u8_ptr_i8_ptr_u32_u32_2013(
+                this as *mut WasmDecoder<Decoder_FullValidationTag>,
                 (*this).base.base.pc_,
                 c"invalid alignment for atomic operation; expected alignment is %u, actual alignment is %u".as_ptr(),
                 element_size_log2,
@@ -3807,271 +3833,270 @@ impl WasmFullDecoder_c1a8 {
         if FlagValues::trace_wasm_decoder.to_bool() {
             PrintF(
                 c" !%s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).base.base.error_))),
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(
+                    &raw const (*this).base.base.error_
+                ))),
             );
         }
         // Cannot use CALL_INTERFACE_* macros because we emitted an error.
     }
 }
 
-pub static WasmFullDecoder_c1a8_GetOpcodeHandler_kOpcodeHandlers: rt::Const<__Cr_array_fn_256_99ded> =
-    rt::Const::new(__Cr_array_fn_256_99ded {
-        __elems_: [
-            Some(WasmFullDecoder_c1a8::DecodeUnreachable),
-            Some(WasmFullDecoder_c1a8::DecodeNop),
-            Some(WasmFullDecoder_c1a8::DecodeBlock),
-            Some(WasmFullDecoder_c1a8::DecodeLoop),
-            Some(WasmFullDecoder_c1a8::DecodeIf),
-            Some(WasmFullDecoder_c1a8::DecodeElse),
-            Some(WasmFullDecoder_c1a8::DecodeTry),
-            Some(WasmFullDecoder_c1a8::DecodeCatch),
-            Some(WasmFullDecoder_c1a8::DecodeThrow),
-            Some(WasmFullDecoder_c1a8::DecodeRethrow),
-            Some(WasmFullDecoder_c1a8::DecodeThrowRef),
-            Some(WasmFullDecoder_c1a8::DecodeEnd_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeBr),
-            Some(WasmFullDecoder_c1a8::DecodeBrIf),
-            Some(WasmFullDecoder_c1a8::DecodeBrTable),
-            Some(WasmFullDecoder_c1a8::DecodeReturn),
-            Some(WasmFullDecoder_c1a8::DecodeCallFunction),
-            Some(WasmFullDecoder_c1a8::DecodeCallIndirect),
-            Some(WasmFullDecoder_c1a8::DecodeReturnCall),
-            Some(WasmFullDecoder_c1a8::DecodeReturnCallIndirect),
-            Some(WasmFullDecoder_c1a8::DecodeCallRef),
-            Some(WasmFullDecoder_c1a8::DecodeReturnCallRef),
-            Some(WasmFullDecoder_c1a8::DecodeNopForTestingUnsupportedInLiftoff),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeDelegate),
-            Some(WasmFullDecoder_c1a8::DecodeCatchAll),
-            Some(WasmFullDecoder_c1a8::DecodeDrop),
-            Some(WasmFullDecoder_c1a8::DecodeSelect),
-            Some(WasmFullDecoder_c1a8::DecodeSelectWithType),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeTryTable),
-            Some(WasmFullDecoder_c1a8::DecodeLocalGet_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLocalSet),
-            Some(WasmFullDecoder_c1a8::DecodeLocalTee),
-            Some(WasmFullDecoder_c1a8::DecodeGlobalGet_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeGlobalSet),
-            Some(WasmFullDecoder_c1a8::DecodeTableGet),
-            Some(WasmFullDecoder_c1a8::DecodeTableSet),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeMemorySize),
-            Some(WasmFullDecoder_c1a8::DecodeMemoryGrow),
-            Some(WasmFullDecoder_c1a8::DecodeI32Const_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI64Const_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeF32Const_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeF64Const_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI32Eqz),
-            Some(WasmFullDecoder_c1a8::DecodeI32Eq),
-            Some(WasmFullDecoder_c1a8::DecodeI32Ne),
-            Some(WasmFullDecoder_c1a8::DecodeI32LtS),
-            Some(WasmFullDecoder_c1a8::DecodeI32LtU),
-            Some(WasmFullDecoder_c1a8::DecodeI32GtS),
-            Some(WasmFullDecoder_c1a8::DecodeI32GtU),
-            Some(WasmFullDecoder_c1a8::DecodeI32LeS),
-            Some(WasmFullDecoder_c1a8::DecodeI32LeU),
-            Some(WasmFullDecoder_c1a8::DecodeI32GeS),
-            Some(WasmFullDecoder_c1a8::DecodeI32GeU),
-            Some(WasmFullDecoder_c1a8::DecodeI64Eqz),
-            Some(WasmFullDecoder_c1a8::DecodeI64Eq),
-            Some(WasmFullDecoder_c1a8::DecodeI64Ne),
-            Some(WasmFullDecoder_c1a8::DecodeI64LtS),
-            Some(WasmFullDecoder_c1a8::DecodeI64LtU),
-            Some(WasmFullDecoder_c1a8::DecodeI64GtS),
-            Some(WasmFullDecoder_c1a8::DecodeI64GtU),
-            Some(WasmFullDecoder_c1a8::DecodeI64LeS),
-            Some(WasmFullDecoder_c1a8::DecodeI64LeU),
-            Some(WasmFullDecoder_c1a8::DecodeI64GeS),
-            Some(WasmFullDecoder_c1a8::DecodeI64GeU),
-            Some(WasmFullDecoder_c1a8::DecodeF32Eq),
-            Some(WasmFullDecoder_c1a8::DecodeF32Ne),
-            Some(WasmFullDecoder_c1a8::DecodeF32Lt),
-            Some(WasmFullDecoder_c1a8::DecodeF32Gt),
-            Some(WasmFullDecoder_c1a8::DecodeF32Le),
-            Some(WasmFullDecoder_c1a8::DecodeF32Ge),
-            Some(WasmFullDecoder_c1a8::DecodeF64Eq),
-            Some(WasmFullDecoder_c1a8::DecodeF64Ne),
-            Some(WasmFullDecoder_c1a8::DecodeF64Lt),
-            Some(WasmFullDecoder_c1a8::DecodeF64Gt),
-            Some(WasmFullDecoder_c1a8::DecodeF64Le),
-            Some(WasmFullDecoder_c1a8::DecodeF64Ge),
-            Some(WasmFullDecoder_c1a8::DecodeI32Clz),
-            Some(WasmFullDecoder_c1a8::DecodeI32Ctz),
-            Some(WasmFullDecoder_c1a8::DecodeI32Popcnt),
-            Some(WasmFullDecoder_c1a8::DecodeI32Add_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI32Sub_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI32Mul_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI32DivS),
-            Some(WasmFullDecoder_c1a8::DecodeI32DivU),
-            Some(WasmFullDecoder_c1a8::DecodeI32RemS),
-            Some(WasmFullDecoder_c1a8::DecodeI32RemU),
-            Some(WasmFullDecoder_c1a8::DecodeI32And),
-            Some(WasmFullDecoder_c1a8::DecodeI32Ior),
-            Some(WasmFullDecoder_c1a8::DecodeI32Xor),
-            Some(WasmFullDecoder_c1a8::DecodeI32Shl),
-            Some(WasmFullDecoder_c1a8::DecodeI32ShrS),
-            Some(WasmFullDecoder_c1a8::DecodeI32ShrU),
-            Some(WasmFullDecoder_c1a8::DecodeI32Rol),
-            Some(WasmFullDecoder_c1a8::DecodeI32Ror),
-            Some(WasmFullDecoder_c1a8::DecodeI64Clz),
-            Some(WasmFullDecoder_c1a8::DecodeI64Ctz),
-            Some(WasmFullDecoder_c1a8::DecodeI64Popcnt),
-            Some(WasmFullDecoder_c1a8::DecodeI64Add_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI64Sub_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI64Mul_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeI64DivS),
-            Some(WasmFullDecoder_c1a8::DecodeI64DivU),
-            Some(WasmFullDecoder_c1a8::DecodeI64RemS),
-            Some(WasmFullDecoder_c1a8::DecodeI64RemU),
-            Some(WasmFullDecoder_c1a8::DecodeI64And),
-            Some(WasmFullDecoder_c1a8::DecodeI64Ior),
-            Some(WasmFullDecoder_c1a8::DecodeI64Xor),
-            Some(WasmFullDecoder_c1a8::DecodeI64Shl),
-            Some(WasmFullDecoder_c1a8::DecodeI64ShrS),
-            Some(WasmFullDecoder_c1a8::DecodeI64ShrU),
-            Some(WasmFullDecoder_c1a8::DecodeI64Rol),
-            Some(WasmFullDecoder_c1a8::DecodeI64Ror),
-            Some(WasmFullDecoder_c1a8::DecodeF32Abs),
-            Some(WasmFullDecoder_c1a8::DecodeF32Neg),
-            Some(WasmFullDecoder_c1a8::DecodeF32Ceil),
-            Some(WasmFullDecoder_c1a8::DecodeF32Floor),
-            Some(WasmFullDecoder_c1a8::DecodeF32Trunc),
-            Some(WasmFullDecoder_c1a8::DecodeF32NearestInt),
-            Some(WasmFullDecoder_c1a8::DecodeF32Sqrt),
-            Some(WasmFullDecoder_c1a8::DecodeF32Add),
-            Some(WasmFullDecoder_c1a8::DecodeF32Sub),
-            Some(WasmFullDecoder_c1a8::DecodeF32Mul),
-            Some(WasmFullDecoder_c1a8::DecodeF32Div),
-            Some(WasmFullDecoder_c1a8::DecodeF32Min),
-            Some(WasmFullDecoder_c1a8::DecodeF32Max),
-            Some(WasmFullDecoder_c1a8::DecodeF32CopySign),
-            Some(WasmFullDecoder_c1a8::DecodeF64Abs),
-            Some(WasmFullDecoder_c1a8::DecodeF64Neg),
-            Some(WasmFullDecoder_c1a8::DecodeF64Ceil),
-            Some(WasmFullDecoder_c1a8::DecodeF64Floor),
-            Some(WasmFullDecoder_c1a8::DecodeF64Trunc),
-            Some(WasmFullDecoder_c1a8::DecodeF64NearestInt),
-            Some(WasmFullDecoder_c1a8::DecodeF64Sqrt),
-            Some(WasmFullDecoder_c1a8::DecodeF64Add),
-            Some(WasmFullDecoder_c1a8::DecodeF64Sub),
-            Some(WasmFullDecoder_c1a8::DecodeF64Mul),
-            Some(WasmFullDecoder_c1a8::DecodeF64Div),
-            Some(WasmFullDecoder_c1a8::DecodeF64Min),
-            Some(WasmFullDecoder_c1a8::DecodeF64Max),
-            Some(WasmFullDecoder_c1a8::DecodeF64CopySign),
-            Some(WasmFullDecoder_c1a8::DecodeI32ConvertI64),
-            Some(WasmFullDecoder_c1a8::DecodeI32SConvertF32),
-            Some(WasmFullDecoder_c1a8::DecodeI32UConvertF32),
-            Some(WasmFullDecoder_c1a8::DecodeI32SConvertF64),
-            Some(WasmFullDecoder_c1a8::DecodeI32UConvertF64),
-            Some(WasmFullDecoder_c1a8::DecodeI64SConvertI32),
-            Some(WasmFullDecoder_c1a8::DecodeI64UConvertI32),
-            Some(WasmFullDecoder_c1a8::DecodeI64SConvertF32),
-            Some(WasmFullDecoder_c1a8::DecodeI64UConvertF32),
-            Some(WasmFullDecoder_c1a8::DecodeI64SConvertF64),
-            Some(WasmFullDecoder_c1a8::DecodeI64UConvertF64),
-            Some(WasmFullDecoder_c1a8::DecodeF32SConvertI32),
-            Some(WasmFullDecoder_c1a8::DecodeF32UConvertI32),
-            Some(WasmFullDecoder_c1a8::DecodeF32SConvertI64),
-            Some(WasmFullDecoder_c1a8::DecodeF32UConvertI64),
-            Some(WasmFullDecoder_c1a8::DecodeF32ConvertF64),
-            Some(WasmFullDecoder_c1a8::DecodeF64SConvertI32),
-            Some(WasmFullDecoder_c1a8::DecodeF64UConvertI32),
-            Some(WasmFullDecoder_c1a8::DecodeF64SConvertI64),
-            Some(WasmFullDecoder_c1a8::DecodeF64UConvertI64),
-            Some(WasmFullDecoder_c1a8::DecodeF64ConvertF32),
-            Some(WasmFullDecoder_c1a8::DecodeI32ReinterpretF32),
-            Some(WasmFullDecoder_c1a8::DecodeI64ReinterpretF64),
-            Some(WasmFullDecoder_c1a8::DecodeF32ReinterpretI32),
-            Some(WasmFullDecoder_c1a8::DecodeF64ReinterpretI64),
-            Some(WasmFullDecoder_c1a8::DecodeSignExtension_i_i),
-            Some(WasmFullDecoder_c1a8::DecodeSignExtension_i_i),
-            Some(WasmFullDecoder_c1a8::DecodeSignExtension_l_l),
-            Some(WasmFullDecoder_c1a8::DecodeSignExtension_l_l),
-            Some(WasmFullDecoder_c1a8::DecodeSignExtension_l_l),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeRefNull_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeRefIsNull),
-            Some(WasmFullDecoder_c1a8::DecodeRefFunc_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeRefEq),
-            Some(WasmFullDecoder_c1a8::DecodeRefAsNonNull),
-            Some(WasmFullDecoder_c1a8::DecodeBrOnNull),
-            Some(WasmFullDecoder_c1a8::DecodeBrOnNonNull),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeContNew),
-            Some(WasmFullDecoder_c1a8::DecodeContBind),
-            Some(WasmFullDecoder_c1a8::DecodeSuspend),
-            Some(WasmFullDecoder_c1a8::DecodeResume),
-            Some(WasmFullDecoder_c1a8::DecodeResumeThrow),
-            Some(WasmFullDecoder_c1a8::DecodeResumeThrowRef),
-            Some(WasmFullDecoder_c1a8::DecodeSwitch),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeGC_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeNumeric),
-            Some(WasmFullDecoder_c1a8::DecodeSimd_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::DecodeAtomic_WasmFullDecoder_c1a8_ptr),
-            Some(WasmFullDecoder_c1a8::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
-        ],
-    });
+pub static WasmFullDecoder_c1a8_GetOpcodeHandler_kOpcodeHandlers: rt::Const<__Cr_array_fn_256_99ded> = rt::Const::new(__Cr_array_fn_256_99ded { __elems_: [
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeUnreachable),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeNop),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeBlock),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoop),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeIf),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeElse),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeTry),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeCatch),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeThrow),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeRethrow),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeThrowRef),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeEnd_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeBr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeBrIf),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeBrTable),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeReturn),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeCallFunction),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeCallIndirect),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeReturnCall),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeReturnCallIndirect),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeCallRef),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeReturnCallRef),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeNopForTestingUnsupportedInLiftoff),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeDelegate),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeCatchAll),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeDrop),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSelect),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSelectWithType),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeTryTable),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLocalGet_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLocalSet),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLocalTee),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeGlobalGet_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeGlobalSet),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeTableGet),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeTableSet),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeLoadMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeStoreMem_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeMemorySize),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeMemoryGrow),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Const_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Const_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Const_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Const_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Eqz),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Eq),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Ne),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32LtS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32LtU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32GtS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32GtU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32LeS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32LeU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32GeS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32GeU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Eqz),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Eq),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Ne),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64LtS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64LtU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64GtS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64GtU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64LeS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64LeU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64GeS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64GeU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Eq),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Ne),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Lt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Gt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Le),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Ge),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Eq),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Ne),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Lt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Gt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Le),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Ge),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Clz),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Ctz),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Popcnt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Add_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Sub_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Mul_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32DivS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32DivU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32RemS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32RemU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32And),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Ior),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Xor),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Shl),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32ShrS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32ShrU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Rol),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32Ror),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Clz),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Ctz),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Popcnt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Add_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Sub_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Mul_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64DivS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64DivU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64RemS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64RemU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64And),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Ior),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Xor),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Shl),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64ShrS),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64ShrU),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Rol),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64Ror),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Abs),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Neg),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Ceil),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Floor),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Trunc),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32NearestInt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Sqrt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Add),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Sub),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Mul),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Div),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Min),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32Max),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32CopySign),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Abs),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Neg),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Ceil),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Floor),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Trunc),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64NearestInt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Sqrt),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Add),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Sub),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Mul),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Div),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Min),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64Max),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64CopySign),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32ConvertI64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32SConvertF32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32UConvertF32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32SConvertF64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32UConvertF64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64SConvertI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64UConvertI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64SConvertF32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64UConvertF32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64SConvertF64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64UConvertF64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32SConvertI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32UConvertI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32SConvertI64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32UConvertI64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32ConvertF64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64SConvertI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64UConvertI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64SConvertI64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64UConvertI64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64ConvertF32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI32ReinterpretF32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeI64ReinterpretF64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF32ReinterpretI32),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeF64ReinterpretI64),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSignExtension_i_i),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSignExtension_i_i),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSignExtension_l_l),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSignExtension_l_l),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSignExtension_l_l),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeRefNull_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeRefIsNull),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeRefFunc_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeRefEq),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeRefAsNonNull),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeBrOnNull),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeBrOnNonNull),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeContNew),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeContBind),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSuspend),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeResume),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeResumeThrow),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeResumeThrowRef),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSwitch),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeGC_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeNumeric),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeSimd_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::DecodeAtomic_WasmFullDecoder_c1a8_ptr),
+    Some(<WasmFullDecoder<Decoder_FullValidationTag, PublishTrackingInterface>>::UnknownOpcodeError_WasmFullDecoder_c1a8_ptr),
+] });

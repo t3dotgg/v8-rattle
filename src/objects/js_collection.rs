@@ -6,10 +6,10 @@
 
 use crate::src::objects::js_collection_iterator::OrderedHashTableIterator;
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::WriteBarrierMode;
+use crate::src::objects::objects::{Object, WriteBarrierMode};
 use crate::src::objects::ordered_hash_table::{OrderedHashMap, OrderedHashSet};
 use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::tagged_field::TaggedMember_Object;
+use crate::src::objects::tagged_field::TaggedMember;
 
 impl JSCollection {
     // Include the non-inl header before the rest of the headers.
@@ -22,7 +22,12 @@ impl JSCollection {
 
     #[inline]
     pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(
+            &raw mut (*this).table_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -33,7 +38,12 @@ impl JSWeakCollection {
 
     #[inline]
     pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(
+            &raw mut (*this).table_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -41,7 +51,7 @@ impl JSWeakCollection {
 #[derive(Clone, Copy)]
 pub struct JSCollection {
     pub base: JSObject,
-    pub table_: TaggedMember_Object,
+    pub table_: TaggedMember<Object>,
 }
 
 impl JSCollection {
@@ -76,7 +86,7 @@ pub struct JSMapIterator {
 #[derive(Clone, Copy)]
 pub struct JSWeakCollection {
     pub base: JSObject,
-    pub table_: TaggedMember_Object,
+    pub table_: TaggedMember<Object>,
 }
 
 impl JSWeakCollection {

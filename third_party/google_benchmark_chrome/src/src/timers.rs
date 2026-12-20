@@ -26,7 +26,7 @@ use crate::lib::__chrono::steady_clock::steady_clock;
 use crate::lib::__chrono::system_clock::system_clock;
 use crate::lib::__chrono::time_point::time_point;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_timespec::timespec;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_tm::tm;
 use crate::third_party::google_benchmark_chrome::src::src::log::GetNullLogInstance;
@@ -62,7 +62,7 @@ pub unsafe fn ThreadCPUUsage() -> f64 {
     DiagnoseAndExit(c"clock_gettime(CLOCK_THREAD_CPUTIME_ID, ...) failed".as_ptr())
 }
 
-pub unsafe fn LocalDateTimeString(ret: *mut string) {
+pub unsafe fn LocalDateTimeString(ret: *mut basic_string<i8>) {
     // Write the local time in RFC3339 format yyyy-mm-ddTHH:MM:SS+/-HH:MM.
     let now = to_time_t(&rt::same_bytes::<_, time_point<system_clock, microseconds>>(chrono_now_0b55f()));
     let kTzOffsetLen: usize = 6;
@@ -127,7 +127,7 @@ pub unsafe fn LocalDateTimeString(ret: *mut string) {
         tz_offset as *const i8,
         size_of::<[i8; 128]>().wrapping_sub(timestamp_len).wrapping_sub(1),
     );
-    string::ctor_0(ret, storage as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, storage as *const i8, rt::zeroed!(allocator<i8>));
 }
 
 #[inline]

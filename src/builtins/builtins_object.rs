@@ -6,7 +6,7 @@
 
 use crate::include::v8_maybe::{Maybe, v8_Just_T_148_b0ff5};
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::optional_Tagged_NativeContext;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
@@ -24,7 +24,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{IsAccessorPair, IsJSReceiver};
 use crate::src::objects::js_function::JSFunction;
@@ -43,7 +43,7 @@ use crate::src::objects::property_details::{
 };
 use crate::src::objects::string::String_;
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::Tagged_Object;
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{JSAny, Union_Smi_HeapNumber_7edb, internal_Union_e13b5};
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -61,18 +61,16 @@ pub unsafe fn Builtin_Impl_ObjectPrototypePropertyIsEnumerable(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let mut object = DirectHandle::<JSReceiver>::new();
     let mut name = DirectHandle::<Name>::new();
-    let isolate_2 = isolate;
     if !Object::ToName_Handle(isolate, args.atOrUndefined(isolate, 1)).internal_To_T_const_85_50569(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
-    let isolate_3 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut object)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let maybe = JSReceiver::GetOwnPropertyAttributes_DirectHandle_Name(isolate, object, name);
@@ -116,10 +114,9 @@ pub unsafe fn Builtin_Impl_ObjectDefineProperties(args: BuiltinArguments, isolat
     let target = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let properties = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(2));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !JSReceiver::DefineProperties(isolate, target, properties).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     result.internal_op_deref_const_1a7e3()
@@ -158,12 +155,11 @@ pub unsafe fn ObjectDefineAccessor<const WHICH_ACCESSOR: u32>(
 ) -> Tagged_Object {
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 2. If IsCallable(getter) is false, throw a TypeError exception.
@@ -173,11 +169,10 @@ pub unsafe fn ObjectDefineAccessor<const WHICH_ACCESSOR: u32>(
         } else {
             message_template::kObjectSetterExpectingFunction
         };
-        let isolate_3 = isolate;
         return Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_3), message).internal_op_deref_const_a21ff().base.base,
+                Factory::NewTypeError(Isolate::factory(isolate), message).internal_op_deref_const_a21ff().base.base,
             ),
             std::ptr::null_mut::<MessageLocation>(),
             false,
@@ -210,10 +205,9 @@ pub unsafe fn ObjectDefineAccessor<const WHICH_ACCESSOR: u32>(
     PropertyDescriptor::set_enumerable(&raw mut desc, true);
     PropertyDescriptor::set_configurable(&raw mut desc, true);
     // 4. Let key be ? ToPropertyKey(P).
-    let isolate_4 = isolate;
     if !Object::ToPropertyKey_Object_DirectHandle(isolate, name).internal_To_T_const_289_0bbc7(&raw mut name) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 5. Perform ? DefinePropertyOrThrow(O, key, desc).
@@ -244,21 +238,19 @@ pub unsafe fn ObjectLookupAccessor(
     mut key: DirectHandle<Object>,
     component: AccessorComponent,
 ) -> Tagged_Object {
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_76f8d::<JSAny>(&raw mut object)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // TODO(jkummerow/verwaest): PropertyKey(..., bool*) performs a
     // functionally equivalent conversion, but handles element indices slightly
     // differently. Does one of the approaches have a performance advantage?
-    let isolate_3 = isolate;
     if !Object::ToPropertyKey_Object_DirectHandle(isolate, key).internal_To_T_const_289_0bbc7(&raw mut key) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     rt::local!(lookup_key, PropertyKey);
@@ -283,10 +275,9 @@ pub unsafe fn ObjectLookupAccessor(
                     if LookupIterator::HasAccess(it) {
                         break 'next;
                     }
-                    let isolate_4 = isolate;
                     if Isolate::ReportFailedAccessCheck(isolate, LookupIterator::GetHolder::<JSObject>(it)).IsEmpty() {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                     rt::fatal!(V8_Fatal, c"unreachable code");
@@ -316,12 +307,11 @@ pub unsafe fn ObjectLookupAccessor(
                         );
                     }
                     let mut prototype = DirectHandle_JSPrototype::new();
-                    let isolate_5 = isolate;
                     if !JSProxy::GetPrototype(LookupIterator::GetHolder::<JSProxy>(it))
                         .internal_To_T_const_289_0bbc7(&raw mut prototype)
                     {
                         return Tagged_Object::new_TaggedImpl_1_usize(
-                            ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+                            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                         );
                     }
                     if IsNull_Tagged_HeapObject(prototype.internal_op_deref_const_5a375().base) {
@@ -352,10 +342,9 @@ pub unsafe fn ObjectLookupAccessor(
                     if JSDeferredModuleNamespace::TriggersEvaluation(it) {
                         let holder = LookupIterator::GetHolder::<JSDeferredModuleNamespace>(it);
                         JSDeferredModuleNamespace::EvaluateModuleSync(isolate, holder);
-                        let isolate_6 = isolate;
-                        if Isolate::has_exception(isolate_6) {
+                        if Isolate::has_exception(isolate) {
                             return Tagged_Object::new_TaggedImpl_1_usize(
-                                ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                             );
                         }
                         return Tagged_Object::new_TaggedImpl_1_usize(
@@ -368,12 +357,14 @@ pub unsafe fn ObjectLookupAccessor(
                     let maybe_pair = LookupIterator::GetAccessors(it);
                     if IsAccessorPair(maybe_pair.internal_op_deref_const_1a7e3()) {
                         let holder_realm = DirectHandle::<NativeContext>::internal_new_T_Isolate_ptr_439a9(
-                            *optional_Tagged_NativeContext::__Cr_value_35947(&mut JSReceiver::GetCreationContext(
-                                LookupIterator::GetHolder::<JSReceiver>(it)
-                                    .op_arrow()
-                                    .internal_op_arrow_const_e867b()
-                                    .op_arrow(),
-                            )),
+                            *__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_35947(
+                                &mut JSReceiver::GetCreationContext(
+                                    LookupIterator::GetHolder::<JSReceiver>(it)
+                                        .op_arrow()
+                                        .internal_op_arrow_const_e867b()
+                                        .op_arrow(),
+                                ),
+                            ),
                             isolate,
                         );
                         return AccessorPair::GetComponent(
@@ -508,20 +499,18 @@ pub unsafe fn Builtin_Impl_ObjectPrototypeGetProto(args: BuiltinArguments, isola
     let _scope = rt::scoped(HandleScope::new(isolate));
     // 1. Let O be ? ToObject(this value).
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_JSAny_Handle(isolate, args.receiver(), std::ptr::null::<i8>())
         .internal_To_T_const_85_50569(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     // 2. Return ? O.[[GetPrototypeOf]]().
     let mut result = DirectHandle_JSPrototype::new();
-    let isolate_3 = isolate;
     if !JSReceiver::GetPrototype(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_5a375().base.base)
@@ -541,12 +530,11 @@ pub unsafe fn Builtin_Impl_ObjectPrototypeSetProto(args: BuiltinArguments, isola
     // 1. Let O be ? RequireObjectCoercible(this value).
     let object = DirectHandle::<Object>::internal_new_T_674_84c5b::<JSAny>(args.receiver());
     if IsNullOrUndefined(object.internal_op_deref_const_1a7e3()) {
-        let isolate_2 = isolate;
         return Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<String_>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kCalledOnNullOrUndefined,
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -604,16 +592,14 @@ pub unsafe fn GetOwnPropertyKeys(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_Object_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut keys = DirectHandle::<FixedArray>::new();
-    let isolate_3 = isolate;
     if !KeyAccumulator::GetKeys_Isolate_ptr(
         isolate,
         receiver,
@@ -626,7 +612,7 @@ pub unsafe fn GetOwnPropertyKeys(
     .internal_To_T_const_85_50569(&raw mut keys)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(
@@ -736,16 +722,14 @@ pub unsafe fn Builtin_Impl_ObjectGetOwnPropertyDescriptors(
     let _scope = rt::scoped(HandleScope::new(isolate));
     let object = DirectHandle::<Object>::internal_new_T_674_f08ef(args.atOrUndefined(isolate, 1));
     let mut receiver = DirectHandle::<JSReceiver>::new();
-    let isolate_2 = isolate;
     if !Object::ToObject_Object_DirectHandle(isolate, object, std::ptr::null::<i8>())
         .internal_To_T_const_289_0bbc7(&raw mut receiver)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let mut keys = DirectHandle::<FixedArray>::new();
-    let isolate_3 = isolate;
     if !KeyAccumulator::GetKeys_Isolate_ptr(
         isolate,
         receiver,
@@ -758,7 +742,7 @@ pub unsafe fn Builtin_Impl_ObjectGetOwnPropertyDescriptors(
     .internal_To_T_const_85_50569(&raw mut keys)
     {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     let descriptors = DirectHandle::<JSObject>::internal_new_T_674_f08ef(Factory::NewJSObject(
@@ -773,9 +757,9 @@ pub unsafe fn Builtin_Impl_ObjectGetOwnPropertyDescriptors(
     for i in 0..keys_len {
         let key = DirectHandle::<Name>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Name>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),

@@ -39,7 +39,7 @@ use crate::src::base::bit_field::{
 };
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::strong_alias::StrongAlias;
-use crate::src::base::threaded_list::{ThreadedListBase_Variable_EmptyBase, ThreadedListBase_Variable_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
     AllocationHint, BLOCK_SCOPE, CATCH_SCOPE, CLASS_SCOPE, CONTEXT, EVAL_SCOPE, FUNCTION_SCOPE, InitializationFlag,
@@ -72,7 +72,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::contexts::Context;
 use crate::src::objects::dependent_code::DependentCode;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::function_kind::{FunctionKind, IsDefaultConstructor, function_kind};
 use crate::src::objects::hash_table::{HashTable, HashTableBase, NameToIndexHashTable, NameToIndexShape};
@@ -82,7 +82,9 @@ use crate::src::objects::heap_object::{
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::map::Map;
 use crate::src::objects::name::Name;
-use crate::src::objects::objects::{IsSourceTextModuleInfo, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{
+    IsSourceTextModuleInfo, Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER, WriteBarrierMode,
+};
 use crate::src::objects::oddball::{Oddball, Undefined};
 use crate::src::objects::oddball_predicates::IsUndefined_Tagged_HeapObject;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
@@ -94,7 +96,7 @@ use crate::src::objects::tagged::{
     Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Name_Smi, Tagged_Union_Smi_String_,
     Tagged_Union_String__Undefined, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi, TaggedMember_String_};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
 use crate::src::zone::zone::Zone;
@@ -148,7 +150,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn set_parameter_count(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).parameter_count_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -163,7 +165,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn set_context_local_count(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).context_local_count_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -178,7 +180,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn set_position_info_start(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).position_info_.start_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -193,7 +195,7 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn set_position_info_end(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).position_info_.end_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -325,7 +327,7 @@ impl ScopeInfo {
     pub unsafe fn module_variable_count(this: *const Self) -> i32 {
         // Only valid when scope_type == MODULE_SCOPE.
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).add(0)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).add(0)).internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -333,8 +335,8 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn set_module_variable_count(this: *mut Self, value: i32) {
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).add(0),
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).add(0),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(value).base),
             UPDATE_WRITE_BARRIER,
@@ -344,21 +346,21 @@ impl ScopeInfo {
     /// Variable-length array accessors. Indices are bounds-checked in debug
     /// builds against the corresponding slice length.
     #[inline]
-    pub unsafe fn context_local_names(this: *const Self, i: i32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn context_local_names(this: *const Self, i: i32) -> internal_Tagged_c3d49<String_> {
         let slot = DataSlotIndex(Self::ContextLocalNamesOffset(this).wrapping_add(i.wrapping_mul(kTaggedSize)));
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn context_local_names_hashtable(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
+    pub unsafe fn context_local_names_hashtable(this: *const Self) -> internal_Tagged_c3d49<NameToIndexHashTable> {
         let slot = DataSlotIndex(Self::ContextLocalNamesHashtableOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<NameToIndexHashTable>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -366,12 +368,12 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn set_context_local_names_hashtable(
         this: *mut Self,
-        value: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<NameToIndexHashTable>,
         mode: WriteBarrierMode,
     ) {
         let slot = DataSlotIndex(Self::ContextLocalNamesHashtableOffset(this));
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
             mode,
@@ -382,7 +384,8 @@ impl ScopeInfo {
     pub unsafe fn context_local_infos(this: *const Self, i: i32) -> i32 {
         let slot = DataSlotIndex(Self::ContextLocalInfosOffset(this).wrapping_add(i.wrapping_mul(kTaggedSize)));
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -392,7 +395,8 @@ impl ScopeInfo {
     pub unsafe fn saved_class_variable_info(this: *const Self) -> Tagged_Union_Name_Smi {
         let slot = DataSlotIndex(Self::SavedClassVariableInfoOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Name, Smi>>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -403,7 +407,8 @@ impl ScopeInfo {
             Self::FunctionVariableInfoOffset(this).wrapping_add(offset_of!(FunctionVariableInfo, name) as i32),
         );
         internal_Cast_Tagged_Object_SourceLocation_520_4a3b5::<internal_Union_e13b5<Smi, String_>>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -417,8 +422,8 @@ impl ScopeInfo {
         let slot = DataSlotIndex(
             Self::FunctionVariableInfoOffset(this).wrapping_add(offset_of!(FunctionVariableInfo, name) as i32),
         );
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             value.base,
             mode,
@@ -432,7 +437,8 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(FunctionVariableInfo, context_or_stack_slot_index) as i32),
         );
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -442,7 +448,8 @@ impl ScopeInfo {
     pub unsafe fn inferred_function_name(this: *const Self) -> Tagged_Union_String__Undefined {
         let slot = DataSlotIndex(Self::InferredFunctionNameOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_b46eb::<internal_Union_e13b5<String_, Undefined>>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -454,8 +461,8 @@ impl ScopeInfo {
         mode: WriteBarrierMode,
     ) {
         let slot = DataSlotIndex(Self::InferredFunctionNameOffset(this));
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
             mode,
@@ -463,23 +470,20 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn outer_scope_info(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn outer_scope_info(this: *const Self) -> internal_Tagged_c3d49<Self> {
         let slot = DataSlotIndex(Self::OuterScopeInfoOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<Self>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn set_outer_scope_info(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
+    pub unsafe fn set_outer_scope_info(this: *mut Self, value: internal_Tagged_c3d49<Self>, mode: WriteBarrierMode) {
         let slot = DataSlotIndex(Self::OuterScopeInfoOffset(this));
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
             mode,
@@ -487,26 +491,25 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn module_info(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn module_info(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         let slot = DataSlotIndex(Self::ModuleInfoOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn module_variables_name(
-        this: *const Self,
-        i: i32,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn module_variables_name(this: *const Self, i: i32) -> internal_Tagged_c3d49<String_> {
         let slot = DataSlotIndex(
             Self::ModuleVariablesOffset(this)
                 .wrapping_add(i.wrapping_mul(size_of::<ModuleVariableInfo>() as i32))
                 .wrapping_add(offset_of!(ModuleVariableInfo, name) as i32),
         );
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -519,7 +522,8 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, index) as i32),
         );
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -533,7 +537,8 @@ impl ScopeInfo {
                 .wrapping_add(offset_of!(ModuleVariableInfo, properties) as i32),
         );
         Cast_Smi_Object_Tagged(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
         .value()
@@ -553,21 +558,21 @@ impl ScopeInfo {
     }
 
     #[inline]
-    pub unsafe fn module_variables_hashtable(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
+    pub unsafe fn module_variables_hashtable(this: *const Self) -> internal_Tagged_c3d49<NameToIndexHashTable> {
         let slot = DataSlotIndex(Self::ModuleVariablesHashtableOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<NameToIndexHashTable>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
     #[inline]
-    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode, Tagged_HeapObject> {
+    pub unsafe fn dependent_code(this: *const Self) -> internal_Tagged_c3d49<DependentCode> {
         let slot = DataSlotIndex(Self::DependentCodeOffset(this));
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<DependentCode>(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
             SourceLocation::CurrentIfDebug(),
         )
     }
@@ -575,12 +580,12 @@ impl ScopeInfo {
     #[inline]
     pub unsafe fn set_dependent_code(
         this: *mut Self,
-        value: internal_Tagged_c3d49<DependentCode, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<DependentCode>,
         mode: WriteBarrierMode,
     ) {
         let slot = DataSlotIndex(Self::DependentCodeOffset(this));
-        TaggedMember_Object::store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(slot as isize),
+        <TaggedMember<Object>>::store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(slot as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base.base),
             mode,
@@ -591,7 +596,8 @@ impl ScopeInfo {
     pub unsafe fn unused_parameter_bits(this: *const Self) -> u32 {
         let slot = DataSlotIndex(Self::UnusedParameterBitsOffset(this));
         Smi::To31BitPattern(
-            (*(Self::data_const(this) as *const TaggedMember_Object).offset(slot as isize)).internal_load_const_8fdac(),
+            (*(Self::data_const(this) as *const TaggedMember<Object>).offset(slot as isize))
+                .internal_load_const_8fdac(),
         )
     }
 
@@ -625,18 +631,12 @@ pub struct ScopeInfo_LocalNamesRange<ScopeInfoPtr> {
     pub scope_info_: ScopeInfoPtr,
 }
 
-pub type ScopeInfo_LocalNamesRange_Tagged_ScopeInfo =
-    ScopeInfo_LocalNamesRange<internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeInfo_LocalNamesRange_Iterator_<ScopeInfoPtr> {
     pub range_: *const ScopeInfo_LocalNamesRange<ScopeInfoPtr>,
     pub index_: InternalIndex,
 }
-
-pub type ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ =
-    ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject>>;
 
 impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
     #[inline]
@@ -663,7 +663,7 @@ impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
     }
 
     #[inline]
-    pub unsafe fn internal_name_const_f27d8(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn internal_name_const_f27d8(this: *const Self) -> internal_Tagged_c3d49<String_> {
         if (*(*this).range_).internal_inlined_const_5dced() {
             return ScopeInfo::ContextInlinedLocalName(
                 (*this).scope_info().op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -692,7 +692,7 @@ impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
     }
 
     #[inline]
-    pub unsafe fn internal_table_const_9bc04(self) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
+    pub unsafe fn internal_table_const_9bc04(self) -> internal_Tagged_c3d49<NameToIndexHashTable> {
         ScopeInfo::context_local_names_hashtable(
             self.scope_info().op_arrow().internal_op_arrow_const_e867b().op_arrow(),
         )
@@ -721,11 +721,11 @@ impl ScopeInfo_LocalNamesRange_Iterator_<DirectHandle<ScopeInfo>> {
     }
 }
 
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
+impl ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>> {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        range: *const ScopeInfo_LocalNamesRange_Tagged_ScopeInfo,
+        range: *const ScopeInfo_LocalNamesRange<internal_Tagged_c3d49<ScopeInfo>>,
         index: InternalIndex,
     ) {
         (*this).range_ = range;
@@ -746,7 +746,7 @@ impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
     }
 
     #[inline]
-    pub unsafe fn internal_name_const_4e7b9(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn internal_name_const_4e7b9(this: *const Self) -> internal_Tagged_c3d49<String_> {
         if (*(*this).range_).internal_inlined_const_d0926() {
             return ScopeInfo::ContextInlinedLocalName((*this).scope_info().op_arrow(), (*this).index_.as_int());
         }
@@ -772,7 +772,7 @@ impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
     }
 
     #[inline]
-    pub unsafe fn internal_table_const_1c31a(self) -> internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject> {
+    pub unsafe fn internal_table_const_1c31a(self) -> internal_Tagged_c3d49<NameToIndexHashTable> {
         ScopeInfo::context_local_names_hashtable(self.scope_info().op_arrow())
     }
 
@@ -871,7 +871,7 @@ impl ScopeInfo_LocalNamesRange<DirectHandle<ScopeInfo>> {
     }
 }
 
-impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
+impl ScopeInfo_LocalNamesRange<internal_Tagged_c3d49<ScopeInfo>> {
     #[inline]
     pub unsafe fn internal_inlined_const_d0926(self) -> bool {
         ScopeInfo::HasInlinedLocalNames(self.scope_info_.op_arrow())
@@ -891,16 +891,22 @@ impl ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
     #[inline]
     pub unsafe fn internal_begin_const_c7128(
         this: *const Self,
-    ) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-        rt::local!(v_1, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, InternalIndex::new(0));
+    ) -> ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>> {
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>>);
+        ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::ctor(v_1, this, InternalIndex::new(0));
         *v_1
     }
 
     #[inline]
-    pub unsafe fn internal_end_const_ca820(this: *const Self) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_ {
-        rt::local!(v_1, ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_);
-        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo_Iterator_::ctor(v_1, this, (*this).internal_max_index_const_29c67());
+    pub unsafe fn internal_end_const_ca820(
+        this: *const Self,
+    ) -> ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>> {
+        rt::local!(v_1, ScopeInfo_LocalNamesRange_Iterator_<internal_Tagged_c3d49<ScopeInfo>>);
+        ScopeInfo_LocalNamesRange_Iterator_::<internal_Tagged_c3d49<ScopeInfo>>::ctor(
+            v_1,
+            this,
+            (*this).internal_max_index_const_29c67(),
+        );
         *v_1
     }
 }
@@ -918,18 +924,18 @@ impl ScopeInfo {
 
     #[inline]
     pub unsafe fn IterateLocalNames_Tagged_ScopeInfo(
-        scope_info: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        scope_info: internal_Tagged_c3d49<Self>,
         no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-    ) -> ScopeInfo_LocalNamesRange_Tagged_ScopeInfo {
-        ScopeInfo_LocalNamesRange_Tagged_ScopeInfo::new(scope_info)
+    ) -> ScopeInfo_LocalNamesRange<internal_Tagged_c3d49<Self>> {
+        ScopeInfo_LocalNamesRange::<internal_Tagged_c3d49<Self>>::new(scope_info)
     }
 }
 
 // Has to be the last include (doesn't have include guards):
 
 pub unsafe fn NameToIndexHashTableEquals(
-    a: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
-    b: internal_Tagged_c3d49<NameToIndexHashTable, Tagged_HeapObject>,
+    a: internal_Tagged_c3d49<NameToIndexHashTable>,
+    b: internal_Tagged_c3d49<NameToIndexHashTable>,
 ) -> bool {
     if HashTableBase::Capacity(a.op_arrow() as *const HashTableBase)
         != HashTableBase::Capacity(b.op_arrow() as *const HashTableBase)
@@ -968,7 +974,7 @@ impl ScopeInfo {
     /// TODO(crbug.com/401059828): make it DEBUG only, once investigation is over.
     pub unsafe fn Equals(
         this: *const Self,
-        other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        other: internal_Tagged_c3d49<Self>,
         out_last_checked_field: *mut i32,
     ) -> bool {
         if Self::length(this) != Self::length(other.op_arrow()) {
@@ -1126,10 +1132,10 @@ impl ScopeInfo {
         // slot index indicates at which offset a particular scope starts in the
         // parent declaration scope.
         let range_1 = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
             match Variable::location(var) {
                 CONTEXT | REPL_GLOBAL => {
                     context_local_count = context_local_count.wrapping_add(1);
@@ -1139,7 +1145,7 @@ impl ScopeInfo {
                 }
                 _ => {}
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
         // Determine use and location of the "this" binding if it is present.
         let receiver_info: VariableAllocationInfo = if Scope::is_declaration_scope(scope)
@@ -1308,10 +1314,10 @@ impl ScopeInfo {
             let mut module_var_entry = Self::ModuleVariablesIndex(scope_info.op_arrow());
             let mut module_var_number: i32 = 0;
             let range_2 = Scope::locals(scope);
-            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_2);
-            let end_2 = ThreadedListBase_Variable_EmptyBase::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_2);
+            let end_2 = <ThreadedListBase<Variable>>::end(range_2);
             while !begin_2.op_eq(end_2) {
-                let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
+                let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_2);
                 match Variable::location(var) {
                     CONTEXT | REPL_GLOBAL => {
                         // Due to duplicate parameters, context locals aren't guaranteed to
@@ -1442,7 +1448,7 @@ impl ScopeInfo {
                     }
                     _ => {}
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_2);
+                <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_2);
             }
             if Scope::is_declaration_scope(scope) {
                 // Mark contexts slots with the parameter number they represent. We walk
@@ -1595,10 +1601,10 @@ impl ScopeInfo {
         // slot index indicates at which offset a particular scope starts in the
         // parent declaration scope.
         let range_1 = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
             match Variable::location(var) {
                 CONTEXT | REPL_GLOBAL => {
                     context_local_count = context_local_count.wrapping_add(1);
@@ -1608,7 +1614,7 @@ impl ScopeInfo {
                 }
                 _ => {}
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
         // Determine use and location of the "this" binding if it is present.
         let receiver_info: VariableAllocationInfo = if Scope::is_declaration_scope(scope)
@@ -1777,10 +1783,10 @@ impl ScopeInfo {
             let mut module_var_entry = Self::ModuleVariablesIndex(scope_info.op_arrow());
             let mut module_var_number: i32 = 0;
             let range_2 = Scope::locals(scope);
-            let mut begin_2 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_2);
-            let end_2 = ThreadedListBase_Variable_EmptyBase::end(range_2);
+            let mut begin_2 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_2);
+            let end_2 = <ThreadedListBase<Variable>>::end(range_2);
             while !begin_2.op_eq(end_2) {
-                let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_2);
+                let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_2);
                 match Variable::location(var) {
                     CONTEXT | REPL_GLOBAL => {
                         // Due to duplicate parameters, context locals aren't guaranteed to
@@ -1911,7 +1917,7 @@ impl ScopeInfo {
                     }
                     _ => {}
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_2);
+                <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_2);
             }
             if Scope::is_declaration_scope(scope) {
                 // Mark contexts slots with the parameter number they represent. We walk
@@ -2249,15 +2255,15 @@ impl ScopeInfo {
     }
 
     pub unsafe fn get(this: *const Self, index: i32) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (Self::data_const(this) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (Self::data_const(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
     /// Setter that doesn't need write barrier.
     pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Smi) {
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             Tagged_Object::new_TaggedImpl_1_usize(value.base),
             SKIP_WRITE_BARRIER,
@@ -2266,8 +2272,8 @@ impl ScopeInfo {
 
     /// Setter with explicit barrier mode.
     pub unsafe fn set_Tagged_Object(this: *mut Self, index: i32, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (Self::data(this) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (Self::data(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             mode,
@@ -2278,7 +2284,7 @@ impl ScopeInfo {
         this: *mut Self,
         isolate: *mut Isolate,
         dst_index: i32,
-        src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<Self>,
         src_index: i32,
         len: i32,
         mode: WriteBarrierMode,
@@ -2310,8 +2316,8 @@ impl ScopeInfo {
         Self::AllocatedSize(this).wrapping_sub(Self::OffsetOfDataStart_ScopeInfo()) / kTaggedSize
     }
 
-    pub unsafe fn Empty(isolate: *mut Isolate) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
-        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<Self>(
+    pub unsafe fn Empty(isolate: *mut Isolate) -> internal_Tagged_c3d49<Self> {
+        <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<Self>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).empty_scope_info(),
         )
     }
@@ -2488,7 +2494,7 @@ impl ScopeInfo {
         Self::set_function_variable_info_name(this, name, UPDATE_WRITE_BARRIER);
     }
 
-    pub unsafe fn SetInferredFunctionName(this: *mut Self, name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn SetInferredFunctionName(this: *mut Self, name: internal_Tagged_c3d49<String_>) {
         Self::set_inferred_function_name(
             this,
             Tagged_Union_String__Undefined::internal_new_T_674_418ab::<String_>(name),
@@ -2534,9 +2540,9 @@ impl ScopeInfo {
 
     /// The function's name if it is non-empty, otherwise the inferred name or an
     /// empty string.
-    pub unsafe fn FunctionDebugName(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn FunctionDebugName(this: *const Self) -> internal_Tagged_c3d49<String_> {
         if !Self::HasFunctionName(this) {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            return <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 GetReadOnlyRoots().empty_string(),
             );
         }
@@ -2561,7 +2567,7 @@ impl ScopeInfo {
                 );
             }
         }
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
             GetReadOnlyRoots().empty_string(),
         )
     }
@@ -2576,26 +2582,21 @@ impl ScopeInfo {
         Self::set_position_info_end(this, end);
     }
 
-    pub unsafe fn OuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn OuterScopeInfo(this: *const Self) -> internal_Tagged_c3d49<Self> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Self, Self>(
             Self::outer_scope_info(this),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
-    pub unsafe fn ModuleDescriptorInfo(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<SourceTextModuleInfo, Tagged_HeapObject> {
+    pub unsafe fn ModuleDescriptorInfo(this: *const Self) -> internal_Tagged_c3d49<SourceTextModuleInfo> {
         internal_Cast_T_SourceLocation_520_d1ea1::<FixedArray, SourceTextModuleInfo>(
             Self::module_info(this),
             SourceLocation::CurrentIfDebug(),
         )
     }
 
-    pub unsafe fn ContextInlinedLocalName(
-        this: *const Self,
-        var: i32,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn ContextInlinedLocalName(this: *const Self, var: i32) -> internal_Tagged_c3d49<String_> {
         Self::context_local_names(this, var)
     }
 
@@ -2662,7 +2663,7 @@ impl ScopeInfo {
     /// exposed to the user in a debugger.
     /// LINT.IfChange(VariableIsSynthetic)
     /// static
-    pub unsafe fn VariableIsSynthetic(name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> bool {
+    pub unsafe fn VariableIsSynthetic(name: internal_Tagged_c3d49<String_>) -> bool {
         // There's currently no flag stored on the ScopeInfo to indicate that a
         // variable is a compiler-introduced temporary. However, to avoid conflict
         // with user declarations, the current temporaries like .generator_object and
@@ -2672,7 +2673,7 @@ impl ScopeInfo {
             || String_::Get(name.op_arrow(), 0) == b'#' as u16
             || String_::Equals(
                 name.op_arrow(),
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                     GetReadOnlyRoots().this_string(),
                 ),
             )
@@ -2687,7 +2688,7 @@ impl ScopeInfo {
     /// is never 0).
     pub unsafe fn ModuleIndex(
         this: *mut Self,
-        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        name: internal_Tagged_c3d49<String_>,
         mode: *mut VariableMode,
         init_flag: *mut InitializationFlag,
         maybe_assigned_flag: *mut MaybeAssignedFlag,
@@ -2696,7 +2697,7 @@ impl ScopeInfo {
         if Self::HasModuleVariablesHashtable(this) {
             let i = NameToIndexHashTable::Lookup(
                 Self::module_variables_hashtable(this).op_arrow(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(name),
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(name),
             );
             if i == -1 {
                 return 0;
@@ -2705,7 +2706,7 @@ impl ScopeInfo {
             Self::ModuleVariable(
                 this,
                 i,
-                std::ptr::null_mut::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(),
+                std::ptr::null_mut::<internal_Tagged_c3d49<String_>>(),
                 &raw mut index,
                 mode,
                 init_flag,
@@ -2722,7 +2723,7 @@ impl ScopeInfo {
                 Self::ModuleVariable(
                     this,
                     i,
-                    std::ptr::null_mut::<internal_Tagged_c3d49<String_, Tagged_HeapObject>>(),
+                    std::ptr::null_mut::<internal_Tagged_c3d49<String_>>(),
                     &raw mut index,
                     mode,
                     init_flag,
@@ -2735,10 +2736,7 @@ impl ScopeInfo {
         0
     }
 
-    pub unsafe fn InlinedLocalNamesLookup(
-        this: *mut Self,
-        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    ) -> i32 {
+    pub unsafe fn InlinedLocalNamesLookup(this: *mut Self, name: internal_Tagged_c3d49<String_>) -> i32 {
         let local_count = Self::context_local_count(this);
         for i in 0..local_count {
             if name.base.base.op_eq::<1>(Self::ContextInlinedLocalName(this, i).base.base) {
@@ -2750,7 +2748,7 @@ impl ScopeInfo {
 
     pub unsafe fn ContextSlotIndex_VariableLookupResult_ptr(
         this: *mut Self,
-        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        name: internal_Tagged_c3d49<String_>,
         lookup_result: *mut VariableLookupResult,
     ) -> i32 {
         let index: i32 = if Self::HasInlinedLocalNames(this) {
@@ -2758,7 +2756,7 @@ impl ScopeInfo {
         } else {
             NameToIndexHashTable::Lookup(
                 Self::context_local_names_hashtable(this).op_arrow(),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(name),
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(name),
             )
         };
         if index != -1 {
@@ -2783,7 +2781,7 @@ impl ScopeInfo {
     /// returns a value < 0. The name must be an internalized string.
     /// If the slot is present and mode != nullptr, sets *mode to the corresponding
     /// mode for that variable.
-    pub unsafe fn ContextSlotIndex(this: *mut Self, name: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> i32 {
+    pub unsafe fn ContextSlotIndex(this: *mut Self, name: internal_Tagged_c3d49<String_>) -> i32 {
         let mut lookup_result = rt::room!(VariableLookupResult);
         Self::ContextSlotIndex_VariableLookupResult_ptr(this, name, &raw mut lookup_result)
     }
@@ -2797,7 +2795,7 @@ impl ScopeInfo {
             // The saved class variable info corresponds to the context slot index.
             let index = class_variable_info.base.base.ToSmi().value().wrapping_sub(Context::MIN_CONTEXT_SLOTS as i32);
             let name = Self::ContextInlinedLocalName(this, index);
-            __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_, Tagged_HeapObject>, i32>(name, index)
+            __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_>, i32>(name, index)
         } else {
             // The saved class variable info corresponds to the name.
             let name = internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Name, Smi>, Name>(
@@ -2806,7 +2804,7 @@ impl ScopeInfo {
             );
             let table = Self::context_local_names_hashtable(this);
             let index = NameToIndexHashTable::Lookup(table.op_arrow(), name);
-            __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_, Tagged_HeapObject>, i32>(
+            __Cr_make_pair_T_T_525_9be21::<internal_Tagged_c3d49<String_>, i32>(
                 internal_Cast_T_SourceLocation_520_d1ea1::<Name, String_>(name, SourceLocation::CurrentIfDebug()),
                 index,
             )
@@ -2845,7 +2843,7 @@ impl ScopeInfo {
     /// must be an internalized string.
     pub unsafe fn FunctionContextSlotIndex_Tagged_String_(
         this: *const Self,
-        name: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        name: internal_Tagged_c3d49<String_>,
     ) -> i32 {
         if Self::HasContextAllocatedFunctionName(this) {
             if Self::FunctionName(this).base.base.op_eq::<1>(name.base.base) {
@@ -2901,7 +2899,7 @@ impl ScopeInfo {
     pub unsafe fn ModuleVariable(
         this: *mut Self,
         i: i32,
-        name: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        name: *mut internal_Tagged_c3d49<String_>,
         index: *mut i32,
         mode: *mut VariableMode,
         init_flag: *mut InitializationFlag,
@@ -3100,9 +3098,9 @@ impl SourceTextModuleInfo {
             let elem = __tree_const_iterator_aa6b::__Cr_op_deref_const_5e1ef(&raw const begin_1);
             let serialized_module_request =
                 SourceTextModuleDescriptor_AstModuleRequest::Serialize_Isolate(*elem, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 SourceTextModuleDescriptor_AstModuleRequest::index(*elem) as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     serialized_module_request.internal_op_deref_const_6bcd5().base.base,
@@ -3129,9 +3127,9 @@ impl SourceTextModuleInfo {
             ZoneVector::<*const SourceTextModuleDescriptor_Entry>::end_const(range_2),
         ) {
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_Isolate(entry, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3157,9 +3155,9 @@ impl SourceTextModuleInfo {
             let entry =
                 *__map_const_iterator::<__tree_const_iterator_e3e2>::__Cr_op_deref_const_ff0ab(&raw const begin_3);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_Isolate(entry.second, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 namespace_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3188,9 +3186,9 @@ impl SourceTextModuleInfo {
             let elem =
                 __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_4);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_Isolate((*elem).second, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 regular_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3201,32 +3199,32 @@ impl SourceTextModuleInfo {
         let result = FactoryBase::<Factory>::internal_NewSourceTextModuleInfo_d3abe(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kModuleRequestsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(module_requests.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kSpecialExportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(special_exports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kRegularExportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(regular_exports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kNamespaceImportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(namespace_imports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kRegularImportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(regular_imports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -3264,9 +3262,9 @@ impl SourceTextModuleInfo {
             let elem = __tree_const_iterator_aa6b::__Cr_op_deref_const_5e1ef(&raw const begin_1);
             let serialized_module_request =
                 SourceTextModuleDescriptor_AstModuleRequest::Serialize_LocalIsolate(*elem, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 SourceTextModuleDescriptor_AstModuleRequest::index(*elem) as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     serialized_module_request.internal_op_deref_const_6bcd5().base.base,
@@ -3293,9 +3291,9 @@ impl SourceTextModuleInfo {
             ZoneVector::<*const SourceTextModuleDescriptor_Entry>::end_const(range_2),
         ) {
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_LocalIsolate(entry, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3321,9 +3319,9 @@ impl SourceTextModuleInfo {
             let entry =
                 *__map_const_iterator::<__tree_const_iterator_e3e2>::__Cr_op_deref_const_ff0ab(&raw const begin_3);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_LocalIsolate(entry.second, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 namespace_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3352,9 +3350,9 @@ impl SourceTextModuleInfo {
             let elem =
                 __map_const_iterator::<__tree_const_iterator_ff28>::__Cr_op_deref_const_ff0ab(&raw const begin_4);
             let serialized_entry = SourceTextModuleDescriptor_Entry::Serialize_LocalIsolate((*elem).second, isolate);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 regular_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(serialized_entry.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -3365,32 +3363,32 @@ impl SourceTextModuleInfo {
         let result = FactoryBase::<LocalFactory>::internal_NewSourceTextModuleInfo_1a8ad(
             LocalIsolate::factory(isolate) as *mut FactoryBase<LocalFactory>,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kModuleRequestsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(module_requests.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kSpecialExportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(special_exports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kRegularExportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(regular_exports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kNamespaceImportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(namespace_imports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kRegularImportsIndex,
             Tagged_Object::new_TaggedImpl_1_usize(regular_imports.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -3406,13 +3404,10 @@ impl SourceTextModuleInfo {
         len / Self::kRegularExportLength
     }
 
-    pub unsafe fn RegularExportLocalName(
-        this: *const Self,
-        i: i32,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn RegularExportLocalName(this: *const Self, i: i32) -> internal_Tagged_c3d49<String_> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                Self::regular_exports(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportLocalNameOffset),
             ),
             SourceLocation::CurrentIfDebug(),
@@ -3420,19 +3415,16 @@ impl SourceTextModuleInfo {
     }
 
     pub unsafe fn RegularExportCellIndex(this: *const Self, i: i32) -> i32 {
-        Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            Self::regular_exports(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportCellIndexOffset),
         ))
     }
 
-    pub unsafe fn RegularExportExportNames(
-        this: *const Self,
-        i: i32,
-    ) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn RegularExportExportNames(this: *const Self, i: i32) -> internal_Tagged_c3d49<FixedArray> {
         internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                Self::regular_exports(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 (i as u32).wrapping_mul(Self::kRegularExportLength).wrapping_add(Self::kRegularExportExportNamesOffset),
             ),
             SourceLocation::CurrentIfDebug(),
@@ -3450,8 +3442,8 @@ impl SourceTextModuleInfo {
             if IsUndefined_Tagged_HeapObject(
                 SourceTextModuleInfoEntry::export_name(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            exports.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            exports.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -3509,16 +3501,16 @@ pub struct VariableLookupResult {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FunctionVariableInfo {
-    pub name: TaggedMember_Object,
-    pub context_or_stack_slot_index: TaggedMember_Smi,
+    pub name: TaggedMember<Object>,
+    pub context_or_stack_slot_index: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleVariableInfo {
-    pub name: TaggedMember_String_,
-    pub index: TaggedMember_Smi,
-    pub properties: TaggedMember_Smi,
+    pub name: TaggedMember<String_>,
+    pub index: TaggedMember<Smi>,
+    pub properties: TaggedMember<Smi>,
 }
 
 #[repr(C)]
@@ -3527,10 +3519,10 @@ pub struct ScopeInfo {
     pub base: HeapObject,
     pub flags_: __Cr_atomic_d82f7<ScopeInfo_Flags, __Cr___atomic_base_Flags_0_34f59>,
     /// TODO(jgruber): Consider plain uint32_t (or similar) for these.
-    pub parameter_count_: TaggedMember_Smi,
-    pub context_local_count_: TaggedMember_Smi,
+    pub parameter_count_: TaggedMember<Smi>,
+    pub context_local_count_: TaggedMember<Smi>,
     pub position_info_: ScopeInfo_PositionInfo,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 #[repr(C)]
@@ -3855,8 +3847,8 @@ impl ScopeInfo {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ScopeInfo_PositionInfo {
-    pub start_: TaggedMember_Smi,
-    pub end_: TaggedMember_Smi,
+    pub start_: TaggedMember<Smi>,
+    pub end_: TaggedMember<Smi>,
 }
 
 impl ScopeInfo {
@@ -3864,12 +3856,12 @@ impl ScopeInfo {
     pub unsafe fn OffsetOfDataStart_ScopeInfo() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn data_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn data_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn data(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn data(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 

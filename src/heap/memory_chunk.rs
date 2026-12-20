@@ -5,6 +5,7 @@
 //
 // From src/heap/memory-chunk-inl.h, src/heap/memory-chunk.cc, src/heap/memory-chunk.h
 
+use crate::include::v8_internal::{kPtrComprCageBaseAlignment, kPtrComprCageReservationSize};
 use crate::src::base::atomicops::SeqCst_MemoryFence;
 use crate::src::base::build_config::kPageSizeBits;
 use crate::src::base::flags::Flags;
@@ -89,7 +90,7 @@ impl MemoryChunk {
         ro_via_address
     }
 
-    pub unsafe fn ctor(this: *mut Self, flags: Flags<MemoryChunk_Flag, usize>, metadata: *mut BasePage) {
+    pub unsafe fn ctor(this: *mut Self, flags: Flags<MemoryChunk_Flag>, metadata: *mut BasePage) {
         (*this).untrusted_main_thread_flags_ = flags;
         let metadata_index = Self::MetadataTableIndex(Self::address(this));
         let metadata_pointer_table = Self::MetadataTableAddress();
@@ -121,6 +122,7 @@ impl MemoryChunk {
         let index: u32 = if V8HeapCompressionSchemeImpl::<MainCage>::GetPtrComprCageBaseAddress(chunk_address)
             == V8HeapCompressionSchemeImpl::<MainCage>::internal_base_690a9()
         {
+            const { assert!(kPtrComprCageReservationSize == kPtrComprCageBaseAlignment) };
             let offset = V8HeapCompressionSchemeImpl::<MainCage>::CompressAny(chunk_address);
             (MemoryChunkConstants::kMainCageMetadataOffset as u32)
                 .wrapping_add(offset.wrapping_shr(kPageSizeBits as u32))
@@ -168,7 +170,7 @@ pub struct MemoryChunk {
     /// For the purpose of the V8 sandbox these flags can generally not be trusted.
     /// Only when the chunk is known to live in trusted space the flags are assumed
     /// to be safe from modification.
-    pub untrusted_main_thread_flags_: Flags<MemoryChunk_Flag, usize>,
+    pub untrusted_main_thread_flags_: Flags<MemoryChunk_Flag>,
     pub metadata_index_: u32,
 }
 
@@ -207,38 +209,38 @@ impl MemoryChunk {
     /// survived at least one garbage collection cycle.
     pub const NEW_SPACE_BELOW_AGE_MARK: MemoryChunk_Flag = 1 << 9;
 
-    pub const kAllFlagsMask: Flags<MemoryChunk_Flag, usize> =
+    pub const kAllFlagsMask: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: usize::MAX, _of: std::marker::PhantomData };
 
-    pub const kPointersToHereAreInterestingMask: Flags<MemoryChunk_Flag, usize> = Flags::<MemoryChunk_Flag, usize> {
+    pub const kPointersToHereAreInterestingMask: Flags<MemoryChunk_Flag> = Flags::<MemoryChunk_Flag, usize> {
         mask_: Self::POINTERS_TO_HERE_ARE_INTERESTING,
         _of: std::marker::PhantomData,
     };
 
-    pub const kPointersFromHereAreInterestingMask: Flags<MemoryChunk_Flag, usize> = Flags::<MemoryChunk_Flag, usize> {
+    pub const kPointersFromHereAreInterestingMask: Flags<MemoryChunk_Flag> = Flags::<MemoryChunk_Flag, usize> {
         mask_: Self::POINTERS_FROM_HERE_ARE_INTERESTING,
         _of: std::marker::PhantomData,
     };
 
-    pub const kEvacuationCandidateMask: Flags<MemoryChunk_Flag, usize> =
+    pub const kEvacuationCandidateMask: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: Self::EVACUATION_CANDIDATE, _of: std::marker::PhantomData };
 
-    pub const kIsInYoungGenerationMask: Flags<MemoryChunk_Flag, usize> =
+    pub const kIsInYoungGenerationMask: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: 24, _of: std::marker::PhantomData };
 
-    pub const kIsLargePageMask: Flags<MemoryChunk_Flag, usize> =
+    pub const kIsLargePageMask: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: Self::LARGE_PAGE, _of: std::marker::PhantomData };
 
-    pub const kInSharedHeap: Flags<MemoryChunk_Flag, usize> =
+    pub const kInSharedHeap: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: Self::IN_WRITABLE_SHARED_SPACE, _of: std::marker::PhantomData };
 
-    pub const kIncrementalMarking: Flags<MemoryChunk_Flag, usize> =
+    pub const kIncrementalMarking: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: Self::INCREMENTAL_MARKING, _of: std::marker::PhantomData };
 
-    pub const kSkipEvacuationSlotsRecordingMask: Flags<MemoryChunk_Flag, usize> =
+    pub const kSkipEvacuationSlotsRecordingMask: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: 280, _of: std::marker::PhantomData };
 
-    pub const kIsBlackAllocatedOrWriteableSharedMask: Flags<MemoryChunk_Flag, usize> =
+    pub const kIsBlackAllocatedOrWriteableSharedMask: Flags<MemoryChunk_Flag> =
         Flags::<MemoryChunk_Flag, usize> { mask_: 65, _of: std::marker::PhantomData };
 
     #[inline]
@@ -271,9 +273,7 @@ impl MemoryChunk {
     pub unsafe fn FromAddress(addr: usize) -> *mut Self { Self::BaseAddress(addr) as *mut Self }
 
     #[inline(always)]
-    pub unsafe fn FromHeapObject<HeapObject: Copy>(
-        object: internal_Tagged_c3d49<HeapObject, Tagged_HeapObject>,
-    ) -> *mut Self {
+    pub unsafe fn FromHeapObject<HeapObject: Copy>(object: internal_Tagged_c3d49<HeapObject>) -> *mut Self {
         Self::FromAddress(object.base.base.ptr())
     }
 
@@ -381,7 +381,7 @@ impl MemoryChunk {
     }
 
     #[inline(always)]
-    pub unsafe fn GetFlags(self) -> Flags<MemoryChunk_Flag, usize> { self.untrusted_main_thread_flags_ }
+    pub unsafe fn GetFlags(self) -> Flags<MemoryChunk_Flag> { self.untrusted_main_thread_flags_ }
 
     #[inline(always)]
     pub unsafe fn IsFlagSet(this: *const Self, flag: MemoryChunk_Flag) -> bool {
@@ -390,13 +390,13 @@ impl MemoryChunk {
 }
 
 #[inline]
-pub unsafe fn op_or(lhs: MemoryChunk_Flag, rhs: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
-    crate::src::copies::base::flags::op_or(Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(lhs), rhs)
+pub unsafe fn op_or(lhs: MemoryChunk_Flag, rhs: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag> {
+    crate::src::copies::base::flags::op_or(<Flags<MemoryChunk_Flag>>::base_new_T_a7beb(lhs), rhs)
 }
 
 #[inline]
-pub unsafe fn op_not(val: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag, usize> {
-    Flags::<MemoryChunk_Flag, usize>::base_new_T_a7beb(val).base_op_not_const_9e93c()
+pub unsafe fn op_not(val: MemoryChunk_Flag) -> Flags<MemoryChunk_Flag> {
+    <Flags<MemoryChunk_Flag>>::base_new_T_a7beb(val).base_op_not_const_9e93c()
 }
 
 /// Define special hash function for chunk pointers, to be used with std data

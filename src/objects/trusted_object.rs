@@ -5,7 +5,7 @@
 // From src/objects/trusted-object-inl.h, src/objects/trusted-object.h
 
 use crate::include::v8_internal::TagRange;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_u32};
 use crate::lib::__atomic::memory_order::memory_order_;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
@@ -43,10 +43,7 @@ impl TrustedObject {
     /// such, the slot accessors for these slots only exist on TrustedObjects but
     /// not on other HeapObjects.
     #[inline]
-    pub unsafe fn ReadProtectedPointerField<T: Copy>(
-        this: *const Self,
-        offset: i32,
-    ) -> internal_Tagged_c3d49<T, Tagged_HeapObject> {
+    pub unsafe fn ReadProtectedPointerField<T: Copy>(this: *const Self, offset: i32) -> internal_Tagged_c3d49<T> {
         TaggedField::<T, 0, V8HeapCompressionSchemeImpl<TrustedCage>>::internal_load_Tagged_HeapObject_i32_68b69(
             Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject),
             offset,
@@ -54,11 +51,7 @@ impl TrustedObject {
     }
 
     #[inline]
-    pub unsafe fn WriteProtectedPointerField(
-        this: *mut Self,
-        offset: i32,
-        value: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn WriteProtectedPointerField(this: *mut Self, offset: i32, value: internal_Tagged_c3d49<Self>) {
         TaggedField_TrustedObject_0_4572::store_Tagged_HeapObject_i32_Tagged_TrustedObject(
             Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject),
             offset,
@@ -106,7 +99,7 @@ impl ExposedTrustedObject {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, map: Tagged_ReadOnly_Map) {
         TrustedObject::ctor(this as *mut TrustedObject, map);
-        (*this).self_trusted_pointer_ = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_4bc4e();
+        (*this).self_trusted_pointer_ = atomic_u32::__Cr_new_4bc4e();
     }
 
     /// Initializes this object by allocating its pointer table entry. This
@@ -183,7 +176,7 @@ impl ExposedTrustedObject {
             instance_type,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
-        let handle = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let handle = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).self_trusted_pointer_.base.base,
             memory_order_::acquire,
         );
@@ -204,7 +197,7 @@ impl ExposedTrustedObject {
             instance_type,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
         );
-        let handle = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        let handle = <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).self_trusted_pointer_.base.base,
             memory_order_::acquire,
         );
@@ -235,7 +228,7 @@ impl ExposedTrustedObject {
     /// which this object can be referenced from inside the sandbox.
     #[inline]
     pub unsafe fn self_trusted_pointer_handle(this: *const Self) -> u32 {
-        __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).self_trusted_pointer_.base.base,
             memory_order_::relaxed,
         )
@@ -244,7 +237,7 @@ impl ExposedTrustedObject {
     #[inline]
     pub unsafe fn InitSelfTrustedPointerField(
         this: *mut Self,
-        field_ptr: *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+        field_ptr: *mut atomic_u32,
         isolate: IsolateForSandbox,
         opt_publishing_scope: *mut TrustedPointerPublishingScope,
     ) {
@@ -275,5 +268,5 @@ pub struct ExposedTrustedObject {
     pub base: TrustedObject,
     /// The 'self' indirect pointer is only available when the sandbox is enabled.
     /// Otherwise, these objects are referenced through direct pointers.
-    pub self_trusted_pointer_: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub self_trusted_pointer_: atomic_u32,
 }

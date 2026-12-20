@@ -11,7 +11,7 @@ use crate::lib::__ostream::basic_ostream::{
     endl_i8_char_traits_i8, op_shl_StdoutStream_ContextRef_0, op_shl_StdoutStream_i32_0, op_shl_StdoutStream_string_0,
     op_shl_StdoutStream_usize_0, op_shl_i8_array_ref,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::compiler::access_builder::AccessBuilder;
 use crate::src::compiler::common_operator::{HeapConstantOf, ParameterIndexOf, StartNode};
@@ -208,7 +208,7 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -274,7 +274,7 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_3, StdoutStream);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     StdoutStream::ctor(t_3.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -375,7 +375,7 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -584,7 +584,7 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(
@@ -656,7 +656,7 @@ impl JSContextSpecialization {
             if JSHeapBroker::tracing_enabled(Self::broker(this)) {
                 {
                     rt::temp!(t_1, StdoutStream);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     StdoutStream::ctor(t_1.p());
                     ostream::__Cr_op_shl_fn_54236(
                         op_shl_i8_array_ref::<StdoutStream, 2>(

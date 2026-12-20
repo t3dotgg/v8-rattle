@@ -26,7 +26,7 @@ use crate::lib::__tree::{
     __tree_iterator_7aa8, __tree_iterator_a890,
 };
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::cctest::cctest::CcTest;
 use crate::test_::cctest::test_disasm_regex_helper::RegexParser_SymbolInfo;
 use crate::test_::cctest::test_sampler_api::SamplingTestHelper_CodeEventEntry;
@@ -87,7 +87,7 @@ pub unsafe fn __try_key_extraction_impl_string_66c2(
     p1: __priority_tag_1,
     __with_key: __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078,
     p3: __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1090,
-    __arg1: *mut string,
+    __arg1: *mut basic_string<i8>,
     __arg2: *mut *mut CcTest,
 ) -> pair<__tree_iterator_7aa8, bool> {
     __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078::call_string_ref_string_ref_CcTest_ptr_ref_const(
@@ -102,7 +102,7 @@ pub unsafe fn __try_key_extraction_impl_string_ef02(
     p1: __priority_tag_1,
     __with_key: __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078,
     p3: __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1090,
-    __arg1: *const string,
+    __arg1: *const basic_string<i8>,
     __arg2: *mut RegexParser_SymbolInfo,
 ) -> pair<__tree_iterator_5673, bool> {
     __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078::call_string_ref_string_ref_SymbolInfo_ref_const(
@@ -145,7 +145,7 @@ pub unsafe fn __try_key_extraction_isize_Lambda_Lambda_isize(
 pub unsafe fn __try_key_extraction_string_Lambda_6719(
     __with_key: __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1078,
     __without_key: __tree_70e7___emplace_unique_string_ref_SymbolInfo_Lambda_1090,
-    __args: *const string,
+    __args: *const basic_string<i8>,
     __args_4: *mut RegexParser_SymbolInfo,
 ) -> pair<__tree_iterator_5673, bool> {
     __try_key_extraction_impl_string_ef02(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)
@@ -154,7 +154,7 @@ pub unsafe fn __try_key_extraction_string_Lambda_6719(
 pub unsafe fn __try_key_extraction_string_Lambda_43ef(
     __with_key: __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1078,
     __without_key: __tree_0e0f___emplace_unique_string_CcTest_ptr_Lambda_1090,
-    __args: *mut string,
+    __args: *mut basic_string<i8>,
     __args_4: *mut *mut CcTest,
 ) -> pair<__tree_iterator_7aa8, bool> {
     __try_key_extraction_impl_string_66c2(rt::zeroed!(__priority_tag_1), __with_key, __without_key, __args, __args_4)

@@ -454,64 +454,65 @@ pub const kExternalStringResourceDataTag: ExternalPointerTag = kFirstSharedExter
 pub const kLastSharedExternalPointerTag: ExternalPointerTag = kExternalStringResourceDataTag;
 /// External pointers using these tags are kept in a per-Isolate external
 /// pointer table and can only be accessed when this Isolate is active.
-pub const kNativeContextMicrotaskQueueTag: ExternalPointerTag = 2;
+pub const kNativeContextMicrotaskQueueTag: ExternalPointerTag = kLastSharedExternalPointerTag + 1;
 /// Placeholders for embedder data.
-pub const kFirstEmbedderDataTag: ExternalPointerTag = 3;
+pub const kFirstEmbedderDataTag: ExternalPointerTag = kNativeContextMicrotaskQueueTag + 1;
 pub const kLastEmbedderDataTag: ExternalPointerTag = (kFirstEmbedderDataTag as i32 + 15 - 1) as u16;
 /// Placeholders for pointers store in v8::External.
-pub const kFirstExternalTypeTag: ExternalPointerTag = 18;
+pub const kFirstExternalTypeTag: ExternalPointerTag = kLastEmbedderDataTag + 1;
 pub const kLastExternalTypeTag: ExternalPointerTag = (kFirstExternalTypeTag as i32 + 40 - 1) as u16;
 /// This tag is used when a fast-api callback as a parameter of type
 /// `kPointer`. The V8 fast API is only able to use this generic tag, and is
 /// therefore not supposed to be used in Chrome.
 pub const kFastApiExternalTypeTag: ExternalPointerTag = kLastExternalTypeTag;
-pub const kFirstMaybeReadOnlyExternalPointerTag: ExternalPointerTag = 58;
+pub const kFirstMaybeReadOnlyExternalPointerTag: ExternalPointerTag = kFastApiExternalTypeTag + 1;
 pub const kFunctionTemplateInfoCallbackTag: ExternalPointerTag = kFirstMaybeReadOnlyExternalPointerTag;
-pub const kAccessorInfoGetterTag: ExternalPointerTag = 59;
-pub const kAccessorInfoSetterTag: ExternalPointerTag = 60;
+pub const kAccessorInfoGetterTag: ExternalPointerTag = kFunctionTemplateInfoCallbackTag + 1;
+pub const kAccessorInfoSetterTag: ExternalPointerTag = kAccessorInfoGetterTag + 1;
 /// InterceptorInfo external pointers.
-pub const kFirstInterceptorInfoExternalPointerTag: ExternalPointerTag = 61;
+pub const kFirstInterceptorInfoExternalPointerTag: ExternalPointerTag = kAccessorInfoSetterTag + 1;
 pub const kApiNamedPropertyQueryCallbackTag: ExternalPointerTag = kFirstInterceptorInfoExternalPointerTag;
-pub const kApiNamedPropertyGetterCallbackTag: ExternalPointerTag = 62;
-pub const kApiNamedPropertySetterCallbackTag: ExternalPointerTag = 63;
-pub const kApiNamedPropertyDescriptorCallbackTag: ExternalPointerTag = 64;
-pub const kApiNamedPropertyDefinerCallbackTag: ExternalPointerTag = 65;
-pub const kApiNamedPropertyDeleterCallbackTag: ExternalPointerTag = 66;
-pub const kApiNamedPropertyEnumeratorCallbackTag: ExternalPointerTag = 67;
-pub const kApiIndexedPropertyQueryCallbackTag: ExternalPointerTag = 68;
-pub const kApiIndexedPropertyGetterCallbackTag: ExternalPointerTag = 69;
-pub const kApiIndexedPropertySetterCallbackTag: ExternalPointerTag = 70;
-pub const kApiIndexedPropertyDescriptorCallbackTag: ExternalPointerTag = 71;
-pub const kApiIndexedPropertyDefinerCallbackTag: ExternalPointerTag = 72;
-pub const kApiIndexedPropertyDeleterCallbackTag: ExternalPointerTag = 73;
-pub const kApiIndexedPropertyEnumeratorCallbackTag: ExternalPointerTag = 74;
-pub const kApiIndexedPropertyIndexOfCallbackTag: ExternalPointerTag = 75;
-pub const kApiIndexedPropertyIterableToListCallbackTag: ExternalPointerTag = 76;
+pub const kApiNamedPropertyGetterCallbackTag: ExternalPointerTag = kApiNamedPropertyQueryCallbackTag + 1;
+pub const kApiNamedPropertySetterCallbackTag: ExternalPointerTag = kApiNamedPropertyGetterCallbackTag + 1;
+pub const kApiNamedPropertyDescriptorCallbackTag: ExternalPointerTag = kApiNamedPropertySetterCallbackTag + 1;
+pub const kApiNamedPropertyDefinerCallbackTag: ExternalPointerTag = kApiNamedPropertyDescriptorCallbackTag + 1;
+pub const kApiNamedPropertyDeleterCallbackTag: ExternalPointerTag = kApiNamedPropertyDefinerCallbackTag + 1;
+pub const kApiNamedPropertyEnumeratorCallbackTag: ExternalPointerTag = kApiNamedPropertyDeleterCallbackTag + 1;
+pub const kApiIndexedPropertyQueryCallbackTag: ExternalPointerTag = kApiNamedPropertyEnumeratorCallbackTag + 1;
+pub const kApiIndexedPropertyGetterCallbackTag: ExternalPointerTag = kApiIndexedPropertyQueryCallbackTag + 1;
+pub const kApiIndexedPropertySetterCallbackTag: ExternalPointerTag = kApiIndexedPropertyGetterCallbackTag + 1;
+pub const kApiIndexedPropertyDescriptorCallbackTag: ExternalPointerTag = kApiIndexedPropertySetterCallbackTag + 1;
+pub const kApiIndexedPropertyDefinerCallbackTag: ExternalPointerTag = kApiIndexedPropertyDescriptorCallbackTag + 1;
+pub const kApiIndexedPropertyDeleterCallbackTag: ExternalPointerTag = kApiIndexedPropertyDefinerCallbackTag + 1;
+pub const kApiIndexedPropertyEnumeratorCallbackTag: ExternalPointerTag = kApiIndexedPropertyDeleterCallbackTag + 1;
+pub const kApiIndexedPropertyIndexOfCallbackTag: ExternalPointerTag = kApiIndexedPropertyEnumeratorCallbackTag + 1;
+pub const kApiIndexedPropertyIterableToListCallbackTag: ExternalPointerTag = kApiIndexedPropertyIndexOfCallbackTag + 1;
 pub const kLastInterceptorInfoExternalPointerTag: ExternalPointerTag = kApiIndexedPropertyIterableToListCallbackTag;
 pub const kLastMaybeReadOnlyExternalPointerTag: ExternalPointerTag = kLastInterceptorInfoExternalPointerTag;
-pub const kGenericForeignTag: ExternalPointerTag = 77;
-pub const kApiAccessCheckCallbackTag: ExternalPointerTag = 78;
-pub const kApiAbortScriptExecutionCallbackTag: ExternalPointerTag = 79;
-pub const kApiTemporalHostSystemUTCEpochNanosecondsCallbackTag: ExternalPointerTag = 80;
-pub const kCFunctionTag: ExternalPointerTag = 81;
-pub const kSyntheticModuleTag: ExternalPointerTag = 82;
-pub const kMicrotaskCallbackTag: ExternalPointerTag = 83;
-pub const kMicrotaskCallbackDataTag: ExternalPointerTag = 84;
-pub const kMessageListenerTag: ExternalPointerTag = 85;
-pub const kWaiterQueueForeignTag: ExternalPointerTag = 86;
-pub const kWasmFutexManagedObjectWaitListTag: ExternalPointerTag = 87;
-pub const kIcuBreakIteratorTag: ExternalPointerTag = 88;
-pub const kIcuListFormatterTag: ExternalPointerTag = 89;
-pub const kIcuLocaleTag: ExternalPointerTag = 90;
-pub const kIcuSimpleDateFormatTag: ExternalPointerTag = 91;
-pub const kIcuDateIntervalFormatTag: ExternalPointerTag = 92;
-pub const kIcuRelativeDateTimeFormatterTag: ExternalPointerTag = 93;
-pub const kIcuLocalizedNumberFormatterTag: ExternalPointerTag = 94;
-pub const kIcuCollatorTag: ExternalPointerTag = 95;
+pub const kGenericForeignTag: ExternalPointerTag = kLastMaybeReadOnlyExternalPointerTag + 1;
+pub const kApiAccessCheckCallbackTag: ExternalPointerTag = kGenericForeignTag + 1;
+pub const kApiAbortScriptExecutionCallbackTag: ExternalPointerTag = kApiAccessCheckCallbackTag + 1;
+pub const kApiTemporalHostSystemUTCEpochNanosecondsCallbackTag: ExternalPointerTag =
+    kApiAbortScriptExecutionCallbackTag + 1;
+pub const kCFunctionTag: ExternalPointerTag = kApiTemporalHostSystemUTCEpochNanosecondsCallbackTag + 1;
+pub const kSyntheticModuleTag: ExternalPointerTag = kCFunctionTag + 1;
+pub const kMicrotaskCallbackTag: ExternalPointerTag = kSyntheticModuleTag + 1;
+pub const kMicrotaskCallbackDataTag: ExternalPointerTag = kMicrotaskCallbackTag + 1;
+pub const kMessageListenerTag: ExternalPointerTag = kMicrotaskCallbackDataTag + 1;
+pub const kWaiterQueueForeignTag: ExternalPointerTag = kMessageListenerTag + 1;
+pub const kWasmFutexManagedObjectWaitListTag: ExternalPointerTag = kWaiterQueueForeignTag + 1;
+pub const kIcuBreakIteratorTag: ExternalPointerTag = kWasmFutexManagedObjectWaitListTag + 1;
+pub const kIcuListFormatterTag: ExternalPointerTag = kIcuBreakIteratorTag + 1;
+pub const kIcuLocaleTag: ExternalPointerTag = kIcuListFormatterTag + 1;
+pub const kIcuSimpleDateFormatTag: ExternalPointerTag = kIcuLocaleTag + 1;
+pub const kIcuDateIntervalFormatTag: ExternalPointerTag = kIcuSimpleDateFormatTag + 1;
+pub const kIcuRelativeDateTimeFormatterTag: ExternalPointerTag = kIcuDateIntervalFormatTag + 1;
+pub const kIcuLocalizedNumberFormatterTag: ExternalPointerTag = kIcuRelativeDateTimeFormatterTag + 1;
+pub const kIcuCollatorTag: ExternalPointerTag = kIcuLocalizedNumberFormatterTag + 1;
 /// External resources whose lifetime is tied to their entry in the
 /// external pointer table but which are not referenced via a Managed
-pub const kWasmStackMemoryTag: ExternalPointerTag = 96;
-pub const kArrayBufferExtensionTag: ExternalPointerTag = 97;
+pub const kWasmStackMemoryTag: ExternalPointerTag = kIcuCollatorTag + 1;
+pub const kArrayBufferExtensionTag: ExternalPointerTag = kWasmStackMemoryTag + 1;
 pub const kLastManagedResourceTag: ExternalPointerTag = kArrayBufferExtensionTag;
 pub const kExternalPointerZappedEntryTag: ExternalPointerTag = 0x7d;
 pub const kExternalPointerEvacuationEntryTag: ExternalPointerTag = 0x7e;
@@ -962,6 +963,13 @@ impl Internals {
     #[cfg(feature = "v8")]
     #[inline(always)]
     pub unsafe fn CanHaveInternalField(instance_type: i32) -> bool {
+        const { assert!(crate::instance_types::api::kJSObjectType + 1 == crate::instance_types::api::kFirstJSApiObjectType) };
+        const { assert!(crate::instance_types::api::kJSObjectType < crate::instance_types::api::kLastJSApiObjectType) };
+        const {
+            assert!(
+                crate::instance_types::api::kFirstJSApiObjectType < crate::instance_types::api::kLastJSApiObjectType
+            )
+        };
         // Check for IsJSObject() || IsJSSpecialApiObject() || IsJSApiObject()
         // inlined version of base::IsInRange
         instance_type == crate::instance_types::api::kJSSpecialApiObjectType

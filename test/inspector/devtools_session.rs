@@ -27,7 +27,7 @@ impl DevToolsSession {
         state: *const StringView,
         client_trust_level: V8Inspector_ClientTrustLevel,
         pause_state: V8Inspector_SessionPauseState,
-        mut channel: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+        mut channel: shared_ptr<V8Inspector_Channel>,
         embedder_state: *mut V8EmbedderState,
     ) -> *mut Self {
         let _channel = rt::guard(&raw mut channel);
@@ -43,7 +43,7 @@ impl DevToolsSession {
             &raw mut context_group_id,
             &raw mut channel,
         );
-        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<V8InspectorSession>>::__Cr_op_assign_T_9eac1(
             &raw mut (*session).v8_session_,
             &mut rt::scoped(V8InspectorImpl::connectShared_ManagedChannel_ptr(
                 inspector as *mut V8InspectorImpl,
@@ -61,7 +61,7 @@ impl DevToolsSession {
 
     pub unsafe fn Disconnect(this: *mut Self) {
         rt::check!((*this).v8_session_.__Cr_to_bool_const_8afed(), V8_Fatal, c"v8_session_");
-        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::reset(&raw mut (*this).v8_session_);
+        <shared_ptr<V8InspectorSession>>::reset(&raw mut (*this).v8_session_);
         (*this).disconnected_ = true;
     }
 
@@ -69,16 +69,15 @@ impl DevToolsSession {
         this: *mut Self,
         session_id: i32,
         context_group_id: i32,
-        mut channel: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+        mut channel: shared_ptr<V8Inspector_Channel>,
     ) {
         let _channel = rt::guard(&raw mut channel);
         *(this as *mut V8Inspector_ManagedChannel) = V8Inspector_ManagedChannel::new();
         (*this).base.vptr = &raw const DevToolsSession_VTABLE.0.0.slots as *const rt::Table;
         (*this).session_id_ = session_id;
         (*this).context_group_id_ = context_group_id;
-        (*this).v8_session_ = shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::__Cr_new_2f63b();
-        (*this).channel_ =
-            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_8c1f9(&raw mut channel);
+        (*this).v8_session_ = <shared_ptr<V8InspectorSession>>::__Cr_new_2f63b();
+        (*this).channel_ = <shared_ptr<V8Inspector_Channel>>::__Cr_new_T_8c1f9(&raw mut channel);
         (*this).disconnected_ = false;
     }
 
@@ -121,8 +120,8 @@ pub struct DevToolsSession {
     pub base: V8Inspector_ManagedChannel,
     pub session_id_: i32,
     pub context_group_id_: i32,
-    pub v8_session_: shared_ptr<V8InspectorSession, *mut V8InspectorSession>,
-    pub channel_: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+    pub v8_session_: shared_ptr<V8InspectorSession>,
+    pub channel_: shared_ptr<V8Inspector_Channel>,
     pub disconnected_: bool,
 }
 
@@ -157,8 +156,8 @@ impl DevToolsSession {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const DevToolsSession_VTABLE.0.0.slots as *const rt::Table;
-        shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::dtor(&raw mut (*this).channel_);
-        shared_ptr::<V8InspectorSession, *mut V8InspectorSession>::dtor(&raw mut (*this).v8_session_);
+        <shared_ptr<V8Inspector_Channel>>::dtor(&raw mut (*this).channel_);
+        <shared_ptr<V8InspectorSession>>::dtor(&raw mut (*this).v8_session_);
         V8Inspector_ManagedChannel::dtor(this as *mut V8Inspector_ManagedChannel);
     }
 

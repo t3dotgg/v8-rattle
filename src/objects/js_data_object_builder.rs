@@ -29,7 +29,7 @@ use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::internal_index::InternalIndex;
@@ -45,7 +45,7 @@ use crate::src::objects::objects::{
 use crate::src::objects::oddball_predicates::IsUninitializedHole;
 use crate::src::objects::property_details::{NONE, Representation, property_constness};
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -114,9 +114,9 @@ impl FoldedMutableHeapNumberAllocator {
             return this;
         }
         this.raw_bytes_ = (*allocation).raw_bytes();
-        this.mutable_double_address_ = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
+        this.mutable_double_address_ = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
             (*allocation).raw_bytes().internal_op_arrow_const_e867b().op_arrow()
-                as *mut PrimitiveArrayBase_ByteArray_u8,
+                as *mut PrimitiveArrayBase<ByteArray, u8>,
         ) as usize;
         this
     }
@@ -130,8 +130,8 @@ impl FoldedMutableHeapNumberAllocator {
         // We should have calculated the exact correct number of mutable heap
         // numbers for the double fields we've seen, however nested value
         // allocations could have transitioned those double field to tagged.
-        let raw_bytes_end = PrimitiveArrayBase_ByteArray_u8::internal_end_3258b(
-            (*this).raw_bytes_.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+        let raw_bytes_end = <PrimitiveArrayBase<ByteArray, u8>>::internal_end_3258b(
+            (*this).raw_bytes_.internal_op_arrow_const_e867b().op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
         ) as usize;
         if (*this).mutable_double_address_ < raw_bytes_end {
             Heap::CreateFillerObjectAt(
@@ -157,24 +157,22 @@ impl FoldedMutableHeapNumberAllocator {
     }
 
     #[inline]
-    pub unsafe fn Allocate(this: *mut Self, value: Float64) -> internal_Tagged_c3d49<HeapNumber, Tagged_HeapObject> {
+    pub unsafe fn Allocate(this: *mut Self, value: Float64) -> internal_Tagged_c3d49<HeapNumber> {
         let mut witness = rt::room!(AllocationWitness);
         Self::AllocateRaw(&raw mut witness, this);
         let p_1 = HeapObject::op_new(size_of::<HeapNumber>(), &raw const witness) as *mut HeapNumber;
         HeapNumber::ctor_Float64(p_1, &raw const witness, value);
-        internal_Tagged_c3d49::<HeapNumber, Tagged_HeapObject>::new_T(p_1)
+        <internal_Tagged_c3d49<HeapNumber>>::new_T(p_1)
     }
 
     #[inline]
-    pub unsafe fn AllocateUninitialized(
-        this: *mut Self,
-    ) -> internal_Tagged_c3d49<UninitializedHeapNumber, Tagged_HeapObject> {
+    pub unsafe fn AllocateUninitialized(this: *mut Self) -> internal_Tagged_c3d49<UninitializedHeapNumber> {
         let mut witness = rt::room!(AllocationWitness);
         Self::AllocateRaw(&raw mut witness, this);
         let p_1 = HeapObject::op_new(size_of::<UninitializedHeapNumber>(), &raw const witness)
             as *mut UninitializedHeapNumber;
         UninitializedHeapNumber::ctor(p_1, &raw const witness);
-        internal_Tagged_c3d49::<UninitializedHeapNumber, Tagged_HeapObject>::new_T(p_1)
+        <internal_Tagged_c3d49<UninitializedHeapNumber>>::new_T(p_1)
     }
 
     #[inline]
@@ -977,7 +975,7 @@ impl JSDataObjectBuilder {
 
     #[inline(always)]
     pub unsafe fn TryFastTransitionToPropertyKey(this: *mut Self, key: DirectHandle<InternalizedString>) -> bool {
-        let mut expected_key = internal_Tagged_c3d49::<InternalizedString, Tagged_HeapObject>::new();
+        let mut expected_key = <internal_Tagged_c3d49<InternalizedString>>::new();
         let mut target_map = DirectHandle::<Map>::new();
         let descriptor_index = InternalIndex::new((*this).current_property_index_ as usize);
         if Self::IsOnExpectedFinalMapFastPath(this) {
@@ -996,9 +994,7 @@ impl JSDataObjectBuilder {
         if !expected_key.base.is_null()
             && String_::Equals(
                 key.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const String_,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    expected_key,
-                ),
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(expected_key),
             )
         {
             (*this).map_ = target_map;
@@ -1031,7 +1027,7 @@ impl JSDataObjectBuilder {
             let descriptor_number = DescriptorArray::SearchWithCache(
                 descriptors.op_arrow(),
                 (*this).isolate_,
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<InternalizedString>(
                     key.internal_op_deref_const_6bcd5(),
                 ),
                 (*this).map_.internal_op_deref_const_6bcd5(),

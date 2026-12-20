@@ -17,7 +17,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::initializer_list::initializer_list_pair_MachineType_Node_ptr;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::ApiFunction;
 use crate::src::base::bits::CountTrailingZeros_usize_64;
 use crate::src::base::logging::{
@@ -45,9 +45,7 @@ use crate::test_::unittests::compiler::codegen_tester::{
     BufferedRawMachineAssemblerTester, RawMachineAssemblerTester_isize,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RunCallsToExternalReferencesTest;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -63,7 +61,7 @@ pub unsafe fn isnan_f64(value: f64) -> bool { crate::lib::__math::traits::isnan_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunCallsToExternalReferencesTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -97,12 +95,16 @@ pub static RunCallsToExternalReferencesTest_VTABLE: rt::Const<(rt::VTable<RunCal
 impl RunCallsToExternalReferencesTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const RunCallsToExternalReferencesTest_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -119,10 +121,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -172,10 +174,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -225,10 +227,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -275,10 +277,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -324,10 +326,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             input_type,
         );
         let _m = rt::guard(m);
@@ -368,10 +370,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<u32>);
         BufferedRawMachineAssemblerTester::<u32>::compiler_ctor_MachineType_Isolate_ptr_Zone_ptr_MachineType_106_2039a(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             input_type,
         );
         let _m = rt::guard(m);
@@ -411,10 +413,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 8] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -465,10 +467,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 4] = [0, 0, 0, 0];
@@ -519,10 +521,10 @@ impl RunCallsToExternalReferencesTest {
         rt::local!(m, BufferedRawMachineAssemblerTester<i32>);
         BufferedRawMachineAssemblerTester::<i32>::compiler_ctor_Isolate_ptr_Zone_ptr_106_96faa(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
         );
         let _m = rt::guard(m);
         let mut buffer: [u8; 16] = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
@@ -629,11 +631,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF32Trunc_Test_test_info_: rt:
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32Trunc_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF32Trunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_81cc);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF32Trunc".as_ptr(),
@@ -643,7 +645,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32Trunc_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -741,11 +743,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF32Floor_Test_test_info_: rt:
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32Floor_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF32Floor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_75c0);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF32Floor".as_ptr(),
@@ -755,7 +757,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32Floor_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -852,11 +854,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF32Ceil_Test_test_info_: rt::
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32Ceil_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF32Ceil_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5021);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF32Ceil".as_ptr(),
@@ -866,7 +868,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32Ceil_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -965,11 +967,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF32RoundTiesEven_Test_test_in
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32RoundTiesEven_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF32RoundTiesEven_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5418);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF32RoundTiesEven".as_ptr(),
@@ -979,7 +981,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF32RoundTiesEven_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1079,11 +1081,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF64Trunc_Test_test_info_: rt:
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64Trunc_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF64Trunc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c38);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF64Trunc".as_ptr(),
@@ -1093,7 +1095,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64Trunc_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1191,11 +1193,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF64Floor_Test_test_info_: rt:
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64Floor_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF64Floor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_98d9_d98d9);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF64Floor".as_ptr(),
@@ -1205,7 +1207,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64Floor_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1302,11 +1304,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF64Ceil_Test_test_info_: rt::
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64Ceil_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF64Ceil_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6eb9_a6eb9);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF64Ceil".as_ptr(),
@@ -1316,7 +1318,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64Ceil_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1415,11 +1417,11 @@ pub static RunCallsToExternalReferencesTest_RunCallF64RoundTiesEven_Test_test_in
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64RoundTiesEven_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallF64RoundTiesEven_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_b974_eb974);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallF64RoundTiesEven".as_ptr(),
@@ -1429,7 +1431,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallF64RoundTiesEven_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1524,11 +1526,11 @@ pub static RunCallsToExternalReferencesTest_RunCallInt64ToFloat32_Test_test_info
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallInt64ToFloat32_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallInt64ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ac82);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallInt64ToFloat32".as_ptr(),
@@ -1538,7 +1540,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallInt64ToFloat32_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1634,11 +1636,11 @@ pub static RunCallsToExternalReferencesTest_RunCallUint64ToFloat32_Test_test_inf
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallUint64ToFloat32_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallUint64ToFloat32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84b6);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallUint64ToFloat32".as_ptr(),
@@ -1648,7 +1650,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallUint64ToFloat32_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1743,11 +1745,11 @@ pub static RunCallsToExternalReferencesTest_RunCallInt64ToFloat64_Test_test_info
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallInt64ToFloat64_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallInt64ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae57);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallInt64ToFloat64".as_ptr(),
@@ -1757,7 +1759,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallInt64ToFloat64_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1853,11 +1855,11 @@ pub static RunCallsToExternalReferencesTest_RunCallUint64ToFloat64_Test_test_inf
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallUint64ToFloat64_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallUint64ToFloat64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8708);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallUint64ToFloat64".as_ptr(),
@@ -1867,7 +1869,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallUint64ToFloat64_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1962,11 +1964,11 @@ pub static RunCallsToExternalReferencesTest_RunCallFloat32ToInt64_Test_test_info
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat32ToInt64_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallFloat32ToInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_29a4);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallFloat32ToInt64".as_ptr(),
@@ -1976,7 +1978,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat32ToInt64_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2072,11 +2074,11 @@ pub static RunCallsToExternalReferencesTest_RunCallFloat32ToUint64_Test_test_inf
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat32ToUint64_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallFloat32ToUint64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d4f0);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallFloat32ToUint64".as_ptr(),
@@ -2086,7 +2088,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat32ToUint64_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2181,11 +2183,11 @@ pub static RunCallsToExternalReferencesTest_RunCallFloat64ToInt64_Test_test_info
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat64ToInt64_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallFloat64ToInt64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_01fe);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallFloat64ToInt64".as_ptr(),
@@ -2195,7 +2197,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat64ToInt64_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2291,11 +2293,11 @@ pub static RunCallsToExternalReferencesTest_RunCallFloat64ToUint64_Test_test_inf
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat64ToUint64_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallFloat64ToUint64_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_35d3);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallFloat64ToUint64".as_ptr(),
@@ -2305,7 +2307,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat64ToUint64_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2405,11 +2407,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWord32Ctz_Test_test_info_: rt
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord32Ctz_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWord32Ctz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7cbc);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWord32Ctz".as_ptr(),
@@ -2419,7 +2421,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord32Ctz_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2521,11 +2523,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWord64Ctz_Test_test_info_: rt
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord64Ctz_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWord64Ctz_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7b38);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWord64Ctz".as_ptr(),
@@ -2535,7 +2537,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord64Ctz_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2633,11 +2635,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWord32Popcnt_Test_test_info_:
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord32Popcnt_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWord32Popcnt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6d55_d6d55);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWord32Popcnt".as_ptr(),
@@ -2647,7 +2649,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord32Popcnt_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2751,11 +2753,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWord64Popcnt_Test_test_info_:
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord64Popcnt_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWord64Popcnt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_096e);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWord64Popcnt".as_ptr(),
@@ -2765,7 +2767,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWord64Popcnt_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2865,11 +2867,11 @@ pub static RunCallsToExternalReferencesTest_RunCallFloat64Pow_Test_test_info_: r
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat64Pow_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallFloat64Pow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_548a);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallFloat64Pow".as_ptr(),
@@ -2879,7 +2881,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallFloat64Pow_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3004,10 +3006,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_26d0(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_isize(),
             MachineTypeForCType_isize(),
             MachineTypeForCType_isize(),
@@ -3088,11 +3090,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt_Test_tes
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_281c);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithSignatureOnlyInt".as_ptr(),
@@ -3102,7 +3104,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3238,10 +3240,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt20_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_isize(),
             MachineTypeForCType_isize(),
             MachineTypeForCType_isize(),
@@ -3415,11 +3417,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt20_Test_t
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt20_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt20_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfc1);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithSignatureOnlyInt20".as_ptr(),
@@ -3429,7 +3431,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyInt
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3527,10 +3529,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureSimple_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_241b(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_isize(),
             MachineTypeForCType_f64(),
             MachineTypeForCType_isize(),
@@ -3575,11 +3577,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithMixedSignatureSimple_Test
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureSimple_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithMixedSignatureSimple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2972);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithMixedSignatureSimple".as_ptr(),
@@ -3589,7 +3591,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureSi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3707,10 +3709,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignature_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_4bf4(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_isize(),
             MachineTypeForCType_f64(),
             MachineTypeForCType_isize(),
@@ -3808,11 +3810,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithMixedSignature_Test_test_
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignature_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithMixedSignature_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_373e);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithMixedSignature".as_ptr(),
@@ -3822,7 +3824,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignature_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3958,10 +3960,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleInt_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_f64(),
             MachineTypeForCType_f64(),
             MachineTypeForCType_f64(),
@@ -4136,11 +4138,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleInt_T
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleInt_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleInt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3942);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithMixedSignatureDoubleInt".as_ptr(),
@@ -4150,7 +4152,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4286,10 +4288,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleIntAlt_Test
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_f64(),
             MachineTypeForCType_isize(),
             MachineTypeForCType_f64(),
@@ -4464,11 +4466,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleIntAl
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleIntAlt_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDoubleIntAlt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d98d_2d98d);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithMixedSignatureDoubleIntAlt".as_ptr(),
@@ -4478,7 +4480,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureDo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4614,10 +4616,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDouble_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_isize(),
             MachineTypeForCType_isize(),
             MachineTypeForCType_isize(),
@@ -4792,11 +4794,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDouble_T
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDouble_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_850f);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithMixedSignatureIntDouble".as_ptr(),
@@ -4806,7 +4808,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4942,10 +4944,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDoubleAlt_Test
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_isize(),
             MachineTypeForCType_f64(),
             MachineTypeForCType_isize(),
@@ -5120,11 +5122,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDoubleAl
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDoubleAlt_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIntDoubleAlt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7206);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithMixedSignatureIntDoubleAlt".as_ptr(),
@@ -5134,7 +5136,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithMixedSignatureIn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5250,10 +5252,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_26d0(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_f64(),
             MachineTypeForCType_f64(),
             MachineTypeForCType_f64(),
@@ -5345,11 +5347,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble_Test_
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3e98_d3e98);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithSignatureOnlyDouble".as_ptr(),
@@ -5359,7 +5361,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDou
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5495,10 +5497,10 @@ impl RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble20_Test {
         rt::local!(m, RawMachineAssemblerTester_isize);
         RawMachineAssemblerTester_isize::ctor_MachineType_e840(
             m,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
             ),
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
             MachineTypeForCType_f64(),
             MachineTypeForCType_f64(),
             MachineTypeForCType_f64(),
@@ -5672,11 +5674,11 @@ pub static RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble20_Tes
 
 pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble20_Test_test_info_() {
     *RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDouble20_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a65);
-        string::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunCallsToExternalReferencesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunCallWithSignatureOnlyDouble20".as_ptr(),
@@ -5686,7 +5688,7 @@ pub unsafe fn start_RunCallsToExternalReferencesTest_RunCallWithSignatureOnlyDou
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-calls-to-external-references-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

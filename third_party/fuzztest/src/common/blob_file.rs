@@ -24,7 +24,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_JsType, vector_string, vector_vector_u8};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::check_op::{AsStatus, Check_EQImpl_usize_usize};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -37,7 +37,7 @@ use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::O
 use crate::third_party::abseil_cpp::absl::status::status::{
     FailedPreconditionError, OkStatus, OutOfRangeError, Status, UnknownError,
 };
-use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr_RemoteFile_ptr;
+use crate::third_party::abseil_cpp::absl::status::statusor::StatusOr;
 use crate::third_party::fuzztest::src::common::hash::{Hash_Span_const_u8, kHashLen};
 use crate::third_party::fuzztest::src::common::remote_file::RemoteFile;
 use crate::third_party::fuzztest::src::common::remote_file_oss::{
@@ -75,7 +75,7 @@ pub struct SimpleBlobFileReader_vtable {
     pub destroy: unsafe fn(*mut SimpleBlobFileReader),
     pub delete: unsafe fn(*mut SimpleBlobFileReader),
     pub Open: unsafe fn(*mut Status, *mut SimpleBlobFileReader, basic_string_view<i8, char_traits_i8>),
-    pub Read: unsafe fn(*mut Status, *mut SimpleBlobFileReader, *mut Span<u8, *const u8>),
+    pub Read: unsafe fn(*mut Status, *mut SimpleBlobFileReader, *mut Span<u8>),
     pub Close: unsafe fn(*mut Status, *mut SimpleBlobFileReader),
 }
 
@@ -180,11 +180,11 @@ impl SimpleBlobFileReader {
             );
             return;
         }
-        let mut value_or_79 = rt::room!(StatusOr_RemoteFile_ptr);
+        let mut value_or_79 = rt::room!(StatusOr<*mut RemoteFile>);
         RemoteFileOpen(&raw mut value_or_79, path, c"r".as_ptr());
         let _value_or_79 = rt::guard(&raw mut value_or_79);
-        if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_79) {
-            StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_79);
+        if !<StatusOr<*mut RemoteFile>>::absl_ok_const_2a577(&raw const value_or_79) {
+            <StatusOr<*mut RemoteFile>>::absl_status_97f4b(ret, &raw mut value_or_79);
             return;
         }
         (*this).file_ = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(
@@ -237,7 +237,7 @@ impl SimpleBlobFileReader {
     }
 
     #[inline]
-    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span<u8, *const u8>) {
+    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span<u8>) {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
@@ -293,7 +293,7 @@ impl SimpleBlobFileReader {
                 (*this).next_to_read_blob_index_.wrapping_sub(1),
             ));
         }
-        *blob = Span::<u8, *const u8>::new_T_247(vector_vector_u8::op_index(
+        *blob = <Span<u8>>::new_T_247(vector_vector_u8::op_index(
             &raw mut (*this).unpacked_blobs_,
             (*this).next_to_read_blob_index_,
         ));
@@ -362,7 +362,7 @@ pub struct SimpleBlobFileWriter_vtable {
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
     ),
-    pub Write: unsafe fn(*mut Status, *mut SimpleBlobFileWriter, Span<u8, *const u8>),
+    pub Write: unsafe fn(*mut Status, *mut SimpleBlobFileWriter, Span<u8>),
     pub Close: unsafe fn(*mut Status, *mut SimpleBlobFileWriter),
 }
 
@@ -500,11 +500,11 @@ impl SimpleBlobFileWriter {
             );
             return;
         }
-        let mut value_or_134 = rt::room!(StatusOr_RemoteFile_ptr);
+        let mut value_or_134 = rt::room!(StatusOr<*mut RemoteFile>);
         RemoteFileOpen(&raw mut value_or_134, path, mode.data());
         let _value_or_134 = rt::guard(&raw mut value_or_134);
-        if !StatusOr_RemoteFile_ptr::absl_ok_const_2a577(&raw const value_or_134) {
-            StatusOr_RemoteFile_ptr::absl_status_97f4b(ret, &raw mut value_or_134);
+        if !<StatusOr<*mut RemoteFile>>::absl_ok_const_2a577(&raw const value_or_134) {
+            <StatusOr<*mut RemoteFile>>::absl_status_97f4b(ret, &raw mut value_or_134);
             return;
         }
         (*this).file_ = *OperatorBase::<*mut RemoteFile>::internal_statusor_value_171c7(
@@ -538,7 +538,7 @@ impl SimpleBlobFileWriter {
     }
 
     #[inline]
-    pub unsafe fn Write(ret: *mut Status, this: *mut Self, blob: Span<u8, *const u8>) {
+    pub unsafe fn Write(ret: *mut Status, this: *mut Self, blob: Span<u8>) {
         if (*this).closed_ {
             FailedPreconditionError(
                 ret,
@@ -575,7 +575,7 @@ impl SimpleBlobFileWriter {
         PackBytesForAppendFile(packed, blob);
         let _packed = rt::guard(packed);
         {
-            RemoteFileAppend(ret, (*this).file_, Span::<u8, *const u8>::new_T_247(packed));
+            RemoteFileAppend(ret, (*this).file_, <Span<u8>>::new_T_247(packed));
             let _status_value = rt::guard(ret);
             if !Status::ok(ret) {
                 core::mem::forget(_status_value);
@@ -659,7 +659,7 @@ pub struct DefaultBlobFileReader_vtable {
     pub destroy: unsafe fn(*mut DefaultBlobFileReader),
     pub delete: unsafe fn(*mut DefaultBlobFileReader),
     pub Open: unsafe fn(*mut Status, *mut DefaultBlobFileReader, basic_string_view<i8, char_traits_i8>),
-    pub Read: unsafe fn(*mut Status, *mut DefaultBlobFileReader, *mut Span<u8, *const u8>),
+    pub Read: unsafe fn(*mut Status, *mut DefaultBlobFileReader, *mut Span<u8>),
     pub Close: unsafe fn(*mut Status, *mut DefaultBlobFileReader),
 }
 
@@ -759,7 +759,7 @@ impl DefaultBlobFileReader {
     }
 
     #[inline]
-    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span<u8, *const u8>) {
+    pub unsafe fn Read(ret: *mut Status, this: *mut Self, blob: *mut Span<u8>) {
         if (*this).legacy_reader_.to_bool() {
             let this_1 = (*this).legacy_reader_.op_arrow();
             SimpleBlobFileReader::Read(ret, this_1, blob);
@@ -809,15 +809,15 @@ impl DefaultBlobFileReader {
 ///
 /// This is simple and efficient, but I wonder if there is a ready-to-use
 /// standard open-source alternative. Or should we just use tar?
-pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *const u8>) {
+pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8>) {
     *ret = vector_JsType::new();
     let _res = rt::guard(ret);
-    rt::local!(hash, string);
+    rt::local!(hash, basic_string<i8>);
     Hash_Span_const_u8(hash, blob);
     let _hash = rt::guard(hash);
     loop {
         let absl_log_internal_check_op_result = Check_EQImpl_usize_usize(
-            &string::__Cr_size_const_a6eef(hash),
+            &<basic_string<i8>>::__Cr_size_const_a6eef(hash),
             &kHashLen,
             c"hash.size() == kHashLen".as_ptr(),
         );
@@ -847,8 +847,8 @@ pub unsafe fn PackBytesForAppendFile(ret: *mut vector_JsType, blob: Span<u8, *co
     vector_JsType::insert___wrap_iter_i8_ptr_0(
         ret,
         __wrap_iter::<*const u8>::new_T_56(vector_JsType::end(ret)),
-        string::__Cr_begin_97e26(hash),
-        string::end(hash),
+        <basic_string<i8>>::__Cr_begin_97e26(hash),
+        <basic_string<i8>>::end(hash),
     );
     vector_JsType::__Cr_insert_T_T_T_542_8b3f7(
         ret,
@@ -896,8 +896,8 @@ pub unsafe fn UnpackBytesFromAppendFile(
         if (__Cr_op_sub_T_T_218_d2053::<u8>(vector_JsType::end_const(packed_data), pos) as usize) < kHashLen {
             return;
         }
-        rt::local!(hash, string);
-        string::ctor___wrap_iter_const_u8_ptr_0(
+        rt::local!(hash, basic_string<i8>);
+        <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
             hash,
             pos,
             pos.__Cr_op_add_isize_const_3e81d(kHashLen as isize),
@@ -925,8 +925,8 @@ pub unsafe fn UnpackBytesFromAppendFile(
         }
         __wrap_iter::<*const u8>::__Cr_op_add_assign_isize_3d393(&raw mut pos, kMagicLen as isize);
         if {
-            rt::temp!(t_1, string);
-            Hash_Span_const_u8(t_1.p(), Span::<u8, *const u8>::new_T_247(ba));
+            rt::temp!(t_1, basic_string<i8>);
+            Hash_Span_const_u8(t_1.p(), <Span<u8>>::new_T_247(ba));
             !op_eq_i8_char_traits_i8_allocator_i8_string_ref(hash, t_1.live())
         } {
             continue;
@@ -989,7 +989,7 @@ pub struct BlobFileReader_vtable {
     pub destroy: unsafe fn(*mut BlobFileReader),
     pub delete: unsafe fn(*mut BlobFileReader),
     pub Open: unsafe fn(*mut Status, *mut BlobFileReader, basic_string_view<i8, char_traits_i8>),
-    pub Read: unsafe fn(*mut Status, *mut BlobFileReader, *mut Span<u8, *const u8>),
+    pub Read: unsafe fn(*mut Status, *mut BlobFileReader, *mut Span<u8>),
     pub Close: unsafe fn(*mut Status, *mut BlobFileReader),
 }
 
@@ -1036,7 +1036,7 @@ pub struct BlobFileWriter_vtable {
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
     ),
-    pub Write: unsafe fn(*mut Status, *mut BlobFileWriter, Span<u8, *const u8>),
+    pub Write: unsafe fn(*mut Status, *mut BlobFileWriter, Span<u8>),
     pub Close: unsafe fn(*mut Status, *mut BlobFileWriter),
 }
 

@@ -9,7 +9,7 @@ use crate::lib::__optional::optional::optional_tuple_u32;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::{__Cr_array_8103f, __Cr_array_b7f31, __Cr_to_array_T_584_998ed, __Cr_to_array_T_584_b10eb};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate_262148_524288_524288, str_format_internal_FormatSpecTemplate_9b98b,
@@ -43,12 +43,14 @@ use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings
 use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_44ae, __tuple_impl_7b27};
 use crate::test_::unittests::copies::src::base::small_vector::base_kInlineSize_b9ba5;
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_WasmOpcode;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_u32, ElementOf, ReversibleMap_Lambda_Lambda_ArbitraryImpl_u32,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    GoogleTestFixtureAdapter_14c1, GoogleTestFixtureAdapter_vtable,
+    GoogleTestFixtureAdapter_14c1, GoogleTestFixtureAdapter_14c1_vtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_impl::ArbitraryImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain::Domain;
@@ -74,7 +76,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::GetBoolAssertio
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Float32CrossCompilerDeterminismTest {
-    pub base_TestWithNativeContext: TestWithNativeContext,
+    pub base_TestWithNativeContext: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
 }
 
@@ -136,14 +138,14 @@ pub static Float32CrossCompilerDeterminismTest_VTABLE: rt::Const<(
 ));
 
 static Float32CrossCompilerDeterminismTest_VTT_TABLES: rt::Const<(
-    rt::VTableOf<GoogleTestFixtureAdapter_vtable<TestWithNativeContext, GoogleTestFixtureAdapter_14c1>, 1>,
+    rt::VTableOf<GoogleTestFixtureAdapter_14c1_vtable, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: GoogleTestFixtureAdapter_vtable::<TestWithNativeContext, GoogleTestFixtureAdapter_14c1> {
+        slots: GoogleTestFixtureAdapter_14c1_vtable {
             destroy: GoogleTestFixtureAdapter_14c1::dtor,
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_14c1::dtor(p0);
@@ -271,10 +273,10 @@ impl Float32CrossCompilerDeterminismTest_FloatRepresentation {
     pub unsafe fn ToFloat32(val: f32) -> Float32 { Float32::FromNonSignallingFloat(val) }
 }
 
-pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32: rt::Const<__Cr_array_8103f<u8, 1>> =
+pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_to_f32: rt::Const<__Cr_array_8103f<u8>> =
     rt::Const::new(rt::zeroed());
 
-pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32: rt::Const<__Cr_array_8103f<u8, 1>> =
+pub static Float32CrossCompilerDeterminismTest_FloatRepresentation_from_f32: rt::Const<__Cr_array_8103f<u8>> =
     rt::Const::new(rt::zeroed());
 
 impl Float32CrossCompilerDeterminismTest_FloatRepresentation {
@@ -528,7 +530,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<f32>);
         wasm_CommonWasmRunner_43501::<f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_4a5ad(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -589,7 +593,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<u32>);
         wasm_CommonWasmRunner_43501::<u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_16384(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -638,7 +644,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_ed68f<f32, f32>);
         wasm_CommonWasmRunner_ed68f::<f32, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_07618(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -710,7 +718,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_ed68f<f32, f32>);
         wasm_CommonWasmRunner_ed68f::<f32, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_07618(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -782,7 +792,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_ed68f<u32, u32>);
         wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e788e(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -854,7 +866,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_ed68f<u32, u32>);
         wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e788e(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -926,7 +940,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, CommonWasmRunner_f32_f32_f32);
         CommonWasmRunner_f32_f32_f32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_b88e9(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -987,7 +1003,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, CommonWasmRunner_u32_u32_u32);
         CommonWasmRunner_u32_u32_u32::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_be5f4(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1035,7 +1053,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<f32>);
         wasm_CommonWasmRunner_43501::<f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_4a5ad(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1083,7 +1103,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<u32>);
         wasm_CommonWasmRunner_43501::<u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_16384(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1125,7 +1147,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_ed68f<f32, f32>);
         wasm_CommonWasmRunner_ed68f::<f32, f32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_07618(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1167,7 +1191,9 @@ impl Float32CrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_ed68f<u32, u32>);
         wasm_CommonWasmRunner_ed68f::<u32, u32>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_e788e(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1278,7 +1304,7 @@ impl Float32CrossCompilerDeterminismTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1292,7 +1318,7 @@ impl Float32CrossCompilerDeterminismTest {
                                 _of: std::marker::PhantomData,
                             },
                             208,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1345,9 +1371,9 @@ impl Float32CrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_5, Message);
                     let mut t_10 = rt::room!(FormatSpecTemplate_262148_524288_524288);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     let mut t_11 = rt::room!(PrintIteratorRange<*mut Float32>);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_7 = Message::op_shl_PrintIteratorRange_Float32_ptr(
@@ -1390,7 +1416,7 @@ impl Float32CrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1461,7 +1487,7 @@ impl Float32CrossCompilerDeterminismTest {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1475,7 +1501,7 @@ impl Float32CrossCompilerDeterminismTest {
                                 _of: std::marker::PhantomData,
                             },
                             258,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1514,9 +1540,9 @@ impl Float32CrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_5, Message);
                     let mut t_10 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 524288>);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     let mut t_11 = rt::room!(PrintIteratorRange<*mut Float32>);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_7 = Message::op_shl_PrintIteratorRange_Float32_ptr(
@@ -1558,7 +1584,7 @@ impl Float32CrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         267,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1779,9 +1805,9 @@ pub static fuzztest_reg___Float32CrossCompilerDeterminismTest___TestBinOp: rt::G
 
 pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestBinOp() {
     _ = {
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         rt::temp!(t_3, Registration_be76);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, Domain<Float32>);
@@ -1801,7 +1827,7 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestBin
                             >(
                                 t_3.p(),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_4.p(),
                                         c"Float32CrossCompilerDeterminismTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -1809,11 +1835,15 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestBin
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestBinOp".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_5.p(),
+                                        c"TestBinOp".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_5.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
@@ -1844,9 +1874,7 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestBin
                     );
                     t_2.live()
                 },
-                Span::<tuple_WasmOpcode_Float32_Float32, *const tuple_WasmOpcode_Float32_Float32>::new_T_228::<10>(
-                    kBinOpSeeds.p(),
-                ),
+                <Span<tuple_WasmOpcode_Float32_Float32>>::new_T_228::<10>(kBinOpSeeds.p()),
             );
             t_1.live()
         })
@@ -1858,9 +1886,9 @@ pub static fuzztest_reg___Float32CrossCompilerDeterminismTest___TestUnOp: rt::Gl
 
 pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestUnOp() {
     _ = {
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         rt::temp!(t_3, Registration_b0f0);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, Domain<Float32>);
@@ -1879,7 +1907,7 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestUnO
                             >(
                                 t_3.p(),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_4.p(),
                                         c"Float32CrossCompilerDeterminismTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -1887,11 +1915,15 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestUnO
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestUnOp".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_5.p(),
+                                        c"TestUnOp".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_5.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         c"../../test/unittests/wasm/float32-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
@@ -1918,7 +1950,7 @@ pub unsafe fn start_fuzztest_reg___Float32CrossCompilerDeterminismTest___TestUnO
                     );
                     t_2.live()
                 },
-                Span::<tuple_WasmOpcode_Float32, *const tuple_WasmOpcode_Float32>::new_T_228::<2>(kUnOpSeeds.p()),
+                <Span<tuple_WasmOpcode_Float32>>::new_T_228::<2>(kUnOpSeeds.p()),
             );
             t_1.live()
         })

@@ -17,7 +17,7 @@ use crate::lib::__vector::vector::{vector_BigO, vector_ElementOfImplCorpusType, 
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{dec, hex};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{tuple_f32_ref_f32_ref, tuple_f64_ref_f64_ref};
 use crate::src::base::container_utils::{
@@ -2758,7 +2758,7 @@ impl Type {
     pub unsafe fn AsFloat_64(this: *const Self) -> *const FloatType<64> { Self::AsFloat64(this) }
 
     #[inline]
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);

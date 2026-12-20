@@ -83,11 +83,10 @@ use crate::src::objects::descriptor_array::DescriptorArray;
 use crate::src::objects::feedback_vector::{FeedbackNexus, FeedbackVector};
 use crate::src::objects::field_index::FieldIndex;
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, TaggedArrayBase_bd90,
-    kDefaultMode,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, TaggedArrayBase_bd90, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedDoubleArray, PrimitiveArrayBase};
 use crate::src::objects::heap_number::{HeapNumber, UninitializedHeapNumber};
 use crate::src::objects::heap_object::{
     HeapObject, IsFixedDoubleArray_Tagged_HeapObject, IsHeapNumber, IsHeapNumber_Tagged_HeapObject,
@@ -108,8 +107,8 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::slots::FullObjectSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::TaggedField_Object;
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::roots::roots::ReadOnlyRoots;
@@ -127,8 +126,8 @@ pub unsafe fn DeoptimizationFrameTranslationPrintSingleOpcode(
     os: *mut ostream,
     opcode: TranslationOpcode,
     iterator: *mut DeoptimizationFrameTranslation_Iterator_,
-    protected_literal_array: internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject>,
-    literal_array: internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject>,
+    protected_literal_array: internal_Tagged_c3d49<ProtectedFixedArray>,
+    literal_array: internal_Tagged_c3d49<DeoptimizationLiteralArray>,
 ) {
     rt::local!(converter, NameConverter);
     NameConverter::ctor(converter);
@@ -1152,8 +1151,8 @@ impl TranslatedFrame {
     pub unsafe fn UnoptimizedJSFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
+        bytecode_array: internal_Tagged_c3d49<BytecodeArray>,
         height: u32,
         return_value_offset: i32,
         return_value_count: i32,
@@ -1174,7 +1173,7 @@ impl TranslatedFrame {
 
     pub unsafe fn InlinedExtraArguments(
         ret: *mut Self,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
         formal_parameter_count: u32,
     ) {
@@ -1182,7 +1181,7 @@ impl TranslatedFrame {
             ret,
             Self::kInlinedExtraArguments,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1194,29 +1193,26 @@ impl TranslatedFrame {
 
     pub unsafe fn ConstructCreateStubFrame(
         ret: *mut Self,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
     ) {
         Self::ctor_Kind(
             ret,
             Self::kConstructCreateStub,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
         );
     }
 
-    pub unsafe fn ConstructInvokeStubFrame(
-        ret: *mut Self,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn ConstructInvokeStubFrame(ret: *mut Self, shared_info: internal_Tagged_c3d49<SharedFunctionInfo>) {
         Self::ctor_Kind(
             ret,
             Self::kConstructInvokeStub,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             0,
             0,
             0,
@@ -1226,14 +1222,14 @@ impl TranslatedFrame {
     pub unsafe fn BuiltinContinuationFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
     ) {
         Self::ctor_Kind(
             ret,
             Self::kBuiltinContinuation,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1246,14 +1242,14 @@ impl TranslatedFrame {
     pub unsafe fn WasmInlinedIntoJSFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
     ) {
         Self::ctor_Kind(
             ret,
             Self::kWasmInlinedIntoJS,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1266,7 +1262,7 @@ impl TranslatedFrame {
     pub unsafe fn JSToWasmBuiltinContinuationFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
         return_kind: __Cr_optional_15d95<u8>,
     ) {
@@ -1274,7 +1270,7 @@ impl TranslatedFrame {
             ret,
             Self::kJSToWasmBuiltinContinuation,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1288,12 +1284,12 @@ impl TranslatedFrame {
     pub unsafe fn LiftoffFrame(ret: *mut Self, bytecode_offset: BytecodeOffset, height: u32, function_index: u32) {
         // WebAssembly functions do not have a SharedFunctionInfo on the stack.
         // The deoptimizer has to recover the function-specific data based on the PC.
-        let shared_info = internal_Tagged_c3d49::<SharedFunctionInfo, Tagged_HeapObject>::new();
+        let shared_info = <internal_Tagged_c3d49<SharedFunctionInfo>>::new();
         Self::ctor_Kind(
             ret,
             Self::kLiftoffFunction,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1307,14 +1303,14 @@ impl TranslatedFrame {
     pub unsafe fn JavaScriptBuiltinContinuationFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
     ) {
         Self::ctor_Kind(
             ret,
             Self::kJavaScriptBuiltinContinuation,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1327,14 +1323,14 @@ impl TranslatedFrame {
     pub unsafe fn JavaScriptBuiltinContinuationWithCatchFrame(
         ret: *mut Self,
         bytecode_offset: BytecodeOffset,
-        shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+        shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
         height: u32,
     ) {
         Self::ctor_Kind(
             ret,
             Self::kJavaScriptBuiltinContinuationWithCatch,
             shared_info,
-            internal_Tagged_c3d49::<BytecodeArray, Tagged_HeapObject>::new(),
+            <internal_Tagged_c3d49<BytecodeArray>>::new(),
             height,
             0,
             0,
@@ -1423,7 +1419,7 @@ impl TranslatedFrame {
     pub unsafe fn GetActiveBytecodeArray(
         this: *const Self,
         isolate: *mut Isolate,
-    ) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<BytecodeArray> {
         let mut bytecodes = SharedFunctionInfo::GetBytecodeArrays(Self::raw_shared_info(this).op_arrow(), isolate);
         let _cmp = base_CmpEQImpl_T_T_424_f7a63::<BytecodeArray, BytecodeArray>(
             bytecodes.original().read_unaligned(),
@@ -1437,14 +1433,14 @@ impl TranslatedFrame {
 impl DeoptimizationLiteralProvider {
     pub unsafe fn ctor_Tagged_DeoptimizationLiteralArray(
         this: *mut Self,
-        literal_array: internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject>,
+        literal_array: internal_Tagged_c3d49<DeoptimizationLiteralArray>,
     ) {
         (*this).literals_on_heap_ = literal_array;
         (*this).literals_off_heap_ = vector_DeoptimizationLiteral::new();
     }
 
     pub unsafe fn ctor(this: *mut Self, literals: *mut vector_DeoptimizationLiteral) {
-        (*this).literals_on_heap_ = internal_Tagged_c3d49::<DeoptimizationLiteralArray, Tagged_HeapObject>::new();
+        (*this).literals_on_heap_ = <internal_Tagged_c3d49<DeoptimizationLiteralArray>>::new();
         (*this).literals_off_heap_ = vector_DeoptimizationLiteral::__Cr_new_T_8c437(literals);
     }
 
@@ -1485,7 +1481,7 @@ impl TranslatedState {
         ret: *mut TranslatedFrame,
         this: *mut Self,
         iterator: *mut DeoptTranslationIterator,
-        protected_literal_array: internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject>,
+        protected_literal_array: internal_Tagged_c3d49<ProtectedFixedArray>,
         literal_array: *const DeoptimizationLiteralProvider,
         fp: usize,
         trace_file: *mut _IO_FILE,
@@ -2928,7 +2924,7 @@ impl TranslatedState {
     pub unsafe fn TryResolveTaggedValue(
         it: *mut DeoptTranslationIterator,
         fp: usize,
-        literals: internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject>,
+        literals: internal_Tagged_c3d49<DeoptimizationLiteralArray>,
     ) -> __Cr_optional_15d95<Tagged_Object> {
         let opcode = DeoptTranslationIterator::NextOpcode(it);
         match opcode {
@@ -2966,7 +2962,7 @@ impl TranslatedState {
         (*this).stack_frame_pointer_ = kNullAddress;
         (*this).object_positions_ = vector_ObjectPosition::new();
         (*this).feedback_vector_handle_ = Handle::<FeedbackVector>::new();
-        (*this).feedback_vector_ = internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new();
+        (*this).feedback_vector_ = <internal_Tagged_c3d49<FeedbackVector>>::new();
         (*this).feedback_slot_ = FeedbackSlot::new();
         let mut deopt_index = SafepointEntryBase::kNoDeoptIndex;
         let code = StackFrame::LookupCode(frame as *const StackFrame);
@@ -3008,7 +3004,7 @@ impl TranslatedState {
         input_frame_pointer: usize,
         stack_frame_pointer: usize,
         iterator: *mut DeoptTranslationIterator,
-        protected_literal_array: internal_Tagged_c3d49<ProtectedFixedArray, Tagged_HeapObject>,
+        protected_literal_array: internal_Tagged_c3d49<ProtectedFixedArray>,
         literal_array: *const DeoptimizationLiteralProvider,
         registers: *mut RegisterValues,
         trace_file: *mut _IO_FILE,
@@ -3129,7 +3125,7 @@ impl TranslatedState {
         if !(*this).feedback_vector_.base.is_null() {
             (*this).feedback_vector_handle_ =
                 internal_handle_T_Isolate_ptr_72_3c72b::<FeedbackVector>((*this).feedback_vector_, Self::isolate(this));
-            (*this).feedback_vector_ = internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new();
+            (*this).feedback_vector_ = <internal_Tagged_c3d49<FeedbackVector>>::new();
         }
         (*this).stack_frame_pointer_ = stack_frame_pointer;
         Self::UpdateFromPreviouslyMaterializedObjects(this);
@@ -3304,6 +3300,7 @@ impl TranslatedState {
             | instance_types::SCRIPT_CONTEXT_TABLE_TYPE
             | instance_types::SLOPPY_ARGUMENTS_ELEMENTS_TYPE => {
                 let kFixedArrayHeaderFields: i32 = 2;
+                const { assert!(FixedArrayBase::kHeaderSize == (2 * kTaggedSize) as u32) };
                 Self::InitializeFirstHeaderField(this, frame, &raw mut value_index, slot, true, no_gc);
                 Self::InitializeObjectWithTaggedFieldsAt(
                     this,
@@ -3566,7 +3563,8 @@ impl TranslatedState {
                 let array_length = checked_cast_u32_CheckOnFailure_i32(TranslatedValue::GetSmiValue(
                     SmallVector_TranslatedValue_8::op_index(&raw mut (*frame).values_, value_index as usize),
                 ));
-                let instance_size = TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(array_length as i32);
+                let instance_size =
+                    <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(array_length as i32);
                 let _cmp = base_CmpEQImpl_T_T_424_52daf(
                     instance_size,
                     TranslatedValue::GetChildrenCount(slot).wrapping_mul(kTaggedSize),
@@ -3813,8 +3811,8 @@ impl TranslatedState {
             if !index.is_inobject() && (representation.IsDouble() || representation.IsHeapObject()) {
                 let outobject_index = index.outobject_array_index();
                 let array_index = outobject_index.wrapping_mul(kTaggedSize);
-                PrimitiveArrayBase_ByteArray_u8::set(
-                    raw_object_storage.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                <PrimitiveArrayBase<ByteArray, u8>>::set(
+                    raw_object_storage.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                     array_index,
                     kStoreHeapObject,
                 );
@@ -3839,8 +3837,8 @@ impl TranslatedState {
                 object_storage.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
             ));
         for i in 0..object_storage_len {
-            PrimitiveArrayBase_ByteArray_u8::set(
-                raw_object_storage.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+            <PrimitiveArrayBase<ByteArray, u8>>::set(
+                raw_object_storage.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                 i as i32,
                 kStoreTagged,
             );
@@ -3882,8 +3880,8 @@ impl TranslatedState {
                     .offset_in_words()
                     .wrapping_mul(kTaggedSize)
                     .wrapping_sub(FixedArray::OffsetOfDataStart_FixedArray());
-                PrimitiveArrayBase_ByteArray_u8::set(
-                    raw_object_storage.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8,
+                <PrimitiveArrayBase<ByteArray, u8>>::set(
+                    raw_object_storage.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>,
                     array_index,
                     kStoreHeapObject,
                 );
@@ -3970,7 +3968,7 @@ impl TranslatedState {
         Self::PrepareObjectForLayoutChange(this, object_storage, children_count, no_gc);
         // Fill the property array field.
         let properties = Self::GetValueAndAdvance(this, frame, value_index);
-        TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+        <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
             object_storage.internal_op_deref_const_34859(),
             offset_of!(JSObject, base.properties_or_hash_) as i32,
             properties.internal_op_deref_const_1a7e3(),
@@ -4027,7 +4025,7 @@ impl TranslatedState {
                 // If the value comes from the DeoptimizationLiteralArray, it is a
                 // RegExpDataWrapper as we can't store TrustedSpace values in a FixedArray
                 // directly.
-                let value: internal_Tagged_c3d49<RegExpData, Tagged_HeapObject> =
+                let value: internal_Tagged_c3d49<RegExpData> =
                     if Is_RegExpDataWrapper_HeapObject(field_value.internal_op_deref_const_e170f()) {
                         RegExpDataWrapper::data(
                             internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<RegExpDataWrapper>(
@@ -4049,9 +4047,7 @@ impl TranslatedState {
                     TagRange::new(kRegExpDataTrustedPointerTag),
                 )
                 .Release_Store(
-                    internal_Tagged_c3d49::<ExposedTrustedObject, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        RegExpData,
-                    >(value),
+                    <internal_Tagged_c3d49<ExposedTrustedObject>>::internal_new_T_768_2b277::<RegExpData>(value),
                 );
                 WriteBarrier::ForTrustedPointer(
                     object_storage.internal_op_deref_const_34859(),
@@ -4067,7 +4063,7 @@ impl TranslatedState {
             }
             if marker == kStoreHeapObject {
                 let field_value = DirectHandle::<HeapObject>::internal_new_T_674_f08ef(TranslatedValue::storage(slot));
-                TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+                <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                     object_storage.internal_op_deref_const_34859(),
                     offset,
                     Tagged_Object::new_TaggedImpl_1_usize(field_value.internal_op_deref_const_e170f().base),
@@ -4083,7 +4079,7 @@ impl TranslatedState {
             let _cmp = base_CmpEQImpl_T_T_424_3247d(kStoreTagged, marker);
             rt::check!(_cmp, V8_Fatal, c"kStoreTagged == marker");
             let field_value = DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(slot));
-            TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+            <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                 object_storage.internal_op_deref_const_34859(),
                 offset,
                 field_value.internal_op_deref_const_1a7e3(),
@@ -4145,7 +4141,7 @@ impl TranslatedState {
         } else {
             let field_value =
                 DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(resolved_slot));
-            TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+            <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                 object_storage.internal_op_deref_const_34859(),
                 offset,
                 field_value.internal_op_deref_const_1a7e3(),
@@ -4188,7 +4184,7 @@ impl TranslatedState {
                 rt::check!(marker == kStoreTagged || i == 1, V8_Fatal, c"marker == kStoreTagged || i == 1");
                 DirectHandle::<Object>::internal_new_T_674_f08ef(TranslatedValue::GetValue(slot))
             };
-            TaggedField_Object::store_Tagged_HeapObject_i32_Tagged_Object(
+            <TaggedField<Object>>::store_Tagged_HeapObject_i32_Tagged_Object(
                 object_storage.internal_op_deref_const_34859(),
                 offset,
                 field_value.internal_op_deref_const_1a7e3(),
@@ -4307,9 +4303,9 @@ impl TranslatedState {
                 ),
             );
             for i in 0..length {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     previously_materialized_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     marker.internal_op_deref_const_2e33d(),
                     kDefaultMode,
@@ -4346,9 +4342,9 @@ impl TranslatedState {
                 continue;
             }
             let previous_value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     previously_materialized_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 (*this).isolate_,
@@ -4373,9 +4369,9 @@ impl TranslatedState {
                             ),
                         );
                     }
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         previously_materialized_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         value.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -4439,9 +4435,9 @@ impl TranslatedState {
         for i in 0..length {
             // For a previously materialized objects, inject their value into the
             // translated values.
-            if TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 previously_materialized_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 i,
             )
             .base
@@ -4465,9 +4461,9 @@ impl TranslatedState {
                     || TranslatedValue::kind(value_info) == TranslatedValue::kCapturedStringConcat
                 {
                     let object = Handle::<Object>::new_Tagged_Object_Isolate_ptr(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             previously_materialized_objects.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         (*this).isolate_,
@@ -4516,7 +4512,7 @@ impl TranslatedState {
     pub unsafe fn ReadUpdateFeedback(
         this: *mut Self,
         iterator: *mut DeoptTranslationIterator,
-        literal_array: internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject>,
+        literal_array: internal_Tagged_c3d49<DeoptimizationLiteralArray>,
         trace_file: *mut _IO_FILE,
     ) {
         let _cmp = base_CmpEQImpl_T_T_424_a50cb(
@@ -4699,8 +4695,8 @@ pub struct TranslatedValue_MaterializedObjectInfo {
 pub struct TranslatedFrame {
     pub kind_: TranslatedFrame_Kind,
     pub bytecode_offset_: BytecodeOffset,
-    pub raw_shared_info_: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-    pub raw_bytecode_array_: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    pub raw_shared_info_: internal_Tagged_c3d49<SharedFunctionInfo>,
+    pub raw_bytecode_array_: internal_Tagged_c3d49<BytecodeArray>,
     pub height_: u32,
     pub return_value_offset_: i32,
     pub return_value_count_: i32,
@@ -4818,7 +4814,7 @@ impl TranslatedFrame {
     pub unsafe fn formal_parameter_count(this: *const Self) -> i32 { (*this).formal_parameter_count_ }
 
     #[inline]
-    pub unsafe fn raw_shared_info(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn raw_shared_info(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         let _cmp = base_CmpEQImpl_T_T_424_cba87((*this).handle_state_, Self::kRawPointers);
         rt::check!(_cmp, V8_Fatal, c"handle_state_ == kRawPointers");
         rt::check!(!(*this).raw_shared_info_.base.is_null(), V8_Fatal, c"!raw_shared_info_.is_null()");
@@ -4826,7 +4822,7 @@ impl TranslatedFrame {
     }
 
     #[inline]
-    pub unsafe fn raw_bytecode_array(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject> {
+    pub unsafe fn raw_bytecode_array(this: *const Self) -> internal_Tagged_c3d49<BytecodeArray> {
         let _cmp = base_CmpEQImpl_T_T_424_cba87((*this).handle_state_, Self::kRawPointers);
         rt::check!(_cmp, V8_Fatal, c"handle_state_ == kRawPointers");
         rt::check!(!(*this).raw_bytecode_array_.base.is_null(), V8_Fatal, c"!raw_bytecode_array_.is_null()");
@@ -4918,8 +4914,8 @@ impl TranslatedFrame {
     pub unsafe fn ctor_Kind(
         this: *mut Self,
         kind: TranslatedFrame_Kind,
-        raw_shared_info: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
-        raw_bytecode_array: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+        raw_shared_info: internal_Tagged_c3d49<SharedFunctionInfo>,
+        raw_bytecode_array: internal_Tagged_c3d49<BytecodeArray>,
         height: u32,
         return_value_offset: i32,
         return_value_count: i32,
@@ -4954,7 +4950,7 @@ impl TranslatedFrame {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TranslatedFrame_Union_422 {
-    pub raw_shared_info_: internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject>,
+    pub raw_shared_info_: internal_Tagged_c3d49<SharedFunctionInfo>,
 }
 
 impl TranslatedFrame_Union_422 {
@@ -4967,7 +4963,7 @@ impl TranslatedFrame_Union_422 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TranslatedFrame_Union_426 {
-    pub raw_bytecode_array_: internal_Tagged_c3d49<BytecodeArray, Tagged_HeapObject>,
+    pub raw_bytecode_array_: internal_Tagged_c3d49<BytecodeArray>,
 }
 
 impl TranslatedFrame_Union_426 {
@@ -4986,7 +4982,7 @@ impl TranslatedFrame {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DeoptimizationLiteralProvider {
-    pub literals_on_heap_: internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject>,
+    pub literals_on_heap_: internal_Tagged_c3d49<DeoptimizationLiteralArray>,
     pub literals_off_heap_: vector_DeoptimizationLiteral,
 }
 
@@ -4997,9 +4993,7 @@ impl rt::Destroy for DeoptimizationLiteralProvider {
 
 impl DeoptimizationLiteralProvider {
     #[inline]
-    pub unsafe fn get_on_heap_literals(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<DeoptimizationLiteralArray, Tagged_HeapObject> {
+    pub unsafe fn get_on_heap_literals(this: *const Self) -> internal_Tagged_c3d49<DeoptimizationLiteralArray> {
         (*this).literals_on_heap_
     }
 }
@@ -5030,7 +5024,7 @@ pub struct TranslatedState {
     pub actual_argument_count_: u32,
     pub object_positions_: vector_ObjectPosition,
     pub feedback_vector_handle_: Handle<FeedbackVector>,
-    pub feedback_vector_: internal_Tagged_c3d49<FeedbackVector, Tagged_HeapObject>,
+    pub feedback_vector_: internal_Tagged_c3d49<FeedbackVector>,
     pub feedback_slot_: FeedbackSlot,
 }
 
@@ -5059,7 +5053,7 @@ impl TranslatedState {
         (*this).stack_frame_pointer_ = kNullAddress;
         (*this).object_positions_ = vector_ObjectPosition::new();
         (*this).feedback_vector_handle_ = Handle::<FeedbackVector>::new();
-        (*this).feedback_vector_ = internal_Tagged_c3d49::<FeedbackVector, Tagged_HeapObject>::new();
+        (*this).feedback_vector_ = <internal_Tagged_c3d49<FeedbackVector>>::new();
         (*this).feedback_slot_ = FeedbackSlot::new();
     }
 

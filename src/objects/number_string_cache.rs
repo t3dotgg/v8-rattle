@@ -26,7 +26,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_7b03b, internal_Cast_T_SourceLocation_520_d4b93,
     internal_Cast_Tagged_Object_SourceLocation_520_19179, internal_UncheckedCast_Tagged_HeapObject_244_eea31,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode, kMaxCapacity};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode, kMaxCapacity};
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::internal_index::{InternalIndex, InternalIndex_Range};
 use crate::src::objects::map::Map;
@@ -36,7 +36,7 @@ use crate::src::objects::slots::{Relaxed_MemsetTagged, Relaxed_MemsetTagged_Comp
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Smi_String_, internal_Tagged_c3d49,
+    Tagged_MaybeObject, Tagged_Object, Tagged_Smi, Tagged_Union_Smi_String_, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{TaggedMember_Union_Smi_String_, UnalignedDoubleMember};
 use crate::src::objects::tagged_impl::TaggedImpl;
@@ -52,8 +52,8 @@ impl SmiStringCache {
     #[inline]
     pub unsafe fn capacity(this: *const Self) -> u32 {
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut TaggedArrayBase_FixedArray_Object::internal_capacity_const_21945(
-                this as *const TaggedArrayBase_FixedArray_Object,
+            &mut <TaggedArrayBase<FixedArray, Object>>::internal_capacity_const_21945(
+                this as *const TaggedArrayBase<FixedArray, Object>,
             ),
         ) / Self::kEntrySize
     }
@@ -81,8 +81,8 @@ impl SmiStringCache {
         let factory = Isolate::factory(isolate);
         let cache = Factory::smi_string_cache(factory).internal_op_deref_const_a21ff();
         let entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
-        let key = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
         );
         let match_ = key.base.op_eq::<1>(number.base);
@@ -95,8 +95,8 @@ impl SmiStringCache {
         }
         if match_ {
             let string = internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     entry_index.wrapping_add(Self::kEntryValueIndex as u32),
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -126,8 +126,9 @@ impl SmiStringCache {
         let mut entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
         // Switch to full-size mode if the entry is already occupied.
         if Self::capacity(cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()) == Self::kInitialSize
-            && TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            && <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
             )
             .base
@@ -147,13 +148,13 @@ impl SmiStringCache {
             entry = Self::GetEntryFor(cache.op_arrow().internal_op_arrow_const_e867b().op_arrow(), number);
             entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
             number,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             entry_index.wrapping_add(Self::kEntryValueIndex as u32),
             Tagged_Object::new_TaggedImpl_1_usize(string.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -163,7 +164,7 @@ impl SmiStringCache {
     #[inline]
     pub unsafe fn New_Isolate(isolate: *mut Isolate, capacity: u32) -> DirectHandle<Self> {
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = DirectHandle::<Self>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<FixedArray, Self>(TaggedArrayBase_FixedArray_Object::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_62a80(isolate, capacity.wrapping_mul(Self::kEntrySize), &raw mut no_gc, allocation_type::kOld, AllocationHint::new()), SourceLocation::CurrentIfDebug()));
+        let result = DirectHandle::<Self>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<FixedArray, Self>(<TaggedArrayBase<FixedArray, Object>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_62a80(isolate, capacity.wrapping_mul(Self::kEntrySize), &raw mut no_gc, allocation_type::kOld, AllocationHint::new()), SourceLocation::CurrentIfDebug()));
         Self::Clear(result.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         result
     }
@@ -173,14 +174,14 @@ impl SmiStringCache {
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
         Relaxed_MemsetTagged_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
                 &raw const (*this).base.base,
             )
             .base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Self::kEmptySentinel),
             *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-                &mut TaggedArrayBase_FixedArray_Object::internal_capacity_const_21945(
-                    this as *const TaggedArrayBase_FixedArray_Object,
+                &mut <TaggedArrayBase<FixedArray, Object>>::internal_capacity_const_21945(
+                    this as *const TaggedArrayBase<FixedArray, Object>,
                 ),
             ) as usize,
         );
@@ -300,9 +301,7 @@ impl DoubleStringCache {
         HeapObject::set_map_after_allocation::<Isolate>(
             xs.op_arrow() as *mut HeapObject,
             isolate,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                roots.double_string_cache_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.double_string_cache_map()),
             SKIP_WRITE_BARRIER,
         );
         (*xs.op_arrow()).capacity_ = capacity as u32;
@@ -313,6 +312,7 @@ impl DoubleStringCache {
     /// Clears all entries in the table.
     #[inline]
     pub unsafe fn Clear(this: *mut Self) {
+        const { assert!(size_of::<DoubleStringCache_Entry>() % kTaggedSize as usize == 0) };
         let data = Self::begin(this) as *mut u32;
         Relaxed_MemsetTagged(
             data,
@@ -332,7 +332,7 @@ impl SmiStringCache {
         while begin_1.op_ne(end_1) {
             let entry = InternalIndex::op_deref(&raw mut begin_1);
             let entry_index = entry.as_uint32().wrapping_mul(Self::kEntrySize);
-            let key = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            let key = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 &raw const (*this).base.base,
                 entry_index.wrapping_add(Self::kEntryKeyIndex as u32),
             );

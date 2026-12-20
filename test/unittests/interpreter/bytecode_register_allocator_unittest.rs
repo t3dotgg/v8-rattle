@@ -6,11 +6,11 @@
 
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_59e3, unique_ptr_8bdf, unique_ptr_b376};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeRegisterAllocatorTest;
-use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -22,7 +22,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterAllocatorTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub allocator_: BytecodeRegisterAllocator,
 }
 
@@ -57,7 +57,9 @@ pub static BytecodeRegisterAllocatorTest_VTABLE: rt::Const<(rt::VTable<BytecodeR
 impl BytecodeRegisterAllocatorTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BytecodeRegisterAllocatorTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).allocator_ = BytecodeRegisterAllocator::new(0);
@@ -65,7 +67,9 @@ impl BytecodeRegisterAllocatorTest {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -259,11 +263,11 @@ pub static BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_info_: rt::
 
 pub unsafe fn start_BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_info_() {
     *BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b376);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleAllocations".as_ptr(),
@@ -273,7 +277,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_SimpleAllocations_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -526,11 +530,11 @@ pub static BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_test_info_
 
 pub unsafe fn start_BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_test_info_() {
     *BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8bdf);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RegisterListAllocations".as_ptr(),
@@ -540,7 +544,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_RegisterListAllocations_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -685,11 +689,11 @@ pub static BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test_te
 
 pub unsafe fn start_BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test_test_info_() {
     *BytecodeRegisterAllocatorTest_GrowableRegisterListAllocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_59e3);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterAllocatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GrowableRegisterListAllocations".as_ptr(),
@@ -699,7 +703,7 @@ pub unsafe fn start_BytecodeRegisterAllocatorTest_GrowableRegisterListAllocation
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-allocator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

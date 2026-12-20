@@ -110,8 +110,8 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
     strstr_i8_ptr_i8_ptr_28cc0,
 };
 use crate::lib::unordered_map::unordered_map_i32_i32;
@@ -166,7 +166,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::debug_objects::{BreakPoint, DebugInfo};
 use crate::src::objects::fixed_array::{
-    FixedArray, ProtectedFixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_a8fc, kDefaultMode,
+    FixedArray, ProtectedFixedArray, TaggedArrayBase, TaggedArrayBase_a8fc, kDefaultMode,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
 use crate::src::objects::heap_object::{IsDebugInfo, IsJSFunction_Tagged_HeapObject, IsString};
@@ -198,9 +198,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_TestWithPlatform, internal_GetTypeId_TestWithIsolate_417_8eb79,
 };
 use crate::test_::unittests::heap::heap_utils::{InvokeMajorGC, InvokeMinorGC};
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -855,7 +853,7 @@ impl DebugEventBreakMax {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugInfo_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -889,9 +887,7 @@ pub static DebugTest_DebugInfo_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_Debu
 impl DebugTest_DebugInfo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugInfo_Test_VTABLE.0.0.slots as *const rt::Table;
         // --- T h e   A c t u a l   T e s t s
 
@@ -980,38 +976,61 @@ pub static DebugTest_DebugInfo_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_DebugTest_DebugInfo_Test_test_info_() {
     *DebugTest_DebugInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da88);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 308);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 308), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 308), unique_ptr_da88::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugInfo_Test>>(TestFactoryImpl::<DebugTest_DebugInfo_Test>::internal_new_034f5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugInfo".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    308,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                308,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                308,
+            ),
+            unique_ptr_da88::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugInfo_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugInfo_Test,
+                >::internal_new_034f5(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugInfo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at an IC store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICStore_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1045,9 +1064,7 @@ pub static DebugTest_BreakPointICStore_Test_VTABLE: rt::Const<(rt::VTable<DebugT
 impl DebugTest_BreakPointICStore_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICStore_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at an IC store location.
@@ -1117,38 +1134,61 @@ pub static DebugTest_BreakPointICStore_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DebugTest_BreakPointICStore_Test_test_info_() {
     *DebugTest_BreakPointICStore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a91e);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointICStore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 345);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 345), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 345), unique_ptr_a91e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICStore_Test>>(TestFactoryImpl::<DebugTest_BreakPointICStore_Test>::internal_new_c395f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointICStore".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    345,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                345,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                345,
+            ),
+            unique_ptr_a91e::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICStore_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointICStore_Test,
+                >::internal_new_c395f(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointICStore_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at an IC store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointCondition_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1183,9 +1223,7 @@ pub static DebugTest_BreakPointCondition_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointCondition_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointCondition_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at an IC store location.
@@ -1233,38 +1271,61 @@ pub static DebugTest_BreakPointCondition_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_BreakPointCondition_Test_test_info_() {
     *DebugTest_BreakPointCondition_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcb7);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointCondition".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 376);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 376), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 376), unique_ptr_dcb7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointCondition_Test>>(TestFactoryImpl::<DebugTest_BreakPointCondition_Test>::internal_new_eb436());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointCondition".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    376,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                376,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                376,
+            ),
+            unique_ptr_dcb7::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointCondition_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointCondition_Test,
+                >::internal_new_eb436(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointCondition_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at an IC load location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICLoad_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1298,9 +1359,7 @@ pub static DebugTest_BreakPointICLoad_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_BreakPointICLoad_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICLoad_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at an IC load location.
@@ -1371,38 +1430,61 @@ pub static DebugTest_BreakPointICLoad_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_BreakPointICLoad_Test_test_info_() {
     *DebugTest_BreakPointICLoad_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e40a);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointICLoad".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 409);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 409), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 409), unique_ptr_e40a::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICLoad_Test>>(TestFactoryImpl::<DebugTest_BreakPointICLoad_Test>::internal_new_50c76());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointICLoad".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    409,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                409,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                409,
+            ),
+            unique_ptr_e40a::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICLoad_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointICLoad_Test,
+                >::internal_new_50c76(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointICLoad_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at an IC call location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICCall_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1436,9 +1518,7 @@ pub static DebugTest_BreakPointICCall_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_BreakPointICCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICCall_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at an IC call location.
@@ -1509,38 +1589,61 @@ pub static DebugTest_BreakPointICCall_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_BreakPointICCall_Test_test_info_() {
     *DebugTest_BreakPointICCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1210);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointICCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 441);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 441), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 441), unique_ptr_1210::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICCall_Test>>(TestFactoryImpl::<DebugTest_BreakPointICCall_Test>::internal_new_e6707());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointICCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    441,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                441,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                441,
+            ),
+            unique_ptr_1210::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICCall_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointICCall_Test,
+                >::internal_new_e6707(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointICCall_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at an IC call location and survive a GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointICCallWithGC_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1575,9 +1678,7 @@ pub static DebugTest_BreakPointICCallWithGC_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointICCallWithGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointICCallWithGC_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at an IC call location and survive a GC.
@@ -1682,38 +1783,62 @@ pub static DebugTest_BreakPointICCallWithGC_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_BreakPointICCallWithGC_Test_test_info_() {
     *DebugTest_BreakPointICCallWithGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d2a);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointICCallWithGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 472);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 472), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 472), unique_ptr_6d2a::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICCallWithGC_Test>>(TestFactoryImpl::<DebugTest_BreakPointICCallWithGC_Test>::internal_new_58eea());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointICCallWithGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    472,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                472,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                472,
+            ),
+            unique_ptr_6d2a::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointICCallWithGC_Test>>(TestFactoryImpl::<
+                        DebugTest_BreakPointICCallWithGC_Test,
+                    >::internal_new_58eea(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointICCallWithGC_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at an IC call location and survive a GC.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointConstructCallWithGC_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1748,9 +1873,7 @@ pub static DebugTest_BreakPointConstructCallWithGC_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointConstructCallWithGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointConstructCallWithGC_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at an IC call location and survive a GC.
@@ -1856,37 +1979,59 @@ pub static DebugTest_BreakPointConstructCallWithGC_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_BreakPointConstructCallWithGC_Test_test_info_() {
     *DebugTest_BreakPointConstructCallWithGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ec85_5ec85);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointConstructCallWithGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 513);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 513), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 513), __Cr_unique_ptr_ec85_5ec85::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointConstructCallWithGC_Test>>(TestFactoryImpl::<DebugTest_BreakPointConstructCallWithGC_Test>::internal_new_c4331());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointConstructCallWithGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    513,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                513,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                513,
+            ),
+            __Cr_unique_ptr_ec85_5ec85::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointConstructCallWithGC_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointConstructCallWithGC_Test>::internal_new_c4331(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointConstructCallWithGC_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1920,9 +2065,7 @@ pub static DebugTest_BreakPointBuiltin_Test_VTABLE: rt::Const<(rt::VTable<DebugT
 impl DebugTest_BreakPointBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1945,27 +2088,15 @@ impl DebugTest_BreakPointBuiltin_Test {
         let builtin = CompileRun(c"String.prototype.repeat".as_ptr()).v8_As_const_432_fa655::<Function>();
         // Run with breakpoint.
         let bp = DirectHandle::<BreakPoint>::internal_new_T_674_f08ef(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'b'.repeat(10)".as_ptr(),
-            c"bbbbbbbbbb".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"'b'.repeat(10)".as_ptr(), c"bbbbbbbbbb".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'b'.repeat(10)".as_ptr(),
-            c"bbbbbbbbbb".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"'b'.repeat(10)".as_ptr(), c"bbbbbbbbbb".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         // Run without breakpoints.
         ClearBreakPoint(bp);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'b'.repeat(10)".as_ptr(),
-            c"bbbbbbbbbb".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"'b'.repeat(10)".as_ptr(), c"bbbbbbbbbb".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"2 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -1977,37 +2108,60 @@ pub static DebugTest_BreakPointBuiltin_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DebugTest_BreakPointBuiltin_Test_test_info_() {
     *DebugTest_BreakPointBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a69);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 553);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 553), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 553), unique_ptr_1a69::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointBuiltin_Test>::internal_new_c382d());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointBuiltin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    553,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                553,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                553,
+            ),
+            unique_ptr_1a69::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltin_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointBuiltin_Test,
+                >::internal_new_c382d(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointApiIntrinsics_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2042,9 +2196,7 @@ pub static DebugTest_BreakPointApiIntrinsics_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointApiIntrinsics_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointApiIntrinsics_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2224,38 +2376,61 @@ impl DebugTest_BreakPointApiIntrinsics_Test {
 pub static DebugTest_BreakPointApiIntrinsics_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_BreakPointApiIntrinsics_Test_test_info_() {
-    *DebugTest_BreakPointApiIntrinsics_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_651b);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointApiIntrinsics".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 585);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 585), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 585), unique_ptr_651b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiIntrinsics_Test>>(TestFactoryImpl::<DebugTest_BreakPointApiIntrinsics_Test>::internal_new_5f8c4());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_BreakPointApiIntrinsics_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_651b);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BreakPointApiIntrinsics".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        585,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    585,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    585,
+                ),
+                unique_ptr_651b::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiIntrinsics_Test>>(
+                        TestFactoryImpl::<DebugTest_BreakPointApiIntrinsics_Test>::internal_new_5f8c4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_BreakPointApiIntrinsics_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointJSBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2290,9 +2465,7 @@ pub static DebugTest_BreakPointJSBuiltin_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointJSBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointJSBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2336,37 +2509,60 @@ pub static DebugTest_BreakPointJSBuiltin_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_BreakPointJSBuiltin_Test_test_info_() {
     *DebugTest_BreakPointJSBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4b97);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointJSBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 689);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 689), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 689), unique_ptr_4b97::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointJSBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointJSBuiltin_Test>::internal_new_2c09a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointJSBuiltin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    689,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                689,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                689,
+            ),
+            unique_ptr_4b97::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointJSBuiltin_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointJSBuiltin_Test,
+                >::internal_new_2c09a(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointJSBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointBoundBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2401,9 +2597,7 @@ pub static DebugTest_BreakPointBoundBuiltin_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointBoundBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointBoundBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2426,8 +2620,8 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
         let builtin =
             CompileRun(c"var boundrepeat = String.prototype.repeat.bind('a');String.prototype.repeat".as_ptr())
                 .v8_As_const_432_fa655::<Function>();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"boundrepeat(10)".as_ptr(),
             c"aaaaaaaaaa".as_ptr(),
         );
@@ -2436,8 +2630,8 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
         // Run with breakpoint.
         let bp =
             DirectHandle::<BreakPoint>::internal_new_T_674_f08ef(SetBreakPoint(builtin, 0, std::ptr::null::<i8>()));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"boundrepeat(10)".as_ptr(),
             c"aaaaaaaaaa".as_ptr(),
         );
@@ -2445,8 +2639,8 @@ impl DebugTest_BreakPointBoundBuiltin_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Run without breakpoints.
         ClearBreakPoint(bp);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"boundrepeat(10)".as_ptr(),
             c"aaaaaaaaaa".as_ptr(),
         );
@@ -2461,37 +2655,61 @@ pub static DebugTest_BreakPointBoundBuiltin_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_BreakPointBoundBuiltin_Test_test_info_() {
     *DebugTest_BreakPointBoundBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0399);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointBoundBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 721);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 721), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 721), unique_ptr_0399::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBoundBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointBoundBuiltin_Test>::internal_new_d717b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointBoundBuiltin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    721,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                721,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                721,
+            ),
+            unique_ptr_0399::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBoundBuiltin_Test>>(TestFactoryImpl::<
+                        DebugTest_BreakPointBoundBuiltin_Test,
+                    >::internal_new_d717b(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointBoundBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointConstructorBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2526,9 +2744,7 @@ pub static DebugTest_BreakPointConstructorBuiltin_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointConstructorBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointConstructorBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2549,8 +2765,8 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
         // === Test Promise constructor ===
         *break_point_hit_count.p() = 0;
         let mut builtin = CompileRun(c"Promise".as_ptr()).v8_As_const_432_fa655::<Function>();
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"(new Promise(()=>{})).toString()".as_ptr(),
             c"[object Promise]".as_ptr(),
         );
@@ -2559,8 +2775,8 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
         // Run with breakpoint.
         let mut bp =
             DirectHandle::<BreakPoint>::internal_new_T_674_f08ef(SetBreakPoint(builtin, 0, c"this != 1".as_ptr()));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"(new Promise(()=>{})).toString()".as_ptr(),
             c"[object Promise]".as_ptr(),
         );
@@ -2568,8 +2784,8 @@ impl DebugTest_BreakPointConstructorBuiltin_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Run without breakpoints.
         ClearBreakPoint(bp);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"(new Promise(()=>{})).toString()".as_ptr(),
             c"[object Promise]".as_ptr(),
         );
@@ -2616,37 +2832,59 @@ pub static DebugTest_BreakPointConstructorBuiltin_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_BreakPointConstructorBuiltin_Test_test_info_() {
     *DebugTest_BreakPointConstructorBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9466);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointConstructorBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 755);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 755), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 755), unique_ptr_9466::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointConstructorBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointConstructorBuiltin_Test>::internal_new_d6fee());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointConstructorBuiltin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    755,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                755,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                755,
+            ),
+            unique_ptr_9466::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointConstructorBuiltin_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointConstructorBuiltin_Test>::internal_new_d6fee(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointConstructorBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointInlinedBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2681,9 +2919,7 @@ pub static DebugTest_BreakPointInlinedBuiltin_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointInlinedBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointInlinedBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2738,38 +2974,61 @@ impl DebugTest_BreakPointInlinedBuiltin_Test {
 pub static DebugTest_BreakPointInlinedBuiltin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_BreakPointInlinedBuiltin_Test_test_info_() {
-    *DebugTest_BreakPointInlinedBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ad0f);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointInlinedBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 818);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 818), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 818), unique_ptr_ad0f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlinedBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointInlinedBuiltin_Test>::internal_new_f9208());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_BreakPointInlinedBuiltin_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ad0f);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BreakPointInlinedBuiltin".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        818,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    818,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    818,
+                ),
+                unique_ptr_ad0f::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlinedBuiltin_Test>>(
+                        TestFactoryImpl::<DebugTest_BreakPointInlinedBuiltin_Test>::internal_new_f9208(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_BreakPointInlinedBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointInlineBoundBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2804,9 +3063,7 @@ pub static DebugTest_BreakPointInlineBoundBuiltin_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointInlineBoundBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointInlineBoundBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2864,37 +3121,59 @@ pub static DebugTest_BreakPointInlineBoundBuiltin_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_BreakPointInlineBoundBuiltin_Test_test_info_() {
     *DebugTest_BreakPointInlineBoundBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e155);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointInlineBoundBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 863);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 863), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 863), unique_ptr_e155::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlineBoundBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointInlineBoundBuiltin_Test>::internal_new_66dbb());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointInlineBoundBuiltin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    863,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                863,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                863,
+            ),
+            unique_ptr_e155::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlineBoundBuiltin_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointInlineBoundBuiltin_Test>::internal_new_66dbb(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointInlineBoundBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointInlinedConstructorBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2930,9 +3209,7 @@ pub static DebugTest_BreakPointInlinedConstructorBuiltin_Test_VTABLE: rt::Const<
 impl DebugTest_BreakPointInlinedConstructorBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointInlinedConstructorBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2988,37 +3265,59 @@ pub static DebugTest_BreakPointInlinedConstructorBuiltin_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugTest_BreakPointInlinedConstructorBuiltin_Test_test_info_() {
     *DebugTest_BreakPointInlinedConstructorBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9255_b9255);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointInlinedConstructorBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 912);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 912), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 912), __Cr_unique_ptr_9255_b9255::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlinedConstructorBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointInlinedConstructorBuiltin_Test>::internal_new_65b75());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointInlinedConstructorBuiltin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    912,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                912,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                912,
+            ),
+            __Cr_unique_ptr_9255_b9255::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlinedConstructorBuiltin_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointInlinedConstructorBuiltin_Test>::internal_new_65b75(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointInlinedConstructorBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointBuiltinConcurrentOpt_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3053,9 +3352,7 @@ pub static DebugTest_BreakPointBuiltinConcurrentOpt_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointBuiltinConcurrentOpt_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointBuiltinConcurrentOpt_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3103,37 +3400,59 @@ pub static DebugTest_BreakPointBuiltinConcurrentOpt_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DebugTest_BreakPointBuiltinConcurrentOpt_Test_test_info_() {
     *DebugTest_BreakPointBuiltinConcurrentOpt_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_786e);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointBuiltinConcurrentOpt".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 957);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 957), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 957), unique_ptr_786e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltinConcurrentOpt_Test>>(TestFactoryImpl::<DebugTest_BreakPointBuiltinConcurrentOpt_Test>::internal_new_9b7ce());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointBuiltinConcurrentOpt".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    957,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                957,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                957,
+            ),
+            unique_ptr_786e::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltinConcurrentOpt_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointBuiltinConcurrentOpt_Test>::internal_new_9b7ce(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointBuiltinConcurrentOpt_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointBuiltinTFOperator_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3168,9 +3487,7 @@ pub static DebugTest_BreakPointBuiltinTFOperator_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointBuiltinTFOperator_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointBuiltinTFOperator_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3227,37 +3544,59 @@ pub static DebugTest_BreakPointBuiltinTFOperator_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_BreakPointBuiltinTFOperator_Test_test_info_() {
     *DebugTest_BreakPointBuiltinTFOperator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_49b8);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointBuiltinTFOperator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 999);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 999), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 999), unique_ptr_49b8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltinTFOperator_Test>>(TestFactoryImpl::<DebugTest_BreakPointBuiltinTFOperator_Test>::internal_new_10056());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointBuiltinTFOperator".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    999,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                999,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                999,
+            ),
+            unique_ptr_49b8::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltinTFOperator_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointBuiltinTFOperator_Test>::internal_new_10056(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointBuiltinTFOperator_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointBuiltinNewContext_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3292,9 +3631,7 @@ pub static DebugTest_BreakPointBuiltinNewContext_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointBuiltinNewContext_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointBuiltinNewContext_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3359,31 +3696,53 @@ pub static DebugTest_BreakPointBuiltinNewContext_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_BreakPointBuiltinNewContext_Test_test_info_() {
     *DebugTest_BreakPointBuiltinNewContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1318);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointBuiltinNewContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1044);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1044), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1044), unique_ptr_1318::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltinNewContext_Test>>(TestFactoryImpl::<DebugTest_BreakPointBuiltinNewContext_Test>::internal_new_f4199());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointBuiltinNewContext".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1044,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1044,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1044,
+            ),
+            unique_ptr_1318::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointBuiltinNewContext_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointBuiltinNewContext_Test>::internal_new_f4199(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointBuiltinNewContext_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn NoOpFunctionCallback(info: *const FunctionCallbackInfo<Value>) {
@@ -3399,7 +3758,7 @@ pub unsafe fn NoOpFunctionCallback(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointApiFunction_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3434,9 +3793,7 @@ pub static DebugTest_BreakPointApiFunction_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointApiFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointApiFunction_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3511,37 +3868,61 @@ pub static DebugTest_BreakPointApiFunction_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DebugTest_BreakPointApiFunction_Test_test_info_() {
     *DebugTest_BreakPointApiFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_007d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointApiFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1091);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1091), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1091), unique_ptr_007d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiFunction_Test>>(TestFactoryImpl::<DebugTest_BreakPointApiFunction_Test>::internal_new_f7f8f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointApiFunction".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1091,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1091,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1091,
+            ),
+            unique_ptr_007d::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiFunction_Test>>(TestFactoryImpl::<
+                        DebugTest_BreakPointApiFunction_Test,
+                    >::internal_new_f7f8f(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointApiFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointApiConstructor_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3576,9 +3957,7 @@ pub static DebugTest_BreakPointApiConstructor_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointApiConstructor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointApiConstructor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3649,32 +4028,55 @@ impl DebugTest_BreakPointApiConstructor_Test {
 pub static DebugTest_BreakPointApiConstructor_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_BreakPointApiConstructor_Test_test_info_() {
-    *DebugTest_BreakPointApiConstructor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_5240);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointApiConstructor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1133);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1133), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1133), unique_ptr_5240::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiConstructor_Test>>(TestFactoryImpl::<DebugTest_BreakPointApiConstructor_Test>::internal_new_bc541());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_BreakPointApiConstructor_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_5240);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BreakPointApiConstructor".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1133,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    1133,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    1133,
+                ),
+                unique_ptr_5240::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiConstructor_Test>>(
+                        TestFactoryImpl::<DebugTest_BreakPointApiConstructor_Test>::internal_new_bc541(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_BreakPointApiConstructor_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn GetWrapperCallback(info: *const FunctionCallbackInfo<Value>) {
@@ -3705,7 +4107,7 @@ pub unsafe fn GetWrapperCallback(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointApiGetter_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3740,9 +4142,7 @@ pub static DebugTest_BreakPointApiGetter_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointApiGetter_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointApiGetter_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -3832,31 +4232,54 @@ pub static DebugTest_BreakPointApiGetter_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_BreakPointApiGetter_Test_test_info_() {
     *DebugTest_BreakPointApiGetter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ae0);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointApiGetter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1182);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1182), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1182), unique_ptr_2ae0::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiGetter_Test>>(TestFactoryImpl::<DebugTest_BreakPointApiGetter_Test>::internal_new_0761b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointApiGetter".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1182,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1182,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1182,
+            ),
+            unique_ptr_2ae0::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiGetter_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointApiGetter_Test,
+                >::internal_new_0761b(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointApiGetter_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn SetWrapperCallback(info: *const FunctionCallbackInfo<Value>) {
@@ -3890,7 +4313,7 @@ pub unsafe fn SetWrapperCallback(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointApiSetter_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -3925,9 +4348,7 @@ pub static DebugTest_BreakPointApiSetter_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointApiSetter_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointApiSetter_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4039,37 +4460,60 @@ pub static DebugTest_BreakPointApiSetter_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_BreakPointApiSetter_Test_test_info_() {
     *DebugTest_BreakPointApiSetter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e461);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointApiSetter".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1236);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1236), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1236), unique_ptr_e461::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiSetter_Test>>(TestFactoryImpl::<DebugTest_BreakPointApiSetter_Test>::internal_new_8bc74());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointApiSetter".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1236,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1236,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1236,
+            ),
+            unique_ptr_e461::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiSetter_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointApiSetter_Test,
+                >::internal_new_8bc74(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointApiSetter_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointApiAccessor_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4104,9 +4548,7 @@ pub static DebugTest_BreakPointApiAccessor_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointApiAccessor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointApiAccessor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4224,37 +4666,61 @@ pub static DebugTest_BreakPointApiAccessor_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DebugTest_BreakPointApiAccessor_Test_test_info_() {
     *DebugTest_BreakPointApiAccessor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d620);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointApiAccessor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1303);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1303), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1303), unique_ptr_d620::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiAccessor_Test>>(TestFactoryImpl::<DebugTest_BreakPointApiAccessor_Test>::internal_new_18ed3());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointApiAccessor".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1303,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1303,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1303,
+            ),
+            unique_ptr_d620::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointApiAccessor_Test>>(TestFactoryImpl::<
+                        DebugTest_BreakPointApiAccessor_Test,
+                    >::internal_new_18ed3(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointApiAccessor_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_Regress1163547_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4288,9 +4754,7 @@ pub static DebugTest_Regress1163547_Test_VTABLE: rt::Const<(rt::VTable<DebugTest
 impl DebugTest_Regress1163547_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_Regress1163547_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4389,37 +4853,60 @@ pub static DebugTest_Regress1163547_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_DebugTest_Regress1163547_Test_test_info_() {
     *DebugTest_Regress1163547_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_234f);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Regress1163547".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1382);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1382), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1382), unique_ptr_234f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_Regress1163547_Test>>(TestFactoryImpl::<DebugTest_Regress1163547_Test>::internal_new_1279e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Regress1163547".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1382,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1382,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1382,
+            ),
+            unique_ptr_234f::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_Regress1163547_Test>>(TestFactoryImpl::<
+                    DebugTest_Regress1163547_Test,
+                >::internal_new_1279e(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_Regress1163547_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4455,9 +4942,7 @@ pub static DebugTest_BreakPointOnLazyAccessorInNewContexts_Test_VTABLE: rt::Cons
 impl DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointOnLazyAccessorInNewContexts_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4466,7 +4951,9 @@ impl DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
         // Check that breakpoints on a lazy accessor still get hit after creating new
         // contexts.
         // Regression test for parts of http://crbug.com/1368554.
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let mut delegate = DebugEventCounter::new();
         SetDebugDelegate(isolate, &raw mut delegate as *mut DebugDelegate);
@@ -4601,37 +5088,59 @@ pub static DebugTest_BreakPointOnLazyAccessorInNewContexts_Test_test_info_: rt::
 
 pub unsafe fn start_DebugTest_BreakPointOnLazyAccessorInNewContexts_Test_test_info_() {
     *DebugTest_BreakPointOnLazyAccessorInNewContexts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_adb9);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointOnLazyAccessorInNewContexts".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1426);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1426), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1426), unique_ptr_adb9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointOnLazyAccessorInNewContexts_Test>>(TestFactoryImpl::<DebugTest_BreakPointOnLazyAccessorInNewContexts_Test>::internal_new_b41d9());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointOnLazyAccessorInNewContexts".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1426,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1426,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1426,
+            ),
+            unique_ptr_adb9::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointOnLazyAccessorInNewContexts_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointOnLazyAccessorInNewContexts_Test>::internal_new_b41d9(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointOnLazyAccessorInNewContexts_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointInlineApiFunction_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4666,9 +5175,7 @@ pub static DebugTest_BreakPointInlineApiFunction_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointInlineApiFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointInlineApiFunction_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -4739,38 +5246,60 @@ pub static DebugTest_BreakPointInlineApiFunction_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_BreakPointInlineApiFunction_Test_test_info_() {
     *DebugTest_BreakPointInlineApiFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7a6d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointInlineApiFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1493);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1493), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1493), unique_ptr_7a6d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlineApiFunction_Test>>(TestFactoryImpl::<DebugTest_BreakPointInlineApiFunction_Test>::internal_new_cfaae());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointInlineApiFunction".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1493,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1493,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1493,
+            ),
+            unique_ptr_7a6d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlineApiFunction_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakPointInlineApiFunction_Test>::internal_new_cfaae(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointInlineApiFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that a break point can be set at a return store location.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointConditionBuiltin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4805,9 +5334,7 @@ pub static DebugTest_BreakPointConditionBuiltin_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointConditionBuiltin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointConditionBuiltin_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at a return store location.
@@ -4864,15 +5391,11 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
             0,
             c"arguments[0] == 20".as_ptr(),
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"f(5)".as_ptr(),
-            c"aaaaaaaaaa".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"f(5)".as_ptr(), c"aaaaaaaaaa".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"f(10)".as_ptr(),
             c"aaaaaaaaaaaaaaaaaaaa".as_ptr(),
         );
@@ -4880,8 +5403,8 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Run without breakpoints.
         ClearBreakPoint(bp);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"f(10)".as_ptr(),
             c"aaaaaaaaaaaaaaaaaaaa".as_ptr(),
         );
@@ -4899,15 +5422,11 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
             0,
             c"arguments[1] == 10 && arguments[2] == undefined".as_ptr(),
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"f(5)".as_ptr(),
-            c"aaaaaaaaaa".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"f(5)".as_ptr(), c"aaaaaaaaaa".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"f(10)".as_ptr(),
             c"aaaaaaaaaaaaaaaaaaaa".as_ptr(),
         );
@@ -4915,8 +5434,8 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Run without breakpoints.
         ClearBreakPoint(bp);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::ExpectString(
+            this as *mut TestWithIsolate,
             c"f(10)".as_ptr(),
             c"aaaaaaaaaaaaaaaaaaaa".as_ptr(),
         );
@@ -4974,27 +5493,15 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
         // Run with breakpoint.
         bp = DirectHandle::<BreakPoint>::internal_new_T_674_f08ef(SetBreakPoint(builtin, 0, c"this == 'a'".as_ptr()));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"f('b')".as_ptr(),
-            c"bbbbbbbbbb".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"f('b')".as_ptr(), c"bbbbbbbbbb".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"0 == break_point_hit_count");
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"f('a')".as_ptr(),
-            c"aaaaaaaaaa".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"f('a')".as_ptr(), c"aaaaaaaaaa".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         // Run without breakpoints.
         ClearBreakPoint(bp);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::ExpectString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"f('a')".as_ptr(),
-            c"aaaaaaaaaa".as_ptr(),
-        );
+        TestWithIsolate::ExpectString(this as *mut TestWithIsolate, c"f('a')".as_ptr(), c"aaaaaaaaaa".as_ptr());
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, *break_point_hit_count.p());
         rt::check!(_cmp, V8_Fatal, c"1 == break_point_hit_count");
         SetDebugDelegate(LocalContext::isolate(env), std::ptr::null_mut::<DebugDelegate>());
@@ -5005,38 +5512,61 @@ impl DebugTest_BreakPointConditionBuiltin_Test {
 pub static DebugTest_BreakPointConditionBuiltin_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_BreakPointConditionBuiltin_Test_test_info_() {
-    *DebugTest_BreakPointConditionBuiltin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ee24);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointConditionBuiltin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1539);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1539), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1539), unique_ptr_ee24::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointConditionBuiltin_Test>>(TestFactoryImpl::<DebugTest_BreakPointConditionBuiltin_Test>::internal_new_a5595());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_BreakPointConditionBuiltin_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ee24);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"BreakPointConditionBuiltin".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        1539,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    1539,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    1539,
+                ),
+                unique_ptr_ee24::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointConditionBuiltin_Test>>(
+                        TestFactoryImpl::<DebugTest_BreakPointConditionBuiltin_Test>::internal_new_a5595(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_BreakPointConditionBuiltin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointInlining_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5071,9 +5601,7 @@ pub static DebugTest_BreakPointInlining_Test_VTABLE: rt::Const<
 impl DebugTest_BreakPointInlining_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointInlining_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -5129,31 +5657,54 @@ pub static DebugTest_BreakPointInlining_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DebugTest_BreakPointInlining_Test_test_info_() {
     *DebugTest_BreakPointInlining_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b636);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointInlining".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1669);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1669), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1669), unique_ptr_b636::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlining_Test>>(TestFactoryImpl::<DebugTest_BreakPointInlining_Test>::internal_new_936be());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointInlining".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1669,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1669,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1669,
+            ),
+            unique_ptr_b636::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointInlining_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointInlining_Test,
+                >::internal_new_936be(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointInlining_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn CallWithBreakPoints(
@@ -5182,7 +5733,7 @@ pub unsafe fn CallWithBreakPoints(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GCDuringBreakPointProcessing_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5217,9 +5768,7 @@ pub static DebugTest_GCDuringBreakPointProcessing_Test_VTABLE: rt::Const<(
 impl DebugTest_GCDuringBreakPointProcessing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GCDuringBreakPointProcessing_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test GC during break point processing.
@@ -5269,31 +5818,53 @@ pub static DebugTest_GCDuringBreakPointProcessing_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_GCDuringBreakPointProcessing_Test_test_info_() {
     *DebugTest_GCDuringBreakPointProcessing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_04a0);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GCDuringBreakPointProcessing".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1723);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1723), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1723), unique_ptr_04a0::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GCDuringBreakPointProcessing_Test>>(TestFactoryImpl::<DebugTest_GCDuringBreakPointProcessing_Test>::internal_new_9e0a5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GCDuringBreakPointProcessing".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1723,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1723,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1723,
+            ),
+            unique_ptr_04a0::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GCDuringBreakPointProcessing_Test>>(
+                    TestFactoryImpl::<DebugTest_GCDuringBreakPointProcessing_Test>::internal_new_9e0a5(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_GCDuringBreakPointProcessing_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Call the function three times with different garbage collections in between
@@ -5340,7 +5911,7 @@ pub unsafe fn CallAndGC(context: Local<Context>, recv: Local<Object>, f: Local<F
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakPointSurviveGC_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5375,9 +5946,7 @@ pub static DebugTest_BreakPointSurviveGC_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakPointSurviveGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakPointSurviveGC_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that a break point can be set at a return store location.
@@ -5432,38 +6001,61 @@ pub static DebugTest_BreakPointSurviveGC_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_BreakPointSurviveGC_Test_test_info_() {
     *DebugTest_BreakPointSurviveGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_48b1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakPointSurviveGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1786);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1786), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1786), unique_ptr_48b1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointSurviveGC_Test>>(TestFactoryImpl::<DebugTest_BreakPointSurviveGC_Test>::internal_new_e7676());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakPointSurviveGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1786,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1786,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1786,
+            ),
+            unique_ptr_48b1::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakPointSurviveGC_Test>>(TestFactoryImpl::<
+                    DebugTest_BreakPointSurviveGC_Test,
+                >::internal_new_e7676(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakPointSurviveGC_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that the debugger statement causes a break.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebuggerStatement_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5497,9 +6089,7 @@ pub static DebugTest_DebuggerStatement_Test_VTABLE: rt::Const<(rt::VTable<DebugT
 impl DebugTest_DebuggerStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebuggerStatement_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that the debugger statement causes a break.
@@ -5578,38 +6168,61 @@ pub static DebugTest_DebuggerStatement_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DebugTest_DebuggerStatement_Test_test_info_() {
     *DebugTest_DebuggerStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_78f3);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebuggerStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1842);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1842), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1842), unique_ptr_78f3::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebuggerStatement_Test>>(TestFactoryImpl::<DebugTest_DebuggerStatement_Test>::internal_new_700c8());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebuggerStatement".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1842,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1842,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1842,
+            ),
+            unique_ptr_78f3::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebuggerStatement_Test>>(TestFactoryImpl::<
+                    DebugTest_DebuggerStatement_Test,
+                >::internal_new_700c8(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebuggerStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test setting a breakpoint on the debugger statement.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebuggerStatementBreakpoint_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5644,9 +6257,7 @@ pub static DebugTest_DebuggerStatementBreakpoint_Test_VTABLE: rt::Const<(
 impl DebugTest_DebuggerStatementBreakpoint_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebuggerStatementBreakpoint_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test setting a breakpoint on the debugger statement.
@@ -5712,31 +6323,53 @@ pub static DebugTest_DebuggerStatementBreakpoint_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_DebuggerStatementBreakpoint_Test_test_info_() {
     *DebugTest_DebuggerStatementBreakpoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b17f);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebuggerStatementBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1881);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1881), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1881), unique_ptr_b17f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebuggerStatementBreakpoint_Test>>(TestFactoryImpl::<DebugTest_DebuggerStatementBreakpoint_Test>::internal_new_8ced5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebuggerStatementBreakpoint".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1881,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1881,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1881,
+            ),
+            unique_ptr_b17f::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebuggerStatementBreakpoint_Test>>(
+                    TestFactoryImpl::<DebugTest_DebuggerStatementBreakpoint_Test>::internal_new_8ced5(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebuggerStatementBreakpoint_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that the conditional breakpoints work event if code generation from
@@ -5744,7 +6377,7 @@ impl DebugTest_DebuggerStatementBreakpoint_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5781,9 +6414,7 @@ pub static DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test_VTAB
 impl DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -5832,38 +6463,62 @@ pub static DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test_test
 
 pub unsafe fn start_DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test_test_info_() {
     *DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0185);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"ConditionalBreakpointWithCodeGenerationDisallowed".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1915);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1915), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1915), unique_ptr_0185::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test>>(TestFactoryImpl::<DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test>::internal_new_d128e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"ConditionalBreakpointWithCodeGenerationDisallowed".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1915,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1915,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1915,
+            ),
+            unique_ptr_0185::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test,
+                >::internal_new_d128e());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_ConditionalBreakpointWithCodeGenerationDisallowed_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Simple test of the stepping mechanism using only store ICs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepLinear_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -5897,9 +6552,7 @@ pub static DebugTest_DebugStepLinear_Test_VTABLE: rt::Const<(rt::VTable<DebugTes
 impl DebugTest_DebugStepLinear_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepLinear_Test_VTABLE.0.0.slots as *const rt::Table;
         // Simple test of the stepping mechanism using only store ICs.
@@ -5945,37 +6598,60 @@ pub static DebugTest_DebugStepLinear_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DebugTest_DebugStepLinear_Test_test_info_() {
     *DebugTest_DebugStepLinear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c390);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepLinear".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1943);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1943), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1943), unique_ptr_c390::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepLinear_Test>>(TestFactoryImpl::<DebugTest_DebugStepLinear_Test>::internal_new_00a1e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepLinear".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1943,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1943,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1943,
+            ),
+            unique_ptr_c390::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepLinear_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepLinear_Test,
+                >::internal_new_00a1e(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepLinear_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountLinear_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6009,9 +6685,7 @@ pub static DebugTest_DebugCountLinear_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugCountLinear_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountLinear_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6055,38 +6729,61 @@ pub static DebugTest_DebugCountLinear_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugCountLinear_Test_test_info_() {
     *DebugTest_DebugCountLinear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63fa);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCountLinear".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 1972);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1972), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 1972), unique_ptr_63fa::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountLinear_Test>>(TestFactoryImpl::<DebugTest_DebugCountLinear_Test>::internal_new_2a71e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCountLinear".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    1972,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1972,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                1972,
+            ),
+            unique_ptr_63fa::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountLinear_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugCountLinear_Test,
+                >::internal_new_2a71e(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCountLinear_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test of the stepping mechanism for keyed load in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepKeyedLoadLoop_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6121,9 +6818,7 @@ pub static DebugTest_DebugStepKeyedLoadLoop_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepKeyedLoadLoop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepKeyedLoadLoop_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test of the stepping mechanism for keyed load in a loop.
@@ -6193,38 +6888,62 @@ pub static DebugTest_DebugStepKeyedLoadLoop_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_DebugStepKeyedLoadLoop_Test_test_info_() {
     *DebugTest_DebugStepKeyedLoadLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_63b8_063b8);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepKeyedLoadLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2000);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2000), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2000), __Cr_unique_ptr_63b8_063b8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepKeyedLoadLoop_Test>>(TestFactoryImpl::<DebugTest_DebugStepKeyedLoadLoop_Test>::internal_new_9fb81());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepKeyedLoadLoop".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2000,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2000,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2000,
+            ),
+            __Cr_unique_ptr_63b8_063b8::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepKeyedLoadLoop_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugStepKeyedLoadLoop_Test,
+                    >::internal_new_9fb81(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepKeyedLoadLoop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test of the stepping mechanism for keyed store in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepKeyedStoreLoop_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6259,9 +6978,7 @@ pub static DebugTest_DebugStepKeyedStoreLoop_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepKeyedStoreLoop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepKeyedStoreLoop_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test of the stepping mechanism for keyed store in a loop.
@@ -6330,39 +7047,62 @@ impl DebugTest_DebugStepKeyedStoreLoop_Test {
 pub static DebugTest_DebugStepKeyedStoreLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugStepKeyedStoreLoop_Test_test_info_() {
-    *DebugTest_DebugStepKeyedStoreLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_cc2c);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepKeyedStoreLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2051);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2051), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2051), unique_ptr_cc2c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepKeyedStoreLoop_Test>>(TestFactoryImpl::<DebugTest_DebugStepKeyedStoreLoop_Test>::internal_new_06e21());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugStepKeyedStoreLoop_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_cc2c);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugStepKeyedStoreLoop".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2051,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2051,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2051,
+                ),
+                unique_ptr_cc2c::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepKeyedStoreLoop_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugStepKeyedStoreLoop_Test>::internal_new_06e21(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugStepKeyedStoreLoop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test of the stepping mechanism for named load in a loop.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepNamedLoadLoop_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6397,9 +7137,7 @@ pub static DebugTest_DebugStepNamedLoadLoop_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepNamedLoadLoop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepNamedLoadLoop_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test of the stepping mechanism for named load in a loop.
@@ -6454,31 +7192,55 @@ pub static DebugTest_DebugStepNamedLoadLoop_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_DebugStepNamedLoadLoop_Test_test_info_() {
     *DebugTest_DebugStepNamedLoadLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa33);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepNamedLoadLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2101);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2101), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2101), unique_ptr_aa33::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepNamedLoadLoop_Test>>(TestFactoryImpl::<DebugTest_DebugStepNamedLoadLoop_Test>::internal_new_3dd93());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepNamedLoadLoop".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2101,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2101,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2101,
+            ),
+            unique_ptr_aa33::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepNamedLoadLoop_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugStepNamedLoadLoop_Test,
+                    >::internal_new_3dd93(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepNamedLoadLoop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn DoDebugStepNamedStoreLoop(expected: i32) {
@@ -6531,7 +7293,7 @@ pub unsafe fn DoDebugStepNamedStoreLoop(expected: i32) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepNamedStoreLoop_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6566,9 +7328,7 @@ pub static DebugTest_DebugStepNamedStoreLoop_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepNamedStoreLoop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepNamedStoreLoop_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test of the stepping mechanism for named load in a loop.
@@ -6580,39 +7340,62 @@ impl DebugTest_DebugStepNamedStoreLoop_Test {
 pub static DebugTest_DebugStepNamedStoreLoop_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugStepNamedStoreLoop_Test_test_info_() {
-    *DebugTest_DebugStepNamedStoreLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_587d_0587d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepNamedStoreLoop".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2182);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2182), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2182), __Cr_unique_ptr_587d_0587d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepNamedStoreLoop_Test>>(TestFactoryImpl::<DebugTest_DebugStepNamedStoreLoop_Test>::internal_new_b40cf());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugStepNamedStoreLoop_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_587d_0587d);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugStepNamedStoreLoop".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2182,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2182,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2182,
+                ),
+                __Cr_unique_ptr_587d_0587d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepNamedStoreLoop_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugStepNamedStoreLoop_Test>::internal_new_b40cf(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugStepNamedStoreLoop_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test the stepping mechanism with different ICs.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepLinearMixedICs_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6647,9 +7430,7 @@ pub static DebugTest_DebugStepLinearMixedICs_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepLinearMixedICs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepLinearMixedICs_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test the stepping mechanism with different ICs.
@@ -6694,38 +7475,61 @@ impl DebugTest_DebugStepLinearMixedICs_Test {
 pub static DebugTest_DebugStepLinearMixedICs_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugStepLinearMixedICs_Test_test_info_() {
-    *DebugTest_DebugStepLinearMixedICs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_da32);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepLinearMixedICs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2185);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2185), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2185), unique_ptr_da32::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepLinearMixedICs_Test>>(TestFactoryImpl::<DebugTest_DebugStepLinearMixedICs_Test>::internal_new_a120a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugStepLinearMixedICs_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_da32);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugStepLinearMixedICs".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2185,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2185,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2185,
+                ),
+                unique_ptr_da32::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepLinearMixedICs_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugStepLinearMixedICs_Test>::internal_new_a120a(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugStepLinearMixedICs_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountLinearMixedICs_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6760,9 +7564,7 @@ pub static DebugTest_DebugCountLinearMixedICs_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugCountLinearMixedICs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountLinearMixedICs_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6805,38 +7607,61 @@ impl DebugTest_DebugCountLinearMixedICs_Test {
 pub static DebugTest_DebugCountLinearMixedICs_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugCountLinearMixedICs_Test_test_info_() {
-    *DebugTest_DebugCountLinearMixedICs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_2728);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCountLinearMixedICs".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2221);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2221), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2221), unique_ptr_2728::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountLinearMixedICs_Test>>(TestFactoryImpl::<DebugTest_DebugCountLinearMixedICs_Test>::internal_new_71a9d());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugCountLinearMixedICs_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_2728);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugCountLinearMixedICs".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2221,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2221,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2221,
+                ),
+                unique_ptr_2728::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountLinearMixedICs_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugCountLinearMixedICs_Test>::internal_new_71a9d(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugCountLinearMixedICs_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepDeclarations_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6871,9 +7696,7 @@ pub static DebugTest_DebugStepDeclarations_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepDeclarations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepDeclarations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -6921,37 +7744,61 @@ pub static DebugTest_DebugStepDeclarations_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DebugTest_DebugStepDeclarations_Test_test_info_() {
     *DebugTest_DebugStepDeclarations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9a0a);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepDeclarations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2255);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2255), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2255), unique_ptr_9a0a::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepDeclarations_Test>>(TestFactoryImpl::<DebugTest_DebugStepDeclarations_Test>::internal_new_0a5e4());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepDeclarations".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2255,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2255,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2255,
+            ),
+            unique_ptr_9a0a::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepDeclarations_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugStepDeclarations_Test,
+                    >::internal_new_0a5e4(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepDeclarations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepLocals_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -6985,9 +7832,7 @@ pub static DebugTest_DebugStepLocals_Test_VTABLE: rt::Const<(rt::VTable<DebugTes
 impl DebugTest_DebugStepLocals_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepLocals_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7034,37 +7879,60 @@ pub static DebugTest_DebugStepLocals_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DebugTest_DebugStepLocals_Test_test_info_() {
     *DebugTest_DebugStepLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_33ef);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepLocals".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2290);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2290), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2290), unique_ptr_33ef::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepLocals_Test>>(TestFactoryImpl::<DebugTest_DebugStepLocals_Test>::internal_new_55329());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepLocals".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2290,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2290,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2290,
+            ),
+            unique_ptr_33ef::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepLocals_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepLocals_Test,
+                >::internal_new_55329(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepLocals_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepIf_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7098,9 +7966,7 @@ pub static DebugTest_DebugStepIf_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_De
 impl DebugTest_DebugStepIf_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugStepIf_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -7161,37 +8027,60 @@ pub static DebugTest_DebugStepIf_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_DebugTest_DebugStepIf_Test_test_info_() {
     *DebugTest_DebugStepIf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d3ca);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepIf".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2325);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2325), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2325), unique_ptr_d3ca::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepIf_Test>>(TestFactoryImpl::<DebugTest_DebugStepIf_Test>::internal_new_cec5c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepIf".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2325,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2325,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2325,
+            ),
+            unique_ptr_d3ca::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepIf_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepIf_Test,
+                >::internal_new_cec5c(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepIf_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepSwitch_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7225,9 +8114,7 @@ pub static DebugTest_DebugStepSwitch_Test_VTABLE: rt::Const<(rt::VTable<DebugTes
 impl DebugTest_DebugStepSwitch_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepSwitch_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7302,37 +8189,60 @@ pub static DebugTest_DebugStepSwitch_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DebugTest_DebugStepSwitch_Test_test_info_() {
     *DebugTest_DebugStepSwitch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1422_c1422);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepSwitch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2371);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2371), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2371), __Cr_unique_ptr_1422_c1422::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepSwitch_Test>>(TestFactoryImpl::<DebugTest_DebugStepSwitch_Test>::internal_new_7225c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepSwitch".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2371,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2371,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2371,
+            ),
+            __Cr_unique_ptr_1422_c1422::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepSwitch_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepSwitch_Test,
+                >::internal_new_7225c(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepSwitch_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepWhile_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7366,9 +8276,7 @@ pub static DebugTest_DebugStepWhile_Test_VTABLE: rt::Const<(rt::VTable<DebugTest
 impl DebugTest_DebugStepWhile_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepWhile_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7443,37 +8351,60 @@ pub static DebugTest_DebugStepWhile_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_DebugTest_DebugStepWhile_Test_test_info_() {
     *DebugTest_DebugStepWhile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_953f);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepWhile".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2430);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2430), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2430), unique_ptr_953f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepWhile_Test>>(TestFactoryImpl::<DebugTest_DebugStepWhile_Test>::internal_new_252f3());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepWhile".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2430,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2430,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2430,
+            ),
+            unique_ptr_953f::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepWhile_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepWhile_Test,
+                >::internal_new_252f3(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepWhile_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepDoWhile_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7507,9 +8438,7 @@ pub static DebugTest_DebugStepDoWhile_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugStepDoWhile_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepDoWhile_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7584,37 +8513,60 @@ pub static DebugTest_DebugStepDoWhile_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugStepDoWhile_Test_test_info_() {
     *DebugTest_DebugStepDoWhile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1858);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepDoWhile".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2480);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2480), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2480), unique_ptr_1858::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepDoWhile_Test>>(TestFactoryImpl::<DebugTest_DebugStepDoWhile_Test>::internal_new_aeb06());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepDoWhile".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2480,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2480,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2480,
+            ),
+            unique_ptr_1858::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepDoWhile_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepDoWhile_Test,
+                >::internal_new_aeb06(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepDoWhile_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFor_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7648,9 +8600,7 @@ pub static DebugTest_DebugStepFor_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_D
 impl DebugTest_DebugStepFor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugStepFor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -7725,37 +8675,60 @@ pub static DebugTest_DebugStepFor_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_DebugTest_DebugStepFor_Test_test_info_() {
     *DebugTest_DebugStepFor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7787);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepFor".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2530);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2530), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2530), unique_ptr_7787::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFor_Test>>(TestFactoryImpl::<DebugTest_DebugStepFor_Test>::internal_new_b7ebd());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepFor".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2530,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2530,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2530,
+            ),
+            unique_ptr_7787::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFor_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepFor_Test,
+                >::internal_new_b7ebd(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepFor_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepForContinue_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7790,9 +8763,7 @@ pub static DebugTest_DebugStepForContinue_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepForContinue_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepForContinue_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7872,37 +8843,61 @@ pub static DebugTest_DebugStepForContinue_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_DebugTest_DebugStepForContinue_Test_test_info_() {
     *DebugTest_DebugStepForContinue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07be);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepForContinue".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2581);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2581), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2581), unique_ptr_07be::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepForContinue_Test>>(TestFactoryImpl::<DebugTest_DebugStepForContinue_Test>::internal_new_41ed3());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepForContinue".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2581,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2581,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2581,
+            ),
+            unique_ptr_07be::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepForContinue_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugStepForContinue_Test,
+                    >::internal_new_41ed3(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepForContinue_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepForBreak_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -7936,9 +8931,7 @@ pub static DebugTest_DebugStepForBreak_Test_VTABLE: rt::Const<(rt::VTable<DebugT
 impl DebugTest_DebugStepForBreak_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepForBreak_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8019,37 +9012,60 @@ pub static DebugTest_DebugStepForBreak_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DebugTest_DebugStepForBreak_Test_test_info_() {
     *DebugTest_DebugStepForBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_06a9);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepForBreak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2635);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2635), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2635), unique_ptr_06a9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepForBreak_Test>>(TestFactoryImpl::<DebugTest_DebugStepForBreak_Test>::internal_new_b2e86());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepForBreak".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2635,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2635,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2635,
+            ),
+            unique_ptr_06a9::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepForBreak_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepForBreak_Test,
+                >::internal_new_b2e86(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepForBreak_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepForIn_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8083,9 +9099,7 @@ pub static DebugTest_DebugStepForIn_Test_VTABLE: rt::Const<(rt::VTable<DebugTest
 impl DebugTest_DebugStepForIn_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepForIn_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8152,37 +9166,60 @@ pub static DebugTest_DebugStepForIn_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_DebugTest_DebugStepForIn_Test_test_info_() {
     *DebugTest_DebugStepForIn_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0d43);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepForIn".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2690);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2690), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2690), unique_ptr_0d43::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepForIn_Test>>(TestFactoryImpl::<DebugTest_DebugStepForIn_Test>::internal_new_40024());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepForIn".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2690,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2690,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2690,
+            ),
+            unique_ptr_0d43::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepForIn_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepForIn_Test,
+                >::internal_new_40024(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepForIn_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepWith_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8216,9 +9253,7 @@ pub static DebugTest_DebugStepWith_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_
 impl DebugTest_DebugStepWith_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugStepWith_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -8272,37 +9307,60 @@ pub static DebugTest_DebugStepWith_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DebugTest_DebugStepWith_Test_test_info_() {
     *DebugTest_DebugStepWith_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f7ee);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepWith".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2741);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2741), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2741), unique_ptr_f7ee::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepWith_Test>>(TestFactoryImpl::<DebugTest_DebugStepWith_Test>::internal_new_121d0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepWith".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2741,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2741,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2741,
+            ),
+            unique_ptr_f7ee::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepWith_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepWith_Test,
+                >::internal_new_121d0(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepWith_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugConditional_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8336,9 +9394,7 @@ pub static DebugTest_DebugConditional_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugConditional_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugConditional_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8397,38 +9453,61 @@ pub static DebugTest_DebugConditional_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugConditional_Test_test_info_() {
     *DebugTest_DebugConditional_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_da43);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugConditional".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2776);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2776), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2776), unique_ptr_da43::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugConditional_Test>>(TestFactoryImpl::<DebugTest_DebugConditional_Test>::internal_new_5c88e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugConditional".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2776,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2776,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2776,
+            ),
+            unique_ptr_da43::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugConditional_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugConditional_Test,
+                >::internal_new_5c88e(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugConditional_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that step in does not step into native functions.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepNatives_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8462,9 +9541,7 @@ pub static DebugTest_DebugStepNatives_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugStepNatives_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepNatives_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that step in does not step into native functions.
@@ -8508,37 +9585,60 @@ pub static DebugTest_DebugStepNatives_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugStepNatives_Test_test_info_() {
     *DebugTest_DebugStepNatives_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_578c_4578c);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepNatives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2814);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2814), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2814), __Cr_unique_ptr_578c_4578c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepNatives_Test>>(TestFactoryImpl::<DebugTest_DebugStepNatives_Test>::internal_new_809a9());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepNatives".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2814,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2814,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2814,
+            ),
+            __Cr_unique_ptr_578c_4578c::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepNatives_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugStepNatives_Test,
+                >::internal_new_809a9(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepNatives_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountNatives_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8572,9 +9672,7 @@ pub static DebugTest_DebugCountNatives_Test_VTABLE: rt::Const<(rt::VTable<DebugT
 impl DebugTest_DebugCountNatives_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountNatives_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -8616,38 +9714,61 @@ pub static DebugTest_DebugCountNatives_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DebugTest_DebugCountNatives_Test_test_info_() {
     *DebugTest_DebugCountNatives_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_25bc);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCountNatives".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2838);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2838), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2838), unique_ptr_25bc::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountNatives_Test>>(TestFactoryImpl::<DebugTest_DebugCountNatives_Test>::internal_new_00126());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCountNatives".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2838,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2838,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2838,
+            ),
+            unique_ptr_25bc::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountNatives_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugCountNatives_Test,
+                >::internal_new_00126(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCountNatives_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that step in works with function.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFunctionApply_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8682,9 +9803,7 @@ pub static DebugTest_DebugStepFunctionApply_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepFunctionApply_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepFunctionApply_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that step in works with function.apply.
@@ -8727,38 +9846,62 @@ pub static DebugTest_DebugStepFunctionApply_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_DebugStepFunctionApply_Test_test_info_() {
     *DebugTest_DebugStepFunctionApply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc15);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepFunctionApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2863);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2863), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2863), unique_ptr_cc15::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFunctionApply_Test>>(TestFactoryImpl::<DebugTest_DebugStepFunctionApply_Test>::internal_new_41f63());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepFunctionApply".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2863,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2863,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2863,
+            ),
+            unique_ptr_cc15::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFunctionApply_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugStepFunctionApply_Test,
+                    >::internal_new_41f63(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepFunctionApply_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that step in works with function.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountFunctionApply_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8793,9 +9936,7 @@ pub static DebugTest_DebugCountFunctionApply_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugCountFunctionApply_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountFunctionApply_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that step in works with function.apply.
@@ -8836,39 +9977,62 @@ impl DebugTest_DebugCountFunctionApply_Test {
 pub static DebugTest_DebugCountFunctionApply_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugCountFunctionApply_Test_test_info_() {
-    *DebugTest_DebugCountFunctionApply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4a32);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCountFunctionApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2891);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2891), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2891), unique_ptr_4a32::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountFunctionApply_Test>>(TestFactoryImpl::<DebugTest_DebugCountFunctionApply_Test>::internal_new_13569());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugCountFunctionApply_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4a32);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugCountFunctionApply".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2891,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2891,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2891,
+                ),
+                unique_ptr_4a32::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountFunctionApply_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugCountFunctionApply_Test>::internal_new_13569(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugCountFunctionApply_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that step in works with function.call.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFunctionCall_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -8903,9 +10067,7 @@ pub static DebugTest_DebugStepFunctionCall_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepFunctionCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepFunctionCall_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that step in works with function.call.
@@ -8962,37 +10124,61 @@ pub static DebugTest_DebugStepFunctionCall_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DebugTest_DebugStepFunctionCall_Test_test_info_() {
     *DebugTest_DebugStepFunctionCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_853d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepFunctionCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2918);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2918), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2918), unique_ptr_853d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFunctionCall_Test>>(TestFactoryImpl::<DebugTest_DebugStepFunctionCall_Test>::internal_new_98b91());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepFunctionCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2918,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2918,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2918,
+            ),
+            unique_ptr_853d::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFunctionCall_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugStepFunctionCall_Test,
+                    >::internal_new_98b91(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepFunctionCall_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountFunctionCall_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -9027,9 +10213,7 @@ pub static DebugTest_DebugCountFunctionCall_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugCountFunctionCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountFunctionCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9071,38 +10255,62 @@ pub static DebugTest_DebugCountFunctionCall_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_DebugCountFunctionCall_Test_test_info_() {
     *DebugTest_DebugCountFunctionCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6af);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCountFunctionCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2958);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2958), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2958), unique_ptr_c6af::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountFunctionCall_Test>>(TestFactoryImpl::<DebugTest_DebugCountFunctionCall_Test>::internal_new_edb8b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCountFunctionCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    2958,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2958,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                2958,
+            ),
+            unique_ptr_c6af::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountFunctionCall_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugCountFunctionCall_Test,
+                    >::internal_new_edb8b(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCountFunctionCall_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that step in works with Function.call.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepFunctionCallApply_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -9137,9 +10345,7 @@ pub static DebugTest_DebugStepFunctionCallApply_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugStepFunctionCallApply_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepFunctionCallApply_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that step in works with Function.call.apply.
@@ -9181,38 +10387,61 @@ impl DebugTest_DebugStepFunctionCallApply_Test {
 pub static DebugTest_DebugStepFunctionCallApply_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugStepFunctionCallApply_Test_test_info_() {
-    *DebugTest_DebugStepFunctionCallApply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_d1c7);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepFunctionCallApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 2992);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2992), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 2992), unique_ptr_d1c7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFunctionCallApply_Test>>(TestFactoryImpl::<DebugTest_DebugStepFunctionCallApply_Test>::internal_new_dbf5f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugStepFunctionCallApply_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_d1c7);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugStepFunctionCallApply".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        2992,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2992,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    2992,
+                ),
+                unique_ptr_d1c7::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepFunctionCallApply_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugStepFunctionCallApply_Test>::internal_new_dbf5f(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugStepFunctionCallApply_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCountFunctionCallApply_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -9247,9 +10476,7 @@ pub static DebugTest_DebugCountFunctionCallApply_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugCountFunctionCallApply_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCountFunctionCallApply_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9291,38 +10518,60 @@ pub static DebugTest_DebugCountFunctionCallApply_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_DebugCountFunctionCallApply_Test_test_info_() {
     *DebugTest_DebugCountFunctionCallApply_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc59);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCountFunctionCallApply".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3022);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3022), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3022), unique_ptr_cc59::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountFunctionCallApply_Test>>(TestFactoryImpl::<DebugTest_DebugCountFunctionCallApply_Test>::internal_new_950c6());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCountFunctionCallApply".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3022,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3022,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3022,
+            ),
+            unique_ptr_cc59::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCountFunctionCallApply_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugCountFunctionCallApply_Test>::internal_new_950c6(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCountFunctionCallApply_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Tests that breakpoint will be hit if it's set in script.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PauseInScript_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -9356,9 +10605,7 @@ pub static DebugTest_PauseInScript_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_
 impl DebugTest_PauseInScript_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_PauseInScript_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that breakpoint will be hit if it's set in script.
     }
@@ -9451,31 +10698,54 @@ pub static DebugTest_PauseInScript_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DebugTest_PauseInScript_Test_test_info_() {
     *DebugTest_PauseInScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fedd);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PauseInScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3054);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3054), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3054), unique_ptr_fedd::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PauseInScript_Test>>(TestFactoryImpl::<DebugTest_PauseInScript_Test>::internal_new_57ca0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PauseInScript".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3054,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3054,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3054,
+            ),
+            unique_ptr_fedd::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PauseInScript_Test>>(TestFactoryImpl::<
+                    DebugTest_PauseInScript_Test,
+                >::internal_new_57ca0(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_PauseInScript_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static message_callback_count: rt::Global<i32> = rt::Global::new(0);
@@ -9483,7 +10753,7 @@ pub static message_callback_count: rt::Global<i32> = rt::Global::new(0);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreak_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -9517,9 +10787,7 @@ pub static DebugTest_DebugBreak_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_Deb
 impl DebugTest_DebugBreak_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugBreak_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -9631,31 +10899,54 @@ pub static DebugTest_DebugBreak_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_DebugTest_DebugBreak_Test_test_info_() {
     *DebugTest_DebugBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_cb84_ecb84);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3096);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3096), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3096), __Cr_unique_ptr_cb84_ecb84::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreak_Test>>(TestFactoryImpl::<DebugTest_DebugBreak_Test>::internal_new_ce66b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreak".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3096,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3096,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3096,
+            ),
+            __Cr_unique_ptr_cb84_ecb84::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreak_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugBreak_Test,
+                >::internal_new_ce66b(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreak_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -9828,7 +11119,7 @@ impl DebugScopingListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInWrappedScript_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -9863,9 +11154,7 @@ pub static DebugTest_DebugBreakInWrappedScript_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInWrappedScript_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInWrappedScript_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -9935,32 +11224,55 @@ impl DebugTest_DebugBreakInWrappedScript_Test {
 pub static DebugTest_DebugBreakInWrappedScript_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugBreakInWrappedScript_Test_test_info_() {
-    *DebugTest_DebugBreakInWrappedScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4500);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInWrappedScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3187);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3187), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3187), unique_ptr_4500::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWrappedScript_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInWrappedScript_Test>::internal_new_39a4b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugBreakInWrappedScript_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4500);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugBreakInWrappedScript".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        3187,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    3187,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    3187,
+                ),
+                unique_ptr_4500::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWrappedScript_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugBreakInWrappedScript_Test>::internal_new_39a4b(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugBreakInWrappedScript_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static DebugTest_DebugBreakInWrappedScript_Test_TestBody_source: rt::Global<*const i8> =
@@ -10102,7 +11414,7 @@ impl ScopeTypesListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10139,9 +11451,7 @@ pub static DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_
 impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -10225,31 +11535,55 @@ pub static DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_
 
 pub unsafe fn start_DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_test_info_() {
     *DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc0a);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugScopeIteratorWrappedFunctionWithContextExtension".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3257);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3257), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3257), unique_ptr_fc0a::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test>>(TestFactoryImpl::<DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test>::internal_new_c6b1b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugScopeIteratorWrappedFunctionWithContextExtension".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3257,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3257,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3257,
+            ),
+            unique_ptr_fc0a::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test,
+                >::internal_new_c6b1b());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_TestBody_source: rt::Global<*const i8> =
@@ -10258,7 +11592,7 @@ pub static DebugTest_DebugScopeIteratorWrappedFunctionWithContextExtension_Test_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugScopeIteratorWithFunctionTemplate_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10295,9 +11629,7 @@ pub static DebugTest_DebugScopeIteratorWithFunctionTemplate_Test_VTABLE: rt::Con
 impl DebugTest_DebugScopeIteratorWithFunctionTemplate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugScopeIteratorWithFunctionTemplate_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -10335,37 +11667,59 @@ pub static DebugTest_DebugScopeIteratorWithFunctionTemplate_Test_test_info_: rt:
 
 pub unsafe fn start_DebugTest_DebugScopeIteratorWithFunctionTemplate_Test_test_info_() {
     *DebugTest_DebugScopeIteratorWithFunctionTemplate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c368);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugScopeIteratorWithFunctionTemplate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3291);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3291), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3291), unique_ptr_c368::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugScopeIteratorWithFunctionTemplate_Test>>(TestFactoryImpl::<DebugTest_DebugScopeIteratorWithFunctionTemplate_Test>::internal_new_165e1());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugScopeIteratorWithFunctionTemplate".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3291,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3291,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3291,
+            ),
+            unique_ptr_c368::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugScopeIteratorWithFunctionTemplate_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugScopeIteratorWithFunctionTemplate_Test>::internal_new_165e1(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugScopeIteratorWithFunctionTemplate_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakWithoutJS_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10400,9 +11754,7 @@ pub static DebugTest_DebugBreakWithoutJS_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakWithoutJS_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakWithoutJS_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -10459,31 +11811,54 @@ pub static DebugTest_DebugBreakWithoutJS_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_DebugBreakWithoutJS_Test_test_info_() {
     *DebugTest_DebugBreakWithoutJS_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7683);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakWithoutJS".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3304);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3304), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3304), unique_ptr_7683::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakWithoutJS_Test>>(TestFactoryImpl::<DebugTest_DebugBreakWithoutJS_Test>::internal_new_bc336());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakWithoutJS".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3304,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3304,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3304,
+            ),
+            unique_ptr_7683::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakWithoutJS_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugBreakWithoutJS_Test,
+                >::internal_new_bc336(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakWithoutJS_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test to ensure that JavaScript code keeps running while the debug break
@@ -10491,7 +11866,7 @@ impl DebugTest_DebugBreakWithoutJS_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DisableBreak_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10525,9 +11900,7 @@ pub static DebugTest_DisableBreak_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_D
 impl DebugTest_DisableBreak_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DisableBreak_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test to ensure that JavaScript code keeps running while the debug break
         // through the stack limit flag is set but breaks are disabled.
@@ -10600,37 +11973,60 @@ pub static DebugTest_DisableBreak_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_DebugTest_DisableBreak_Test_test_info_() {
     *DebugTest_DisableBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6b4);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DisableBreak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3338);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3338), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3338), unique_ptr_f6b4::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DisableBreak_Test>>(TestFactoryImpl::<DebugTest_DisableBreak_Test>::internal_new_12e05());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DisableBreak".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3338,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3338,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3338,
+            ),
+            unique_ptr_f6b4::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DisableBreak_Test>>(TestFactoryImpl::<
+                    DebugTest_DisableBreak_Test,
+                >::internal_new_12e05(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DisableBreak_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DisableDebuggerStatement_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10665,9 +12061,7 @@ pub static DebugTest_DisableDebuggerStatement_Test_VTABLE: rt::Const<(
 impl DebugTest_DisableDebuggerStatement_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DisableDebuggerStatement_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -10701,32 +12095,55 @@ impl DebugTest_DisableDebuggerStatement_Test {
 pub static DebugTest_DisableDebuggerStatement_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DisableDebuggerStatement_Test_test_info_() {
-    *DebugTest_DisableDebuggerStatement_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_a88d_fa88d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DisableDebuggerStatement".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3379);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3379), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3379), __Cr_unique_ptr_a88d_fa88d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DisableDebuggerStatement_Test>>(TestFactoryImpl::<DebugTest_DisableDebuggerStatement_Test>::internal_new_dab52());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DisableDebuggerStatement_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_a88d_fa88d);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DisableDebuggerStatement".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        3379,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    3379,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    3379,
+                ),
+                __Cr_unique_ptr_a88d_fa88d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DisableDebuggerStatement_Test>>(
+                        TestFactoryImpl::<DebugTest_DisableDebuggerStatement_Test>::internal_new_dab52(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DisableDebuggerStatement_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static kSimpleExtensionSource: rt::Global<*const i8> =
@@ -10737,7 +12154,7 @@ pub static kSimpleExtensionSource: rt::Global<*const i8> =
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_NoBreakWhenBootstrapping_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10772,9 +12189,7 @@ pub static DebugTest_NoBreakWhenBootstrapping_Test_VTABLE: rt::Const<(
 impl DebugTest_NoBreakWhenBootstrapping_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_NoBreakWhenBootstrapping_Test_VTABLE.0.0.slots as *const rt::Table;
         // http://crbug.com/28933
@@ -10782,7 +12197,9 @@ impl DebugTest_NoBreakWhenBootstrapping_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Register a debug event listener which sets the break flag and counts.
         let mut delegate = DebugEventCounter::new();
@@ -10826,38 +12243,61 @@ impl DebugTest_NoBreakWhenBootstrapping_Test {
 pub static DebugTest_NoBreakWhenBootstrapping_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_NoBreakWhenBootstrapping_Test_test_info_() {
-    *DebugTest_NoBreakWhenBootstrapping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4c0d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"NoBreakWhenBootstrapping".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3406);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3406), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3406), unique_ptr_4c0d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoBreakWhenBootstrapping_Test>>(TestFactoryImpl::<DebugTest_NoBreakWhenBootstrapping_Test>::internal_new_36b13());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_NoBreakWhenBootstrapping_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4c0d);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"NoBreakWhenBootstrapping".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        3406,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    3406,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    3406,
+                ),
+                unique_ptr_4c0d::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoBreakWhenBootstrapping_Test>>(
+                        TestFactoryImpl::<DebugTest_NoBreakWhenBootstrapping_Test>::internal_new_36b13(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_NoBreakWhenBootstrapping_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_SetDebugEventListenerOnUninitializedVM_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10894,18 +12334,18 @@ pub static DebugTest_SetDebugEventListenerOnUninitializedVM_Test_VTABLE: rt::Con
 impl DebugTest_SetDebugEventListenerOnUninitializedVM_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_SetDebugEventListenerOnUninitializedVM_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_TestWithPlatform::v8_isolate(
-            this as *const WithIsolateMixin_TestWithPlatform,
+        let _scope = rt::scoped(HandleScope::new(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
         )));
-        EnableDebugger(WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform));
+        EnableDebugger(<WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        ));
     }
 }
 
@@ -10914,31 +12354,53 @@ pub static DebugTest_SetDebugEventListenerOnUninitializedVM_Test_test_info_: rt:
 
 pub unsafe fn start_DebugTest_SetDebugEventListenerOnUninitializedVM_Test_test_info_() {
     *DebugTest_SetDebugEventListenerOnUninitializedVM_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_52e1_052e1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SetDebugEventListenerOnUninitializedVM".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3435);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3435), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3435), __Cr_unique_ptr_52e1_052e1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SetDebugEventListenerOnUninitializedVM_Test>>(TestFactoryImpl::<DebugTest_SetDebugEventListenerOnUninitializedVM_Test>::internal_new_649cd());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SetDebugEventListenerOnUninitializedVM".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3435,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3435,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3435,
+            ),
+            __Cr_unique_ptr_52e1_052e1::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SetDebugEventListenerOnUninitializedVM_Test>>(
+                    TestFactoryImpl::<DebugTest_SetDebugEventListenerOnUninitializedVM_Test>::internal_new_649cd(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_SetDebugEventListenerOnUninitializedVM_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that clearing the debug event listener actually clears all break points
@@ -10946,7 +12408,7 @@ impl DebugTest_SetDebugEventListenerOnUninitializedVM_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebuggerUnload_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -10980,9 +12442,7 @@ pub static DebugTest_DebuggerUnload_Test_VTABLE: rt::Const<(rt::VTable<DebugTest
 impl DebugTest_DebuggerUnload_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebuggerUnload_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that clearing the debug event listener actually clears all break points
@@ -11048,31 +12508,54 @@ pub static DebugTest_DebuggerUnload_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_DebugTest_DebuggerUnload_Test_test_info_() {
     *DebugTest_DebuggerUnload_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e8c);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebuggerUnload".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3442);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3442), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3442), unique_ptr_2e8c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebuggerUnload_Test>>(TestFactoryImpl::<DebugTest_DebuggerUnload_Test>::internal_new_0a53f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebuggerUnload".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3442,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3442,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3442,
+            ),
+            unique_ptr_2e8c::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebuggerUnload_Test>>(TestFactoryImpl::<
+                    DebugTest_DebuggerUnload_Test,
+                >::internal_new_0a53f(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebuggerUnload_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static event_listener_hit_count: rt::Global<i32> = rt::Global::new(0);
@@ -11080,7 +12563,7 @@ pub static event_listener_hit_count: rt::Global<i32> = rt::Global::new(0);
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugScriptLineEndsAreAscending_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -11116,9 +12599,7 @@ pub static DebugTest_DebugScriptLineEndsAreAscending_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugScriptLineEndsAreAscending_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugScriptLineEndsAreAscending_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -11155,11 +12636,8 @@ impl DebugTest_DebugScriptLineEndsAreAscending_Test {
             script_source,
             &raw mut origin1,
         ));
-        let debug = crate::src::execution::isolate::Isolate::debug(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let debug =
+            crate::src::execution::isolate::Isolate::debug(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let instances = Debug::GetLoadedScripts(debug);
         let instances_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
             instances.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
@@ -11169,21 +12647,17 @@ impl DebugTest_DebugScriptLineEndsAreAscending_Test {
         for i in 0..instances_len {
             let new_script = DirectHandle::<crate::src::objects::script::Script>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<crate::src::objects::script::Script>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_get_u32_const_e54c5(
                         instances.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
                 ),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             crate::src::objects::script::Script::InitLineEnds(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 new_script,
             );
             let ends = internal_Cast_T_SourceLocation_520_7b03b::<internal_Union_e13b5<Smi, FixedArray>, FixedArray>(
@@ -11199,10 +12673,12 @@ impl DebugTest_DebugScriptLineEndsAreAscending_Test {
             rt::check!(_cmp, V8_Fatal, c"ends_len > 0");
             let mut prev_end: i32 = -1;
             for j in 0..ends_len {
-                let curr_end = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    ends.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                    j,
-                ));
+                let curr_end = Smi::ToInt(
+                    <TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>>::internal_get_u32_const_e54c5(
+                        ends.op_arrow() as *const TaggedArrayBase<FixedArray, crate::src::objects::objects::Object>,
+                        j,
+                    ),
+                );
                 let _cmp = CmpGTImpl_i32_i32(curr_end, prev_end);
                 rt::check!(_cmp, V8_Fatal, c"curr_end > prev_end");
                 prev_end = curr_end;
@@ -11215,31 +12691,53 @@ pub static DebugTest_DebugScriptLineEndsAreAscending_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DebugTest_DebugScriptLineEndsAreAscending_Test_test_info_() {
     *DebugTest_DebugScriptLineEndsAreAscending_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a4ca_da4ca);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugScriptLineEndsAreAscending".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3497);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3497), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3497), __Cr_unique_ptr_a4ca_da4ca::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugScriptLineEndsAreAscending_Test>>(TestFactoryImpl::<DebugTest_DebugScriptLineEndsAreAscending_Test>::internal_new_5209c());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugScriptLineEndsAreAscending".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3497,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3497,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3497,
+            ),
+            __Cr_unique_ptr_a4ca_da4ca::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugScriptLineEndsAreAscending_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugScriptLineEndsAreAscending_Test>::internal_new_5209c(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugScriptLineEndsAreAscending_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static expected_context_global: rt::Global<Global<Context>> = rt::Global::zeroed();
@@ -11402,7 +12900,7 @@ impl ContextCheckEventListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_ContextData_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -11436,9 +12934,7 @@ pub static DebugTest_ContextData_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_Co
 impl DebugTest_ContextData_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_ContextData_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test which creates two contexts and sets different embedder data on each.
         // Checks that this data is set correctly and that when the debug event
@@ -11446,7 +12942,9 @@ impl DebugTest_ContextData_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         // Create two contexts.
         let global_template = Local::<ObjectTemplate>::new();
@@ -11584,31 +13082,54 @@ pub static DebugTest_ContextData_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_DebugTest_ContextData_Test_test_info_() {
     *DebugTest_ContextData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5986);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"ContextData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3585);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3585), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3585), unique_ptr_5986::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_ContextData_Test>>(TestFactoryImpl::<DebugTest_ContextData_Test>::internal_new_a1a2f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"ContextData".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3585,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3585,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3585,
+            ),
+            unique_ptr_5986::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_ContextData_Test>>(TestFactoryImpl::<
+                    DebugTest_ContextData_Test,
+                >::internal_new_a1a2f(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_ContextData_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test which creates a context and sets embedder data on it. Checks that this
@@ -11618,7 +13139,7 @@ impl DebugTest_ContextData_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_EvalContextData_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -11652,9 +13173,7 @@ pub static DebugTest_EvalContextData_Test_VTABLE: rt::Const<(rt::VTable<DebugTes
 impl DebugTest_EvalContextData_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_EvalContextData_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test which creates a context and sets embedder data on it. Checks that this
@@ -11664,7 +13183,9 @@ impl DebugTest_EvalContextData_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(isolate));
         let global_template = Local::<ObjectTemplate>::new();
         let context_1 = Context::New(
@@ -11743,31 +13264,54 @@ pub static DebugTest_EvalContextData_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_DebugTest_EvalContextData_Test_test_info_() {
     *DebugTest_EvalContextData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17d7);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"EvalContextData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3657);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3657), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3657), unique_ptr_17d7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_EvalContextData_Test>>(TestFactoryImpl::<DebugTest_EvalContextData_Test>::internal_new_29d1a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"EvalContextData".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3657,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3657,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3657,
+            ),
+            unique_ptr_17d7::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_EvalContextData_Test>>(TestFactoryImpl::<
+                    DebugTest_EvalContextData_Test,
+                >::internal_new_29d1a(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_EvalContextData_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Debug event listener which counts script compiled events.
@@ -11878,7 +13422,7 @@ impl ScriptCompiledDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -11915,9 +13459,7 @@ pub static DebugTest_AfterCompileEventWhenEventListenerIsReset_Test_VTABLE: rt::
 impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_AfterCompileEventWhenEventListenerIsReset_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that after compile event is sent as many times as there are scripts
@@ -11971,31 +13513,53 @@ pub static DebugTest_AfterCompileEventWhenEventListenerIsReset_Test_test_info_: 
 
 pub unsafe fn start_DebugTest_AfterCompileEventWhenEventListenerIsReset_Test_test_info_() {
     *DebugTest_AfterCompileEventWhenEventListenerIsReset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4700);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"AfterCompileEventWhenEventListenerIsReset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3719);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3719), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3719), unique_ptr_4700::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_AfterCompileEventWhenEventListenerIsReset_Test>>(TestFactoryImpl::<DebugTest_AfterCompileEventWhenEventListenerIsReset_Test>::internal_new_f7a2a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"AfterCompileEventWhenEventListenerIsReset".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3719,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3719,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3719,
+            ),
+            unique_ptr_4700::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_AfterCompileEventWhenEventListenerIsReset_Test>>(
+                    TestFactoryImpl::<DebugTest_AfterCompileEventWhenEventListenerIsReset_Test>::internal_new_f7a2a(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Tests that syntax error event is sent as many times as there are scripts
@@ -12003,7 +13567,7 @@ impl DebugTest_AfterCompileEventWhenEventListenerIsReset_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_SyntaxErrorEventOnSyntaxException_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -12039,9 +13603,7 @@ pub static DebugTest_SyntaxErrorEventOnSyntaxException_Test_VTABLE: rt::Const<(
 impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_SyntaxErrorEventOnSyntaxException_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that syntax error event is sent as many times as there are scripts
@@ -12126,31 +13688,53 @@ pub static DebugTest_SyntaxErrorEventOnSyntaxException_Test_test_info_: rt::Late
 
 pub unsafe fn start_DebugTest_SyntaxErrorEventOnSyntaxException_Test_test_info_() {
     *DebugTest_SyntaxErrorEventOnSyntaxException_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_88be);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SyntaxErrorEventOnSyntaxException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3750);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3750), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3750), unique_ptr_88be::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SyntaxErrorEventOnSyntaxException_Test>>(TestFactoryImpl::<DebugTest_SyntaxErrorEventOnSyntaxException_Test>::internal_new_f9624());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SyntaxErrorEventOnSyntaxException".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3750,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3750,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3750,
+            ),
+            unique_ptr_88be::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SyntaxErrorEventOnSyntaxException_Test>>(
+                    TestFactoryImpl::<DebugTest_SyntaxErrorEventOnSyntaxException_Test>::internal_new_f9624(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_SyntaxErrorEventOnSyntaxException_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -12338,11 +13922,11 @@ pub static DebugUninitializedTest_NoBreakOnStackOverflow_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugUninitializedTest_NoBreakOnStackOverflow_Test_test_info_() {
     *DebugUninitializedTest_NoBreakOnStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a771);
-        string::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoBreakOnStackOverflow".as_ptr(),
@@ -12352,7 +13936,7 @@ pub unsafe fn start_DebugUninitializedTest_NoBreakOnStackOverflow_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12474,11 +14058,11 @@ pub static DebugUninitializedTest_NoBreakOnStackOverflowMaglev_Test_test_info_: 
 
 pub unsafe fn start_DebugUninitializedTest_NoBreakOnStackOverflowMaglev_Test_test_info_() {
     *DebugUninitializedTest_NoBreakOnStackOverflowMaglev_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f190);
-        string::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoBreakOnStackOverflowMaglev".as_ptr(),
@@ -12488,7 +14072,7 @@ pub unsafe fn start_DebugUninitializedTest_NoBreakOnStackOverflowMaglev_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12610,11 +14194,11 @@ pub static DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test_test_info_
 
 pub unsafe fn start_DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test_test_info_() {
     *DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_033b);
-        string::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoBreakOnStackOverflowTurbofan".as_ptr(),
@@ -12624,7 +14208,7 @@ pub unsafe fn start_DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12667,7 +14251,7 @@ impl DebugUninitializedTest_NoBreakOnStackOverflowTurbofan_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakEventWhenEventListenerIsReset_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -12703,9 +14287,7 @@ pub static DebugTest_BreakEventWhenEventListenerIsReset_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakEventWhenEventListenerIsReset_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakEventWhenEventListenerIsReset_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that break event is sent when event listener is reset.
@@ -12763,38 +14345,60 @@ pub static DebugTest_BreakEventWhenEventListenerIsReset_Test_test_info_: rt::Lat
 
 pub unsafe fn start_DebugTest_BreakEventWhenEventListenerIsReset_Test_test_info_() {
     *DebugTest_BreakEventWhenEventListenerIsReset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8356);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakEventWhenEventListenerIsReset".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3899);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3899), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3899), unique_ptr_8356::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakEventWhenEventListenerIsReset_Test>>(TestFactoryImpl::<DebugTest_BreakEventWhenEventListenerIsReset_Test>::internal_new_74b52());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakEventWhenEventListenerIsReset".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3899,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3899,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3899,
+            ),
+            unique_ptr_8356::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakEventWhenEventListenerIsReset_Test>>(
+                    TestFactoryImpl::<DebugTest_BreakEventWhenEventListenerIsReset_Test>::internal_new_74b52(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakEventWhenEventListenerIsReset_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Tests that script is reported as compiled when bound to context.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_AfterCompileEventOnBindToContext_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -12830,9 +14434,7 @@ pub static DebugTest_AfterCompileEventOnBindToContext_Test_VTABLE: rt::Const<(
 impl DebugTest_AfterCompileEventOnBindToContext_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_AfterCompileEventOnBindToContext_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that script is reported as compiled when bound to context.
@@ -12880,31 +14482,53 @@ pub static DebugTest_AfterCompileEventOnBindToContext_Test_test_info_: rt::Late<
 
 pub unsafe fn start_DebugTest_AfterCompileEventOnBindToContext_Test_test_info_() {
     *DebugTest_AfterCompileEventOnBindToContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4eea);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"AfterCompileEventOnBindToContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3928);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3928), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3928), unique_ptr_4eea::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_AfterCompileEventOnBindToContext_Test>>(TestFactoryImpl::<DebugTest_AfterCompileEventOnBindToContext_Test>::internal_new_d4c40());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"AfterCompileEventOnBindToContext".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3928,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3928,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3928,
+            ),
+            unique_ptr_4eea::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_AfterCompileEventOnBindToContext_Test>>(
+                    TestFactoryImpl::<DebugTest_AfterCompileEventOnBindToContext_Test>::internal_new_d4c40(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_AfterCompileEventOnBindToContext_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that if DebugBreak is forced it is ignored when code from
@@ -12912,7 +14536,7 @@ impl DebugTest_AfterCompileEventOnBindToContext_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -12949,9 +14573,7 @@ pub static DebugTest_NoDebugBreakInAfterCompileEventListener_Test_VTABLE: rt::Co
 impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_NoDebugBreakInAfterCompileEventListener_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that if DebugBreak is forced it is ignored when code from
@@ -13003,38 +14625,60 @@ pub static DebugTest_NoDebugBreakInAfterCompileEventListener_Test_test_info_: rt
 
 pub unsafe fn start_DebugTest_NoDebugBreakInAfterCompileEventListener_Test_test_info_() {
     *DebugTest_NoDebugBreakInAfterCompileEventListener_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_97d5);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"NoDebugBreakInAfterCompileEventListener".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3950);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3950), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3950), unique_ptr_97d5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoDebugBreakInAfterCompileEventListener_Test>>(TestFactoryImpl::<DebugTest_NoDebugBreakInAfterCompileEventListener_Test>::internal_new_dc31e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"NoDebugBreakInAfterCompileEventListener".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3950,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3950,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3950,
+            ),
+            unique_ptr_97d5::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoDebugBreakInAfterCompileEventListener_Test>>(
+                    TestFactoryImpl::<DebugTest_NoDebugBreakInAfterCompileEventListener_Test>::internal_new_dc31e(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_NoDebugBreakInAfterCompileEventListener_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that the debug break flag works with function.apply.
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_RepeatDebugBreak_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13068,9 +14712,7 @@ pub static DebugTest_RepeatDebugBreak_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_RepeatDebugBreak_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_RepeatDebugBreak_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that the debug break flag works with function.apply.
@@ -13117,31 +14759,54 @@ pub static DebugTest_RepeatDebugBreak_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_RepeatDebugBreak_Test_test_info_() {
     *DebugTest_RepeatDebugBreak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5006);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"RepeatDebugBreak".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 3981);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3981), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 3981), unique_ptr_5006::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_RepeatDebugBreak_Test>>(TestFactoryImpl::<DebugTest_RepeatDebugBreak_Test>::internal_new_f0704());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"RepeatDebugBreak".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    3981,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3981,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                3981,
+            ),
+            unique_ptr_5006::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_RepeatDebugBreak_Test>>(TestFactoryImpl::<
+                    DebugTest_RepeatDebugBreak_Test,
+                >::internal_new_f0704(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_RepeatDebugBreak_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Test that setting the terminate execution flag during debug break processing.
@@ -13155,7 +14820,7 @@ pub unsafe fn TestDebugBreakInLoop(loop_head: *const i8, loop_bodies: *mut *cons
 
             rt::local!(buffer, __Cr_array_b7f31<i8, 1024>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(buffer),
                 c"function f() {%s%s%s}".as_ptr(),
                 rt::va!(loop_head, *loop_bodies.offset(i as isize), loop_tail),
             );
@@ -13237,7 +14902,7 @@ pub unsafe fn DebugBreakLoop(loop_header: *const i8, loop_bodies: *mut *const i8
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInWhileTrue1_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13272,9 +14937,7 @@ pub static DebugTest_DebugBreakInWhileTrue1_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInWhileTrue1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInWhileTrue1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13288,37 +14951,61 @@ pub static DebugTest_DebugBreakInWhileTrue1_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_DebugBreakInWhileTrue1_Test_test_info_() {
     *DebugTest_DebugBreakInWhileTrue1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5603);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInWhileTrue1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4095);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4095), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4095), unique_ptr_5603::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileTrue1_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInWhileTrue1_Test>::internal_new_b2d5f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInWhileTrue1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4095,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4095,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4095,
+            ),
+            unique_ptr_5603::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileTrue1_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugBreakInWhileTrue1_Test,
+                    >::internal_new_b2d5f(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInWhileTrue1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInWhileTrue2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13353,9 +15040,7 @@ pub static DebugTest_DebugBreakInWhileTrue2_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInWhileTrue2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInWhileTrue2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13369,37 +15054,61 @@ pub static DebugTest_DebugBreakInWhileTrue2_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_DebugBreakInWhileTrue2_Test_test_info_() {
     *DebugTest_DebugBreakInWhileTrue2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_89f1_d89f1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInWhileTrue2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4099);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4099), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4099), __Cr_unique_ptr_89f1_d89f1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileTrue2_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInWhileTrue2_Test>::internal_new_78389());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInWhileTrue2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4099,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4099,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4099,
+            ),
+            __Cr_unique_ptr_89f1_d89f1::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileTrue2_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugBreakInWhileTrue2_Test,
+                    >::internal_new_78389(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInWhileTrue2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInWhileCondition1_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13434,9 +15143,7 @@ pub static DebugTest_DebugBreakInWhileCondition1_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInWhileCondition1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInWhileCondition1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13450,37 +15157,59 @@ pub static DebugTest_DebugBreakInWhileCondition1_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_DebugBreakInWhileCondition1_Test_test_info_() {
     *DebugTest_DebugBreakInWhileCondition1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0270);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInWhileCondition1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4103);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4103), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4103), unique_ptr_0270::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileCondition1_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInWhileCondition1_Test>::internal_new_e753f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInWhileCondition1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4103,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4103,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4103,
+            ),
+            unique_ptr_0270::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileCondition1_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugBreakInWhileCondition1_Test>::internal_new_e753f(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInWhileCondition1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInWhileCondition2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13515,9 +15244,7 @@ pub static DebugTest_DebugBreakInWhileCondition2_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInWhileCondition2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInWhileCondition2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13531,37 +15258,59 @@ pub static DebugTest_DebugBreakInWhileCondition2_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_DebugBreakInWhileCondition2_Test_test_info_() {
     *DebugTest_DebugBreakInWhileCondition2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_140a);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInWhileCondition2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4107);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4107), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4107), unique_ptr_140a::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileCondition2_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInWhileCondition2_Test>::internal_new_4c6f2());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInWhileCondition2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4107,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4107,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4107,
+            ),
+            unique_ptr_140a::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInWhileCondition2_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugBreakInWhileCondition2_Test>::internal_new_4c6f2(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInWhileCondition2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInDoWhileTrue1_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13596,9 +15345,7 @@ pub static DebugTest_DebugBreakInDoWhileTrue1_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInDoWhileTrue1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInDoWhileTrue1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13611,38 +15358,61 @@ impl DebugTest_DebugBreakInDoWhileTrue1_Test {
 pub static DebugTest_DebugBreakInDoWhileTrue1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugBreakInDoWhileTrue1_Test_test_info_() {
-    *DebugTest_DebugBreakInDoWhileTrue1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_ced9_1ced9);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInDoWhileTrue1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4111);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4111), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4111), __Cr_unique_ptr_ced9_1ced9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileTrue1_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInDoWhileTrue1_Test>::internal_new_20ff4());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugBreakInDoWhileTrue1_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_ced9_1ced9);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugBreakInDoWhileTrue1".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        4111,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4111,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4111,
+                ),
+                __Cr_unique_ptr_ced9_1ced9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileTrue1_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugBreakInDoWhileTrue1_Test>::internal_new_20ff4(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugBreakInDoWhileTrue1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInDoWhileTrue2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13677,9 +15447,7 @@ pub static DebugTest_DebugBreakInDoWhileTrue2_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInDoWhileTrue2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInDoWhileTrue2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13692,38 +15460,61 @@ impl DebugTest_DebugBreakInDoWhileTrue2_Test {
 pub static DebugTest_DebugBreakInDoWhileTrue2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugBreakInDoWhileTrue2_Test_test_info_() {
-    *DebugTest_DebugBreakInDoWhileTrue2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_c851);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInDoWhileTrue2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4115);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4115), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4115), unique_ptr_c851::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileTrue2_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInDoWhileTrue2_Test>::internal_new_2a8ab());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugBreakInDoWhileTrue2_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_c851);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugBreakInDoWhileTrue2".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        4115,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4115,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4115,
+                ),
+                unique_ptr_c851::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileTrue2_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugBreakInDoWhileTrue2_Test>::internal_new_2a8ab(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugBreakInDoWhileTrue2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInDoWhileCondition1_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13758,9 +15549,7 @@ pub static DebugTest_DebugBreakInDoWhileCondition1_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInDoWhileCondition1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInDoWhileCondition1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13774,37 +15563,59 @@ pub static DebugTest_DebugBreakInDoWhileCondition1_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_DebugBreakInDoWhileCondition1_Test_test_info_() {
     *DebugTest_DebugBreakInDoWhileCondition1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c676_fc676);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInDoWhileCondition1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4119);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4119), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4119), __Cr_unique_ptr_c676_fc676::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileCondition1_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInDoWhileCondition1_Test>::internal_new_49019());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInDoWhileCondition1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4119,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4119,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4119,
+            ),
+            __Cr_unique_ptr_c676_fc676::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileCondition1_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugBreakInDoWhileCondition1_Test>::internal_new_49019(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInDoWhileCondition1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInDoWhileCondition2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13839,9 +15650,7 @@ pub static DebugTest_DebugBreakInDoWhileCondition2_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInDoWhileCondition2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInDoWhileCondition2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13855,37 +15664,59 @@ pub static DebugTest_DebugBreakInDoWhileCondition2_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_DebugBreakInDoWhileCondition2_Test_test_info_() {
     *DebugTest_DebugBreakInDoWhileCondition2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_59aa_759aa);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInDoWhileCondition2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4123);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4123), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4123), __Cr_unique_ptr_59aa_759aa::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileCondition2_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInDoWhileCondition2_Test>::internal_new_cd1c2());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInDoWhileCondition2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4123,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4123,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4123,
+            ),
+            __Cr_unique_ptr_59aa_759aa::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInDoWhileCondition2_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugBreakInDoWhileCondition2_Test>::internal_new_cd1c2(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInDoWhileCondition2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInFor1_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13919,9 +15750,7 @@ pub static DebugTest_DebugBreakInFor1_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugBreakInFor1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInFor1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -13935,37 +15764,60 @@ pub static DebugTest_DebugBreakInFor1_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugBreakInFor1_Test_test_info_() {
     *DebugTest_DebugBreakInFor1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3bf8);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInFor1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4127);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4127), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4127), unique_ptr_3bf8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInFor1_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInFor1_Test>::internal_new_29c3a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInFor1".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4127,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4127,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4127,
+            ),
+            unique_ptr_3bf8::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInFor1_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugBreakInFor1_Test,
+                >::internal_new_29c3a(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInFor1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInFor2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -13999,9 +15851,7 @@ pub static DebugTest_DebugBreakInFor2_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugBreakInFor2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInFor2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14015,37 +15865,60 @@ pub static DebugTest_DebugBreakInFor2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugBreakInFor2_Test_test_info_() {
     *DebugTest_DebugBreakInFor2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d1fc);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInFor2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4131);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4131), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4131), unique_ptr_d1fc::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInFor2_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInFor2_Test>::internal_new_3efd9());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInFor2".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4131,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4131,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4131,
+            ),
+            unique_ptr_d1fc::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInFor2_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugBreakInFor2_Test,
+                >::internal_new_3efd9(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInFor2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInForCondition1_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -14080,9 +15953,7 @@ pub static DebugTest_DebugBreakInForCondition1_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInForCondition1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInForCondition1_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14095,38 +15966,61 @@ impl DebugTest_DebugBreakInForCondition1_Test {
 pub static DebugTest_DebugBreakInForCondition1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugBreakInForCondition1_Test_test_info_() {
-    *DebugTest_DebugBreakInForCondition1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_76e6);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInForCondition1".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4135);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4135), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4135), unique_ptr_76e6::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInForCondition1_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInForCondition1_Test>::internal_new_88422());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugBreakInForCondition1_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_76e6);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugBreakInForCondition1".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        4135,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4135,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4135,
+                ),
+                unique_ptr_76e6::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInForCondition1_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugBreakInForCondition1_Test>::internal_new_88422(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugBreakInForCondition1_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInForCondition2_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -14161,9 +16055,7 @@ pub static DebugTest_DebugBreakInForCondition2_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakInForCondition2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInForCondition2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14176,32 +16068,55 @@ impl DebugTest_DebugBreakInForCondition2_Test {
 pub static DebugTest_DebugBreakInForCondition2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugBreakInForCondition2_Test_test_info_() {
-    *DebugTest_DebugBreakInForCondition2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_3ac2);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInForCondition2".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4139);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4139), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4139), unique_ptr_3ac2::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInForCondition2_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInForCondition2_Test>::internal_new_2b8a7());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugBreakInForCondition2_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_3ac2);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugBreakInForCondition2".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        4139,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4139,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4139,
+                ),
+                unique_ptr_3ac2::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInForCondition2_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugBreakInForCondition2_Test>::internal_new_2b8a7(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugBreakInForCondition2_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -14322,7 +16237,7 @@ impl DebugBreakInlineListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakInline_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -14356,9 +16271,7 @@ pub static DebugTest_DebugBreakInline_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_DebugBreakInline_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakInline_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14395,31 +16308,54 @@ pub static DebugTest_DebugBreakInline_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_DebugBreakInline_Test_test_info_() {
     *DebugTest_DebugBreakInline_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e15);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakInline".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4163);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4163), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4163), unique_ptr_2e15::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInline_Test>>(TestFactoryImpl::<DebugTest_DebugBreakInline_Test>::internal_new_c9e5a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakInline".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4163,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4163,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4163,
+            ),
+            unique_ptr_2e15::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakInline_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugBreakInline_Test,
+                >::internal_new_c9e5a(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakInline_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn RunScriptInANewCFrame(source: *const i8) {
@@ -14433,7 +16369,7 @@ pub unsafe fn RunScriptInANewCFrame(source: *const i8) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_Regress131642_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -14467,9 +16403,7 @@ pub static DebugTest_Regress131642_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_
 impl DebugTest_Regress131642_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_Regress131642_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -14510,31 +16444,54 @@ pub static DebugTest_Regress131642_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DebugTest_Regress131642_Test_test_info_() {
     *DebugTest_Regress131642_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6d9f);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Regress131642".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4198);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4198), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4198), unique_ptr_6d9f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_Regress131642_Test>>(TestFactoryImpl::<DebugTest_Regress131642_Test>::internal_new_41456());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Regress131642".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4198,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4198,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4198,
+            ),
+            unique_ptr_6d9f::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_Regress131642_Test>>(TestFactoryImpl::<
+                    DebugTest_Regress131642_Test,
+                >::internal_new_41456(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_Regress131642_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -14643,7 +16600,7 @@ pub unsafe fn AddDebugBreak(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakStackTrace_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -14678,9 +16635,7 @@ pub static DebugTest_DebugBreakStackTrace_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakStackTrace_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakStackTrace_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -14733,31 +16688,55 @@ pub static DebugTest_DebugBreakStackTrace_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_DebugTest_DebugBreakStackTrace_Test_test_info_() {
     *DebugTest_DebugBreakStackTrace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5485);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakStackTrace".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4241);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4241), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4241), unique_ptr_5485::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakStackTrace_Test>>(TestFactoryImpl::<DebugTest_DebugBreakStackTrace_Test>::internal_new_53f60());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakStackTrace".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4241,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4241,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4241,
+            ),
+            unique_ptr_5485::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakStackTrace_Test>>(TestFactoryImpl::<
+                        DebugTest_DebugBreakStackTrace_Test,
+                    >::internal_new_53f60(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakStackTrace_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static terminate_requested_semaphore: rt::Global<Semaphore> = rt::Global::zeroed();
@@ -14944,7 +16923,7 @@ impl TerminationThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugBreakOffThreadTerminate_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -14979,9 +16958,7 @@ pub static DebugTest_DebugBreakOffThreadTerminate_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugBreakOffThreadTerminate_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugBreakOffThreadTerminate_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -15016,31 +16993,53 @@ pub static DebugTest_DebugBreakOffThreadTerminate_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_DebugBreakOffThreadTerminate_Test_test_info_() {
     *DebugTest_DebugBreakOffThreadTerminate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4b9);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugBreakOffThreadTerminate".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4301);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4301), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4301), unique_ptr_e4b9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakOffThreadTerminate_Test>>(TestFactoryImpl::<DebugTest_DebugBreakOffThreadTerminate_Test>::internal_new_9ada8());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugBreakOffThreadTerminate".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4301,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4301,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4301,
+            ),
+            unique_ptr_e4b9::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugBreakOffThreadTerminate_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugBreakOffThreadTerminate_Test>::internal_new_9ada8(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugBreakOffThreadTerminate_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// This tag value has been picked arbitrarily between 0 and
@@ -15370,7 +17369,7 @@ impl ArchiveRestoreThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugArchiveRestore_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -15405,9 +17404,7 @@ pub static DebugTest_DebugArchiveRestore_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugArchiveRestore_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugArchiveRestore_Test_VTABLE.0.0.slots as *const rt::Table;
         // TODO(416640819): This test switches threads using the same isolate while
@@ -15416,7 +17413,9 @@ impl DebugTest_DebugArchiveRestore_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let isolate = WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         // This test uses the multi-threaded model and v8::Locker, so the main
         // thread must exit the isolate before the test starts.
         Isolate::Exit(isolate);
@@ -15438,31 +17437,54 @@ pub static DebugTest_DebugArchiveRestore_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_DebugTest_DebugArchiveRestore_Test_test_info_() {
     *DebugTest_DebugArchiveRestore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d8a1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugArchiveRestore".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4486);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4486), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4486), unique_ptr_d8a1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugArchiveRestore_Test>>(TestFactoryImpl::<DebugTest_DebugArchiveRestore_Test>::internal_new_30886());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugArchiveRestore".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4486,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4486,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4486,
+            ),
+            unique_ptr_d8a1::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugArchiveRestore_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugArchiveRestore_Test,
+                >::internal_new_30886(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugArchiveRestore_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -15623,11 +17645,11 @@ pub static DebugUninitializedTest_Bug1511649UnlockerRestoreDebug_Test_test_info_
 
 pub unsafe fn start_DebugUninitializedTest_Bug1511649UnlockerRestoreDebug_Test_test_info_() {
     *DebugUninitializedTest_Bug1511649UnlockerRestoreDebug_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_520c);
-        string::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Bug1511649UnlockerRestoreDebug".as_ptr(),
@@ -15637,7 +17659,7 @@ pub unsafe fn start_DebugUninitializedTest_Bug1511649UnlockerRestoreDebug_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15796,7 +17818,7 @@ pub unsafe fn TryCatchWrappedThrowCallback(info: *const FunctionCallbackInfo<Val
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugPromiseInterceptedByTryCatch_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -15832,9 +17854,7 @@ pub static DebugTest_DebugPromiseInterceptedByTryCatch_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugPromiseInterceptedByTryCatch_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugPromiseInterceptedByTryCatch_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -15897,31 +17917,53 @@ pub static DebugTest_DebugPromiseInterceptedByTryCatch_Test_test_info_: rt::Late
 
 pub unsafe fn start_DebugTest_DebugPromiseInterceptedByTryCatch_Test_test_info_() {
     *DebugTest_DebugPromiseInterceptedByTryCatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_961e);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugPromiseInterceptedByTryCatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4574);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4574), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4574), unique_ptr_961e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugPromiseInterceptedByTryCatch_Test>>(TestFactoryImpl::<DebugTest_DebugPromiseInterceptedByTryCatch_Test>::internal_new_f8cff());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugPromiseInterceptedByTryCatch".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4574,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4574,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4574,
+            ),
+            unique_ptr_961e::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugPromiseInterceptedByTryCatch_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugPromiseInterceptedByTryCatch_Test>::internal_new_f8cff(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugPromiseInterceptedByTryCatch_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -16043,7 +18085,7 @@ impl NoInterruptsOnDebugEvent {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_NoInterruptsInDebugListener_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -16078,9 +18120,7 @@ pub static DebugTest_NoInterruptsInDebugListener_Test_VTABLE: rt::Const<(
 impl DebugTest_NoInterruptsInDebugListener_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_NoInterruptsInDebugListener_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16105,37 +18145,59 @@ pub static DebugTest_NoInterruptsInDebugListener_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_NoInterruptsInDebugListener_Test_test_info_() {
     *DebugTest_NoInterruptsInDebugListener_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7309);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"NoInterruptsInDebugListener".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4621);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4621), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4621), unique_ptr_7309::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoInterruptsInDebugListener_Test>>(TestFactoryImpl::<DebugTest_NoInterruptsInDebugListener_Test>::internal_new_ec46d());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"NoInterruptsInDebugListener".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4621,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4621,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4621,
+            ),
+            unique_ptr_7309::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoInterruptsInDebugListener_Test>>(
+                    TestFactoryImpl::<DebugTest_NoInterruptsInDebugListener_Test>::internal_new_ec46d(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_NoInterruptsInDebugListener_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_BreakLocationIterator_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -16170,9 +18232,7 @@ pub static DebugTest_BreakLocationIterator_Test_VTABLE: rt::Const<(
 impl DebugTest_BreakLocationIterator_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_BreakLocationIterator_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16274,37 +18334,61 @@ pub static DebugTest_BreakLocationIterator_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DebugTest_BreakLocationIterator_Test_test_info_() {
     *DebugTest_BreakLocationIterator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_86d5);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"BreakLocationIterator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4629);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4629), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4629), unique_ptr_86d5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_BreakLocationIterator_Test>>(TestFactoryImpl::<DebugTest_BreakLocationIterator_Test>::internal_new_d1b4f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"BreakLocationIterator".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4629,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4629,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4629,
+            ),
+            unique_ptr_86d5::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_BreakLocationIterator_Test>>(TestFactoryImpl::<
+                        DebugTest_BreakLocationIterator_Test,
+                    >::internal_new_d1b4f(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_BreakLocationIterator_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -16340,9 +18424,7 @@ pub static DebugTest_EnsureBreakInfoFailedSourcePositions_Test_VTABLE: rt::Const
 impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_EnsureBreakInfoFailedSourcePositions_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16479,31 +18561,53 @@ pub static DebugTest_EnsureBreakInfoFailedSourcePositions_Test_test_info_: rt::L
 
 pub unsafe fn start_DebugTest_EnsureBreakInfoFailedSourcePositions_Test_test_info_() {
     *DebugTest_EnsureBreakInfoFailedSourcePositions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5026);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"EnsureBreakInfoFailedSourcePositions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4675);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4675), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4675), unique_ptr_5026::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_EnsureBreakInfoFailedSourcePositions_Test>>(TestFactoryImpl::<DebugTest_EnsureBreakInfoFailedSourcePositions_Test>::internal_new_f7775());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"EnsureBreakInfoFailedSourcePositions".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4675,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4675,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4675,
+            ),
+            unique_ptr_5026::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_EnsureBreakInfoFailedSourcePositions_Test>>(
+                    TestFactoryImpl::<DebugTest_EnsureBreakInfoFailedSourcePositions_Test>::internal_new_f7775(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_EnsureBreakInfoFailedSourcePositions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -16631,7 +18735,7 @@ impl DebugStepOverFunctionWithCaughtExceptionListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugStepOverFunctionWithCaughtException_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -16668,9 +18772,7 @@ pub static DebugTest_DebugStepOverFunctionWithCaughtException_Test_VTABLE: rt::C
 impl DebugTest_DebugStepOverFunctionWithCaughtException_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugStepOverFunctionWithCaughtException_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -16703,31 +18805,53 @@ pub static DebugTest_DebugStepOverFunctionWithCaughtException_Test_test_info_: r
 
 pub unsafe fn start_DebugTest_DebugStepOverFunctionWithCaughtException_Test_test_info_() {
     *DebugTest_DebugStepOverFunctionWithCaughtException_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3277_e3277);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugStepOverFunctionWithCaughtException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4744);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4744), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4744), __Cr_unique_ptr_3277_e3277::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepOverFunctionWithCaughtException_Test>>(TestFactoryImpl::<DebugTest_DebugStepOverFunctionWithCaughtException_Test>::internal_new_18c5b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugStepOverFunctionWithCaughtException".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4744,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4744,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4744,
+            ),
+            __Cr_unique_ptr_3277_e3277::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugStepOverFunctionWithCaughtException_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugStepOverFunctionWithCaughtException_Test>::internal_new_18c5b(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugStepOverFunctionWithCaughtException_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static near_heap_limit_callback_called: rt::Global<bool> = rt::Global::new(false);
@@ -16833,11 +18957,11 @@ pub static DebugUninitializedTest_DebugSetOutOfMemoryListener_Test_test_info_: r
 
 pub unsafe fn start_DebugUninitializedTest_DebugSetOutOfMemoryListener_Test_test_info_() {
     *DebugUninitializedTest_DebugSetOutOfMemoryListener_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_58c5);
-        string::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DebugSetOutOfMemoryListener".as_ptr(),
@@ -16847,7 +18971,7 @@ pub unsafe fn start_DebugUninitializedTest_DebugSetOutOfMemoryListener_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16887,7 +19011,7 @@ impl DebugUninitializedTest_DebugSetOutOfMemoryListener_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCoverage_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -16921,9 +19045,7 @@ pub static DebugTest_DebugCoverage_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_
 impl DebugTest_DebugCoverage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_DebugCoverage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -17015,31 +19137,54 @@ pub static DebugTest_DebugCoverage_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DebugTest_DebugCoverage_Test_test_info_() {
     *DebugTest_DebugCoverage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_028e);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4795);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4795), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4795), unique_ptr_028e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCoverage_Test>>(TestFactoryImpl::<DebugTest_DebugCoverage_Test>::internal_new_bd4df());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCoverage".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4795,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4795,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4795,
+            ),
+            unique_ptr_028e::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCoverage_Test>>(TestFactoryImpl::<
+                    DebugTest_DebugCoverage_Test,
+                >::internal_new_bd4df(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCoverage_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn GetScriptDataAndDeleteCoverage(isolate: *mut Isolate) -> Coverage_ScriptData {
@@ -17053,7 +19198,7 @@ pub unsafe fn GetScriptDataAndDeleteCoverage(isolate: *mut Isolate) -> Coverage_
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCoverageWithCoverageOutOfScope_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -17089,9 +19234,7 @@ pub static DebugTest_DebugCoverageWithCoverageOutOfScope_Test_VTABLE: rt::Const<
 impl DebugTest_DebugCoverageWithCoverageOutOfScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCoverageWithCoverageOutOfScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17188,31 +19331,53 @@ pub static DebugTest_DebugCoverageWithCoverageOutOfScope_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugTest_DebugCoverageWithCoverageOutOfScope_Test_test_info_() {
     *DebugTest_DebugCoverageWithCoverageOutOfScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82b7);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCoverageWithCoverageOutOfScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4849);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4849), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4849), unique_ptr_82b7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCoverageWithCoverageOutOfScope_Test>>(TestFactoryImpl::<DebugTest_DebugCoverageWithCoverageOutOfScope_Test>::internal_new_4bf10());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCoverageWithCoverageOutOfScope".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4849,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4849,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4849,
+            ),
+            unique_ptr_82b7::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCoverageWithCoverageOutOfScope_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugCoverageWithCoverageOutOfScope_Test>::internal_new_4bf10(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCoverageWithCoverageOutOfScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn GetFunctionDataAndDeleteCoverage(isolate: *mut Isolate) -> Coverage_FunctionData {
@@ -17239,7 +19404,7 @@ pub unsafe fn GetFunctionDataAndDeleteCoverage(isolate: *mut Isolate) -> Coverag
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugCoverageWithScriptDataOutOfScope_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -17275,9 +19440,7 @@ pub static DebugTest_DebugCoverageWithScriptDataOutOfScope_Test_VTABLE: rt::Cons
 impl DebugTest_DebugCoverageWithScriptDataOutOfScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugCoverageWithScriptDataOutOfScope_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17312,37 +19475,59 @@ pub static DebugTest_DebugCoverageWithScriptDataOutOfScope_Test_test_info_: rt::
 
 pub unsafe fn start_DebugTest_DebugCoverageWithScriptDataOutOfScope_Test_test_info_() {
     *DebugTest_DebugCoverageWithScriptDataOutOfScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1867);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugCoverageWithScriptDataOutOfScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4919);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4919), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4919), unique_ptr_1867::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCoverageWithScriptDataOutOfScope_Test>>(TestFactoryImpl::<DebugTest_DebugCoverageWithScriptDataOutOfScope_Test>::internal_new_27b0a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugCoverageWithScriptDataOutOfScope".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4919,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4919,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4919,
+            ),
+            unique_ptr_1867::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugCoverageWithScriptDataOutOfScope_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugCoverageWithScriptDataOutOfScope_Test>::internal_new_27b0a(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugCoverageWithScriptDataOutOfScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -17379,9 +19564,7 @@ pub static DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test_VTABLE: rt:
 impl DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17435,37 +19618,61 @@ pub static DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test_test_info_:
 
 pub unsafe fn start_DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test_test_info_() {
     *DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8ef5);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugGetPossibleBreakpointsReturnLocations".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4939);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4939), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4939), unique_ptr_8ef5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test>>(TestFactoryImpl::<DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test>::internal_new_35cfc());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugGetPossibleBreakpointsReturnLocations".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4939,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4939,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4939,
+            ),
+            unique_ptr_8ef5::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test,
+                >::internal_new_35cfc());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugGetPossibleBreakpointsReturnLocations_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateNoSideEffect_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -17500,9 +19707,7 @@ pub static DebugTest_DebugEvaluateNoSideEffect_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugEvaluateNoSideEffect_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateNoSideEffect_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17518,9 +19723,7 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
         let _env = rt::guard(env);
         let _scope = rt::scoped(HandleScope::new(LocalContext::isolate(env)));
         EnableDebugger(LocalContext::isolate(env));
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let mut all_functions = vector_Handle_JSFunction::new();
         let _all_functions = rt::guard(&raw mut all_functions);
         {
@@ -17576,38 +19779,61 @@ impl DebugTest_DebugEvaluateNoSideEffect_Test {
 pub static DebugTest_DebugEvaluateNoSideEffect_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugEvaluateNoSideEffect_Test_test_info_() {
-    *DebugTest_DebugEvaluateNoSideEffect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, __Cr_unique_ptr_9782_f9782);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugEvaluateNoSideEffect".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4968);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4968), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4968), __Cr_unique_ptr_9782_f9782::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateNoSideEffect_Test>>(TestFactoryImpl::<DebugTest_DebugEvaluateNoSideEffect_Test>::internal_new_5af5e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugEvaluateNoSideEffect_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, __Cr_unique_ptr_9782_f9782);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugEvaluateNoSideEffect".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        4968,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4968,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    4968,
+                ),
+                __Cr_unique_ptr_9782_f9782::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateNoSideEffect_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugEvaluateNoSideEffect_Test>::internal_new_5af5e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugEvaluateNoSideEffect_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -17643,9 +19869,7 @@ pub static DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test_VTABLE: rt::Const
 impl DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17685,37 +19909,59 @@ pub static DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test_test_info_: rt::L
 
 pub unsafe fn start_DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test_test_info_() {
     *DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d65);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugEvaluateGlobalSharedCrossOrigin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 4997);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4997), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 4997), unique_ptr_1d65::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test>>(TestFactoryImpl::<DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test>::internal_new_31447());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugEvaluateGlobalSharedCrossOrigin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    4997,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4997,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                4997,
+            ),
+            unique_ptr_1d65::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test>::internal_new_31447(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugEvaluateGlobalSharedCrossOrigin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -17751,9 +19997,7 @@ pub static DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_VTABLE: rt::Const<
 impl DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -17787,31 +20031,53 @@ pub static DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_test_info_() {
     *DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cdb8);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugEvaluateLocalSharedCrossOrigin".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5011);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5011), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5011), unique_ptr_cdb8::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test>>(TestFactoryImpl::<DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test>::internal_new_106a9());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugEvaluateLocalSharedCrossOrigin".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5011,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5011,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5011,
+            ),
+            unique_ptr_cdb8::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test>::internal_new_106a9(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -17976,7 +20242,7 @@ impl DebugTest_DebugEvaluateLocalSharedCrossOrigin_Test_TestBody_BreakProgramDel
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateImportMetaInScript_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -18012,9 +20278,7 @@ pub static DebugTest_DebugEvaluateImportMetaInScript_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugEvaluateImportMetaInScript_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateImportMetaInScript_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -18048,31 +20312,53 @@ pub static DebugTest_DebugEvaluateImportMetaInScript_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DebugTest_DebugEvaluateImportMetaInScript_Test_test_info_() {
     *DebugTest_DebugEvaluateImportMetaInScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20f0);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugEvaluateImportMetaInScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5039);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5039), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5039), unique_ptr_20f0::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateImportMetaInScript_Test>>(TestFactoryImpl::<DebugTest_DebugEvaluateImportMetaInScript_Test>::internal_new_640f6());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugEvaluateImportMetaInScript".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5039,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5039,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5039,
+            ),
+            unique_ptr_20f0::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateImportMetaInScript_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugEvaluateImportMetaInScript_Test>::internal_new_640f6(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugEvaluateImportMetaInScript_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -18248,7 +20534,7 @@ pub unsafe fn UnexpectedModuleResolveCallback_plain(p0: usize, p1: usize, p2: us
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateImportMetaInModule_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -18284,9 +20570,7 @@ pub static DebugTest_DebugEvaluateImportMetaInModule_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugEvaluateImportMetaInModule_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateImportMetaInModule_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -18357,31 +20641,53 @@ pub static DebugTest_DebugEvaluateImportMetaInModule_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DebugTest_DebugEvaluateImportMetaInModule_Test_test_info_() {
     *DebugTest_DebugEvaluateImportMetaInModule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_adf5_badf5);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugEvaluateImportMetaInModule".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5077);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5077), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5077), __Cr_unique_ptr_adf5_badf5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateImportMetaInModule_Test>>(TestFactoryImpl::<DebugTest_DebugEvaluateImportMetaInModule_Test>::internal_new_e7dec());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugEvaluateImportMetaInModule".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5077,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5077,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5077,
+            ),
+            __Cr_unique_ptr_adf5_badf5::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateImportMetaInModule_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugEvaluateImportMetaInModule_Test>::internal_new_e7dec(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugEvaluateImportMetaInModule_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -18713,11 +21019,11 @@ pub static DebugUninitializedTest_LoadedAtStartupScripts_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugUninitializedTest_LoadedAtStartupScripts_Test_test_info_() {
     *DebugUninitializedTest_LoadedAtStartupScripts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_773c);
-        string::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugUninitializedTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LoadedAtStartupScripts".as_ptr(),
@@ -18727,7 +21033,7 @@ pub unsafe fn start_DebugUninitializedTest_LoadedAtStartupScripts_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18767,7 +21073,7 @@ impl DebugUninitializedTest_LoadedAtStartupScripts_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_SourceInfo_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -18801,9 +21107,7 @@ pub static DebugTest_SourceInfo_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_Sou
 impl DebugTest_SourceInfo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_SourceInfo_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -18839,9 +21143,7 @@ impl DebugTest_SourceInfo_Test {
                 ),
                 SourceLocation::CurrentIfDebug(),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         let script = ToApiHandle::<crate::src::debug::debug_interface::Script>(DirectHandle::<
             crate::src::objects::objects::Object,
@@ -19325,31 +21627,54 @@ pub static DebugTest_SourceInfo_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_DebugTest_SourceInfo_Test_test_info_() {
     *DebugTest_SourceInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2363);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SourceInfo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5176);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5176), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5176), unique_ptr_2363::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SourceInfo_Test>>(TestFactoryImpl::<DebugTest_SourceInfo_Test>::internal_new_b0497());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SourceInfo".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5176,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5176,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5176,
+            ),
+            unique_ptr_2363::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SourceInfo_Test>>(TestFactoryImpl::<
+                    DebugTest_SourceInfo_Test,
+                >::internal_new_b0497(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_SourceInfo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -19501,7 +21826,7 @@ impl SetBreakpointOnScriptCompiled {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_Regress517592_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -19535,9 +21860,7 @@ pub static DebugTest_Regress517592_Test_VTABLE: rt::Const<(rt::VTable<DebugTest_
 impl DebugTest_Regress517592_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) = &raw const DebugTest_Regress517592_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -19569,44 +21892,67 @@ pub static DebugTest_Regress517592_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_DebugTest_Regress517592_Test_test_info_() {
     *DebugTest_Regress517592_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c30d);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Regress517592".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5366);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5366), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5366), unique_ptr_c30d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_Regress517592_Test>>(TestFactoryImpl::<DebugTest_Regress517592_Test>::internal_new_71198());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"Regress517592".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5366,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5366,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5366,
+            ),
+            unique_ptr_c30d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_Regress517592_Test>>(TestFactoryImpl::<
+                    DebugTest_Regress517592_Test,
+                >::internal_new_71198(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_Regress517592_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
-pub unsafe fn FromString(ret: *mut string, isolate: *mut Isolate, str_: Local<String_>) {
+pub unsafe fn FromString(ret: *mut basic_string<i8>, isolate: *mut Isolate, str_: Local<String_>) {
     rt::local!(utf8, String__Utf8Value);
     String__Utf8Value::ctor(utf8, isolate, Local::<Value>::new_T_373::<String_>(str_));
     let _utf8 = rt::guard(utf8);
-    string::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateFields_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -19640,9 +21986,7 @@ pub static DebugTest_GetPrivateFields_Test_VTABLE: rt::Const<(rt::VTable<DebugTe
 impl DebugTest_GetPrivateFields_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateFields_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -19656,8 +22000,9 @@ impl DebugTest_GetPrivateFields_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let mut source = v8_str(
@@ -19687,7 +22032,7 @@ impl DebugTest_GetPrivateFields_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str = rt::guard(name_str);
             if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#field_number".as_ptr()) {
@@ -19731,7 +22076,7 @@ impl DebugTest_GetPrivateFields_Test {
         for i in 0..3i32 {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str_2 = rt::guard(name_str);
             if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#base_field_number".as_ptr()) {
@@ -19786,7 +22131,7 @@ impl DebugTest_GetPrivateFields_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str_3 = rt::guard(name_str);
             if op_eq_i8_char_traits_i8_allocator_i8(name_str, c"#field_number".as_ptr()) {
@@ -19816,37 +22161,60 @@ pub static DebugTest_GetPrivateFields_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_DebugTest_GetPrivateFields_Test_test_info_() {
     *DebugTest_GetPrivateFields_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4ca3_f4ca3);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GetPrivateFields".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5389);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5389), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5389), __Cr_unique_ptr_4ca3_f4ca3::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateFields_Test>>(TestFactoryImpl::<DebugTest_GetPrivateFields_Test>::internal_new_5905d());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GetPrivateFields".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5389,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5389,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5389,
+            ),
+            __Cr_unique_ptr_4ca3_f4ca3::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateFields_Test>>(TestFactoryImpl::<
+                    DebugTest_GetPrivateFields_Test,
+                >::internal_new_5905d(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_GetPrivateFields_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateMethodsAndAccessors_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -19881,9 +22249,7 @@ pub static DebugTest_GetPrivateMethodsAndAccessors_Test_VTABLE: rt::Const<(
 impl DebugTest_GetPrivateMethodsAndAccessors_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateMethodsAndAccessors_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -19897,8 +22263,9 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let mut source = v8_str(c"var X = class {\n  #method() { }\n  get #accessor() { }\n  set #accessor(val) { }\n  get #readOnly() { }\n  set #writeOnly(val) { }\n}\nvar x = new X()".as_ptr());
@@ -19949,7 +22316,7 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str = rt::guard(name_str);
             rt::check!(
@@ -20051,7 +22418,7 @@ impl DebugTest_GetPrivateMethodsAndAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str_2 = rt::guard(name_str);
             rt::check!(
@@ -20184,37 +22551,59 @@ pub static DebugTest_GetPrivateMethodsAndAccessors_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_GetPrivateMethodsAndAccessors_Test_test_info_() {
     *DebugTest_GetPrivateMethodsAndAccessors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efe3);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GetPrivateMethodsAndAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5486);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5486), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5486), unique_ptr_efe3::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateMethodsAndAccessors_Test>>(TestFactoryImpl::<DebugTest_GetPrivateMethodsAndAccessors_Test>::internal_new_27e80());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GetPrivateMethodsAndAccessors".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5486,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5486,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5486,
+            ),
+            unique_ptr_efe3::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateMethodsAndAccessors_Test>>(
+                    TestFactoryImpl::<DebugTest_GetPrivateMethodsAndAccessors_Test>::internal_new_27e80(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_GetPrivateMethodsAndAccessors_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -20250,9 +22639,7 @@ pub static DebugTest_GetPrivateStaticMethodsAndAccessors_Test_VTABLE: rt::Const<
 impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateStaticMethodsAndAccessors_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -20266,8 +22653,9 @@ impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let source = v8_str(c"var X = class {\n  static #staticMethod() { }\n  static get #staticAccessor() { }\n  static set #staticAccessor(val) { }\n  static get #staticReadOnly() { }\n  static set #staticWriteOnly(val) { }\n}\n".as_ptr());
@@ -20318,7 +22706,7 @@ impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str = rt::guard(name_str);
             rt::check!(
@@ -20383,37 +22771,59 @@ pub static DebugTest_GetPrivateStaticMethodsAndAccessors_Test_test_info_: rt::La
 
 pub unsafe fn start_DebugTest_GetPrivateStaticMethodsAndAccessors_Test_test_info_() {
     *DebugTest_GetPrivateStaticMethodsAndAccessors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d370);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GetPrivateStaticMethodsAndAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5651);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5651), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5651), unique_ptr_d370::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateStaticMethodsAndAccessors_Test>>(TestFactoryImpl::<DebugTest_GetPrivateStaticMethodsAndAccessors_Test>::internal_new_8dc77());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GetPrivateStaticMethodsAndAccessors".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5651,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5651,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5651,
+            ),
+            unique_ptr_d370::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateStaticMethodsAndAccessors_Test>>(
+                    TestFactoryImpl::<DebugTest_GetPrivateStaticMethodsAndAccessors_Test>::internal_new_8dc77(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_GetPrivateStaticMethodsAndAccessors_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -20450,9 +22860,7 @@ pub static DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test_VTABLE:
 impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -20467,8 +22875,9 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let source = v8_str(c"var X = class {\n  static #staticMethod() { }\n  static get #staticAccessor() { }\n  static set #staticAccessor(val) { }\n  static get #staticReadOnly() { }\n  static set #staticWriteOnly(val) { }\n  #method() { }\n  get #accessor() { }\n  set #accessor(val) { }\n  get #readOnly() { }\n  set #writeOnly(val) { }\n}\nvar x = new X()\n".as_ptr());
@@ -20519,7 +22928,7 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str = rt::guard(name_str);
             rt::check!(
@@ -20619,7 +23028,7 @@ impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str_2 = rt::guard(name_str);
             rt::check!(
@@ -20685,37 +23094,61 @@ pub static DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test_test_in
 
 pub unsafe fn start_DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test_test_info_() {
     *DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b478);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GetPrivateStaticAndInstanceMethodsAndAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5716);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5716), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5716), unique_ptr_b478::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test>>(TestFactoryImpl::<DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test>::internal_new_108a0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GetPrivateStaticAndInstanceMethodsAndAccessors".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    5716,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5716,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                5716,
+            ),
+            unique_ptr_b478::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test,
+                >::internal_new_108a0());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_GetPrivateStaticAndInstanceMethodsAndAccessors_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateAutoAccessors_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -20750,9 +23183,7 @@ pub static DebugTest_GetPrivateAutoAccessors_Test_VTABLE: rt::Const<(
 impl DebugTest_GetPrivateAutoAccessors_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateAutoAccessors_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -20767,8 +23198,9 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let source = v8_str(c"var Y = class {\n  static accessor #static_base_field = 4;\n  accessor #base_field = 3;\n}\nvar X = class extends Y{\n  static accessor #static_field = 2\n;  accessor #field = 1;\n}\nvar y = new Y();\nvar x = new X();".as_ptr());
@@ -20799,7 +23231,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(
                 name_str,
                 v8_isolate,
@@ -20833,7 +23265,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(
                 name_str,
                 v8_isolate,
@@ -20886,7 +23318,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(
                 name_str,
                 v8_isolate,
@@ -20920,7 +23352,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(
                 name_str,
                 v8_isolate,
@@ -20973,7 +23405,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(
                 name_str,
                 v8_isolate,
@@ -21007,7 +23439,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             c"names[0]->IsString()"
         );
         {
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(
                 name_str,
                 v8_isolate,
@@ -21059,7 +23491,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str_7 = rt::guard(name_str);
             let _cmp = CmpEQImpl_string_ref_const_i8_ptr(name_str, c".accessor-storage-1".as_ptr());
@@ -21089,7 +23521,7 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
             let name = *LocalVector::<Value>::op_index(&raw mut names, i as usize);
             let value = *LocalVector::<Value>::op_index(&raw mut values, i as usize);
             rt::check!(Value::IsString(Local::<Value>::op_arrow(&raw const name)), V8_Fatal, c"name->IsString()");
-            rt::local!(name_str, string);
+            rt::local!(name_str, basic_string<i8>);
             FromString(name_str, v8_isolate, name.v8_As_const_432_fa655::<String_>());
             let _name_str_8 = rt::guard(name_str);
             rt::check!(
@@ -21138,32 +23570,55 @@ impl DebugTest_GetPrivateAutoAccessors_Test {
 pub static DebugTest_GetPrivateAutoAccessors_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_GetPrivateAutoAccessors_Test_test_info_() {
-    *DebugTest_GetPrivateAutoAccessors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_7008);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GetPrivateAutoAccessors".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 5827);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5827), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 5827), unique_ptr_7008::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateAutoAccessors_Test>>(TestFactoryImpl::<DebugTest_GetPrivateAutoAccessors_Test>::internal_new_986a9());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_GetPrivateAutoAccessors_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_7008);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"GetPrivateAutoAccessors".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        5827,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    5827,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    5827,
+                ),
+                unique_ptr_7008::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateAutoAccessors_Test>>(
+                        TestFactoryImpl::<DebugTest_GetPrivateAutoAccessors_Test>::internal_new_986a9(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_GetPrivateAutoAccessors_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static deferred_module_dependency: rt::Global<Global<Module>> = rt::Global::zeroed();
@@ -21288,7 +23743,7 @@ pub unsafe fn SetUpDeferredModuleNamespace(context: Local<Context>, dependency_s
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -21325,9 +23780,7 @@ pub static DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test_VTABLE:
 impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -21346,8 +23799,9 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let object =
@@ -21396,31 +23850,55 @@ pub static DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test_test_in
 
 pub unsafe fn start_DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test_test_info_() {
     *DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5c50);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"GetPrivateMembersDoesNotEvaluateDeferredModule".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6045);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6045), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6045), unique_ptr_5c50::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test>>(TestFactoryImpl::<DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test>::internal_new_64d87());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"GetPrivateMembersDoesNotEvaluateDeferredModule".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6045,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6045,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6045,
+            ),
+            unique_ptr_5c50::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test,
+                >::internal_new_64d87());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// The inspector enumerates the properties of an object while JavaScript
@@ -21431,7 +23909,7 @@ impl DebugTest_GetPrivateMembersDoesNotEvaluateDeferredModule_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -21468,9 +23946,7 @@ pub static DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test_VTABLE: 
 impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -21491,8 +23967,9 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
             Local::<Value>::new(),
         );
         let _env = rt::guard(env);
-        let v8_isolate =
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform);
+        let v8_isolate = <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+            this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+        );
         let _scope = rt::scoped(HandleScope::new(v8_isolate));
         let context = LocalContext::local(env);
         let object = SetUpDeferredModuleNamespace(
@@ -21568,8 +24045,8 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
                 String__Utf8Value::ctor(utf8, v8_isolate, Local::<Value>::new_T_373::<Name>(name));
                 let _utf8 = rt::guard(utf8);
                 {
-                    rt::temp!(t_4, string);
-                    string::ctor_0(t_4.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
+                    rt::temp!(t_4, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(t_4.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
                     vector_string::__Cr_push_back_string_ref_206d1(&raw mut names, t_4.live());
                 }
             }
@@ -21585,11 +24062,11 @@ impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
         sort___wrap_iter_string_ptr(vector_string::begin(&raw mut names), vector_string::end(&raw mut names));
         vector_string::erase___wrap_iter_const_string_ptr___wrap_iter_const_(
             &raw mut names,
-            __wrap_iter::<*const string>::new_T_56(unique___wrap_iter_string_ptr(
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(unique___wrap_iter_string_ptr(
                 vector_string::begin(&raw mut names),
                 vector_string::end(&raw mut names),
             )),
-            __wrap_iter::<*const string>::new_T_56(vector_string::end(&raw mut names)),
+            __wrap_iter::<*const basic_string<i8>>::new_T_56(vector_string::end(&raw mut names)),
         );
         let _cmp = CmpEQImpl_usize_i32(vector_string::size(&raw const names), 2);
         rt::check!(_cmp, V8_Fatal, c"names.size() == 2");
@@ -21607,31 +24084,55 @@ pub static DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test_test_inf
 
 pub unsafe fn start_DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test_test_info_() {
     *DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_37b1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PropertyIteratorDoesNotEvaluateDeferredModule".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6085);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6085), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6085), unique_ptr_37b1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test>>(TestFactoryImpl::<DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test>::internal_new_7ff33());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PropertyIteratorDoesNotEvaluateDeferredModule".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6085,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6085,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6085,
+            ),
+            unique_ptr_37b1::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test,
+                >::internal_new_7ff33());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_PropertyIteratorDoesNotEvaluateDeferredModule_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -21771,7 +24272,7 @@ impl SetTerminateOnResumeDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtBreakpoint_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -21806,9 +24307,7 @@ pub static DebugTest_TerminateOnResumeAtBreakpoint_Test_VTABLE: rt::Const<(
 impl DebugTest_TerminateOnResumeAtBreakpoint_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtBreakpoint_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -21875,31 +24374,53 @@ pub static DebugTest_TerminateOnResumeAtBreakpoint_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtBreakpoint_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtBreakpoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ff7);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6184);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6184), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6184), unique_ptr_9ff7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtBreakpoint_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtBreakpoint_Test>::internal_new_7c050());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtBreakpoint".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6184,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6184,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6184,
+            ),
+            unique_ptr_9ff7::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtBreakpoint_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeAtBreakpoint_Test>::internal_new_7c050(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtBreakpoint_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static microtask_one_ran: rt::Global<bool> = rt::Global::new(false);
@@ -21932,7 +24453,7 @@ pub unsafe fn MicrotaskOne(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -21969,9 +24490,7 @@ pub static DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test_VTABLE: rt::
 impl DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -22054,37 +24573,59 @@ pub static DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test_test_info_: 
 
 pub unsafe fn start_DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test_test_info_() {
     *DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ad3);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeRunMicrotaskAtBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6232);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6232), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6232), unique_ptr_7ad3::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test>::internal_new_ab1fe());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeRunMicrotaskAtBreakpoint".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6232,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6232,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6232,
+            ),
+            unique_ptr_7ad3::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test>::internal_new_ab1fe(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeRunMicrotaskAtBreakpoint_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22121,9 +24662,7 @@ pub static DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test_VTABLE: rt:
 impl DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -22192,37 +24731,61 @@ pub static DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test_test_info_:
 
 pub unsafe fn start_DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test_test_info_() {
     *DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b22e);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeRunJavaScriptAtBreakpoint".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6273);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6273), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6273), unique_ptr_b22e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test>::internal_new_21a71());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeRunJavaScriptAtBreakpoint".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6273,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6273,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6273,
+            ),
+            unique_ptr_b22e::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test,
+                >::internal_new_21a71());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeRunJavaScriptAtBreakpoint_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtException_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22257,9 +24820,7 @@ pub static DebugTest_TerminateOnResumeAtException_Test_VTABLE: rt::Const<(
 impl DebugTest_TerminateOnResumeAtException_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtException_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -22328,37 +24889,59 @@ pub static DebugTest_TerminateOnResumeAtException_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtException_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtException_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b3fb);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6310);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6310), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6310), unique_ptr_b3fb::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtException_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtException_Test>::internal_new_1ac0d());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtException".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6310,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6310,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6310,
+            ),
+            unique_ptr_b3fb::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtException_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeAtException_Test>::internal_new_1ac0d(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtException_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtBreakOnEntry_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22394,9 +24977,7 @@ pub static DebugTest_TerminateOnResumeAtBreakOnEntry_Test_VTABLE: rt::Const<(
 impl DebugTest_TerminateOnResumeAtBreakOnEntry_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtBreakOnEntry_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -22443,37 +25024,59 @@ pub static DebugTest_TerminateOnResumeAtBreakOnEntry_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtBreakOnEntry_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtBreakOnEntry_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_20e1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtBreakOnEntry".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6340);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6340), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6340), unique_ptr_20e1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtBreakOnEntry_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtBreakOnEntry_Test>::internal_new_63461());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtBreakOnEntry".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6340,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6340,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6340,
+            ),
+            unique_ptr_20e1::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtBreakOnEntry_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeAtBreakOnEntry_Test>::internal_new_63461(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtBreakOnEntry_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22510,9 +25113,7 @@ pub static DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test_VTA
 impl DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -22568,37 +25169,61 @@ pub static DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test_tes
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a2b);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtBreakOnEntryUserDefinedFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6364);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6364), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6364), unique_ptr_0a2b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test>::internal_new_8dafb());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtBreakOnEntryUserDefinedFunction".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6364,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6364,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6364,
+            ),
+            unique_ptr_0a2b::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test,
+                >::internal_new_8dafb());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtBreakOnEntryUserDefinedFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtUnhandledRejection_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22634,9 +25259,7 @@ pub static DebugTest_TerminateOnResumeAtUnhandledRejection_Test_VTABLE: rt::Cons
 impl DebugTest_TerminateOnResumeAtUnhandledRejection_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtUnhandledRejection_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -22694,31 +25317,53 @@ pub static DebugTest_TerminateOnResumeAtUnhandledRejection_Test_test_info_: rt::
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtUnhandledRejection_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtUnhandledRejection_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_36d5_436d5);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtUnhandledRejection".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6392);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6392), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6392), __Cr_unique_ptr_36d5_436d5::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtUnhandledRejection_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtUnhandledRejection_Test>::internal_new_8bc46());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtUnhandledRejection".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6392,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6392,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6392,
+            ),
+            __Cr_unique_ptr_36d5_436d5::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtUnhandledRejection_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeAtUnhandledRejection_Test>::internal_new_8bc46(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtUnhandledRejection_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// This tag value has been picked arbitrarily between 0 and
@@ -22774,7 +25419,7 @@ pub unsafe fn SilentRejectPromiseThroughCpp(info: *const FunctionCallbackInfo<Va
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22811,9 +25456,7 @@ pub static DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test_VTABLE: r
 impl DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -22870,37 +25513,61 @@ pub static DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test_test_info
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3c63_d3c63);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtUnhandledRejectionCppImpl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6457);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6457), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6457), __Cr_unique_ptr_3c63_d3c63::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test>::internal_new_92f1e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtUnhandledRejectionCppImpl".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6457,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6457,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6457,
+            ),
+            __Cr_unique_ptr_3c63_d3c63::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test,
+                >::internal_new_92f1e());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtUnhandledRejectionCppImpl_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -22937,9 +25604,7 @@ pub static DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test_V
 impl DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -22999,31 +25664,55 @@ pub static DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test_t
 
 pub unsafe fn start_DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test_test_info_() {
     *DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1554);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6485);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6485), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6485), unique_ptr_1554::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test>>(TestFactoryImpl::<DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test>::internal_new_2fafa());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6485,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6485,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6485,
+            ),
+            unique_ptr_1554::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test,
+                >::internal_new_2fafa());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_NoTerminateOnResumeAtSilentUnhandledRejectionCppImpl_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn UnreachableMicrotask(info: *const FunctionCallbackInfo<Value>) {
@@ -23033,7 +25722,7 @@ pub unsafe fn UnreachableMicrotask(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeFromMicrotask_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -23068,9 +25757,7 @@ pub static DebugTest_TerminateOnResumeFromMicrotask_Test_VTABLE: rt::Const<(
 impl DebugTest_TerminateOnResumeFromMicrotask_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeFromMicrotask_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23120,10 +25807,8 @@ impl DebugTest_TerminateOnResumeFromMicrotask_Test {
             let _cmp = CmpEQImpl_i32_isize(
                 2,
                 crate::src::execution::microtask_queue::MicrotaskQueue::size(NativeContext::microtask_queue(
-                    crate::src::execution::isolate::Isolate::native_context(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::native_context(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     ))
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
@@ -23134,10 +25819,8 @@ impl DebugTest_TerminateOnResumeFromMicrotask_Test {
             let _cmp = CmpEQImpl_i32_isize(
                 0,
                 crate::src::execution::microtask_queue::MicrotaskQueue::size(NativeContext::microtask_queue(
-                    crate::src::execution::isolate::Isolate::native_context(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::native_context(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     ))
                     .internal_op_arrow_const_e867b()
                     .op_arrow(),
@@ -23163,31 +25846,53 @@ pub static DebugTest_TerminateOnResumeFromMicrotask_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DebugTest_TerminateOnResumeFromMicrotask_Test_test_info_() {
     *DebugTest_TerminateOnResumeFromMicrotask_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce20);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeFromMicrotask".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6522);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6522), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6522), unique_ptr_ce20::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeFromMicrotask_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeFromMicrotask_Test>::internal_new_2e24a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeFromMicrotask".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6522,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6522,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6522,
+            ),
+            unique_ptr_ce20::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeFromMicrotask_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeFromMicrotask_Test>::internal_new_2e24a(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeFromMicrotask_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -23374,7 +26079,7 @@ impl SemaphoreTriggerOnBreak {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeFromOtherThread_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -23410,9 +26115,7 @@ pub static DebugTest_TerminateOnResumeFromOtherThread_Test_VTABLE: rt::Const<(
 impl DebugTest_TerminateOnResumeFromOtherThread_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeFromOtherThread_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23487,31 +26190,53 @@ pub static DebugTest_TerminateOnResumeFromOtherThread_Test_test_info_: rt::Late<
 
 pub unsafe fn start_DebugTest_TerminateOnResumeFromOtherThread_Test_test_info_() {
     *DebugTest_TerminateOnResumeFromOtherThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5f73_95f73);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeFromOtherThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6600);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6600), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6600), __Cr_unique_ptr_5f73_95f73::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeFromOtherThread_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeFromOtherThread_Test>::internal_new_86e31());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeFromOtherThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6600,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6600,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6600,
+            ),
+            __Cr_unique_ptr_5f73_95f73::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeFromOtherThread_Test>>(
+                    TestFactoryImpl::<DebugTest_TerminateOnResumeFromOtherThread_Test>::internal_new_86e31(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeFromOtherThread_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -23579,7 +26304,7 @@ impl InterruptionBreakRightNow {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -23616,9 +26341,7 @@ pub static DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test_VTABLE: rt
 impl DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23687,37 +26410,61 @@ pub static DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test_test_info_
 
 pub unsafe fn start_DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test_test_info_() {
     *DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_66f0_766f0);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"TerminateOnResumeAtInterruptFromOtherThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6656);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6656), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6656), __Cr_unique_ptr_66f0_766f0::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test>>(TestFactoryImpl::<DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test>::internal_new_13578());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"TerminateOnResumeAtInterruptFromOtherThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6656,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6656,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6656,
+            ),
+            __Cr_unique_ptr_66f0_766f0::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test,
+                >::internal_new_13578());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_TerminateOnResumeAtInterruptFromOtherThread_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CreateMessageFromOldException_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -23752,9 +26499,7 @@ pub static DebugTest_CreateMessageFromOldException_Test_VTABLE: rt::Const<(
 impl DebugTest_CreateMessageFromOldException_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CreateMessageFromOldException_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23823,37 +26568,59 @@ pub static DebugTest_CreateMessageFromOldException_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_CreateMessageFromOldException_Test_test_info_() {
     *DebugTest_CreateMessageFromOldException_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_739f);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CreateMessageFromOldException".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6696);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6696), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6696), unique_ptr_739f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CreateMessageFromOldException_Test>>(TestFactoryImpl::<DebugTest_CreateMessageFromOldException_Test>::internal_new_08145());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateMessageFromOldException".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6696,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6696,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6696,
+            ),
+            unique_ptr_739f::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CreateMessageFromOldException_Test>>(
+                    TestFactoryImpl::<DebugTest_CreateMessageFromOldException_Test>::internal_new_08145(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CreateMessageFromOldException_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CreateMessageDoesNotInspectStack_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -23889,9 +26656,7 @@ pub static DebugTest_CreateMessageDoesNotInspectStack_Test_VTABLE: rt::Const<(
 impl DebugTest_CreateMessageDoesNotInspectStack_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CreateMessageDoesNotInspectStack_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -23938,31 +26703,53 @@ pub static DebugTest_CreateMessageDoesNotInspectStack_Test_test_info_: rt::Late<
 
 pub unsafe fn start_DebugTest_CreateMessageDoesNotInspectStack_Test_test_info_() {
     *DebugTest_CreateMessageDoesNotInspectStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1b2b);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CreateMessageDoesNotInspectStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6732);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6732), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6732), unique_ptr_1b2b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CreateMessageDoesNotInspectStack_Test>>(TestFactoryImpl::<DebugTest_CreateMessageDoesNotInspectStack_Test>::internal_new_229e6());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateMessageDoesNotInspectStack".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6732,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6732,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6732,
+            ),
+            unique_ptr_1b2b::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CreateMessageDoesNotInspectStack_Test>>(
+                    TestFactoryImpl::<DebugTest_CreateMessageDoesNotInspectStack_Test>::internal_new_229e6(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CreateMessageDoesNotInspectStack_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static message_from_rethrow_callback_: rt::Global<Persistent<Message>> = rt::Global::zeroed();
@@ -24094,7 +26881,7 @@ impl ClearPendingMessageOnExceptionDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugRethrowMessageClobber_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -24129,9 +26916,7 @@ pub static DebugTest_DebugRethrowMessageClobber_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugRethrowMessageClobber_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugRethrowMessageClobber_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -24195,32 +26980,55 @@ impl DebugTest_DebugRethrowMessageClobber_Test {
 pub static DebugTest_DebugRethrowMessageClobber_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_DebugRethrowMessageClobber_Test_test_info_() {
-    *DebugTest_DebugRethrowMessageClobber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_ad71);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugRethrowMessageClobber".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6786);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6786), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6786), unique_ptr_ad71::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugRethrowMessageClobber_Test>>(TestFactoryImpl::<DebugTest_DebugRethrowMessageClobber_Test>::internal_new_9d09e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_DebugRethrowMessageClobber_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_ad71);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"DebugRethrowMessageClobber".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        6786,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    6786,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    6786,
+                ),
+                unique_ptr_ad71::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugRethrowMessageClobber_Test>>(
+                        TestFactoryImpl::<DebugTest_DebugRethrowMessageClobber_Test>::internal_new_9d09e(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_DebugRethrowMessageClobber_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -24337,7 +27145,7 @@ impl ScopeListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -24374,9 +27182,7 @@ pub static DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test_VTAB
 impl DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -24408,31 +27214,55 @@ pub static DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test_test
 
 pub unsafe fn start_DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test_test_info_() {
     *DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a46);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"ScopeIteratorDoesNotCreateBlocklistForScriptScope".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6838);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6838), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6838), unique_ptr_0a46::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test>>(TestFactoryImpl::<DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test>::internal_new_c8f3b());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"ScopeIteratorDoesNotCreateBlocklistForScriptScope".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6838,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6838,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6838,
+            ),
+            unique_ptr_0a46::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test,
+                >::internal_new_c8f3b());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_ScopeIteratorDoesNotCreateBlocklistForScriptScope_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -24553,7 +27383,7 @@ impl DebugEvaluateListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugEvaluateInWrappedScript_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -24588,9 +27418,7 @@ pub static DebugTest_DebugEvaluateInWrappedScript_Test_VTABLE: rt::Const<(
 impl DebugTest_DebugEvaluateInWrappedScript_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugEvaluateInWrappedScript_Test_VTABLE.0.0.slots as *const rt::Table;
         // This test checks that the debug-evaluate blocklist logic correctly handles
@@ -24648,31 +27476,53 @@ pub static DebugTest_DebugEvaluateInWrappedScript_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_DebugEvaluateInWrappedScript_Test_test_info_() {
     *DebugTest_DebugEvaluateInWrappedScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0bc);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugEvaluateInWrappedScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6879);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6879), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6879), unique_ptr_c0bc::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateInWrappedScript_Test>>(TestFactoryImpl::<DebugTest_DebugEvaluateInWrappedScript_Test>::internal_new_bc0e0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugEvaluateInWrappedScript".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6879,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6879,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6879,
+            ),
+            unique_ptr_c0bc::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugEvaluateInWrappedScript_Test>>(
+                    TestFactoryImpl::<DebugTest_DebugEvaluateInWrappedScript_Test>::internal_new_bc0e0(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugEvaluateInWrappedScript_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static DebugTest_DebugEvaluateInWrappedScript_Test_TestBody_source: rt::Global<*const i8> =
@@ -24790,7 +27640,7 @@ impl ConditionListener {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -24827,9 +27677,7 @@ pub static DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test_VTABLE: r
 impl DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -24874,31 +27722,55 @@ pub static DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test_test_info
 
 pub unsafe fn start_DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test_test_info_() {
     *DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7748);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SuccessfulBreakpointConditionEvaluationEvent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6929);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6929), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6929), unique_ptr_7748::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test>>(TestFactoryImpl::<DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test>::internal_new_db8ae());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SuccessfulBreakpointConditionEvaluationEvent".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6929,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6929,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6929,
+            ),
+            unique_ptr_7748::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test,
+                >::internal_new_db8ae());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Checks that SyntaxErrors in breakpoint conditions are reported to the
@@ -24906,7 +27778,7 @@ impl DebugTest_SuccessfulBreakpointConditionEvaluationEvent_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_FailedBreakpointConditoinEvaluationEvent_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -24943,9 +27815,7 @@ pub static DebugTest_FailedBreakpointConditoinEvaluationEvent_Test_VTABLE: rt::C
 impl DebugTest_FailedBreakpointConditoinEvaluationEvent_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_FailedBreakpointConditoinEvaluationEvent_Test_VTABLE.0.0.slots as *const rt::Table;
         // Checks that SyntaxErrors in breakpoint conditions are reported to the
@@ -24992,31 +27862,53 @@ pub static DebugTest_FailedBreakpointConditoinEvaluationEvent_Test_test_info_: r
 
 pub unsafe fn start_DebugTest_FailedBreakpointConditoinEvaluationEvent_Test_test_info_() {
     *DebugTest_FailedBreakpointConditoinEvaluationEvent_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b98e);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"FailedBreakpointConditoinEvaluationEvent".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 6951);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6951), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 6951), unique_ptr_b98e::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_FailedBreakpointConditoinEvaluationEvent_Test>>(TestFactoryImpl::<DebugTest_FailedBreakpointConditoinEvaluationEvent_Test>::internal_new_f2926());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"FailedBreakpointConditoinEvaluationEvent".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    6951,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6951,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                6951,
+            ),
+            unique_ptr_b98e::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_FailedBreakpointConditoinEvaluationEvent_Test>>(
+                    TestFactoryImpl::<DebugTest_FailedBreakpointConditoinEvaluationEvent_Test>::internal_new_f2926(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_FailedBreakpointConditoinEvaluationEvent_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -25358,7 +28250,7 @@ pub unsafe fn RunExceptionOptimizedCallstackWalkTest(predict_uncaught: bool, fun
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionWithLongStar_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25393,9 +28285,7 @@ pub static DebugTest_CatchPredictionWithLongStar_Test_VTABLE: rt::Const<(
 impl DebugTest_CatchPredictionWithLongStar_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionWithLongStar_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -25411,37 +28301,59 @@ pub static DebugTest_CatchPredictionWithLongStar_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_CatchPredictionWithLongStar_Test_test_info_() {
     *DebugTest_CatchPredictionWithLongStar_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dff1);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionWithLongStar".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7093);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7093), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7093), unique_ptr_dff1::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionWithLongStar_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionWithLongStar_Test>::internal_new_f8c84());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionWithLongStar".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7093,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7093,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7093,
+            ),
+            unique_ptr_dff1::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionWithLongStar_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionWithLongStar_Test>::internal_new_f8c84(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionWithLongStar_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionInlineExceptionCaught_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25477,9 +28389,7 @@ pub static DebugTest_CatchPredictionInlineExceptionCaught_Test_VTABLE: rt::Const
 impl DebugTest_CatchPredictionInlineExceptionCaught_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionInlineExceptionCaught_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -25495,37 +28405,59 @@ pub static DebugTest_CatchPredictionInlineExceptionCaught_Test_test_info_: rt::L
 
 pub unsafe fn start_DebugTest_CatchPredictionInlineExceptionCaught_Test_test_info_() {
     *DebugTest_CatchPredictionInlineExceptionCaught_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5bc2);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionInlineExceptionCaught".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7120);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7120), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7120), unique_ptr_5bc2::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionInlineExceptionCaught_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionInlineExceptionCaught_Test>::internal_new_0d21f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionInlineExceptionCaught".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7120,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7120,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7120,
+            ),
+            unique_ptr_5bc2::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionInlineExceptionCaught_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionInlineExceptionCaught_Test>::internal_new_0d21f(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionInlineExceptionCaught_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionInlineExceptionUncaught_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25562,9 +28494,7 @@ pub static DebugTest_CatchPredictionInlineExceptionUncaught_Test_VTABLE: rt::Con
 impl DebugTest_CatchPredictionInlineExceptionUncaught_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionInlineExceptionUncaught_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -25581,37 +28511,59 @@ pub static DebugTest_CatchPredictionInlineExceptionUncaught_Test_test_info_: rt:
 
 pub unsafe fn start_DebugTest_CatchPredictionInlineExceptionUncaught_Test_test_info_() {
     *DebugTest_CatchPredictionInlineExceptionUncaught_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_625b);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionInlineExceptionUncaught".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7148);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7148), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7148), unique_ptr_625b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionInlineExceptionUncaught_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionInlineExceptionUncaught_Test>::internal_new_ccad7());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionInlineExceptionUncaught".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7148,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7148,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7148,
+            ),
+            unique_ptr_625b::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionInlineExceptionUncaught_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionInlineExceptionUncaught_Test>::internal_new_ccad7(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionInlineExceptionUncaught_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionExceptionCaughtAsPromise_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25648,9 +28600,7 @@ pub static DebugTest_CatchPredictionExceptionCaughtAsPromise_Test_VTABLE: rt::Co
 impl DebugTest_CatchPredictionExceptionCaughtAsPromise_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionExceptionCaughtAsPromise_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -25670,37 +28620,59 @@ pub static DebugTest_CatchPredictionExceptionCaughtAsPromise_Test_test_info_: rt
 
 pub unsafe fn start_DebugTest_CatchPredictionExceptionCaughtAsPromise_Test_test_info_() {
     *DebugTest_CatchPredictionExceptionCaughtAsPromise_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7064);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionExceptionCaughtAsPromise".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7169);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7169), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7169), unique_ptr_7064::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionExceptionCaughtAsPromise_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionExceptionCaughtAsPromise_Test>::internal_new_0edb7());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionExceptionCaughtAsPromise".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7169,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7169,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7169,
+            ),
+            unique_ptr_7064::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionExceptionCaughtAsPromise_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionExceptionCaughtAsPromise_Test>::internal_new_0edb7(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionExceptionCaughtAsPromise_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25737,9 +28709,7 @@ pub static DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test
 impl DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -25758,37 +28728,61 @@ pub static DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test
 
 pub unsafe fn start_DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test_test_info_() {
     *DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2063);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionExceptionCaughtAsPromiseInAsyncFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7215);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7215), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7215), unique_ptr_2063::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test>::internal_new_d936a());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionExceptionCaughtAsPromiseInAsyncFunction".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7215,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7215,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7215,
+            ),
+            unique_ptr_2063::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test,
+                >::internal_new_d936a());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionExceptionCaughtAsPromiseInAsyncFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25825,9 +28819,7 @@ pub static DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_T
 impl DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -25847,37 +28839,61 @@ pub static DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_T
 
 pub unsafe fn start_DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test_test_info_() {
     *DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7e5b);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionExceptionCaughtAsPromiseInCatchingFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7242);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7242), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7242), unique_ptr_7e5b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test>::internal_new_b7177());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionExceptionCaughtAsPromiseInCatchingFunction".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7242,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7242,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7242,
+            ),
+            unique_ptr_7e5b::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test,
+                >::internal_new_b7177());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionExceptionCaughtAsPromiseInCatchingFunction_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionTopLevelEval_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25912,9 +28928,7 @@ pub static DebugTest_CatchPredictionTopLevelEval_Test_VTABLE: rt::Const<(
 impl DebugTest_CatchPredictionTopLevelEval_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionTopLevelEval_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -25930,37 +28944,59 @@ pub static DebugTest_CatchPredictionTopLevelEval_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DebugTest_CatchPredictionTopLevelEval_Test_test_info_() {
     *DebugTest_CatchPredictionTopLevelEval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd07);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionTopLevelEval".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7271);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7271), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7271), unique_ptr_bd07::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionTopLevelEval_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionTopLevelEval_Test>::internal_new_47767());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionTopLevelEval".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7271,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7271,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7271,
+            ),
+            unique_ptr_bd07::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionTopLevelEval_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionTopLevelEval_Test>::internal_new_47767(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionTopLevelEval_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionClosureCapture_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -25995,9 +29031,7 @@ pub static DebugTest_CatchPredictionClosureCapture_Test_VTABLE: rt::Const<(
 impl DebugTest_CatchPredictionClosureCapture_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionClosureCapture_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -26013,37 +29047,59 @@ pub static DebugTest_CatchPredictionClosureCapture_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_CatchPredictionClosureCapture_Test_test_info_() {
     *DebugTest_CatchPredictionClosureCapture_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5375);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionClosureCapture".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7282);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7282), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7282), unique_ptr_5375::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionClosureCapture_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionClosureCapture_Test>::internal_new_0da5231ddf006635());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionClosureCapture".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7282,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7282,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7282,
+            ),
+            unique_ptr_5375::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionClosureCapture_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionClosureCapture_Test>::internal_new_0da5231ddf006635(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionClosureCapture_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionNestedContext_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -26078,9 +29134,7 @@ pub static DebugTest_CatchPredictionNestedContext_Test_VTABLE: rt::Const<(
 impl DebugTest_CatchPredictionNestedContext_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionNestedContext_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -26096,37 +29150,59 @@ pub static DebugTest_CatchPredictionNestedContext_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_CatchPredictionNestedContext_Test_test_info_() {
     *DebugTest_CatchPredictionNestedContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f6f9);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionNestedContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7294);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7294), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7294), unique_ptr_f6f9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionNestedContext_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionNestedContext_Test>::internal_new_7b636());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CatchPredictionNestedContext".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7294,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7294,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7294,
+            ),
+            unique_ptr_f6f9::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionNestedContext_Test>>(
+                    TestFactoryImpl::<DebugTest_CatchPredictionNestedContext_Test>::internal_new_7b636(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_CatchPredictionNestedContext_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_CatchPredictionWithContext_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -26161,9 +29237,7 @@ pub static DebugTest_CatchPredictionWithContext_Test_VTABLE: rt::Const<(
 impl DebugTest_CatchPredictionWithContext_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_CatchPredictionWithContext_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -26178,32 +29252,55 @@ impl DebugTest_CatchPredictionWithContext_Test {
 pub static DebugTest_CatchPredictionWithContext_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DebugTest_CatchPredictionWithContext_Test_test_info_() {
-    *DebugTest_CatchPredictionWithContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_4f90);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CatchPredictionWithContext".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7310);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7310), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7310), unique_ptr_4f90::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionWithContext_Test>>(TestFactoryImpl::<DebugTest_CatchPredictionWithContext_Test>::internal_new_2cddb());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DebugTest_CatchPredictionWithContext_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_4f90);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"CatchPredictionWithContext".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        7310,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    7310,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                    7310,
+                ),
+                unique_ptr_4f90::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_CatchPredictionWithContext_Test>>(
+                        TestFactoryImpl::<DebugTest_CatchPredictionWithContext_Test>::internal_new_2cddb(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DebugTest_CatchPredictionWithContext_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
@@ -26333,7 +29430,7 @@ impl FailedScriptCompiledDelegate {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -26370,9 +29467,7 @@ pub static DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test_VTABLE: rt:
 impl DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -26431,31 +29526,55 @@ pub static DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test_test_info_:
 
 pub unsafe fn start_DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test_test_info_() {
     *DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c65a);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"DebugSetBreakpointWrappedScriptFailCompile".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7342);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7342), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7342), unique_ptr_c65a::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test>>(TestFactoryImpl::<DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test>::internal_new_6df91());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"DebugSetBreakpointWrappedScriptFailCompile".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7342,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7342,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7342,
+            ),
+            unique_ptr_c65a::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test>,
+                >(TestFactoryImpl::<
+                    DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test,
+                >::internal_new_6df91());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub static DebugTest_DebugSetBreakpointWrappedScriptFailCompile_Test_TestBody_source: rt::Global<*const i8> =
@@ -26468,7 +29587,7 @@ pub struct PromiseAllExceptionDelegate {
     pub exception_count: i32,
     pub uncaught_count: i32,
     pub last_promise: Global<Value>,
-    pub last_exception_message: string,
+    pub last_exception_message: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -26557,13 +29676,13 @@ impl PromiseAllExceptionDelegate {
         (*this).exception_count = 0;
         (*this).uncaught_count = 0;
         (*this).last_promise = Global::<Value>::new();
-        string::ctor(&raw mut (*this).last_exception_message);
+        <basic_string<i8>>::ctor(&raw mut (*this).last_exception_message);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const PromiseAllExceptionDelegate_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).last_exception_message);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).last_exception_message);
         Global::<Value>::dtor(&raw mut (*this).last_promise);
         DebugDelegate::dtor(this as *mut DebugDelegate);
     }
@@ -26601,9 +29720,16 @@ impl PromiseAllExceptionDelegate {
                     String__Utf8Value::ctor(utf8, isolate, msg);
                     let _utf8 = rt::guard(utf8);
                     {
-                        rt::temp!(t_1, string);
-                        string::ctor_0(t_1.p(), String__Utf8Value::op_deref(utf8), rt::zeroed!(allocator<i8>));
-                        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).last_exception_message, t_1.live());
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::ctor_0(
+                            t_1.p(),
+                            String__Utf8Value::op_deref(utf8),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                            &raw mut (*this).last_exception_message,
+                            t_1.live(),
+                        );
                     }
                 }
             }
@@ -26618,7 +29744,7 @@ pub unsafe fn EmptyPromiseCatchHandler(p1: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PerformPromiseAllUncaughtDebug_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -26653,9 +29779,7 @@ pub static DebugTest_PerformPromiseAllUncaughtDebug_Test_VTABLE: rt::Const<(
 impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_PerformPromiseAllUncaughtDebug_Test_VTABLE.0.0.slots as *const rt::Table;
         // This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
@@ -26724,31 +29848,53 @@ pub static DebugTest_PerformPromiseAllUncaughtDebug_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DebugTest_PerformPromiseAllUncaughtDebug_Test_test_info_() {
     *DebugTest_PerformPromiseAllUncaughtDebug_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2d21);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PerformPromiseAllUncaughtDebug".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7400);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7400), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7400), unique_ptr_2d21::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PerformPromiseAllUncaughtDebug_Test>>(TestFactoryImpl::<DebugTest_PerformPromiseAllUncaughtDebug_Test>::internal_new_747b7());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PerformPromiseAllUncaughtDebug".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7400,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7400,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7400,
+            ),
+            unique_ptr_2d21::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PerformPromiseAllUncaughtDebug_Test>>(
+                    TestFactoryImpl::<DebugTest_PerformPromiseAllUncaughtDebug_Test>::internal_new_747b7(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
@@ -26756,7 +29902,7 @@ impl DebugTest_PerformPromiseAllUncaughtDebug_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_PerformPromiseAllCaughtDebug_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -26791,9 +29937,7 @@ pub static DebugTest_PerformPromiseAllCaughtDebug_Test_VTABLE: rt::Const<(
 impl DebugTest_PerformPromiseAllCaughtDebug_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_PerformPromiseAllCaughtDebug_Test_VTABLE.0.0.slots as *const rt::Table;
         // This is the C++ equivalent of test/debugger/debug/es6/debug-promises/
@@ -26878,31 +30022,53 @@ pub static DebugTest_PerformPromiseAllCaughtDebug_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DebugTest_PerformPromiseAllCaughtDebug_Test_test_info_() {
     *DebugTest_PerformPromiseAllCaughtDebug_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ca4b);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"PerformPromiseAllCaughtDebug".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7444);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7444), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7444), unique_ptr_ca4b::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PerformPromiseAllCaughtDebug_Test>>(TestFactoryImpl::<DebugTest_PerformPromiseAllCaughtDebug_Test>::internal_new_96e53());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"PerformPromiseAllCaughtDebug".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7444,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7444,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7444,
+            ),
+            unique_ptr_ca4b::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_PerformPromiseAllCaughtDebug_Test>>(
+                    TestFactoryImpl::<DebugTest_PerformPromiseAllCaughtDebug_Test>::internal_new_96e53(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_PerformPromiseAllCaughtDebug_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 /// Steps over through F (see below) and records every pause as
@@ -26914,7 +30080,7 @@ pub struct StepOverEnterFunctionsDelegate {
     pub base: DebugDelegate,
     pub isolate_: *mut Isolate,
     pub enter_functions_: bool,
-    pub pauses_: string,
+    pub pauses_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -26994,7 +30160,7 @@ impl StepOverEnterFunctionsDelegate {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const StepOverEnterFunctionsDelegate_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).pauses_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).pauses_);
         DebugDelegate::dtor(this as *mut DebugDelegate);
     }
 
@@ -27004,7 +30170,7 @@ impl StepOverEnterFunctionsDelegate {
         (*this).base.vptr = &raw const StepOverEnterFunctionsDelegate_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
         (*this).enter_functions_ = enter_functions;
-        string::ctor(&raw mut (*this).pauses_);
+        <basic_string<i8>>::ctor(&raw mut (*this).pauses_);
     }
 
     #[inline]
@@ -27029,14 +30195,14 @@ impl StepOverEnterFunctionsDelegate {
         let this_2 = it.op_arrow() as *const StackTraceIterator;
         let location: Location = DebugStackTraceIterator::GetSourceLocation(this_2 as *const DebugStackTraceIterator);
         {
-            rt::temp!(t_8, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_9, string);
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_10, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_3.p(),
                 {
@@ -27052,7 +30218,7 @@ impl StepOverEnterFunctionsDelegate {
                                             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                                                 t_7.p(),
                                                 {
-                                                    string::ctor_0(
+                                                    <basic_string<i8>>::ctor_0(
                                                         t_8.p(),
                                                         String__Utf8Value::op_deref(name),
                                                         rt::zeroed!(allocator<i8>),
@@ -27083,7 +30249,7 @@ impl StepOverEnterFunctionsDelegate {
                 },
                 c" ".as_ptr(),
             );
-            string::op_add_assign_string_ref(&raw mut (*this).pauses_, t_3.live());
+            <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).pauses_, t_3.live());
         }
         crate::src::debug::debug_interface::PrepareStep(
             (*this).isolate_,
@@ -27107,10 +30273,10 @@ impl StepOverEnterFunctionsDelegate {
     pub const kEnterLine: i32 = 0;
 
     #[inline]
-    pub unsafe fn pauses(this: *const Self) -> *const string { &raw const (*this).pauses_ }
+    pub unsafe fn pauses(this: *const Self) -> *const basic_string<i8> { &raw const (*this).pauses_ }
 }
 
-pub unsafe fn RunStepOverEnterFunctions(ret: *mut string, enter_functions: bool) {
+pub unsafe fn RunStepOverEnterFunctions(ret: *mut basic_string<i8>, enter_functions: bool) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -27141,13 +30307,13 @@ pub unsafe fn RunStepOverEnterFunctions(ret: *mut string, enter_functions: bool)
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
-    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_StepOverWithoutEnterFunctions_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -27182,16 +30348,14 @@ pub static DebugTest_StepOverWithoutEnterFunctions_Test_VTABLE: rt::Const<(
 impl DebugTest_StepOverWithoutEnterFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_StepOverWithoutEnterFunctions_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _cmp: bool = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             CmpEQImpl_const_i8_ptr_string_ref(c"F:7:2 F:8:2 F:9:2 F:10:2 F:11:2 F:11:11 :0:3 ".as_ptr(), {
                 RunStepOverEnterFunctions(t_1.p(), false);
                 t_1.live()
@@ -27209,37 +30373,59 @@ pub static DebugTest_StepOverWithoutEnterFunctions_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DebugTest_StepOverWithoutEnterFunctions_Test_test_info_() {
     *DebugTest_StepOverWithoutEnterFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_45bc);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"StepOverWithoutEnterFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7551);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7551), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7551), unique_ptr_45bc::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverWithoutEnterFunctions_Test>>(TestFactoryImpl::<DebugTest_StepOverWithoutEnterFunctions_Test>::internal_new_771b5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"StepOverWithoutEnterFunctions".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7551,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7551,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7551,
+            ),
+            unique_ptr_45bc::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverWithoutEnterFunctions_Test>>(
+                    TestFactoryImpl::<DebugTest_StepOverWithoutEnterFunctions_Test>::internal_new_771b5(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_StepOverWithoutEnterFunctions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_StepOverEnterFunctions_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -27274,9 +30460,7 @@ pub static DebugTest_StepOverEnterFunctions_Test_VTABLE: rt::Const<(
 impl DebugTest_StepOverEnterFunctions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_StepOverEnterFunctions_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -27284,7 +30468,7 @@ impl DebugTest_StepOverEnterFunctions_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         // T is entered from F and from the forEach builtin, G is never entered.
         let _cmp: bool = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             CmpEQImpl_const_i8_ptr_string_ref(
                 c"F:7:2 F:8:2 T:1:2 T:1:13 F:9:2 F:10:2 T:1:2 T:1:13 T:1:2 T:1:13 F:11:2 F:11:11 :0:3 ".as_ptr(),
                 {
@@ -27301,34 +30485,58 @@ pub static DebugTest_StepOverEnterFunctions_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_DebugTest_StepOverEnterFunctions_Test_test_info_() {
     *DebugTest_StepOverEnterFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bc7);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"StepOverEnterFunctions".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7556);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7556), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7556), unique_ptr_4bc7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverEnterFunctions_Test>>(TestFactoryImpl::<DebugTest_StepOverEnterFunctions_Test>::internal_new_69688());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"StepOverEnterFunctions".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7556,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7556,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7556,
+            ),
+            unique_ptr_4bc7::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverEnterFunctions_Test>>(TestFactoryImpl::<
+                        DebugTest_StepOverEnterFunctions_Test,
+                    >::internal_new_69688(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_StepOverEnterFunctions_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
-pub unsafe fn RunStepOverEnterFunctionsImplicitCall(ret: *mut string) {
+pub unsafe fn RunStepOverEnterFunctionsImplicitCall(ret: *mut basic_string<i8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -27358,13 +30566,13 @@ pub unsafe fn RunStepOverEnterFunctionsImplicitCall(ret: *mut string) {
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
-    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_StepOverEnterFunctionsImplicitCall_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -27400,16 +30608,14 @@ pub static DebugTest_StepOverEnterFunctionsImplicitCall_Test_VTABLE: rt::Const<(
 impl DebugTest_StepOverEnterFunctionsImplicitCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_StepOverEnterFunctionsImplicitCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _cmp: bool = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             CmpEQImpl_const_i8_ptr_string_ref(c"F:8:2 F:9:10 get t:1:4 get t:1:13 F:10:11 :0:3 ".as_ptr(), {
                 RunStepOverEnterFunctionsImplicitCall(t_1.p());
                 t_1.live()
@@ -27427,34 +30633,56 @@ pub static DebugTest_StepOverEnterFunctionsImplicitCall_Test_test_info_: rt::Lat
 
 pub unsafe fn start_DebugTest_StepOverEnterFunctionsImplicitCall_Test_test_info_() {
     *DebugTest_StepOverEnterFunctionsImplicitCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a237);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"StepOverEnterFunctionsImplicitCall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7589);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7589), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7589), unique_ptr_a237::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverEnterFunctionsImplicitCall_Test>>(TestFactoryImpl::<DebugTest_StepOverEnterFunctionsImplicitCall_Test>::internal_new_77ad5());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"StepOverEnterFunctionsImplicitCall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7589,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7589,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7589,
+            ),
+            unique_ptr_a237::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverEnterFunctionsImplicitCall_Test>>(
+                    TestFactoryImpl::<DebugTest_StepOverEnterFunctionsImplicitCall_Test>::internal_new_77ad5(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_StepOverEnterFunctionsImplicitCall_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
-pub unsafe fn RunStepOverEnterFunctionsGenerator(ret: *mut string) {
+pub unsafe fn RunStepOverEnterFunctionsGenerator(ret: *mut basic_string<i8>) {
     rt::local!(env, LocalContext);
     LocalContext::ctor(
         env,
@@ -27486,13 +30714,13 @@ pub unsafe fn RunStepOverEnterFunctionsGenerator(ret: *mut string) {
     CompileRun(c"F()".as_ptr());
     SetDebugDelegate(isolate, std::ptr::null_mut::<DebugDelegate>());
     debug_unittest_CheckDebuggerUnloaded();
-    string::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
+    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, StepOverEnterFunctionsDelegate::pauses(delegate));
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugTest_StepOverEnterFunctionsGenerator_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -27528,16 +30756,14 @@ pub static DebugTest_StepOverEnterFunctionsGenerator_Test_VTABLE: rt::Const<(
 impl DebugTest_StepOverEnterFunctionsGenerator_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DebugTest_StepOverEnterFunctionsGenerator_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let _cmp: bool = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             CmpEQImpl_const_i8_ptr_string_ref(c"G:4:2 G:5:2 G:6:2 G:6:11 F:12:2 F:12:11 :0:3 ".as_ptr(), {
                 RunStepOverEnterFunctionsGenerator(t_1.p());
                 t_1.live()
@@ -27555,29 +30781,51 @@ pub static DebugTest_StepOverEnterFunctionsGenerator_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DebugTest_StepOverEnterFunctionsGenerator_Test_test_info_() {
     *DebugTest_StepOverEnterFunctionsGenerator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d0cd_dd0cd);
-        string::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"StepOverEnterFunctionsGenerator".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 7621);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7621), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/debug/debug-unittest.cc".as_ptr(), 7621), __Cr_unique_ptr_d0cd_dd0cd::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverEnterFunctionsGenerator_Test>>(TestFactoryImpl::<DebugTest_StepOverEnterFunctionsGenerator_Test>::internal_new_9d3a0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"StepOverEnterFunctionsGenerator".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    7621,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7621,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/debug/debug-unittest.cc".as_ptr(),
+                7621,
+            ),
+            __Cr_unique_ptr_d0cd_dd0cd::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DebugTest_StepOverEnterFunctionsGenerator_Test>>(
+                    TestFactoryImpl::<DebugTest_StepOverEnterFunctionsGenerator_Test>::internal_new_9d3a0(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DebugTest_StepOverEnterFunctionsGenerator_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

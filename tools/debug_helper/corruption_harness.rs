@@ -34,7 +34,7 @@ use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::ios_base;
 use crate::lib::istream::istream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::libplatform::default_platform::NewDefaultPlatform;
@@ -68,7 +68,7 @@ pub unsafe fn ReportException(isolate: *mut Isolate, try_catch: *mut TryCatch) {
     ostream::__Cr_op_shl_fn_54236(cerr.p(), Some(flush_i8_char_traits_i8));
 }
 
-pub unsafe fn ReadFile(path: *const i8, contents: *mut string) -> bool {
+pub unsafe fn ReadFile(path: *const i8, contents: *mut basic_string<i8>) -> bool {
     rt::local!(input, ifstream);
     ifstream::ctor(input, path, ios_base::binary);
     let _input = rt::guard(input);
@@ -76,14 +76,14 @@ pub unsafe fn ReadFile(path: *const i8, contents: *mut string) -> bool {
         return false;
     }
     {
-        rt::temp!(t_1, string);
-        string::ctor_istreambuf_iterator_i8_0(
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_istreambuf_iterator_i8_0(
             t_1.p(),
             istreambuf_iterator_i8::new_istream_ref(input as *mut istream),
             istreambuf_iterator_i8::new(),
             rt::zeroed!(allocator<i8>),
         );
-        string::__Cr_op_assign_string_ref_7549b(contents, t_1.live());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(contents, t_1.live());
     }
     true
 }
@@ -255,8 +255,8 @@ pub unsafe fn InstallHelpers(isolate: *mut Isolate, context: Local<Context>) {
 }
 
 pub unsafe fn RunScript(isolate: *mut Isolate, context: Local<Context>, script_path: *const i8) -> bool {
-    rt::local!(source_text, string);
-    string::ctor(source_text);
+    rt::local!(source_text, basic_string<i8>);
+    <basic_string<i8>>::ctor(source_text);
     let _source_text = rt::guard(source_text);
     if !ReadFile(script_path, source_text) {
         rt::fprintf(*stderr.p(), c"corruption_harness: failed to read script file\n".as_ptr(), rt::va!());
@@ -267,9 +267,9 @@ pub unsafe fn RunScript(isolate: *mut Isolate, context: Local<Context>, script_p
     let _try_catch = rt::guard(try_catch);
     let source = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,
-        string::__Cr_c_str_const_e0295(source_text),
+        <basic_string<i8>>::__Cr_c_str_const_e0295(source_text),
         new_string_type::kNormal,
-        string::__Cr_size_const_a6eef(source_text) as i32,
+        <basic_string<i8>>::__Cr_size_const_a6eef(source_text) as i32,
     ));
     let resource_name = MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
         isolate,

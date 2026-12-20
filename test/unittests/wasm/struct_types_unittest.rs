@@ -8,7 +8,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_98a1_798a1, make_unique_T_712, unique_ptr_0432, unique_ptr_1322, unique_ptr_169d, unique_ptr_8c44,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
 use crate::src::common::globals::{kTaggedSize, kUInt32Size};
@@ -276,11 +276,11 @@ pub static StructTypesTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_StructTypesTest_Empty_Test_test_info_() {
     *StructTypesTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1322);
-        string::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -290,7 +290,7 @@ pub unsafe fn start_StructTypesTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -578,11 +578,11 @@ pub static StructTypesTest_OneField_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_StructTypesTest_OneField_Test_test_info_() {
     *StructTypesTest_OneField_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_169d);
-        string::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OneField".as_ptr(),
@@ -592,7 +592,7 @@ pub unsafe fn start_StructTypesTest_OneField_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -881,11 +881,11 @@ pub static StructTypesTest_Packing_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_StructTypesTest_Packing_Test_test_info_() {
     *StructTypesTest_Packing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0432);
-        string::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Packing".as_ptr(),
@@ -895,7 +895,7 @@ pub unsafe fn start_StructTypesTest_Packing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1108,11 +1108,11 @@ pub static StructTypesTest_CopyingOffsets_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_StructTypesTest_CopyingOffsets_Test_test_info_() {
     *StructTypesTest_CopyingOffsets_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_98a1_798a1);
-        string::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CopyingOffsets".as_ptr(),
@@ -1122,7 +1122,7 @@ pub unsafe fn start_StructTypesTest_CopyingOffsets_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1384,11 +1384,11 @@ pub static StructTypesTest_SharedStruct_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_StructTypesTest_SharedStruct_Test_test_info_() {
     *StructTypesTest_SharedStruct_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8c44);
-        string::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StructTypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SharedStruct".as_ptr(),
@@ -1398,7 +1398,7 @@ pub unsafe fn start_StructTypesTest_SharedStruct_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/struct-types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

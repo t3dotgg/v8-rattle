@@ -10,12 +10,12 @@ use crate::imports::stdout;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__math::traits::isnan_f64;
-use crate::lib::__optional::optional::optional_Tagged_Code;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{vector_StackTraceDebugDetails, vector_Tagged_Object, vector_Tagged_SharedFunctionInfo};
 use crate::lib::ios::{dec, hex};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{AllowAllocationTag, HeapObjectSizeTag, JSDispatchHandleAliasTag};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::numbers::double::double_to_uint64;
@@ -76,8 +76,8 @@ use crate::src::objects::feedback_cell::FeedbackCell;
 use crate::src::objects::feedback_vector::{ClosureFeedbackCellArray, FeedbackMetadata, FeedbackVector};
 use crate::src::objects::field_type::FieldType;
 use crate::src::objects::fixed_array::{
-    ArrayList, FixedArray, FixedArrayExact, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase_442b,
-    TaggedArrayBase_bc34, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
+    ArrayList, FixedArray, FixedArrayExact, ProtectedFixedArray, ProtectedWeakFixedArray, TaggedArrayBase,
+    TaggedArrayBase_442b, TrustedFixedArray, TrustedWeakFixedArray, WeakArrayList, WeakFixedArray,
     WeakHomomorphicFixedArray,
 };
 use crate::src::objects::fixed_array_base::{FixedArrayBase, TrustedFixedArrayBase};
@@ -157,7 +157,8 @@ use crate::src::objects::module::{JSDeferredModuleNamespace, JSModuleNamespace, 
 use crate::src::objects::name::{Name, Symbol};
 use crate::src::objects::number_string_cache::DoubleStringCache;
 use crate::src::objects::objects::{
-    Brief, OutsideSandboxOrInReadonlySpace, Print, Print_ostream_ref, kVariableSizeSentinel, op_shl_InstanceType,
+    Brief, Object, OutsideSandboxOrInReadonlySpace, Print, Print_ostream_ref, kVariableSizeSentinel,
+    op_shl_InstanceType,
 };
 use crate::src::objects::oddball::{Boolean, False, Null, Oddball, True, Undefined};
 use crate::src::objects::oddball_predicates::{
@@ -620,9 +621,10 @@ impl HeapObject {
                 op_shl_char_traits_i8_i8_ptr(
                     crate::src::base::strong_alias::op_shl::<HeapObjectSizeTag>(
                         op_shl_char_traits_i8_i8_ptr(os, c"<ObjectBoilerplateDescription[".as_ptr()),
-                        &TaggedArrayBase_bc34::internal_capacity_const_fcddd(
+                        &<TaggedArrayBase<ObjectBoilerplateDescription, Object>>::internal_capacity_const_fcddd(
                             Cast_HeapObject_ptr::<ObjectBoilerplateDescription>(this, SourceLocation::CurrentIfDebug())
-                                .op_arrow() as *const TaggedArrayBase_bc34,
+                                .op_arrow()
+                                as *const TaggedArrayBase<ObjectBoilerplateDescription, Object>,
                         ),
                     ),
                     c"]>".as_ptr(),
@@ -1581,7 +1583,7 @@ impl Name {
     }
 
     /// TODO(cbruni): remove once the new maptracer is in place.
-    pub unsafe fn NameShortPrint_span_i8(this: *mut Self, str_: __Cr_span_af3c9<i8, *mut i8>) -> i32 {
+    pub unsafe fn NameShortPrint_span_i8(this: *mut Self, str_: __Cr_span_af3c9<i8>) -> i32 {
         if Is_String_(&raw const (*this).base.base) {
             SNPrintF(
                 str_,
@@ -1663,7 +1665,7 @@ impl Map {
     pub unsafe fn MapPrint(this: *mut Self, os: *mut ostream) {
         let is_meta_map = IsMetaMap_HeapObject_ptr(this as *const HeapObject);
         let is_extended_map = Is_ExtendedMap(this as *const HeapObject);
-        let is_wasm_map = IsAnyWasmObjectMap(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+        let is_wasm_map = IsAnyWasmObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this));
         let is_custom_map =
             IsWasmCustomMap_Tagged_HeapObject(Tagged_HeapObject::new_HeapObject_ptr(this as *const HeapObject));
         ostream::op_shl_void_ptr(
@@ -1701,7 +1703,7 @@ impl Map {
         } else {
             ostream::op_shl_i32(os, Self::instance_size(this));
         }
-        if IsJSObjectMap(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)) {
+        if IsJSObjectMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
             ostream::op_shl_i32(
                 op_shl_char_traits_i8_i8_ptr(os, c"\n - inobject properties: ".as_ptr()),
                 Self::GetInObjectProperties(this),
@@ -1757,7 +1759,7 @@ impl Map {
         if !Self::is_extensible(this) {
             op_shl_char_traits_i8_i8_ptr(os, c"\n - non-extensible".as_ptr());
         }
-        if IsContextMap(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)) {
+        if IsContextMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
             crate::src::objects::objects::op_shl(
                 op_shl_char_traits_i8_i8_ptr(os, c"\n - native context: ".as_ptr()),
                 &Brief::new::<1>(Self::native_context(this).base.base),
@@ -1818,8 +1820,7 @@ impl Map {
             } else {
                 Isolate::Current()
             };
-            let mut transitions =
-                TransitionsAccessor::new(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), false);
+            let mut transitions = TransitionsAccessor::new(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), false);
             let nof_transitions = TransitionsAccessor::NumberOfTransitions(&raw mut transitions);
             if nof_transitions > 0
                 || TransitionsAccessor::HasPrototypeTransitions(&raw mut transitions)
@@ -1850,7 +1851,7 @@ impl Map {
             op_shl_char_traits_i8_i8_ptr(os, c"\n - prototype: ".as_ptr()),
             &Brief::new::<1>(Self::prototype(this).base.base),
         );
-        if !IsContextMap(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)) {
+        if !IsContextMap(<internal_Tagged_c3d49<Self>>::new_T(this)) {
             crate::src::objects::objects::op_shl(
                 op_shl_char_traits_i8_i8_ptr(os, c"\n - constructor: ".as_ptr()),
                 &Brief::new::<1>(Self::GetConstructor(this).base),
@@ -7372,7 +7373,7 @@ pub unsafe extern "C" fn _v8_internal_Print_Object_c(p0: *mut rt::c_void) { _v8_
 pub unsafe fn _v8_internal_Print_Object(object: *mut rt::c_void) { Print(GetObjectFromRaw(object)); }
 
 /// Used by lldb_visualizers.py to create a representation of a V8 object.
-pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut string, object: *mut rt::c_void) {
+pub unsafe fn _v8_internal_Print_Object_To_String(ret: *mut basic_string<i8>, object: *mut rt::c_void) {
     rt::local!(strm, stringstream);
     stringstream::ctor(strm);
     let _strm = rt::guard(strm);
@@ -7433,7 +7434,9 @@ pub unsafe fn _v8_internal_Print_Code(object: *mut rt::c_void) {
         PrintF(c"%p is not within the current isolate's code or embedded spaces\n".as_ptr(), rt::va!(object));
         return;
     }
-    Print_1_usize((*optional_Tagged_Code::__Cr_value_f7c19(&raw mut lookup_result)).base.base);
+    Print_1_usize(
+        (*__Cr_optional_15d95::<internal_Tagged_c3d49<Code>>::__Cr_value_f7c19(&raw mut lookup_result)).base.base,
+    );
 }
 
 #[cfg(not(any(
@@ -7528,7 +7531,7 @@ pub unsafe fn _v8_internal_Print_StackTraceConcise() {
 #[derive(Clone, Copy)]
 pub struct StackTraceDebugDetails {
     pub type_: StackFrame_Type,
-    pub summary: string,
+    pub summary: basic_string<i8>,
     pub functions: vector_Tagged_SharedFunctionInfo,
     pub expressions: vector_Tagged_Object,
 }
@@ -7541,7 +7544,7 @@ impl rt::Destroy for StackTraceDebugDetails {
 impl StackTraceDebugDetails {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).summary);
+        <basic_string<i8>>::ctor(&raw mut (*this).summary);
         (*this).functions = vector_Tagged_SharedFunctionInfo::new();
         (*this).expressions = vector_Tagged_Object::new();
     }
@@ -7549,7 +7552,7 @@ impl StackTraceDebugDetails {
     #[inline]
     pub unsafe fn ctor_StackTraceDebugDetails_ref(this: *mut Self, p1: *mut Self) {
         (*this).type_ = (*p1).type_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).summary, &raw mut (*p1).summary);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).summary, &raw mut (*p1).summary);
         (*this).functions = vector_Tagged_SharedFunctionInfo::__Cr_new_T_8c437(&raw mut (*p1).functions);
         (*this).expressions = vector_Tagged_Object::__Cr_new_T_8c437(&raw mut (*p1).expressions);
     }
@@ -7558,7 +7561,7 @@ impl StackTraceDebugDetails {
     pub unsafe fn dtor(this: *mut Self) {
         vector_Tagged_Object::__Cr_dtor_6810b(&raw mut (*this).expressions);
         vector_Tagged_SharedFunctionInfo::__Cr_dtor_6810b(&raw mut (*this).functions);
-        string::__Cr_dtor_8796b(&raw mut (*this).summary);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).summary);
     }
 }
 
@@ -7609,7 +7612,7 @@ pub unsafe fn _v8_internal_Expand_StackTrace(ret: *mut vector_StackTraceDebugDet
                 frame_index = frame_index.wrapping_add(1);
                 let mut overview = StringStream::ToCString(&raw const accumulator);
                 let _overview = rt::guard(&raw mut overview);
-                string::op_assign_i8_ptr(&raw mut (*details).summary, overview.get());
+                <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*details).summary, overview.get());
                 vector_StackTraceDebugDetails::push_back_StackTraceDebugDetails_ref(ret, details);
             }
             StackFrameIterator::Advance(it);

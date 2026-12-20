@@ -14,7 +14,7 @@ use crate::lib::__optional::optional::optional_Ptr;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{GlobalTrace, MemoryTrace};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::logging::V8_Fatal;
@@ -57,9 +57,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googlemock::i
     HasSubstrMatcher_string, MakePredicateFormatterFromMatcher_6e65,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_WasmTracingTest;
-use crate::test_::unittests::test_utils::{
-    TestWithContextAndZone, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_matchers::{
     HasSubstr, PredicateFormatterFromMatcher,
 };
@@ -80,8 +78,8 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTracingTestResult {
-    pub memory_trace: string,
-    pub global_trace: string,
+    pub memory_trace: basic_string<i8>,
+    pub global_trace: basic_string<i8>,
     pub rerun_with_tracing: bool,
 }
 
@@ -93,15 +91,15 @@ impl rt::Destroy for WasmTracingTestResult {
 impl WasmTracingTestResult {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).global_trace);
-        string::__Cr_dtor_8796b(&raw mut (*this).memory_trace);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).global_trace);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).memory_trace);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmTracingTest {
-    pub base: TestWithContextAndZone,
+    pub base: WithZoneMixin<WithContextMixin<TestWithIsolate>>,
     pub sigs_: TestSignatures,
 }
 
@@ -135,13 +133,17 @@ pub static WasmTracingTest_VTABLE: rt::Const<(rt::VTable<WasmTracingTest_vtable>
 impl WasmTracingTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithContextAndZone::internal_ctor_b9332(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_b9332(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const WasmTracingTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithContextAndZone::internal_dtor_1aaf9(this as *mut TestWithContextAndZone);
+        WithZoneMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_1aaf9(
+            this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
@@ -158,13 +160,11 @@ impl WasmTracingTest {
             false,
         );
         let _disable_native_module_cache = rt::guard(disable_native_module_cache);
-        string::ctor(&raw mut (*ret).memory_trace);
-        string::ctor(&raw mut (*ret).global_trace);
+        <basic_string<i8>>::ctor(&raw mut (*ret).memory_trace);
+        <basic_string<i8>>::ctor(&raw mut (*ret).global_trace);
         (*ret).rerun_with_tracing = false;
         let _result = rt::guard(ret);
-        let v8_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut Isolate;
+        let v8_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
         let _handle_scope = rt::scoped(HandleScope::new(v8_isolate));
         let instance_a = Self::CompileAndRun(this, TestSignatures::v_v(), code_a, std::ptr::null_mut::<optional_Ptr>());
         let instance_b = Self::CompileAndRun(this, TestSignatures::v_v(), code_b, std::ptr::null_mut::<optional_Ptr>());
@@ -229,9 +229,9 @@ impl WasmTracingTest {
                 memory_ss as *mut ostream,
             );
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ostringstream::str__const(t_1.p(), memory_ss);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).memory_trace, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).memory_trace, t_1.live());
             }
         }
         if should_trace_globals {
@@ -245,9 +245,9 @@ impl WasmTracingTest {
                 global_ss as *mut ostream,
             );
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 ostringstream::str__const(t_2.p(), global_ss);
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).global_trace, t_2.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).global_trace, t_2.live());
             }
         }
         (*traces).should_store_trace = false;
@@ -262,13 +262,20 @@ impl WasmTracingTest {
         native_module: *mut optional_Ptr,
     ) -> DirectHandle<WasmInstanceObject> {
         rt::local!(builder, WasmModuleBuilder);
-        WasmModuleBuilder::ctor(builder, TestWithContextAndZone::zone(this as *mut TestWithContextAndZone));
+        WasmModuleBuilder::ctor(
+            builder,
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+        );
         let _builder = rt::guard(builder);
         WasmModuleBuilder::AddMemory(builder, 1);
         let i32_ = ValueType::Primitive(kI32);
         WasmModuleBuilder::AddGlobal(builder, i32_, true, WasmInitExpr::DefaultValue(i32_));
         let mut type_builder = StructTypeBase_BuilderImpl_StructType_ValueType_Zone::new(
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             1,
             false,
             StrongAlias::<SharedFlagTag, bool>::base_new_T_68e01(false),
@@ -298,13 +305,13 @@ impl WasmTracingTest {
         );
         WasmFunctionBuilder::EmitCode_u8_ptr(f, code.data(), code.size() as u32);
         let mut buffer = ZoneBuffer::new(
-            TestWithContextAndZone::zone(this as *mut TestWithContextAndZone),
+            WithZoneMixin::<WithContextMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             ZoneBuffer::kInitialSize,
         );
         WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
-        let v8_isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ) as *mut Isolate;
+        let v8_isolate = TestWithIsolate::isolate(this as *const TestWithIsolate) as *mut Isolate;
         rt::local!(thrower, ErrorThrower);
         ErrorThrower::ctor(thrower, v8_isolate, c"CompileAndRun".as_ptr());
         let _thrower = rt::guard(thrower);
@@ -435,7 +442,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -448,7 +455,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         180,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -465,7 +472,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.memory_trace,
                 )),
                 expected_result: true,
@@ -474,7 +481,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -487,7 +494,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         181,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -504,7 +511,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.global_trace,
                 )),
                 expected_result: true,
@@ -513,7 +520,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -526,7 +533,7 @@ impl WasmTracingTest_TestTracingNoDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         182,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -556,11 +563,11 @@ pub static WasmTracingTest_TestTracingNoDiff_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmTracingTest_TestTracingNoDiff_Test_test_info_() {
     *WasmTracingTest_TestTracingNoDiff_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_445d);
-            string::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestTracingNoDiff".as_ptr(),
@@ -570,7 +577,7 @@ pub unsafe fn start_WasmTracingTest_TestTracingNoDiff_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -717,7 +724,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -730,7 +737,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -834,7 +841,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.global_trace,
                 )),
                 expected_result: true,
@@ -843,7 +850,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -856,7 +863,7 @@ impl WasmTracingTest_TestTracingMemoryValueDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -885,11 +892,11 @@ pub static WasmTracingTest_TestTracingMemoryValueDiff_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmTracingTest_TestTracingMemoryValueDiff_Test_test_info_() {
     *WasmTracingTest_TestTracingMemoryValueDiff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e59);
-        string::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingMemoryValueDiff".as_ptr(),
@@ -899,7 +906,7 @@ pub unsafe fn start_WasmTracingTest_TestTracingMemoryValueDiff_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1046,7 +1053,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1059,7 +1066,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         237,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1163,7 +1170,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.global_trace,
                 )),
                 expected_result: true,
@@ -1172,7 +1179,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -1185,7 +1192,7 @@ impl WasmTracingTest_TestTracingMemoryAddressDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         248,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1214,11 +1221,11 @@ pub static WasmTracingTest_TestTracingMemoryAddressDiff_Test_test_info_: rt::Lat
 
 pub unsafe fn start_WasmTracingTest_TestTracingMemoryAddressDiff_Test_test_info_() {
     *WasmTracingTest_TestTracingMemoryAddressDiff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a9b4_ba9b4);
-        string::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingMemoryAddressDiff".as_ptr(),
@@ -1228,7 +1235,7 @@ pub unsafe fn start_WasmTracingTest_TestTracingMemoryAddressDiff_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1346,7 +1353,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1359,7 +1366,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1376,7 +1383,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.memory_trace,
                 )),
                 expected_result: true,
@@ -1385,7 +1392,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1398,7 +1405,7 @@ impl WasmTracingTest_TestTracingGlobalValueDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         262,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1520,11 +1527,11 @@ pub static WasmTracingTest_TestTracingGlobalValueDiff_Test_test_info_: rt::Late<
 
 pub unsafe fn start_WasmTracingTest_TestTracingGlobalValueDiff_Test_test_info_() {
     *WasmTracingTest_TestTracingGlobalValueDiff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_71fa_071fa);
-        string::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingGlobalValueDiff".as_ptr(),
@@ -1534,7 +1541,7 @@ pub unsafe fn start_WasmTracingTest_TestTracingGlobalValueDiff_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1652,7 +1659,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1665,7 +1672,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         288,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1682,7 +1689,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.memory_trace,
                 )),
                 expected_result: true,
@@ -1691,7 +1698,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1704,7 +1711,7 @@ impl WasmTracingTest_TestTracingGlobalRefValueDiff_Test {
                             _of: std::marker::PhantomData,
                         },
                         289,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1794,11 +1801,11 @@ pub static WasmTracingTest_TestTracingGlobalRefValueDiff_Test_test_info_: rt::La
 
 pub unsafe fn start_WasmTracingTest_TestTracingGlobalRefValueDiff_Test_test_info_() {
     *WasmTracingTest_TestTracingGlobalRefValueDiff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f064);
-        string::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingGlobalRefValueDiff".as_ptr(),
@@ -1808,7 +1815,7 @@ pub unsafe fn start_WasmTracingTest_TestTracingGlobalRefValueDiff_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2136,7 +2143,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2149,7 +2156,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                             _of: std::marker::PhantomData,
                         },
                         349,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2166,7 +2173,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
         }
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(string::__Cr_empty_const_672c8(
+                assertion_result: AssertionResult::new_bool_0(<basic_string<i8>>::__Cr_empty_const_672c8(
                     &raw const result.global_trace,
                 )),
                 expected_result: true,
@@ -2175,7 +2182,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2188,7 +2195,7 @@ impl WasmTracingTest_TestTracingManyMismatches_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2365,11 +2372,11 @@ pub static WasmTracingTest_TestTracingManyMismatches_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_WasmTracingTest_TestTracingManyMismatches_Test_test_info_() {
     *WasmTracingTest_TestTracingManyMismatches_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e819);
-        string::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmTracingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestTracingManyMismatches".as_ptr(),
@@ -2379,7 +2386,7 @@ pub unsafe fn start_WasmTracingTest_TestTracingManyMismatches_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-tracing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

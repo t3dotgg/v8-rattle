@@ -9,14 +9,14 @@
 //
 // From third_party/libc++/src/include/__iterator/distance.h
 
-use crate::lib::__bit_reference::{__bit_iterator_vector_bool_1, op_sub};
+use crate::lib::__bit_reference::{__bit_iterator, op_sub};
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::src::utils::sparse_bit_vector::SparseBitVector_Iterator_;
 
 #[inline]
 pub unsafe fn __distance___bit_iterator_vector_bool_1_0(
-    __first: __bit_iterator_vector_bool_1,
-    __last: __bit_iterator_vector_bool_1,
+    __first: __bit_iterator<vector_bool, true>,
+    __last: __bit_iterator<vector_bool, true>,
 ) -> isize {
     op_sub::<vector_bool>(__last, __first)
 }
@@ -36,8 +36,8 @@ pub unsafe fn __distance_Iterator__Iterator_(
 
 #[inline]
 pub unsafe fn distance___bit_iterator_vector_bool_1(
-    __first: __bit_iterator_vector_bool_1,
-    __last: __bit_iterator_vector_bool_1,
+    __first: __bit_iterator<vector_bool, true>,
+    __last: __bit_iterator<vector_bool, true>,
 ) -> isize {
     __distance___bit_iterator_vector_bool_1_0(__first, __last)
 }

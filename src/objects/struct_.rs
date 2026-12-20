@@ -8,14 +8,12 @@ use crate::src::common::globals::{AcquireLoadTag, RelaxedLoadTag, RelaxedStoreTa
 use crate::src::objects::fixed_array::FixedArray;
 use crate::src::objects::heap_object::{AllocationWitness, HeapObject};
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{ACCESSOR_GETTER, AccessorComponent, UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{ACCESSOR_GETTER, AccessorComponent, Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::IsNull;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_ReadOnly_Map, Tagged_Smi, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{TaggedMember_FixedArray, TaggedMember_Map, TaggedMember_Object, TaggedMember_Smi};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_ReadOnly_Map, Tagged_Smi, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 use rt::offset_of;
 
 impl Struct {
@@ -36,8 +34,8 @@ impl Tuple2 {
         value2: Tagged_Object,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).tuple2_map());
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(&raw mut (*this).value1_, witness, value1);
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object(&raw mut (*this).value2_, witness, value2);
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(&raw mut (*this).value1_, witness, value1);
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object(&raw mut (*this).value2_, witness, value2);
     }
 
     #[inline]
@@ -49,13 +47,13 @@ impl Tuple2 {
         tag: RelaxedStoreTag,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).tuple2_map());
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object_RelaxedStor(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object_RelaxedStor(
             &raw mut (*this).value1_,
             witness,
             value1,
             tag,
         );
-        TaggedMember_Object::ctor_AllocationWitness_ref_Tagged_Object_RelaxedStor(
+        <TaggedMember<Object>>::ctor_AllocationWitness_ref_Tagged_Object_RelaxedStor(
             &raw mut (*this).value2_,
             witness,
             value2,
@@ -68,17 +66,17 @@ impl Tuple2 {
 
     #[inline]
     pub unsafe fn value1_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(&raw const (*this).value1_)
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(&raw const (*this).value1_)
     }
 
     #[inline]
     pub unsafe fn value1_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(&raw const (*this).value1_)
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(&raw const (*this).value1_)
     }
 
     #[inline]
     pub unsafe fn set_value1(this: *mut Self, value: Tagged_Object, p2: ReleaseStoreTag, mode: WriteBarrierMode) {
-        TaggedMember_Object::Release_Store_Tagged_Object(
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
             &raw mut (*this).value1_,
             &raw mut (*this).base.base,
             value,
@@ -91,12 +89,12 @@ impl Tuple2 {
 
     #[inline]
     pub unsafe fn value2_RelaxedLoadTag(this: *const Self, p1: RelaxedLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(&raw const (*this).value2_)
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(&raw const (*this).value2_)
     }
 
     #[inline]
     pub unsafe fn set_value2(this: *mut Self, value: Tagged_Object, p2: RelaxedStoreTag, mode: WriteBarrierMode) {
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
             &raw mut (*this).value2_,
             &raw mut (*this).base.base,
             value,
@@ -109,11 +107,11 @@ impl AccessorPair {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).accessor_pair_map());
-        TaggedMember_Object::internal_ctor_T_77_39d19::<Null>(
+        <TaggedMember<Object>>::internal_ctor_T_77_39d19::<Null>(
             &raw mut (*this).getter_,
             AllocationWitness::roots(witness).null_value(),
         );
-        TaggedMember_Object::internal_ctor_T_77_39d19::<Null>(
+        <TaggedMember<Object>>::internal_ctor_T_77_39d19::<Null>(
             &raw mut (*this).setter_,
             AllocationWitness::roots(witness).null_value(),
         );
@@ -138,12 +136,12 @@ impl AccessorPair {
 
     #[inline]
     pub unsafe fn set_getter(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).getter_, &raw mut (*this).base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).getter_, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn getter_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(&raw const (*this).getter_)
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(&raw const (*this).getter_)
     }
 
     #[inline]
@@ -153,7 +151,7 @@ impl AccessorPair {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Object::Release_Store_Tagged_Object(
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
             &raw mut (*this).getter_,
             &raw mut (*this).base.base,
             value,
@@ -166,12 +164,12 @@ impl AccessorPair {
 
     #[inline]
     pub unsafe fn set_setter(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).setter_, &raw mut (*this).base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(&raw mut (*this).setter_, &raw mut (*this).base.base, value, mode);
     }
 
     #[inline]
     pub unsafe fn setter_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(&raw const (*this).setter_)
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(&raw const (*this).setter_)
     }
 
     #[inline]
@@ -181,7 +179,7 @@ impl AccessorPair {
         p2: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Object::Release_Store_Tagged_Object(
+        <TaggedMember<Object>>::Release_Store_Tagged_Object(
             &raw mut (*this).setter_,
             &raw mut (*this).base.base,
             value,
@@ -210,8 +208,8 @@ impl ClassPositions {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, witness: *const AllocationWitness, start: i32, end: i32) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).class_positions_map());
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).start_, Smi::FromInt(start));
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).end_, Smi::FromInt(end));
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).start_, Smi::FromInt(start));
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).end_, Smi::FromInt(end));
     }
 
     #[inline]
@@ -226,24 +224,24 @@ impl ForInEnumeratorHolder {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        enum_cache_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-        named_keys: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        enum_cache_map: internal_Tagged_c3d49<Map>,
+        named_keys: internal_Tagged_c3d49<FixedArray>,
         elements_length: Tagged_Smi,
         cache_length: Tagged_Smi,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).for_in_enumerator_holder_map());
-        TaggedMember_Map::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<Map>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).enum_cache_map_,
             witness,
             enum_cache_map,
         );
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).named_keys_,
             witness,
             named_keys,
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).elements_length_, elements_length);
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).cache_length_, cache_length);
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).elements_length_, elements_length);
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).cache_length_, cache_length);
     }
 }
 
@@ -257,34 +255,34 @@ pub struct Struct {
 #[derive(Clone, Copy)]
 pub struct Tuple2 {
     pub base: Struct,
-    pub value1_: TaggedMember_Object,
-    pub value2_: TaggedMember_Object,
+    pub value1_: TaggedMember<Object>,
+    pub value2_: TaggedMember<Object>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct AccessorPair {
     pub base: Struct,
-    pub getter_: TaggedMember_Object,
-    pub setter_: TaggedMember_Object,
+    pub getter_: TaggedMember<Object>,
+    pub setter_: TaggedMember<Object>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ClassPositions {
     pub base: Struct,
-    pub start_: TaggedMember_Smi,
-    pub end_: TaggedMember_Smi,
+    pub start_: TaggedMember<Smi>,
+    pub end_: TaggedMember<Smi>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ForInEnumeratorHolder {
     pub base: Struct,
-    pub enum_cache_map_: TaggedMember_Map,
-    pub named_keys_: TaggedMember_FixedArray,
-    pub elements_length_: TaggedMember_Smi,
-    pub cache_length_: TaggedMember_Smi,
+    pub enum_cache_map_: TaggedMember<Map>,
+    pub named_keys_: TaggedMember<FixedArray>,
+    pub elements_length_: TaggedMember<Smi>,
+    pub cache_length_: TaggedMember<Smi>,
 }
 
 #[repr(C)]

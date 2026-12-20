@@ -14,7 +14,7 @@ use crate::imports::ofstream_VTT;
 use crate::lib::fstream::{filebuf, ofstream};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 impl filebuf {
     /// 27.9.1.4 Members:
@@ -34,13 +34,18 @@ pub struct ofstream_vtable {
 impl ofstream {
     /// extension
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const string, __mode: u32) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
         ios::ctor((this as *mut u8).add(176) as *mut ios);
         Self::ctor_base_string_ref(this, ofstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
 
     #[inline]
-    pub unsafe fn ctor_base_string_ref(this: *mut Self, vtt: *const *const rt::Table, __s: *const string, __mode: u32) {
+    pub unsafe fn ctor_base_string_ref(
+        this: *mut Self,
+        vtt: *const *const rt::Table,
+        __s: *const basic_string<i8>,
+        __mode: u32,
+    ) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         ostream::ctor_base_streambuf_ptr(this as *mut ostream, vtt.add(1), &raw mut (*this).__sb_ as *mut streambuf);

@@ -24,17 +24,17 @@ use crate::lib::__algorithm::unwrap_iter::{
 use crate::lib::__functional::identity::__identity;
 use crate::lib::__iterator::wrap_iter::{__wrap_iter, __wrap_iter_const_string_view_ptr, __wrap_iter_string_view_ptr};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
 /// generic implementation
 #[inline]
 pub unsafe fn __find_generic_const_string_ptr_7c73(
-    __first: *const string,
-    __last: *const string,
+    __first: *const basic_string<i8>,
+    __last: *const basic_string<i8>,
     __value: *const [i8; 21],
     __proj: __identity,
-) -> *const string {
+) -> *const basic_string<i8> {
     __find_if_const_string_ptr_9544(
         __first,
         __last,
@@ -47,7 +47,7 @@ pub unsafe fn __find_generic_const_string_ptr_7c73(
 pub unsafe fn __find_generic_6c43(
     __first: *const basic_string_view<i8, char_traits_i8>,
     __last: *const basic_string_view<i8, char_traits_i8>,
-    __value: *const string,
+    __value: *const basic_string<i8>,
     __proj: __identity,
 ) -> *const basic_string_view<i8, char_traits_i8> {
     __find_if_c006(__first, __last, &mut __find_generic_6c43_Lambda { __value, _of: std::marker::PhantomData }, __proj)
@@ -80,7 +80,10 @@ pub unsafe fn __find_generic_string_view_ptr_1e0d(
 
 impl __find_generic_const_string_ptr_7c73_Lambda {
     #[inline]
-    pub unsafe fn __Cr_call_string_ref_string_ref_const_55_64b3f(this: *const Self, __val: *const string) -> bool {
+    pub unsafe fn __Cr_call_string_ref_string_ref_const_55_64b3f(
+        this: *const Self,
+        __val: *const basic_string<i8>,
+    ) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8(__val, (*this).__value as *const i8)
     }
 }
@@ -91,17 +94,17 @@ impl __find_generic_6c43_Lambda {
         this: *const Self,
         __val: basic_string_view<i8, char_traits_i8>,
     ) -> bool {
-        op_eq_i8_char_traits_i8_1(__val, string::to_string_view((*this).__value))
+        op_eq_i8_char_traits_i8_1(__val, <basic_string<i8>>::to_string_view((*this).__value))
     }
 }
 
 #[inline]
 pub unsafe fn __find_const_string_ptr_f01e(
-    __first: *const string,
-    __last: *const string,
+    __first: *const basic_string<i8>,
+    __last: *const basic_string<i8>,
     __value: *const [i8; 21],
     __proj: __identity,
-) -> *const string {
+) -> *const basic_string<i8> {
     __find_generic_const_string_ptr_7c73(__first, __last, __value, __proj)
 }
 
@@ -109,7 +112,7 @@ pub unsafe fn __find_const_string_ptr_f01e(
 pub unsafe fn __find_8c1c(
     __first: *const basic_string_view<i8, char_traits_i8>,
     __last: *const basic_string_view<i8, char_traits_i8>,
-    __value: *const string,
+    __value: *const basic_string<i8>,
     __proj: __identity,
 ) -> *const basic_string_view<i8, char_traits_i8> {
     __find_generic_6c43(__first, __last, __value, __proj)
@@ -157,7 +160,7 @@ pub unsafe fn __find_u32_u32___identity_0(
 pub unsafe fn find_const_string_view_ptr_string(
     __first: *const basic_string_view<i8, char_traits_i8>,
     __last: *const basic_string_view<i8, char_traits_i8>,
-    __value: *const string,
+    __value: *const basic_string<i8>,
 ) -> *const basic_string_view<i8, char_traits_i8> {
     let proj = rt::room!(__identity);
     __Cr___rewrap_iter_T_T_75_fbe6d::<basic_string_view<i8, char_traits_i8>>(
@@ -173,16 +176,16 @@ pub unsafe fn find_const_string_view_ptr_string(
 
 #[inline]
 pub unsafe fn find_d0eb(
-    __first: __wrap_iter<*const string>,
-    __last: __wrap_iter<*const string>,
+    __first: __wrap_iter<*const basic_string<i8>>,
+    __last: __wrap_iter<*const basic_string<i8>>,
     __value: *const [i8; 21],
-) -> __wrap_iter<*const string> {
+) -> __wrap_iter<*const basic_string<i8>> {
     let proj = rt::room!(__identity);
-    __Cr___rewrap_iter_T_T_75_4682f::<string>(
+    __Cr___rewrap_iter_T_T_75_4682f::<basic_string<i8>>(
         __first,
         __find_const_string_ptr_f01e(
-            __Cr___unwrap_iter_T_62_94129::<*const string>(__first),
-            __Cr___unwrap_iter_T_62_94129::<*const string>(__last),
+            __Cr___unwrap_iter_T_62_94129::<*const basic_string<i8>>(__first),
+            __Cr___unwrap_iter_T_62_94129::<*const basic_string<i8>>(__last),
             __value,
             proj,
         ),

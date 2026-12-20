@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::base::stack::Stack;
 use crate::src::heap::cppgc_internal::heap_base::HeapBase;
@@ -137,7 +137,7 @@ impl StackStartMarkerTest_StackStartMarkerIsUsed_Test {
             marker,
         );
         let mut heap = Heap::Create(
-            shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(
+            <shared_ptr<Platform>>::new_TestPlatform_0_418(
                 &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base)).0,
             ),
             &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
@@ -205,11 +205,11 @@ pub static StackStartMarkerTest_StackStartMarkerIsUsed_Test_test_info_: rt::Late
 
 pub unsafe fn start_StackStartMarkerTest_StackStartMarkerIsUsed_Test_test_info_() {
     *StackStartMarkerTest_StackStartMarkerIsUsed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_441b_e441b);
-        string::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackStartMarkerIsUsed".as_ptr(),
@@ -219,7 +219,7 @@ pub unsafe fn start_StackStartMarkerTest_StackStartMarkerIsUsed_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -313,7 +313,7 @@ impl StackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -326,7 +326,7 @@ impl StackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
                             _of: std::marker::PhantomData,
                         },
                         37,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -342,7 +342,7 @@ impl StackStartMarkerTest_DefaultWithoutStackStartMarker_Test {
             }
         }
         let mut heap = Heap::Create(
-            shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(
+            <shared_ptr<Platform>>::new_TestPlatform_0_418(
                 &mut rt::scoped(TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base)).0,
             ),
             &mut rt::scoped(Heap_HeapOptions::new_HeapOptions_ref(&raw mut options)).0,
@@ -385,11 +385,11 @@ pub static StackStartMarkerTest_DefaultWithoutStackStartMarker_Test_test_info_: 
 
 pub unsafe fn start_StackStartMarkerTest_DefaultWithoutStackStartMarker_Test_test_info_() {
     *StackStartMarkerTest_DefaultWithoutStackStartMarker_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_639d);
-        string::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultWithoutStackStartMarker".as_ptr(),
@@ -399,7 +399,7 @@ pub unsafe fn start_StackStartMarkerTest_DefaultWithoutStackStartMarker_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -567,10 +567,10 @@ impl StackStartMarkerTest_StackStartScopeIsUsed_Test {
                 }
             }
             let mut heap: __Cr_unique_ptr_Heap_f7447 = {
-                rt::temp!(t_11, shared_ptr<TestPlatform, *mut TestPlatform>);
+                rt::temp!(t_11, shared_ptr<TestPlatform>);
                 rt::temp!(t_10, Heap_HeapOptions);
                 *t_11.p() = TestWithPlatform::GetPlatformHandle(&raw const (*this).base.base);
-                Heap::Create(shared_ptr::<Platform, *mut Platform>::new_TestPlatform_0_418(t_11.live()), {
+                Heap::Create(<shared_ptr<Platform>>::new_TestPlatform_0_418(t_11.live()), {
                     Heap_HeapOptions::Default_(t_10.p());
                     t_10.live()
                 })
@@ -615,7 +615,7 @@ impl StackStartMarkerTest_StackStartScopeIsUsed_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_15, Message);
-                        rt::temp!(t_18, string);
+                        rt::temp!(t_18, basic_string<i8>);
                         rt::temp!(t_17, AssertHelper);
                         Message::ctor(t_15.p());
                         let a_16 = t_15.live() as *const Message;
@@ -628,7 +628,7 @@ impl StackStartMarkerTest_StackStartScopeIsUsed_Test {
                                 _of: std::marker::PhantomData,
                             },
                             60,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_18.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -678,11 +678,11 @@ pub static StackStartMarkerTest_StackStartScopeIsUsed_Test_test_info_: rt::Late<
 
 pub unsafe fn start_StackStartMarkerTest_StackStartScopeIsUsed_Test_test_info_() {
     *StackStartMarkerTest_StackStartScopeIsUsed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5205);
-        string::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackStartScopeIsUsed".as_ptr(),
@@ -692,7 +692,7 @@ pub unsafe fn start_StackStartMarkerTest_StackStartScopeIsUsed_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -904,11 +904,11 @@ pub static StackStartMarkerTest_NestedStackStartScopes_Test_test_info_: rt::Late
 
 pub unsafe fn start_StackStartMarkerTest_NestedStackStartScopes_Test_test_info_() {
     *StackStartMarkerTest_NestedStackStartScopes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ed9);
-        string::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StackStartMarkerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedStackStartScopes".as_ptr(),
@@ -918,7 +918,7 @@ pub unsafe fn start_StackStartMarkerTest_NestedStackStartScopes_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/stack-start-marker-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

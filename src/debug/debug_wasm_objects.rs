@@ -65,7 +65,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::contexts::Context;
 use crate::src::objects::dictionary::{BaseNameDictionary, Dictionary, NameDictionary, NameDictionaryShape};
 use crate::src::objects::elements_kind::{PACKED_ELEMENTS, PACKED_SMI_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::HashTable;
 use crate::src::objects::heap_number::HeapNumber;
@@ -88,7 +88,7 @@ use crate::src::objects::property_details::{FROZEN, PropertyDetails, Representat
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedField_Object_16, TaggedField_String__12};
+use crate::src::objects::tagged_field::TaggedField;
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::wasm::canonical_types::{GetTypeCanonicalizer, TypeCanonicalizer};
@@ -116,12 +116,8 @@ impl WasmValueObject {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn set_type(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedField_String__12::store::<12>(
+    pub unsafe fn set_type(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedField<String_, 12>>::store::<12>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -134,8 +130,8 @@ impl WasmValueObject {
     }
 
     #[inline]
-    pub unsafe fn type_(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
-        let value = TaggedField_String__12::internal_load_Tagged_HeapObject_i32_bc127::<12>(
+    pub unsafe fn type_(this: *const Self) -> internal_Tagged_c3d49<String_> {
+        let value = <TaggedField<String_, 12>>::internal_load_Tagged_HeapObject_i32_bc127::<12>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             0,
         );
@@ -144,7 +140,7 @@ impl WasmValueObject {
 
     #[inline]
     pub unsafe fn set_value(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedField_Object_16::store_Tagged_Object::<16>(
+        <TaggedField<Object, 16>>::store_Tagged_Object::<16>(
             Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base),
             value,
         );
@@ -182,12 +178,12 @@ pub const kGlobalsProxy: DebugProxyId = 1;
 pub const kMemoriesProxy: DebugProxyId = 2;
 pub const kTablesProxy: DebugProxyId = 3;
 pub const kLastInstanceProxyId: DebugProxyId = kTablesProxy;
-pub const kContextProxy: DebugProxyId = 4;
-pub const kLocalsProxy: DebugProxyId = 5;
-pub const kStackProxy: DebugProxyId = 6;
-pub const kStructProxy: DebugProxyId = 7;
-pub const kCustomMapProxy: DebugProxyId = 8;
-pub const kArrayProxy: DebugProxyId = 9;
+pub const kContextProxy: DebugProxyId = kLastInstanceProxyId + 1;
+pub const kLocalsProxy: DebugProxyId = kContextProxy + 1;
+pub const kStackProxy: DebugProxyId = kLocalsProxy + 1;
+pub const kStructProxy: DebugProxyId = kStackProxy + 1;
+pub const kCustomMapProxy: DebugProxyId = kStructProxy + 1;
+pub const kArrayProxy: DebugProxyId = kCustomMapProxy + 1;
 pub const kLastProxyId: DebugProxyId = kArrayProxy;
 pub const kNumProxies: DebugProxyId = (kLastProxyId as i32 + 1) as u32;
 pub const kNumInstanceProxies: DebugProxyId = (kLastInstanceProxyId as i32 + 1) as u32;
@@ -240,9 +236,9 @@ pub unsafe fn GetOrCreateDebugProxyMap(
     if !FixedArray::is_the_hole(maps.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, id) {
         return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Map>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     maps.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     id,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -275,8 +271,8 @@ pub unsafe fn GetOrCreateDebugProxyMap(
     if make_non_extensible {
         Map::set_is_extensible(map.internal_op_arrow_const_e867b().op_arrow(), false);
     }
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         id,
         Tagged_Object::new_TaggedImpl_1_usize(map.internal_op_deref_const_a21ff().base.base),
         kDefaultMode,
@@ -323,7 +319,7 @@ impl IndexedDebugProxy_FunctionsProxy_0_e7f0 {
         let object_map = GetOrCreateDebugProxyMap(
             isolate,
             Self::local_kId_c9490,
-            Some(NamedDebugProxy_FunctionsProxy_0::local_CreateTemplate_Isolate_ptr_4be11),
+            Some(<NamedDebugProxy<FunctionsProxy, 0>>::local_CreateTemplate_Isolate_ptr_4be11),
             make_map_non_extensible,
         );
         let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
@@ -385,7 +381,9 @@ impl IndexedDebugProxy_FunctionsProxy_0_e7f0 {
                 None,
                 Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_15c4a),
                 None,
-                Some(NamedDebugProxy_FunctionsProxy_0::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_d546c),
+                Some(
+                    <NamedDebugProxy<FunctionsProxy, 0>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_d546c,
+                ),
                 None,
                 Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_c376f),
                 Local::<Data>::new(),
@@ -506,7 +504,7 @@ impl IndexedDebugProxy_GlobalsProxy_1_a672 {
         let object_map = GetOrCreateDebugProxyMap(
             isolate,
             Self::local_kId_be190,
-            Some(NamedDebugProxy_GlobalsProxy_1::local_CreateTemplate_Isolate_ptr_8c32f),
+            Some(<NamedDebugProxy<GlobalsProxy, 1>>::local_CreateTemplate_Isolate_ptr_8c32f),
             make_map_non_extensible,
         );
         let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
@@ -568,7 +566,7 @@ impl IndexedDebugProxy_GlobalsProxy_1_a672 {
                 None,
                 Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_a8214),
                 None,
-                Some(NamedDebugProxy_GlobalsProxy_1::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_24825),
+                Some(<NamedDebugProxy<GlobalsProxy, 1>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_24825),
                 None,
                 Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_ceae3),
                 Local::<Data>::new(),
@@ -857,7 +855,7 @@ impl IndexedDebugProxy_MemoriesProxy_2_acf6 {
         let object_map = GetOrCreateDebugProxyMap(
             isolate,
             Self::local_kId_859af,
-            Some(NamedDebugProxy_MemoriesProxy_2::local_CreateTemplate_Isolate_ptr_1e5e2),
+            Some(<NamedDebugProxy<MemoriesProxy, 2>>::local_CreateTemplate_Isolate_ptr_1e5e2),
             make_map_non_extensible,
         );
         let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
@@ -919,7 +917,7 @@ impl IndexedDebugProxy_MemoriesProxy_2_acf6 {
                 None,
                 Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_061f4),
                 None,
-                Some(NamedDebugProxy_MemoriesProxy_2::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_7c986),
+                Some(<NamedDebugProxy<MemoriesProxy, 2>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_7c986),
                 None,
                 Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_b3602),
                 Local::<Data>::new(),
@@ -1233,8 +1231,8 @@ impl IndexedDebugProxy_StackProxy_6_FixedArray {
             AllocationHint::new(),
         );
         for index in 0..count {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                indices.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                indices.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index,
                 Smi::FromInt(index as i32),
             );
@@ -1265,7 +1263,7 @@ impl IndexedDebugProxy_TablesProxy_3_WasmInstanceObject {
         let object_map = GetOrCreateDebugProxyMap(
             isolate,
             Self::local_kId_f29ab,
-            Some(NamedDebugProxy_TablesProxy_3::local_CreateTemplate_Isolate_ptr_935dd),
+            Some(<NamedDebugProxy<TablesProxy, 3>>::local_CreateTemplate_Isolate_ptr_935dd),
             make_map_non_extensible,
         );
         let object = Factory::NewFastOrSlowJSObjectFromMap_i32(
@@ -1327,7 +1325,7 @@ impl IndexedDebugProxy_TablesProxy_3_WasmInstanceObject {
                 None,
                 Some(Self::local_IndexedQuery_u32_PropertyCallbackInfo_Integer_ref_70d01),
                 None,
-                Some(NamedDebugProxy_TablesProxy_3::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_6ad5c),
+                Some(<NamedDebugProxy<TablesProxy, 3>>::local_IndexedEnumerator_PropertyCallbackInfo_Array_ref_6ad5c),
                 None,
                 Some(Self::local_IndexedDescriptor_u32_PropertyCallbackInfo_Value_ref_d0125),
                 Local::<Data>::new(),
@@ -1641,8 +1639,8 @@ impl IndexedDebugProxy_ArrayProxy_9_WasmArray {
             AllocationHint::new(),
         );
         for index in 0..count {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                indices.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                indices.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index,
                 Smi::FromInt(index as i32),
             );
@@ -2056,26 +2054,18 @@ impl<T: Copy, const ID: u32, Provider: Copy> IndexedDebugProxy<T, ID, Provider> 
 /// of functions in them.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct NamedDebugProxy<T, const ID: u32, Provider> {
+pub struct NamedDebugProxy<T, const ID: u32, Provider = WasmInstanceObject> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, Provider)>,
 }
 
-pub type NamedDebugProxy_FunctionsProxy_0 = NamedDebugProxy<FunctionsProxy, 0, WasmInstanceObject>;
-
-pub type NamedDebugProxy_GlobalsProxy_1 = NamedDebugProxy<GlobalsProxy, 1, WasmInstanceObject>;
-
 pub type NamedDebugProxy_LocalsProxy_5_FixedArray = NamedDebugProxy<LocalsProxy, 5, FixedArray>;
-
-pub type NamedDebugProxy_MemoriesProxy_2 = NamedDebugProxy<MemoriesProxy, 2, WasmInstanceObject>;
-
-pub type NamedDebugProxy_TablesProxy_3 = NamedDebugProxy<TablesProxy, 3, WasmInstanceObject>;
 
 pub type NamedDebugProxy_CustomMapProxy_8_WasmCustomMap = NamedDebugProxy<CustomMapProxy, 8, WasmCustomMap>;
 
 pub type NamedDebugProxy_StructProxy_7_WasmStruct = NamedDebugProxy<StructProxy, 7, WasmStruct>;
 
-impl NamedDebugProxy_FunctionsProxy_0 {
+impl NamedDebugProxy<FunctionsProxy, 0> {
     #[inline]
     pub unsafe fn local_CreateTemplate_Isolate_ptr_4be11(
         isolate: *mut crate::include::v8_isolate::Isolate,
@@ -2271,12 +2261,14 @@ impl NamedDebugProxy_FunctionsProxy_0 {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -2300,7 +2292,7 @@ impl NamedDebugProxy_FunctionsProxy_0 {
     }
 }
 
-impl NamedDebugProxy_GlobalsProxy_1 {
+impl NamedDebugProxy<GlobalsProxy, 1> {
     #[inline]
     pub unsafe fn local_CreateTemplate_Isolate_ptr_8c32f(
         isolate: *mut crate::include::v8_isolate::Isolate,
@@ -2499,12 +2491,14 @@ impl NamedDebugProxy_GlobalsProxy_1 {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -2724,12 +2718,14 @@ impl NamedDebugProxy_LocalsProxy_5_FixedArray {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -2753,7 +2749,7 @@ impl NamedDebugProxy_LocalsProxy_5_FixedArray {
     }
 }
 
-impl NamedDebugProxy_MemoriesProxy_2 {
+impl NamedDebugProxy<MemoriesProxy, 2> {
     #[inline]
     pub unsafe fn local_CreateTemplate_Isolate_ptr_1e5e2(
         isolate: *mut crate::include::v8_isolate::Isolate,
@@ -2949,12 +2945,14 @@ impl NamedDebugProxy_MemoriesProxy_2 {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -2978,7 +2976,7 @@ impl NamedDebugProxy_MemoriesProxy_2 {
     }
 }
 
-impl NamedDebugProxy_TablesProxy_3 {
+impl NamedDebugProxy<TablesProxy, 3> {
     #[inline]
     pub unsafe fn local_CreateTemplate_Isolate_ptr_935dd(
         isolate: *mut crate::include::v8_isolate::Isolate,
@@ -3175,12 +3173,14 @@ impl NamedDebugProxy_TablesProxy_3 {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -3333,12 +3333,14 @@ impl NamedDebugProxy_CustomMapProxy_8_WasmCustomMap {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -3491,12 +3493,14 @@ impl NamedDebugProxy_StructProxy_7_WasmStruct {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         for i in 0..names_len {
-            let entry = InternalIndex::new(Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
-                i,
-            )) as usize);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            let entry =
+                InternalIndex::new(Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                        as *const TaggedArrayBase<FixedArray, Object>,
+                    i,
+                )) as usize);
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     NameDictionary::NameAt(table.op_arrow().internal_op_arrow_const_e867b().op_arrow(), entry)
@@ -3640,7 +3644,7 @@ impl<T: Copy, const ID: u32, Provider: Copy> NamedDebugProxy<T, ID, Provider> {
     }
 }
 
-impl NamedDebugProxy_FunctionsProxy_0 {
+impl NamedDebugProxy<FunctionsProxy, 0> {
     #[inline]
     pub unsafe fn local_FindName_Local_Name_T_264_98e1b<V: Copy, const N: u32, const M: u32>(
         name: Local<crate::include::v8_primitive::Name>,
@@ -3661,7 +3665,7 @@ impl NamedDebugProxy_FunctionsProxy_0 {
             return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
         }
         let isolate = IndexedDebugProxy_FunctionsProxy_0_e7f0::GetIsolate::<V, N>(info);
-        let table = NamedDebugProxy_FunctionsProxy_0::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_a645d(
+        let table = <NamedDebugProxy<FunctionsProxy, 0>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_a645d(
             IndexedDebugProxy_FunctionsProxy_0_e7f0::GetHolder::<V, M>(info),
             isolate,
         );
@@ -3693,7 +3697,7 @@ impl NamedDebugProxy_FunctionsProxy_0 {
     }
 }
 
-impl NamedDebugProxy_GlobalsProxy_1 {
+impl NamedDebugProxy<GlobalsProxy, 1> {
     #[inline]
     pub unsafe fn local_FindName_Local_Name_T_264_ca2e5<V: Copy, const N: u32, const M: u32>(
         name: Local<crate::include::v8_primitive::Name>,
@@ -3714,7 +3718,7 @@ impl NamedDebugProxy_GlobalsProxy_1 {
             return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
         }
         let isolate = IndexedDebugProxy_GlobalsProxy_1_a672::GetIsolate::<V, N>(info);
-        let table = NamedDebugProxy_GlobalsProxy_1::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_305c0(
+        let table = <NamedDebugProxy<GlobalsProxy, 1>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_305c0(
             IndexedDebugProxy_GlobalsProxy_1_a672::GetHolder::<V, M>(info),
             isolate,
         );
@@ -3800,7 +3804,7 @@ impl NamedDebugProxy_LocalsProxy_5_FixedArray {
     }
 }
 
-impl NamedDebugProxy_MemoriesProxy_2 {
+impl NamedDebugProxy<MemoriesProxy, 2> {
     #[inline]
     pub unsafe fn local_FindName_Local_Name_T_264_2b1f5<V: Copy, const N: u32, const M: u32>(
         name: Local<crate::include::v8_primitive::Name>,
@@ -3821,7 +3825,7 @@ impl NamedDebugProxy_MemoriesProxy_2 {
             return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
         }
         let isolate = IndexedDebugProxy_MemoriesProxy_2_acf6::GetIsolate::<V, N>(info);
-        let table = NamedDebugProxy_MemoriesProxy_2::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_74b72(
+        let table = <NamedDebugProxy<MemoriesProxy, 2>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_74b72(
             IndexedDebugProxy_MemoriesProxy_2_acf6::GetHolder::<V, M>(info),
             isolate,
         );
@@ -3853,7 +3857,7 @@ impl NamedDebugProxy_MemoriesProxy_2 {
     }
 }
 
-impl NamedDebugProxy_TablesProxy_3 {
+impl NamedDebugProxy<TablesProxy, 3> {
     #[inline]
     pub unsafe fn local_FindName_Local_Name_T_264_e00ef<V: Copy, const N: u32, const M: u32>(
         name: Local<crate::include::v8_primitive::Name>,
@@ -3874,7 +3878,7 @@ impl NamedDebugProxy_TablesProxy_3 {
             return __Cr_optional_15d95::<u32>::__Cr_new_dfa05();
         }
         let isolate = IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetIsolate::<V, N>(info);
-        let table = NamedDebugProxy_TablesProxy_3::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_cf2d4(
+        let table = <NamedDebugProxy<TablesProxy, 3>>::local_GetNameTable_DirectHandle_JSObject_Isolate_ptr_cf2d4(
             IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::GetHolder::<V, M>(info),
             isolate,
         );
@@ -4135,7 +4139,7 @@ impl TablesProxy {
         index: u32,
     ) -> DirectHandle<Object> {
         direct_handle_Object(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 WasmTrustedInstanceData::tables(
                     WasmInstanceObject::trusted_data(
                         instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -4143,7 +4147,7 @@ impl TablesProxy {
                     )
                     .op_arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             isolate,
@@ -4206,15 +4210,15 @@ impl LocalsProxy {
                     isolate,
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
         }
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             count as u32,
             Tagged_Object::new_TaggedImpl_1_usize(
                 WasmInstanceObject::module_object(
@@ -4225,8 +4229,8 @@ impl LocalsProxy {
             ),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             count.wrapping_add(1) as u32,
             Smi::FromInt(function.func_index as i32),
         );
@@ -4248,9 +4252,9 @@ impl LocalsProxy {
     #[inline]
     pub unsafe fn Get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
         direct_handle_Object(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             isolate,
@@ -4266,9 +4270,9 @@ impl LocalsProxy {
         let count = Self::Count(isolate, values);
         let mut native_module = WasmModuleObject::native_module(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<WasmModuleObject>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     count,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -4278,9 +4282,9 @@ impl LocalsProxy {
         let _native_module = rt::guard(&raw mut native_module);
         let function_index = Smi::ToInt(Tagged_Object::new_TaggedImpl_1_usize(
             Cast_Smi_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     count.wrapping_add(1),
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -4331,8 +4335,8 @@ impl StackProxy {
                     isolate,
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                values.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(value.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -4355,9 +4359,9 @@ impl StackProxy {
     #[inline]
     pub unsafe fn Get(isolate: *mut Isolate, values: DirectHandle<FixedArray>, index: u32) -> DirectHandle<Object> {
         direct_handle_Object(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 index,
             ),
             isolate,
@@ -4421,9 +4425,9 @@ pub unsafe fn GetOrCreateInstanceProxy_FunctionsProxy(
     ) {
         return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     IndexedDebugProxy_FunctionsProxy_0_e7f0::local_kId_c9490,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -4435,8 +4439,8 @@ pub unsafe fn GetOrCreateInstanceProxy_FunctionsProxy(
         IndexedDebugProxy_FunctionsProxy_0_e7f0::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_ae67b(
             isolate, instance, true,
         );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         IndexedDebugProxy_FunctionsProxy_0_e7f0::local_kId_c9490,
         Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -4456,9 +4460,9 @@ pub unsafe fn GetOrCreateInstanceProxy_GlobalsProxy(
     ) {
         return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     IndexedDebugProxy_GlobalsProxy_1_a672::local_kId_be190,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -4470,8 +4474,8 @@ pub unsafe fn GetOrCreateInstanceProxy_GlobalsProxy(
         IndexedDebugProxy_GlobalsProxy_1_a672::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_76153(
             isolate, instance, true,
         );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         IndexedDebugProxy_GlobalsProxy_1_a672::local_kId_be190,
         Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -4491,9 +4495,9 @@ pub unsafe fn GetOrCreateInstanceProxy_MemoriesProxy(
     ) {
         return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     IndexedDebugProxy_MemoriesProxy_2_acf6::local_kId_859af,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -4505,8 +4509,8 @@ pub unsafe fn GetOrCreateInstanceProxy_MemoriesProxy(
         IndexedDebugProxy_MemoriesProxy_2_acf6::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_a72d4(
             isolate, instance, true,
         );
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         IndexedDebugProxy_MemoriesProxy_2_acf6::local_kId_859af,
         Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -4526,9 +4530,9 @@ pub unsafe fn GetOrCreateInstanceProxy_TablesProxy(
     ) {
         return internal_direct_handle_T_Isolate_ptr_140_6c2a3::<JSObject>(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<JSObject>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_kId_f29ab,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -4537,8 +4541,8 @@ pub unsafe fn GetOrCreateInstanceProxy_TablesProxy(
         );
     }
     let proxy = IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_Create_Isolate_ptr_DirectHandle_WasmInstanceObject_boo_3411f(isolate, instance, true);
-    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        proxies.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
         IndexedDebugProxy_TablesProxy_3_WasmInstanceObject::local_kId_f29ab,
         Tagged_Object::new_TaggedImpl_1_usize(proxy.internal_op_deref_const_6bcd5().base.base),
         kDefaultMode,
@@ -4927,7 +4931,7 @@ impl DebugWasmScopeIterator {
                     FROZEN,
                 );
                 let module_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-                    internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<WasmModuleObject>(
+                    <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<WasmModuleObject>(
                         WasmInstanceObject::module_object(
                             instance.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         ),
@@ -5049,7 +5053,7 @@ pub unsafe fn WasmSimd128ToString(isolate: *mut Isolate, s128: Simd128) -> Direc
     rt::local!(buffer, __Cr_array_b7f31<i8, 50>);
     let mut i32x4 = Simd128::to_i32x4(&raw const s128);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<50>(buffer),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<50>(buffer),
         c"i32x4 0x%08X 0x%08X 0x%08X 0x%08X".as_ptr(),
         rt::va!(
             *__Cr_array_b7f31::<i32, 4>::op_index(&raw mut i32x4, 0),
@@ -5142,8 +5146,8 @@ impl WasmValueObject {
             );
             Map::AppendDescriptor(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate, &raw mut d);
             Map::set_is_extensible(map.op_arrow().internal_op_arrow_const_e867b().op_arrow(), false);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                maps.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 kWasmValueMapIndex as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(map.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -5151,9 +5155,9 @@ impl WasmValueObject {
         }
         let value_map = DirectHandle::<Map>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<Map>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     maps.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     kWasmValueMapIndex as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -5601,7 +5605,7 @@ impl WasmValueObject {
                     // Fail gracefully.
                     rt::local!(error, __Cr_array_b7f31<i8, 64>);
                     let len = SNPrintF(
-                        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<64>(error),
+                        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<64>(error),
                         c"unimplemented object type: %d".as_ptr(),
                         rt::va!(Map::instance_type(
                             HeapObject::map(
@@ -5810,8 +5814,8 @@ pub unsafe fn AddWasmTableObjectInternalProperties(
         );
         let debug_value =
             DirectHandle::<Object>::new_T_669::<WasmValueObject>(WasmValueObject::New(isolate, wasm_value));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            entries.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i,
             debug_value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -5858,10 +5862,10 @@ pub struct WasmValueObject {
 pub type WasmValueObject_Enum = u32;
 impl WasmValueObject {
     pub const WASM_VALUE_FIELDS_StartOffset: WasmValueObject_Enum = (JSObject::kHeaderSize - 1) as u32;
-    pub const kTypeOffset: WasmValueObject_Enum = 12;
-    pub const kTypeOffsetEnd: WasmValueObject_Enum = (WasmValueObject::kTypeOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kValueOffset: WasmValueObject_Enum = 16;
-    pub const kValueOffsetEnd: WasmValueObject_Enum = (WasmValueObject::kValueOffset as i32 + kTaggedSize - 1) as u32;
-    pub const kSize: WasmValueObject_Enum = 20;
-    pub const kSizeEnd: WasmValueObject_Enum = (WasmValueObject::kSize as i32 + 0 - 1) as u32;
+    pub const kTypeOffset: WasmValueObject_Enum = Self::WASM_VALUE_FIELDS_StartOffset + 1;
+    pub const kTypeOffsetEnd: WasmValueObject_Enum = (Self::kTypeOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kValueOffset: WasmValueObject_Enum = Self::kTypeOffsetEnd + 1;
+    pub const kValueOffsetEnd: WasmValueObject_Enum = (Self::kValueOffset as i32 + kTaggedSize - 1) as u32;
+    pub const kSize: WasmValueObject_Enum = Self::kValueOffsetEnd + 1;
+    pub const kSizeEnd: WasmValueObject_Enum = (Self::kSize as i32 + 0 - 1) as u32;
 }

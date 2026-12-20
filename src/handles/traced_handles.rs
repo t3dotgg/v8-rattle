@@ -17,7 +17,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__algorithm::sort::sort_3034;
 use crate::lib::__algorithm::upper_bound::upper_bound_0f81;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0, __atomic_base_usize_0, __atomic_base_usize_ptr_0,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_ptr_0, atomic_usize,
 };
 use crate::lib::__atomic::memory_order::{memory_order, memory_order_acquire, memory_order_relaxed, memory_order_release};
 use crate::lib::__iterator::next::__Cr_next_T_isize_28_0b063;
@@ -40,7 +40,7 @@ use crate::src::base::bit_field::{
 use crate::src::base::doubly_threaded_list::{DoublyThreadedList, DoublyThreadedList_iterator};
 use crate::src::base::logging::{CmpNEImpl_usize_usize, V8_Fatal};
 use crate::src::common::globals::{
-    kGlobalHandleZapValue, kTracedHandleEagerResetZapValue, kTracedHandleFullGCResetZapValue,
+    kGlobalHandleZapValue, kSystemPointerSize, kTracedHandleEagerResetZapValue, kTracedHandleFullGCResetZapValue,
     kTracedHandleMinorGCResetZapValue, kTracedHandleMinorGCWeakResetZapValue, thread_kind,
 };
 use crate::src::copies::base::logging::CmpLTImpl_usize_u16;
@@ -175,10 +175,8 @@ impl TracedNode {
         if needs_black_allocation {
             Self::set_markbit(this);
         }
-        __atomic_base_usize_0::store(
-            &raw mut (*(&raw mut (*this).object_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>))
-                .base
-                .base,
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*(&raw mut (*this).object_ as *mut atomic_usize)).base.base,
             object.base.ptr(),
             memory_order_release,
         );
@@ -231,8 +229,9 @@ impl TracedNode {
         (*this).next_free_index_ = next_free_index;
         (*this).index_ = index;
         (*this).flags_ = 0;
-        (*this).is_marked_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).is_marked_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         // TracedNode size should stay within 2 words.
+        const { assert!(size_of::<Self>() <= (2 * kSystemPointerSize) as usize) };
     }
 
     pub unsafe fn Release(this: *mut Self, zap_value: usize) {
@@ -245,6 +244,13 @@ impl TracedNode {
 
 impl TracedNodeBlock {
     pub unsafe fn Create(traced_handles: *mut TracedHandles) -> *mut Self {
+        const { assert!(align_of::<Self>() >= align_of::<TracedNode>()) };
+        const {
+            assert!(
+                size_of::<Self>() % align_of::<TracedNode>() == 0,
+                "TracedNodeBlock size is used to auto-align node FAM storage."
+            )
+        };
         let min_wanted_size: usize = size_of::<Self>() + size_of::<TracedNode>() * Self::kMinCapacity;
         let raw_result = AllocateAtLeast_i8(min_wanted_size);
         let capacity =
@@ -682,7 +688,7 @@ pub struct ParallelWeakHandlesProcessor<Derived> {
     pub young_blocks_: *mut DoublyThreadedList<*mut TracedNodeBlock, TracedNodeBlock_YoungListTraits>,
     pub num_young_blocks_: usize,
     pub trace_id_: usize,
-    pub processed_young_blocks_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub processed_young_blocks_: atomic_usize,
     pub _of: std::marker::PhantomData<Derived>,
 }
 
@@ -758,7 +764,7 @@ impl ParallelWeakHandlesProcessor_Job<ClearWeaknessProcessor> {
 
     #[inline]
     pub unsafe fn local_GetMaxConcurrency_usize_const_e373e(this: *const Self, worker_count: usize) -> usize {
-        let processed_young_blocks = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let processed_young_blocks = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(*this).derived_).base.processed_young_blocks_.base.base,
             memory_order_relaxed,
         );
@@ -918,7 +924,7 @@ impl ParallelWeakHandlesProcessor_Job<ComputeWeaknessProcessor> {
 
     #[inline]
     pub unsafe fn local_GetMaxConcurrency_usize_const_2e498(this: *const Self, worker_count: usize) -> usize {
-        let processed_young_blocks = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        let processed_young_blocks = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*(*this).derived_).base.processed_young_blocks_.base.base,
             memory_order_relaxed,
         );
@@ -991,8 +997,7 @@ impl<Derived: Copy> ParallelWeakHandlesProcessor<Derived> {
         (*this).young_blocks_ = young_blocks;
         (*this).num_young_blocks_ = num_young_blocks;
         (*this).trace_id_ = this as usize ^ GCTracer::CurrentEpoch(Heap::tracer((*this).heap_)) as usize;
-        (*this).processed_young_blocks_ =
-            __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).processed_young_blocks_ = atomic_usize::__Cr_new_T_c444d(0);
     }
 
     #[inline]
@@ -1558,8 +1563,8 @@ impl TracedHandles {
     pub unsafe fn Mark(location: *mut usize, mark_mode: TracedHandles_MarkMode) -> Tagged_Object {
         // The load synchronizes internal bitfields that are also read atomically
         // from the concurrent marker. The counterpart is `TracedNode::Publish()`.
-        let object = Tagged_Object::new_usize(__atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*(location as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>)).base.base,
+        let object = Tagged_Object::new_usize(<__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*(location as *mut atomic_usize)).base.base,
             memory_order_acquire,
         ));
         let node = TracedNode::internal_FromLocation_usize_ptr_4905b(location);
@@ -1663,7 +1668,7 @@ pub struct TracedNode {
     pub flags_: u8,
     /// Marking bit could be stored in flags_ as well but is kept separately for
     /// clarity.
-    pub is_marked_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub is_marked_: __Cr_atomic_d82f7<bool>,
 }
 
 impl TracedNode {
@@ -1722,12 +1727,12 @@ impl TracedNode {
 
     #[inline]
     pub unsafe fn set_markbit(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).is_marked_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_marked_.base, true, memory_order_relaxed);
     }
 
     #[inline]
     pub unsafe fn markbit(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).is_marked_.base,
             memory_order_relaxed,
         )
@@ -1735,7 +1740,7 @@ impl TracedNode {
 
     #[inline]
     pub unsafe fn clear_markbit(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).is_marked_.base, false, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).is_marked_.base, false, memory_order_relaxed);
     }
 
     #[inline]
@@ -1753,10 +1758,8 @@ impl TracedNode {
 
     #[inline]
     pub unsafe fn set_raw_object_0(this: *mut Self, value: usize) {
-        __atomic_base_usize_0::store(
-            &raw mut (*(&raw mut (*this).object_ as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>))
-                .base
-                .base,
+        <__Cr___atomic_base_65f19<usize>>::store(
+            &raw mut (*(&raw mut (*this).object_ as *mut atomic_usize)).base.base,
             value,
             memory_order_relaxed,
         );
@@ -1790,6 +1793,8 @@ pub struct TracedNodeBlock {
     pub locally_freed_: u16,
     pub reprocess_: bool,
 }
+const _: () = assert!(TracedNodeBlock::kMinCapacity <= TracedNodeBlock::kMaxCapacity);
+const _: () = assert!(TracedNodeBlock::kInvalidFreeListNodeIndex as usize > TracedNodeBlock::kMaxCapacity);
 
 #[repr(C)]
 #[derive(Clone, Copy)]

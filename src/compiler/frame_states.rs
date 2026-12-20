@@ -50,6 +50,8 @@ pub unsafe fn op_eq_FrameStateFunctionInfo_ref(
     // FrameStateFunctionInfo or JSToWasmFrameStateFunctionInfo. Make sure to
     // take it into account in this function, and update the static_assert.
 
+    const { assert!(size_of::<FrameStateFunctionInfo>() == 40) };
+    const { assert!(size_of::<JSToWasmFrameStateFunctionInfo>() == 48) };
     if FrameStateFunctionInfo::wasm_liftoff_frame_size(lhs) != FrameStateFunctionInfo::wasm_liftoff_frame_size(rhs)
         || FrameStateFunctionInfo::wasm_function_index(lhs) != FrameStateFunctionInfo::wasm_function_index(rhs)
     {
@@ -80,6 +82,7 @@ pub unsafe fn op_eq(lhs: *const FrameStateInfo, rhs: *const FrameStateInfo) -> b
     // If this static_assert fails, then you've probably added a new field to
     // FrameStateInfo. Make sure to take it into account in this equality
     // function, and update the static_assert.
+    const { assert!(size_of::<FrameStateInfo>() == 24) };
     FrameStateInfo::type_(lhs) == FrameStateInfo::type_(rhs)
         && FrameStateInfo::bailout_id(lhs).op_eq(FrameStateInfo::bailout_id(rhs))
         && FrameStateInfo::state_combine(lhs).op_eq(FrameStateInfo::state_combine(rhs))

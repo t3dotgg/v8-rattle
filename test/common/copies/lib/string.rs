@@ -15,7 +15,7 @@ use crate::lib::__iterator::reverse_iterator::reverse_iterator;
 use crate::lib::__iterator::wrap_iter::{__Cr_op_sub_T_T_218_e6543, __wrap_iter, op_eq_194};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::{char_traits_i32, char_traits_i8};
-use crate::lib::string::{__string_hash_i8_allocator_i8, hash_string, string, wstring};
+use crate::lib::string::{__string_hash_i8_allocator_i8, basic_string, hash_string, wstring};
 
 impl wstring {
     #[inline]
@@ -32,7 +32,7 @@ impl wstring {
     }
 }
 
-impl string {
+impl basic_string<i8> {
     #[inline]
     pub unsafe fn rbegin_const(this: *const Self) -> reverse_iterator<__wrap_iter<*const i8>> {
         reverse_iterator::<__wrap_iter<*const i8>>::new(Self::__Cr_end_const_83253(this))

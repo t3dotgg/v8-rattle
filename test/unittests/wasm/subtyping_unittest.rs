@@ -12,7 +12,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_ValueType;
 use crate::lib::initializer_list::{initializer_list, initializer_list_pair_ValueType_bool};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::SharedFlagTag;
 use crate::src::base::strong_alias::StrongAlias;
@@ -1054,7 +1054,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_8, Message);
-                            rt::temp!(t_11, string);
+                            rt::temp!(t_11, basic_string<i8>);
                             rt::temp!(t_10, AssertHelper);
                             Message::ctor(t_8.p());
                             let a_9 = t_8.live() as *const Message;
@@ -1067,7 +1067,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 305,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_11.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1095,7 +1095,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_12, Message);
-                            rt::temp!(t_15, string);
+                            rt::temp!(t_15, basic_string<i8>);
                             rt::temp!(t_14, AssertHelper);
                             Message::ctor(t_12.p());
                             let a_13 = t_12.live() as *const Message;
@@ -1108,7 +1108,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 305,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_15.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1134,7 +1134,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_16, Message);
-                            rt::temp!(t_19, string);
+                            rt::temp!(t_19, basic_string<i8>);
                             rt::temp!(t_18, AssertHelper);
                             Message::ctor(t_16.p());
                             let a_17 = t_16.live() as *const Message;
@@ -1147,7 +1147,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 306,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_19.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1175,7 +1175,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_23, string);
+                            rt::temp!(t_23, basic_string<i8>);
                             rt::temp!(t_22, AssertHelper);
                             Message::ctor(t_20.p());
                             let a_21 = t_20.live() as *const Message;
@@ -1188,7 +1188,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 306,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_23.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1233,8 +1233,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             let is_waitqueue = kWasmWaitqueueRef.base.op_eq(ref_type) || kWasmNullWaitqueueRef.base.op_eq(ref_type);
             rt::local!(gtest_trace_335, ScopedTrace);
             {
-                rt::temp!(t_25, string);
-                rt::temp!(t_24, string);
+                rt::temp!(t_25, basic_string<i8>);
+                rt::temp!(t_24, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_335,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -1497,7 +1497,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_50, Message);
-                        rt::temp!(t_53, string);
+                        rt::temp!(t_53, basic_string<i8>);
                         rt::temp!(t_52, AssertHelper);
                         Message::ctor(t_50.p());
                         let a_51 = t_50.live() as *const Message;
@@ -1510,7 +1510,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             353,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_53.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1538,7 +1538,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_54, Message);
-                        rt::temp!(t_57, string);
+                        rt::temp!(t_57, basic_string<i8>);
                         rt::temp!(t_56, AssertHelper);
                         Message::ctor(t_54.p());
                         let a_55 = t_54.live() as *const Message;
@@ -1551,7 +1551,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                 _of: std::marker::PhantomData,
                             },
                             353,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_57.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2228,7 +2228,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_118, Message);
-                                rt::temp!(t_121, string);
+                                rt::temp!(t_121, basic_string<i8>);
                                 rt::temp!(t_120, AssertHelper);
                                 Message::ctor(t_118.p());
                                 let a_119 = t_118.live() as *const Message;
@@ -2241,7 +2241,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     386,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_121.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2267,7 +2267,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_122, Message);
-                                rt::temp!(t_125, string);
+                                rt::temp!(t_125, basic_string<i8>);
                                 rt::temp!(t_124, AssertHelper);
                                 Message::ctor(t_122.p());
                                 let a_123 = t_122.live() as *const Message;
@@ -2280,7 +2280,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     387,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_125.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2307,7 +2307,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_126, Message);
-                                rt::temp!(t_129, string);
+                                rt::temp!(t_129, basic_string<i8>);
                                 rt::temp!(t_128, AssertHelper);
                                 Message::ctor(t_126.p());
                                 let a_127 = t_126.live() as *const Message;
@@ -2320,7 +2320,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     389,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_129.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2346,7 +2346,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_130, Message);
-                                rt::temp!(t_133, string);
+                                rt::temp!(t_133, basic_string<i8>);
                                 rt::temp!(t_132, AssertHelper);
                                 Message::ctor(t_130.p());
                                 let a_131 = t_130.live() as *const Message;
@@ -2359,7 +2359,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     390,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_133.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -2476,7 +2476,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_142, Message);
-                    rt::temp!(t_145, string);
+                    rt::temp!(t_145, basic_string<i8>);
                     rt::temp!(t_144, AssertHelper);
                     Message::ctor(t_142.p());
                     let a_143 = t_142.live() as *const Message;
@@ -2489,7 +2489,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         405,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_145.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2517,7 +2517,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_146, Message);
-                    rt::temp!(t_149, string);
+                    rt::temp!(t_149, basic_string<i8>);
                     rt::temp!(t_148, AssertHelper);
                     Message::ctor(t_146.p());
                     let a_147 = t_146.live() as *const Message;
@@ -2530,7 +2530,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         406,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_149.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2560,7 +2560,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_150, Message);
-                    rt::temp!(t_153, string);
+                    rt::temp!(t_153, basic_string<i8>);
                     rt::temp!(t_152, AssertHelper);
                     Message::ctor(t_150.p());
                     let a_151 = t_150.live() as *const Message;
@@ -2573,7 +2573,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         408,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_153.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2602,7 +2602,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_154, Message);
-                    rt::temp!(t_157, string);
+                    rt::temp!(t_157, basic_string<i8>);
                     rt::temp!(t_156, AssertHelper);
                     Message::ctor(t_154.p());
                     let a_155 = t_154.live() as *const Message;
@@ -2615,7 +2615,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         408,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_157.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2646,7 +2646,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_158, Message);
-                    rt::temp!(t_161, string);
+                    rt::temp!(t_161, basic_string<i8>);
                     rt::temp!(t_160, AssertHelper);
                     Message::ctor(t_158.p());
                     let a_159 = t_158.live() as *const Message;
@@ -2659,7 +2659,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         408,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_161.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2687,7 +2687,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_162, Message);
-                    rt::temp!(t_165, string);
+                    rt::temp!(t_165, basic_string<i8>);
                     rt::temp!(t_164, AssertHelper);
                     Message::ctor(t_162.p());
                     let a_163 = t_162.live() as *const Message;
@@ -2700,7 +2700,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         409,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_165.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2729,7 +2729,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_166, Message);
-                    rt::temp!(t_169, string);
+                    rt::temp!(t_169, basic_string<i8>);
                     rt::temp!(t_168, AssertHelper);
                     Message::ctor(t_166.p());
                     let a_167 = t_166.live() as *const Message;
@@ -2742,7 +2742,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         409,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_169.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2773,7 +2773,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_170, Message);
-                    rt::temp!(t_173, string);
+                    rt::temp!(t_173, basic_string<i8>);
                     rt::temp!(t_172, AssertHelper);
                     Message::ctor(t_170.p());
                     let a_171 = t_170.live() as *const Message;
@@ -2786,7 +2786,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         409,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_173.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2815,7 +2815,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_174, Message);
-                    rt::temp!(t_177, string);
+                    rt::temp!(t_177, basic_string<i8>);
                     rt::temp!(t_176, AssertHelper);
                     Message::ctor(t_174.p());
                     let a_175 = t_174.live() as *const Message;
@@ -2828,7 +2828,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_177.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2859,7 +2859,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_178, Message);
-                    rt::temp!(t_181, string);
+                    rt::temp!(t_181, basic_string<i8>);
                     rt::temp!(t_180, AssertHelper);
                     Message::ctor(t_178.p());
                     let a_179 = t_178.live() as *const Message;
@@ -2872,7 +2872,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_181.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2900,7 +2900,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_182, Message);
-                    rt::temp!(t_185, string);
+                    rt::temp!(t_185, basic_string<i8>);
                     rt::temp!(t_184, AssertHelper);
                     Message::ctor(t_182.p());
                     let a_183 = t_182.live() as *const Message;
@@ -2913,7 +2913,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_185.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2944,7 +2944,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_186, Message);
-                    rt::temp!(t_189, string);
+                    rt::temp!(t_189, basic_string<i8>);
                     rt::temp!(t_188, AssertHelper);
                     Message::ctor(t_186.p());
                     let a_187 = t_186.live() as *const Message;
@@ -2957,7 +2957,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_189.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2987,7 +2987,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_190, Message);
-                    rt::temp!(t_193, string);
+                    rt::temp!(t_193, basic_string<i8>);
                     rt::temp!(t_192, AssertHelper);
                     Message::ctor(t_190.p());
                     let a_191 = t_190.live() as *const Message;
@@ -3000,7 +3000,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         415,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_193.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3029,7 +3029,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_194, Message);
-                    rt::temp!(t_197, string);
+                    rt::temp!(t_197, basic_string<i8>);
                     rt::temp!(t_196, AssertHelper);
                     Message::ctor(t_194.p());
                     let a_195 = t_194.live() as *const Message;
@@ -3042,7 +3042,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         415,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_197.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3073,7 +3073,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_198, Message);
-                    rt::temp!(t_201, string);
+                    rt::temp!(t_201, basic_string<i8>);
                     rt::temp!(t_200, AssertHelper);
                     Message::ctor(t_198.p());
                     let a_199 = t_198.live() as *const Message;
@@ -3086,7 +3086,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         415,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_201.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3115,7 +3115,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_202, Message);
-                    rt::temp!(t_205, string);
+                    rt::temp!(t_205, basic_string<i8>);
                     rt::temp!(t_204, AssertHelper);
                     Message::ctor(t_202.p());
                     let a_203 = t_202.live() as *const Message;
@@ -3128,7 +3128,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         417,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_205.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3157,7 +3157,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_206, Message);
-                    rt::temp!(t_209, string);
+                    rt::temp!(t_209, basic_string<i8>);
                     rt::temp!(t_208, AssertHelper);
                     Message::ctor(t_206.p());
                     let a_207 = t_206.live() as *const Message;
@@ -3170,7 +3170,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         417,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_209.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3201,7 +3201,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_210, Message);
-                    rt::temp!(t_213, string);
+                    rt::temp!(t_213, basic_string<i8>);
                     rt::temp!(t_212, AssertHelper);
                     Message::ctor(t_210.p());
                     let a_211 = t_210.live() as *const Message;
@@ -3214,7 +3214,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         417,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_213.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3243,7 +3243,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_214, Message);
-                    rt::temp!(t_217, string);
+                    rt::temp!(t_217, basic_string<i8>);
                     rt::temp!(t_216, AssertHelper);
                     Message::ctor(t_214.p());
                     let a_215 = t_214.live() as *const Message;
@@ -3256,7 +3256,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         419,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_217.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3285,7 +3285,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_218, Message);
-                    rt::temp!(t_221, string);
+                    rt::temp!(t_221, basic_string<i8>);
                     rt::temp!(t_220, AssertHelper);
                     Message::ctor(t_218.p());
                     let a_219 = t_218.live() as *const Message;
@@ -3298,7 +3298,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         421,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_221.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3326,7 +3326,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_222, Message);
-                    rt::temp!(t_225, string);
+                    rt::temp!(t_225, basic_string<i8>);
                     rt::temp!(t_224, AssertHelper);
                     Message::ctor(t_222.p());
                     let a_223 = t_222.live() as *const Message;
@@ -3339,7 +3339,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         421,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_225.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3370,7 +3370,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_226, Message);
-                    rt::temp!(t_229, string);
+                    rt::temp!(t_229, basic_string<i8>);
                     rt::temp!(t_228, AssertHelper);
                     Message::ctor(t_226.p());
                     let a_227 = t_226.live() as *const Message;
@@ -3383,7 +3383,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         421,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_229.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3412,7 +3412,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_230, Message);
-                    rt::temp!(t_233, string);
+                    rt::temp!(t_233, basic_string<i8>);
                     rt::temp!(t_232, AssertHelper);
                     Message::ctor(t_230.p());
                     let a_231 = t_230.live() as *const Message;
@@ -3425,7 +3425,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         423,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_233.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3454,7 +3454,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_234, Message);
-                    rt::temp!(t_237, string);
+                    rt::temp!(t_237, basic_string<i8>);
                     rt::temp!(t_236, AssertHelper);
                     Message::ctor(t_234.p());
                     let a_235 = t_234.live() as *const Message;
@@ -3467,7 +3467,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         423,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_237.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3498,7 +3498,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_238, Message);
-                    rt::temp!(t_241, string);
+                    rt::temp!(t_241, basic_string<i8>);
                     rt::temp!(t_240, AssertHelper);
                     Message::ctor(t_238.p());
                     let a_239 = t_238.live() as *const Message;
@@ -3511,7 +3511,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         423,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_241.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3540,7 +3540,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_242, Message);
-                    rt::temp!(t_245, string);
+                    rt::temp!(t_245, basic_string<i8>);
                     rt::temp!(t_244, AssertHelper);
                     Message::ctor(t_242.p());
                     let a_243 = t_242.live() as *const Message;
@@ -3553,7 +3553,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         425,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_245.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3581,7 +3581,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_246, Message);
-                    rt::temp!(t_249, string);
+                    rt::temp!(t_249, basic_string<i8>);
                     rt::temp!(t_248, AssertHelper);
                     Message::ctor(t_246.p());
                     let a_247 = t_246.live() as *const Message;
@@ -3594,7 +3594,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         426,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_249.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3623,7 +3623,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_250, Message);
-                    rt::temp!(t_253, string);
+                    rt::temp!(t_253, basic_string<i8>);
                     rt::temp!(t_252, AssertHelper);
                     Message::ctor(t_250.p());
                     let a_251 = t_250.live() as *const Message;
@@ -3636,7 +3636,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         428,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_253.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3664,7 +3664,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_254, Message);
-                    rt::temp!(t_257, string);
+                    rt::temp!(t_257, basic_string<i8>);
                     rt::temp!(t_256, AssertHelper);
                     Message::ctor(t_254.p());
                     let a_255 = t_254.live() as *const Message;
@@ -3677,7 +3677,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         428,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_257.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3708,7 +3708,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_258, Message);
-                    rt::temp!(t_261, string);
+                    rt::temp!(t_261, basic_string<i8>);
                     rt::temp!(t_260, AssertHelper);
                     Message::ctor(t_258.p());
                     let a_259 = t_258.live() as *const Message;
@@ -3721,7 +3721,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         428,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_261.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3751,7 +3751,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_262, Message);
-                    rt::temp!(t_265, string);
+                    rt::temp!(t_265, basic_string<i8>);
                     rt::temp!(t_264, AssertHelper);
                     Message::ctor(t_262.p());
                     let a_263 = t_262.live() as *const Message;
@@ -3764,7 +3764,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         432,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_265.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3793,7 +3793,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_266, Message);
-                    rt::temp!(t_269, string);
+                    rt::temp!(t_269, basic_string<i8>);
                     rt::temp!(t_268, AssertHelper);
                     Message::ctor(t_266.p());
                     let a_267 = t_266.live() as *const Message;
@@ -3806,7 +3806,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         434,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_269.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3835,7 +3835,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_270, Message);
-                    rt::temp!(t_273, string);
+                    rt::temp!(t_273, basic_string<i8>);
                     rt::temp!(t_272, AssertHelper);
                     Message::ctor(t_270.p());
                     let a_271 = t_270.live() as *const Message;
@@ -3848,7 +3848,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         436,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_273.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3876,7 +3876,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_274, Message);
-                    rt::temp!(t_277, string);
+                    rt::temp!(t_277, basic_string<i8>);
                     rt::temp!(t_276, AssertHelper);
                     Message::ctor(t_274.p());
                     let a_275 = t_274.live() as *const Message;
@@ -3889,7 +3889,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         436,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_277.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3920,7 +3920,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_278, Message);
-                    rt::temp!(t_281, string);
+                    rt::temp!(t_281, basic_string<i8>);
                     rt::temp!(t_280, AssertHelper);
                     Message::ctor(t_278.p());
                     let a_279 = t_278.live() as *const Message;
@@ -3933,7 +3933,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         436,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_281.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3962,7 +3962,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_282, Message);
-                    rt::temp!(t_285, string);
+                    rt::temp!(t_285, basic_string<i8>);
                     rt::temp!(t_284, AssertHelper);
                     Message::ctor(t_282.p());
                     let a_283 = t_282.live() as *const Message;
@@ -3975,7 +3975,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_285.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4003,7 +4003,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_286, Message);
-                    rt::temp!(t_289, string);
+                    rt::temp!(t_289, basic_string<i8>);
                     rt::temp!(t_288, AssertHelper);
                     Message::ctor(t_286.p());
                     let a_287 = t_286.live() as *const Message;
@@ -4016,7 +4016,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_289.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4047,7 +4047,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_290, Message);
-                    rt::temp!(t_293, string);
+                    rt::temp!(t_293, basic_string<i8>);
                     rt::temp!(t_292, AssertHelper);
                     Message::ctor(t_290.p());
                     let a_291 = t_290.live() as *const Message;
@@ -4060,7 +4060,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_293.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4089,7 +4089,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_294, Message);
-                    rt::temp!(t_297, string);
+                    rt::temp!(t_297, basic_string<i8>);
                     rt::temp!(t_296, AssertHelper);
                     Message::ctor(t_294.p());
                     let a_295 = t_294.live() as *const Message;
@@ -4102,7 +4102,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         440,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_297.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4130,7 +4130,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_298, Message);
-                    rt::temp!(t_301, string);
+                    rt::temp!(t_301, basic_string<i8>);
                     rt::temp!(t_300, AssertHelper);
                     Message::ctor(t_298.p());
                     let a_299 = t_298.live() as *const Message;
@@ -4143,7 +4143,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         440,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_301.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4174,7 +4174,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_302, Message);
-                    rt::temp!(t_305, string);
+                    rt::temp!(t_305, basic_string<i8>);
                     rt::temp!(t_304, AssertHelper);
                     Message::ctor(t_302.p());
                     let a_303 = t_302.live() as *const Message;
@@ -4187,7 +4187,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         440,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_305.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4215,7 +4215,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_306, Message);
-                    rt::temp!(t_309, string);
+                    rt::temp!(t_309, basic_string<i8>);
                     rt::temp!(t_308, AssertHelper);
                     Message::ctor(t_306.p());
                     let a_307 = t_306.live() as *const Message;
@@ -4228,7 +4228,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_309.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4256,7 +4256,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_310, Message);
-                    rt::temp!(t_313, string);
+                    rt::temp!(t_313, basic_string<i8>);
                     rt::temp!(t_312, AssertHelper);
                     Message::ctor(t_310.p());
                     let a_311 = t_310.live() as *const Message;
@@ -4269,7 +4269,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_313.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4300,7 +4300,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_314, Message);
-                    rt::temp!(t_317, string);
+                    rt::temp!(t_317, basic_string<i8>);
                     rt::temp!(t_316, AssertHelper);
                     Message::ctor(t_314.p());
                     let a_315 = t_314.live() as *const Message;
@@ -4313,7 +4313,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         441,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_317.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4342,7 +4342,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_318, Message);
-                    rt::temp!(t_321, string);
+                    rt::temp!(t_321, basic_string<i8>);
                     rt::temp!(t_320, AssertHelper);
                     Message::ctor(t_318.p());
                     let a_319 = t_318.live() as *const Message;
@@ -4355,7 +4355,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         444,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_321.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4383,7 +4383,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_322, Message);
-                    rt::temp!(t_325, string);
+                    rt::temp!(t_325, basic_string<i8>);
                     rt::temp!(t_324, AssertHelper);
                     Message::ctor(t_322.p());
                     let a_323 = t_322.live() as *const Message;
@@ -4396,7 +4396,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         444,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_325.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4427,7 +4427,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_326, Message);
-                    rt::temp!(t_329, string);
+                    rt::temp!(t_329, basic_string<i8>);
                     rt::temp!(t_328, AssertHelper);
                     Message::ctor(t_326.p());
                     let a_327 = t_326.live() as *const Message;
@@ -4440,7 +4440,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         444,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_329.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4468,7 +4468,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_330, Message);
-                    rt::temp!(t_333, string);
+                    rt::temp!(t_333, basic_string<i8>);
                     rt::temp!(t_332, AssertHelper);
                     Message::ctor(t_330.p());
                     let a_331 = t_330.live() as *const Message;
@@ -4481,7 +4481,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         445,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_333.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4509,7 +4509,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_334, Message);
-                    rt::temp!(t_337, string);
+                    rt::temp!(t_337, basic_string<i8>);
                     rt::temp!(t_336, AssertHelper);
                     Message::ctor(t_334.p());
                     let a_335 = t_334.live() as *const Message;
@@ -4522,7 +4522,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         446,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_337.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4550,7 +4550,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_338, Message);
-                    rt::temp!(t_341, string);
+                    rt::temp!(t_341, basic_string<i8>);
                     rt::temp!(t_340, AssertHelper);
                     Message::ctor(t_338.p());
                     let a_339 = t_338.live() as *const Message;
@@ -4563,7 +4563,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         446,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_341.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4594,7 +4594,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_342, Message);
-                    rt::temp!(t_345, string);
+                    rt::temp!(t_345, basic_string<i8>);
                     rt::temp!(t_344, AssertHelper);
                     Message::ctor(t_342.p());
                     let a_343 = t_342.live() as *const Message;
@@ -4607,7 +4607,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         446,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_345.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4635,7 +4635,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_346, Message);
-                    rt::temp!(t_349, string);
+                    rt::temp!(t_349, basic_string<i8>);
                     rt::temp!(t_348, AssertHelper);
                     Message::ctor(t_346.p());
                     let a_347 = t_346.live() as *const Message;
@@ -4648,7 +4648,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         447,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_349.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5112,7 +5112,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_392, Message);
-                    rt::temp!(t_395, string);
+                    rt::temp!(t_395, basic_string<i8>);
                     rt::temp!(t_394, AssertHelper);
                     Message::ctor(t_392.p());
                     let a_393 = t_392.live() as *const Message;
@@ -5125,7 +5125,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         469,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_395.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5154,7 +5154,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_396, Message);
-                    rt::temp!(t_399, string);
+                    rt::temp!(t_399, basic_string<i8>);
                     rt::temp!(t_398, AssertHelper);
                     Message::ctor(t_396.p());
                     let a_397 = t_396.live() as *const Message;
@@ -5167,7 +5167,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         469,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_399.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5195,7 +5195,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_400, Message);
-                    rt::temp!(t_403, string);
+                    rt::temp!(t_403, basic_string<i8>);
                     rt::temp!(t_402, AssertHelper);
                     Message::ctor(t_400.p());
                     let a_401 = t_400.live() as *const Message;
@@ -5208,7 +5208,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         470,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_403.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5237,7 +5237,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_404, Message);
-                    rt::temp!(t_407, string);
+                    rt::temp!(t_407, basic_string<i8>);
                     rt::temp!(t_406, AssertHelper);
                     Message::ctor(t_404.p());
                     let a_405 = t_404.live() as *const Message;
@@ -5250,7 +5250,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         470,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_407.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5278,7 +5278,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_408, Message);
-                    rt::temp!(t_411, string);
+                    rt::temp!(t_411, basic_string<i8>);
                     rt::temp!(t_410, AssertHelper);
                     Message::ctor(t_408.p());
                     let a_409 = t_408.live() as *const Message;
@@ -5291,7 +5291,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         471,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_411.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5320,7 +5320,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_412, Message);
-                    rt::temp!(t_415, string);
+                    rt::temp!(t_415, basic_string<i8>);
                     rt::temp!(t_414, AssertHelper);
                     Message::ctor(t_412.p());
                     let a_413 = t_412.live() as *const Message;
@@ -5333,7 +5333,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         471,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_415.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5361,7 +5361,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_416, Message);
-                    rt::temp!(t_419, string);
+                    rt::temp!(t_419, basic_string<i8>);
                     rt::temp!(t_418, AssertHelper);
                     Message::ctor(t_416.p());
                     let a_417 = t_416.live() as *const Message;
@@ -5374,7 +5374,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         472,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_419.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5403,7 +5403,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_420, Message);
-                    rt::temp!(t_423, string);
+                    rt::temp!(t_423, basic_string<i8>);
                     rt::temp!(t_422, AssertHelper);
                     Message::ctor(t_420.p());
                     let a_421 = t_420.live() as *const Message;
@@ -5416,7 +5416,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         472,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_423.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5444,7 +5444,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_424, Message);
-                    rt::temp!(t_427, string);
+                    rt::temp!(t_427, basic_string<i8>);
                     rt::temp!(t_426, AssertHelper);
                     Message::ctor(t_424.p());
                     let a_425 = t_424.live() as *const Message;
@@ -5457,7 +5457,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         474,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_427.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5486,7 +5486,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_428, Message);
-                    rt::temp!(t_431, string);
+                    rt::temp!(t_431, basic_string<i8>);
                     rt::temp!(t_430, AssertHelper);
                     Message::ctor(t_428.p());
                     let a_429 = t_428.live() as *const Message;
@@ -5499,7 +5499,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         474,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_431.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5527,7 +5527,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_432, Message);
-                    rt::temp!(t_435, string);
+                    rt::temp!(t_435, basic_string<i8>);
                     rt::temp!(t_434, AssertHelper);
                     Message::ctor(t_432.p());
                     let a_433 = t_432.live() as *const Message;
@@ -5540,7 +5540,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         475,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_435.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5569,7 +5569,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_436, Message);
-                    rt::temp!(t_439, string);
+                    rt::temp!(t_439, basic_string<i8>);
                     rt::temp!(t_438, AssertHelper);
                     Message::ctor(t_436.p());
                     let a_437 = t_436.live() as *const Message;
@@ -5582,7 +5582,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         475,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_439.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5610,7 +5610,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_440, Message);
-                    rt::temp!(t_443, string);
+                    rt::temp!(t_443, basic_string<i8>);
                     rt::temp!(t_442, AssertHelper);
                     Message::ctor(t_440.p());
                     let a_441 = t_440.live() as *const Message;
@@ -5623,7 +5623,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         476,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_443.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5652,7 +5652,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_444, Message);
-                    rt::temp!(t_447, string);
+                    rt::temp!(t_447, basic_string<i8>);
                     rt::temp!(t_446, AssertHelper);
                     Message::ctor(t_444.p());
                     let a_445 = t_444.live() as *const Message;
@@ -5665,7 +5665,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         476,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_447.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5693,7 +5693,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_448, Message);
-                    rt::temp!(t_451, string);
+                    rt::temp!(t_451, basic_string<i8>);
                     rt::temp!(t_450, AssertHelper);
                     Message::ctor(t_448.p());
                     let a_449 = t_448.live() as *const Message;
@@ -5706,7 +5706,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         477,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_451.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5735,7 +5735,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_452, Message);
-                    rt::temp!(t_455, string);
+                    rt::temp!(t_455, basic_string<i8>);
                     rt::temp!(t_454, AssertHelper);
                     Message::ctor(t_452.p());
                     let a_453 = t_452.live() as *const Message;
@@ -5748,7 +5748,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         477,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_455.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5778,7 +5778,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_456, Message);
-                    rt::temp!(t_459, string);
+                    rt::temp!(t_459, basic_string<i8>);
                     rt::temp!(t_458, AssertHelper);
                     Message::ctor(t_456.p());
                     let a_457 = t_456.live() as *const Message;
@@ -5791,7 +5791,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         481,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_459.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5820,7 +5820,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_460, Message);
-                    rt::temp!(t_463, string);
+                    rt::temp!(t_463, basic_string<i8>);
                     rt::temp!(t_462, AssertHelper);
                     Message::ctor(t_460.p());
                     let a_461 = t_460.live() as *const Message;
@@ -5833,7 +5833,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         481,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_463.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5862,7 +5862,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_464, Message);
-                    rt::temp!(t_467, string);
+                    rt::temp!(t_467, basic_string<i8>);
                     rt::temp!(t_466, AssertHelper);
                     Message::ctor(t_464.p());
                     let a_465 = t_464.live() as *const Message;
@@ -5875,7 +5875,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         484,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_467.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5903,7 +5903,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_468, Message);
-                    rt::temp!(t_471, string);
+                    rt::temp!(t_471, basic_string<i8>);
                     rt::temp!(t_470, AssertHelper);
                     Message::ctor(t_468.p());
                     let a_469 = t_468.live() as *const Message;
@@ -5916,7 +5916,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         484,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_471.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5947,7 +5947,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_472, Message);
-                    rt::temp!(t_475, string);
+                    rt::temp!(t_475, basic_string<i8>);
                     rt::temp!(t_474, AssertHelper);
                     Message::ctor(t_472.p());
                     let a_473 = t_472.live() as *const Message;
@@ -5960,7 +5960,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         484,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_475.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5988,7 +5988,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_476, Message);
-                    rt::temp!(t_479, string);
+                    rt::temp!(t_479, basic_string<i8>);
                     rt::temp!(t_478, AssertHelper);
                     Message::ctor(t_476.p());
                     let a_477 = t_476.live() as *const Message;
@@ -6001,7 +6001,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         485,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_479.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6029,7 +6029,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_480, Message);
-                    rt::temp!(t_483, string);
+                    rt::temp!(t_483, basic_string<i8>);
                     rt::temp!(t_482, AssertHelper);
                     Message::ctor(t_480.p());
                     let a_481 = t_480.live() as *const Message;
@@ -6042,7 +6042,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         485,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_483.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6073,7 +6073,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_484, Message);
-                    rt::temp!(t_487, string);
+                    rt::temp!(t_487, basic_string<i8>);
                     rt::temp!(t_486, AssertHelper);
                     Message::ctor(t_484.p());
                     let a_485 = t_484.live() as *const Message;
@@ -6086,7 +6086,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         485,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_487.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6114,7 +6114,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_488, Message);
-                    rt::temp!(t_491, string);
+                    rt::temp!(t_491, basic_string<i8>);
                     rt::temp!(t_490, AssertHelper);
                     Message::ctor(t_488.p());
                     let a_489 = t_488.live() as *const Message;
@@ -6127,7 +6127,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         486,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_491.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6158,7 +6158,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_492, Message);
-                    rt::temp!(t_495, string);
+                    rt::temp!(t_495, basic_string<i8>);
                     rt::temp!(t_494, AssertHelper);
                     Message::ctor(t_492.p());
                     let a_493 = t_492.live() as *const Message;
@@ -6171,7 +6171,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         486,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_495.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6202,7 +6202,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_496, Message);
-                    rt::temp!(t_499, string);
+                    rt::temp!(t_499, basic_string<i8>);
                     rt::temp!(t_498, AssertHelper);
                     Message::ctor(t_496.p());
                     let a_497 = t_496.live() as *const Message;
@@ -6215,7 +6215,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         491,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_499.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6243,7 +6243,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_500, Message);
-                    rt::temp!(t_503, string);
+                    rt::temp!(t_503, basic_string<i8>);
                     rt::temp!(t_502, AssertHelper);
                     Message::ctor(t_500.p());
                     let a_501 = t_500.live() as *const Message;
@@ -6256,7 +6256,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         492,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_503.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6285,7 +6285,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_504, Message);
-                    rt::temp!(t_507, string);
+                    rt::temp!(t_507, basic_string<i8>);
                     rt::temp!(t_506, AssertHelper);
                     Message::ctor(t_504.p());
                     let a_505 = t_504.live() as *const Message;
@@ -6298,7 +6298,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         492,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_507.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6327,7 +6327,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_508, Message);
-                    rt::temp!(t_511, string);
+                    rt::temp!(t_511, basic_string<i8>);
                     rt::temp!(t_510, AssertHelper);
                     Message::ctor(t_508.p());
                     let a_509 = t_508.live() as *const Message;
@@ -6340,7 +6340,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         494,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_511.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6369,7 +6369,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_512, Message);
-                    rt::temp!(t_515, string);
+                    rt::temp!(t_515, basic_string<i8>);
                     rt::temp!(t_514, AssertHelper);
                     Message::ctor(t_512.p());
                     let a_513 = t_512.live() as *const Message;
@@ -6382,7 +6382,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         494,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_515.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6412,7 +6412,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_516, Message);
-                    rt::temp!(t_519, string);
+                    rt::temp!(t_519, basic_string<i8>);
                     rt::temp!(t_518, AssertHelper);
                     Message::ctor(t_516.p());
                     let a_517 = t_516.live() as *const Message;
@@ -6425,7 +6425,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         498,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_519.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(39, SharedFlag{true}).ref_index(), refS(38, SharedFlag{true}).ref_index(), module1)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_519.live()
                         }),
@@ -6447,7 +6447,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_520, Message);
-                    rt::temp!(t_523, string);
+                    rt::temp!(t_523, basic_string<i8>);
                     rt::temp!(t_522, AssertHelper);
                     Message::ctor(t_520.p());
                     let a_521 = t_520.live() as *const Message;
@@ -6460,7 +6460,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         498,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_523.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6492,7 +6492,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_524, Message);
-                    rt::temp!(t_527, string);
+                    rt::temp!(t_527, basic_string<i8>);
                     rt::temp!(t_526, AssertHelper);
                     Message::ctor(t_524.p());
                     let a_525 = t_524.live() as *const Message;
@@ -6505,7 +6505,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         498,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_527.p(), &raw const gtest_are_.assertion_result, c"IsSubtypeOf(refS(39, SharedFlag{true}), refS(38, SharedFlag{true}), module1, module2)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_527.live()
                         }),
@@ -6528,7 +6528,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_528, Message);
-                    rt::temp!(t_531, string);
+                    rt::temp!(t_531, basic_string<i8>);
                     rt::temp!(t_530, AssertHelper);
                     Message::ctor(t_528.p());
                     let a_529 = t_528.live() as *const Message;
@@ -6541,7 +6541,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         500,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_531.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(39, SharedFlag{true}).ref_index(), refS(36).ref_index(), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_531.live()
                         }),
@@ -6563,7 +6563,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_532, Message);
-                    rt::temp!(t_535, string);
+                    rt::temp!(t_535, basic_string<i8>);
                     rt::temp!(t_534, AssertHelper);
                     Message::ctor(t_532.p());
                     let a_533 = t_532.live() as *const Message;
@@ -6576,7 +6576,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         501,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_535.p(), &raw const gtest_are_.assertion_result, c"ValidSubtypeDefinition(refS(37).ref_index(), refS(38, SharedFlag{true}).ref_index(), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_535.live()
                         }),
@@ -6600,7 +6600,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_536, Message);
-                    rt::temp!(t_539, string);
+                    rt::temp!(t_539, basic_string<i8>);
                     rt::temp!(t_538, AssertHelper);
                     Message::ctor(t_536.p());
                     let a_537 = t_536.live() as *const Message;
@@ -6613,7 +6613,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         504,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_539.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6642,7 +6642,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_540, Message);
-                    rt::temp!(t_543, string);
+                    rt::temp!(t_543, basic_string<i8>);
                     rt::temp!(t_542, AssertHelper);
                     Message::ctor(t_540.p());
                     let a_541 = t_540.live() as *const Message;
@@ -6655,7 +6655,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         504,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_543.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6683,7 +6683,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_544, Message);
-                    rt::temp!(t_547, string);
+                    rt::temp!(t_547, basic_string<i8>);
                     rt::temp!(t_546, AssertHelper);
                     Message::ctor(t_544.p());
                     let a_545 = t_544.live() as *const Message;
@@ -6696,7 +6696,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         505,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_547.p(), &raw const gtest_are_.assertion_result, c"EquivalentTypes(refNullS(36, SharedFlag{false}), refNullS(38, SharedFlag{true}), module1)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_547.live()
                         }),
@@ -6719,7 +6719,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_548, Message);
-                    rt::temp!(t_551, string);
+                    rt::temp!(t_551, basic_string<i8>);
                     rt::temp!(t_550, AssertHelper);
                     Message::ctor(t_548.p());
                     let a_549 = t_548.live() as *const Message;
@@ -6732,7 +6732,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         505,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_551.p(), &raw const gtest_are_.assertion_result, c"EquivalentTypes(refNullS(36, SharedFlag{false}), refNullS(38, SharedFlag{true}), module1, module2)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                             t_551.live()
                         }),
@@ -6834,7 +6834,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_552, Message);
-                    rt::temp!(t_555, string);
+                    rt::temp!(t_555, basic_string<i8>);
                     rt::temp!(t_554, AssertHelper);
                     Message::ctor(t_552.p());
                     let a_553 = t_552.live() as *const Message;
@@ -6847,7 +6847,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         530,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_555.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6878,7 +6878,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_556, Message);
-                    rt::temp!(t_559, string);
+                    rt::temp!(t_559, basic_string<i8>);
                     rt::temp!(t_558, AssertHelper);
                     Message::ctor(t_556.p());
                     let a_557 = t_556.live() as *const Message;
@@ -6891,7 +6891,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         530,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_559.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6919,7 +6919,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_560, Message);
-                    rt::temp!(t_563, string);
+                    rt::temp!(t_563, basic_string<i8>);
                     rt::temp!(t_562, AssertHelper);
                     Message::ctor(t_560.p());
                     let a_561 = t_560.live() as *const Message;
@@ -6932,7 +6932,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         531,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_563.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6963,7 +6963,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_564, Message);
-                    rt::temp!(t_567, string);
+                    rt::temp!(t_567, basic_string<i8>);
                     rt::temp!(t_566, AssertHelper);
                     Message::ctor(t_564.p());
                     let a_565 = t_564.live() as *const Message;
@@ -6976,7 +6976,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         531,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_567.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7004,7 +7004,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_568, Message);
-                    rt::temp!(t_571, string);
+                    rt::temp!(t_571, basic_string<i8>);
                     rt::temp!(t_570, AssertHelper);
                     Message::ctor(t_568.p());
                     let a_569 = t_568.live() as *const Message;
@@ -7017,7 +7017,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         532,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_571.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7048,7 +7048,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_572, Message);
-                    rt::temp!(t_575, string);
+                    rt::temp!(t_575, basic_string<i8>);
                     rt::temp!(t_574, AssertHelper);
                     Message::ctor(t_572.p());
                     let a_573 = t_572.live() as *const Message;
@@ -7061,7 +7061,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         532,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_575.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7089,7 +7089,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_576, Message);
-                    rt::temp!(t_579, string);
+                    rt::temp!(t_579, basic_string<i8>);
                     rt::temp!(t_578, AssertHelper);
                     Message::ctor(t_576.p());
                     let a_577 = t_576.live() as *const Message;
@@ -7102,7 +7102,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         533,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_579.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7133,7 +7133,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_580, Message);
-                    rt::temp!(t_583, string);
+                    rt::temp!(t_583, basic_string<i8>);
                     rt::temp!(t_582, AssertHelper);
                     Message::ctor(t_580.p());
                     let a_581 = t_580.live() as *const Message;
@@ -7146,7 +7146,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         533,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_583.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7174,7 +7174,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_584, Message);
-                    rt::temp!(t_587, string);
+                    rt::temp!(t_587, basic_string<i8>);
                     rt::temp!(t_586, AssertHelper);
                     Message::ctor(t_584.p());
                     let a_585 = t_584.live() as *const Message;
@@ -7187,7 +7187,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         534,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_587.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7218,7 +7218,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_588, Message);
-                    rt::temp!(t_591, string);
+                    rt::temp!(t_591, basic_string<i8>);
                     rt::temp!(t_590, AssertHelper);
                     Message::ctor(t_588.p());
                     let a_589 = t_588.live() as *const Message;
@@ -7231,7 +7231,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         534,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_591.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7259,7 +7259,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_592, Message);
-                    rt::temp!(t_595, string);
+                    rt::temp!(t_595, basic_string<i8>);
                     rt::temp!(t_594, AssertHelper);
                     Message::ctor(t_592.p());
                     let a_593 = t_592.live() as *const Message;
@@ -7272,7 +7272,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         535,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_595.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7303,7 +7303,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_596, Message);
-                    rt::temp!(t_599, string);
+                    rt::temp!(t_599, basic_string<i8>);
                     rt::temp!(t_598, AssertHelper);
                     Message::ctor(t_596.p());
                     let a_597 = t_596.live() as *const Message;
@@ -7316,7 +7316,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         535,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_599.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7344,7 +7344,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_600, Message);
-                    rt::temp!(t_603, string);
+                    rt::temp!(t_603, basic_string<i8>);
                     rt::temp!(t_602, AssertHelper);
                     Message::ctor(t_600.p());
                     let a_601 = t_600.live() as *const Message;
@@ -7357,7 +7357,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         536,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_603.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7388,7 +7388,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_604, Message);
-                    rt::temp!(t_607, string);
+                    rt::temp!(t_607, basic_string<i8>);
                     rt::temp!(t_606, AssertHelper);
                     Message::ctor(t_604.p());
                     let a_605 = t_604.live() as *const Message;
@@ -7401,7 +7401,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         536,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_607.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7429,7 +7429,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_608, Message);
-                    rt::temp!(t_611, string);
+                    rt::temp!(t_611, basic_string<i8>);
                     rt::temp!(t_610, AssertHelper);
                     Message::ctor(t_608.p());
                     let a_609 = t_608.live() as *const Message;
@@ -7442,7 +7442,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         537,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_611.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7473,7 +7473,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_612, Message);
-                    rt::temp!(t_615, string);
+                    rt::temp!(t_615, basic_string<i8>);
                     rt::temp!(t_614, AssertHelper);
                     Message::ctor(t_612.p());
                     let a_613 = t_612.live() as *const Message;
@@ -7486,7 +7486,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         537,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_615.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7515,7 +7515,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_616, Message);
-                    rt::temp!(t_619, string);
+                    rt::temp!(t_619, basic_string<i8>);
                     rt::temp!(t_618, AssertHelper);
                     Message::ctor(t_616.p());
                     let a_617 = t_616.live() as *const Message;
@@ -7528,7 +7528,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         538,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_619.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7559,7 +7559,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_620, Message);
-                    rt::temp!(t_623, string);
+                    rt::temp!(t_623, basic_string<i8>);
                     rt::temp!(t_622, AssertHelper);
                     Message::ctor(t_620.p());
                     let a_621 = t_620.live() as *const Message;
@@ -7572,7 +7572,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         538,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_623.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7600,7 +7600,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_624, Message);
-                    rt::temp!(t_627, string);
+                    rt::temp!(t_627, basic_string<i8>);
                     rt::temp!(t_626, AssertHelper);
                     Message::ctor(t_624.p());
                     let a_625 = t_624.live() as *const Message;
@@ -7613,7 +7613,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         539,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_627.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7644,7 +7644,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_628, Message);
-                    rt::temp!(t_631, string);
+                    rt::temp!(t_631, basic_string<i8>);
                     rt::temp!(t_630, AssertHelper);
                     Message::ctor(t_628.p());
                     let a_629 = t_628.live() as *const Message;
@@ -7657,7 +7657,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         539,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_631.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7686,7 +7686,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_632, Message);
-                    rt::temp!(t_635, string);
+                    rt::temp!(t_635, basic_string<i8>);
                     rt::temp!(t_634, AssertHelper);
                     Message::ctor(t_632.p());
                     let a_633 = t_632.live() as *const Message;
@@ -7699,7 +7699,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         540,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_635.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7730,7 +7730,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_636, Message);
-                    rt::temp!(t_639, string);
+                    rt::temp!(t_639, basic_string<i8>);
                     rt::temp!(t_638, AssertHelper);
                     Message::ctor(t_636.p());
                     let a_637 = t_636.live() as *const Message;
@@ -7743,7 +7743,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         540,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_639.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7772,7 +7772,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_640, Message);
-                    rt::temp!(t_643, string);
+                    rt::temp!(t_643, basic_string<i8>);
                     rt::temp!(t_642, AssertHelper);
                     Message::ctor(t_640.p());
                     let a_641 = t_640.live() as *const Message;
@@ -7785,7 +7785,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         541,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_643.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7816,7 +7816,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_644, Message);
-                    rt::temp!(t_647, string);
+                    rt::temp!(t_647, basic_string<i8>);
                     rt::temp!(t_646, AssertHelper);
                     Message::ctor(t_644.p());
                     let a_645 = t_644.live() as *const Message;
@@ -7829,7 +7829,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         541,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_647.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7858,7 +7858,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_648, Message);
-                    rt::temp!(t_651, string);
+                    rt::temp!(t_651, basic_string<i8>);
                     rt::temp!(t_650, AssertHelper);
                     Message::ctor(t_648.p());
                     let a_649 = t_648.live() as *const Message;
@@ -7871,7 +7871,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         542,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_651.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7902,7 +7902,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_652, Message);
-                    rt::temp!(t_655, string);
+                    rt::temp!(t_655, basic_string<i8>);
                     rt::temp!(t_654, AssertHelper);
                     Message::ctor(t_652.p());
                     let a_653 = t_652.live() as *const Message;
@@ -7915,7 +7915,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         542,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_655.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7944,7 +7944,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_656, Message);
-                    rt::temp!(t_659, string);
+                    rt::temp!(t_659, basic_string<i8>);
                     rt::temp!(t_658, AssertHelper);
                     Message::ctor(t_656.p());
                     let a_657 = t_656.live() as *const Message;
@@ -7957,7 +7957,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         543,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_659.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7988,7 +7988,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_660, Message);
-                    rt::temp!(t_663, string);
+                    rt::temp!(t_663, basic_string<i8>);
                     rt::temp!(t_662, AssertHelper);
                     Message::ctor(t_660.p());
                     let a_661 = t_660.live() as *const Message;
@@ -8001,7 +8001,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         543,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_663.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8030,7 +8030,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_664, Message);
-                    rt::temp!(t_667, string);
+                    rt::temp!(t_667, basic_string<i8>);
                     rt::temp!(t_666, AssertHelper);
                     Message::ctor(t_664.p());
                     let a_665 = t_664.live() as *const Message;
@@ -8043,7 +8043,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         544,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_667.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8074,7 +8074,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_668, Message);
-                    rt::temp!(t_671, string);
+                    rt::temp!(t_671, basic_string<i8>);
                     rt::temp!(t_670, AssertHelper);
                     Message::ctor(t_668.p());
                     let a_669 = t_668.live() as *const Message;
@@ -8087,7 +8087,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         544,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_671.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8115,7 +8115,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_672, Message);
-                    rt::temp!(t_675, string);
+                    rt::temp!(t_675, basic_string<i8>);
                     rt::temp!(t_674, AssertHelper);
                     Message::ctor(t_672.p());
                     let a_673 = t_672.live() as *const Message;
@@ -8128,7 +8128,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         545,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_675.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8159,7 +8159,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_676, Message);
-                    rt::temp!(t_679, string);
+                    rt::temp!(t_679, basic_string<i8>);
                     rt::temp!(t_678, AssertHelper);
                     Message::ctor(t_676.p());
                     let a_677 = t_676.live() as *const Message;
@@ -8172,7 +8172,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         545,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_679.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8200,7 +8200,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_680, Message);
-                    rt::temp!(t_683, string);
+                    rt::temp!(t_683, basic_string<i8>);
                     rt::temp!(t_682, AssertHelper);
                     Message::ctor(t_680.p());
                     let a_681 = t_680.live() as *const Message;
@@ -8213,7 +8213,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         546,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_683.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8244,7 +8244,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_684, Message);
-                    rt::temp!(t_687, string);
+                    rt::temp!(t_687, basic_string<i8>);
                     rt::temp!(t_686, AssertHelper);
                     Message::ctor(t_684.p());
                     let a_685 = t_684.live() as *const Message;
@@ -8257,7 +8257,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         546,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_687.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8285,7 +8285,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_688, Message);
-                    rt::temp!(t_691, string);
+                    rt::temp!(t_691, basic_string<i8>);
                     rt::temp!(t_690, AssertHelper);
                     Message::ctor(t_688.p());
                     let a_689 = t_688.live() as *const Message;
@@ -8298,7 +8298,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         547,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_691.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8329,7 +8329,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_692, Message);
-                    rt::temp!(t_695, string);
+                    rt::temp!(t_695, basic_string<i8>);
                     rt::temp!(t_694, AssertHelper);
                     Message::ctor(t_692.p());
                     let a_693 = t_692.live() as *const Message;
@@ -8342,7 +8342,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         547,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_695.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -8481,7 +8481,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         for type_ in rt::values_in(WasmSubtypingTest_Subtyping_Test_TestBody_ref_types.p()) {
             rt::local!(gtest_trace_568, ScopedTrace);
             {
-                rt::temp!(t_708, string);
+                rt::temp!(t_708, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_568,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -14356,7 +14356,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1333, Message);
-                    rt::temp!(t_1336, string);
+                    rt::temp!(t_1336, basic_string<i8>);
                     rt::temp!(t_1335, AssertHelper);
                     Message::ctor(t_1333.p());
                     let a_1334 = t_1333.live() as *const Message;
@@ -14369,7 +14369,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         851,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1336.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14393,7 +14393,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1337, Message);
-                    rt::temp!(t_1340, string);
+                    rt::temp!(t_1340, basic_string<i8>);
                     rt::temp!(t_1339, AssertHelper);
                     Message::ctor(t_1337.p());
                     let a_1338 = t_1337.live() as *const Message;
@@ -14406,7 +14406,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         852,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1340.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14451,7 +14451,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1344, string);
+                rt::temp!(t_1344, basic_string<i8>);
                 EqHelper::Compare_string_ref::<7>(
                     &raw mut gtest_ar,
                     c"kWasmI31Ref.name()".as_ptr(),
@@ -14490,7 +14490,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1348, Message);
-                    rt::temp!(t_1351, string);
+                    rt::temp!(t_1351, basic_string<i8>);
                     rt::temp!(t_1350, AssertHelper);
                     Message::ctor(t_1348.p());
                     let a_1349 = t_1348.live() as *const Message;
@@ -14503,7 +14503,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         855,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1351.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14527,7 +14527,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1352, Message);
-                    rt::temp!(t_1355, string);
+                    rt::temp!(t_1355, basic_string<i8>);
                     rt::temp!(t_1354, AssertHelper);
                     Message::ctor(t_1352.p());
                     let a_1353 = t_1352.live() as *const Message;
@@ -14540,7 +14540,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         857,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1355.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14564,7 +14564,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1356, Message);
-                    rt::temp!(t_1359, string);
+                    rt::temp!(t_1359, basic_string<i8>);
                     rt::temp!(t_1358, AssertHelper);
                     Message::ctor(t_1356.p());
                     let a_1357 = t_1356.live() as *const Message;
@@ -14577,7 +14577,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         858,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1359.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14622,7 +14622,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1363, string);
+                rt::temp!(t_1363, basic_string<i8>);
                 EqHelper::Compare_string_ref::<10>(
                     &raw mut gtest_ar,
                     c"kWasmRefI31.name()".as_ptr(),
@@ -14661,7 +14661,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1367, Message);
-                    rt::temp!(t_1370, string);
+                    rt::temp!(t_1370, basic_string<i8>);
                     rt::temp!(t_1369, AssertHelper);
                     Message::ctor(t_1367.p());
                     let a_1368 = t_1367.live() as *const Message;
@@ -14674,7 +14674,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         861,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1370.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14698,7 +14698,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1371, Message);
-                    rt::temp!(t_1374, string);
+                    rt::temp!(t_1374, basic_string<i8>);
                     rt::temp!(t_1373, AssertHelper);
                     Message::ctor(t_1371.p());
                     let a_1372 = t_1371.live() as *const Message;
@@ -14711,7 +14711,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         863,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1374.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14735,7 +14735,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1375, Message);
-                    rt::temp!(t_1378, string);
+                    rt::temp!(t_1378, basic_string<i8>);
                     rt::temp!(t_1377, AssertHelper);
                     Message::ctor(t_1375.p());
                     let a_1376 = t_1375.live() as *const Message;
@@ -14748,7 +14748,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         864,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1378.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14793,7 +14793,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1382, string);
+                rt::temp!(t_1382, basic_string<i8>);
                 EqHelper::Compare_string_ref::<6>(
                     &raw mut gtest_ar,
                     c"kWasmEqRef.name()".as_ptr(),
@@ -14832,7 +14832,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1386, Message);
-                    rt::temp!(t_1389, string);
+                    rt::temp!(t_1389, basic_string<i8>);
                     rt::temp!(t_1388, AssertHelper);
                     Message::ctor(t_1386.p());
                     let a_1387 = t_1386.live() as *const Message;
@@ -14845,7 +14845,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         868,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1389.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14869,7 +14869,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1390, Message);
-                    rt::temp!(t_1393, string);
+                    rt::temp!(t_1393, basic_string<i8>);
                     rt::temp!(t_1392, AssertHelper);
                     Message::ctor(t_1390.p());
                     let a_1391 = t_1390.live() as *const Message;
@@ -14882,7 +14882,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         869,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1393.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -14927,7 +14927,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1397, string);
+                rt::temp!(t_1397, basic_string<i8>);
                 EqHelper::Compare_string_ref::<7>(
                     &raw mut gtest_ar,
                     c"kWasmAnyRef.name()".as_ptr(),
@@ -14966,7 +14966,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1401, Message);
-                    rt::temp!(t_1404, string);
+                    rt::temp!(t_1404, basic_string<i8>);
                     rt::temp!(t_1403, AssertHelper);
                     Message::ctor(t_1401.p());
                     let a_1402 = t_1401.live() as *const Message;
@@ -14979,7 +14979,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         873,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1404.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15003,7 +15003,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1405, Message);
-                    rt::temp!(t_1408, string);
+                    rt::temp!(t_1408, basic_string<i8>);
                     rt::temp!(t_1407, AssertHelper);
                     Message::ctor(t_1405.p());
                     let a_1406 = t_1405.live() as *const Message;
@@ -15016,7 +15016,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         874,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1408.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15061,7 +15061,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1412, string);
+                rt::temp!(t_1412, basic_string<i8>);
                 EqHelper::Compare_string_ref::<8>(
                     &raw mut gtest_ar,
                     c"kWasmNullRef.name()".as_ptr(),
@@ -15154,7 +15154,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1422, Message);
-                    rt::temp!(t_1425, string);
+                    rt::temp!(t_1425, basic_string<i8>);
                     rt::temp!(t_1424, AssertHelper);
                     Message::ctor(t_1422.p());
                     let a_1423 = t_1422.live() as *const Message;
@@ -15167,7 +15167,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         880,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1425.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15191,7 +15191,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1426, Message);
-                    rt::temp!(t_1429, string);
+                    rt::temp!(t_1429, basic_string<i8>);
                     rt::temp!(t_1428, AssertHelper);
                     Message::ctor(t_1426.p());
                     let a_1427 = t_1426.live() as *const Message;
@@ -15204,7 +15204,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         881,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1429.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15228,7 +15228,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1430, Message);
-                    rt::temp!(t_1433, string);
+                    rt::temp!(t_1433, basic_string<i8>);
                     rt::temp!(t_1432, AssertHelper);
                     Message::ctor(t_1430.p());
                     let a_1431 = t_1430.live() as *const Message;
@@ -15241,7 +15241,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         882,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1433.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15316,7 +15316,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1440, string);
+                rt::temp!(t_1440, basic_string<i8>);
                 EqHelper::Compare_string_ref::<12>(
                     &raw mut gtest_ar,
                     c"struct_or_i31.name()".as_ptr(),
@@ -15415,7 +15415,7 @@ impl WasmSubtypingTest_Subtyping_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1450, string);
+                rt::temp!(t_1450, basic_string<i8>);
                 EqHelper::Compare_string_ref::<15>(
                     &raw mut gtest_ar,
                     c"eq_no_i31.name()".as_ptr(),
@@ -15486,7 +15486,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1457, Message);
-                    rt::temp!(t_1460, string);
+                    rt::temp!(t_1460, basic_string<i8>);
                     rt::temp!(t_1459, AssertHelper);
                     Message::ctor(t_1457.p());
                     let a_1458 = t_1457.live() as *const Message;
@@ -15499,7 +15499,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         897,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1460.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15527,7 +15527,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1461, Message);
-                    rt::temp!(t_1464, string);
+                    rt::temp!(t_1464, basic_string<i8>);
                     rt::temp!(t_1463, AssertHelper);
                     Message::ctor(t_1461.p());
                     let a_1462 = t_1461.live() as *const Message;
@@ -15540,7 +15540,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         899,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1464.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15650,7 +15650,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1474, Message);
-                    rt::temp!(t_1477, string);
+                    rt::temp!(t_1477, basic_string<i8>);
                     rt::temp!(t_1476, AssertHelper);
                     Message::ctor(t_1474.p());
                     let a_1475 = t_1474.live() as *const Message;
@@ -15663,7 +15663,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         906,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1477.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15692,7 +15692,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1478, Message);
-                    rt::temp!(t_1481, string);
+                    rt::temp!(t_1481, basic_string<i8>);
                     rt::temp!(t_1480, AssertHelper);
                     Message::ctor(t_1478.p());
                     let a_1479 = t_1478.live() as *const Message;
@@ -15705,7 +15705,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         909,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_1481.p(), &raw const gtest_are_.assertion_result, c"HeapTypesUnrelated(struct_or_i31.AsNonI31().heap_type(), array_or_i31.AsNonI31().heap_type(), module1)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_1481.live()
                         }),
@@ -15730,7 +15730,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1482, Message);
-                    rt::temp!(t_1485, string);
+                    rt::temp!(t_1485, basic_string<i8>);
                     rt::temp!(t_1484, AssertHelper);
                     Message::ctor(t_1482.p());
                     let a_1483 = t_1482.live() as *const Message;
@@ -15743,7 +15743,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         916,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1485.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15769,7 +15769,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1486, Message);
-                    rt::temp!(t_1489, string);
+                    rt::temp!(t_1489, basic_string<i8>);
                     rt::temp!(t_1488, AssertHelper);
                     Message::ctor(t_1486.p());
                     let a_1487 = t_1486.live() as *const Message;
@@ -15782,7 +15782,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         916,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1489.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15810,7 +15810,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1490, Message);
-                    rt::temp!(t_1493, string);
+                    rt::temp!(t_1493, basic_string<i8>);
                     rt::temp!(t_1492, AssertHelper);
                     Message::ctor(t_1490.p());
                     let a_1491 = t_1490.live() as *const Message;
@@ -15823,7 +15823,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         917,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1493.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15854,7 +15854,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1494, Message);
-                    rt::temp!(t_1497, string);
+                    rt::temp!(t_1497, basic_string<i8>);
                     rt::temp!(t_1496, AssertHelper);
                     Message::ctor(t_1494.p());
                     let a_1495 = t_1494.live() as *const Message;
@@ -15867,7 +15867,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         917,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1497.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15893,7 +15893,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1498, Message);
-                    rt::temp!(t_1501, string);
+                    rt::temp!(t_1501, basic_string<i8>);
                     rt::temp!(t_1500, AssertHelper);
                     Message::ctor(t_1498.p());
                     let a_1499 = t_1498.live() as *const Message;
@@ -15906,7 +15906,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         918,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1501.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15932,7 +15932,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1502, Message);
-                    rt::temp!(t_1505, string);
+                    rt::temp!(t_1505, basic_string<i8>);
                     rt::temp!(t_1504, AssertHelper);
                     Message::ctor(t_1502.p());
                     let a_1503 = t_1502.live() as *const Message;
@@ -15945,7 +15945,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         918,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1505.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -15971,7 +15971,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1506, Message);
-                    rt::temp!(t_1509, string);
+                    rt::temp!(t_1509, basic_string<i8>);
                     rt::temp!(t_1508, AssertHelper);
                     Message::ctor(t_1506.p());
                     let a_1507 = t_1506.live() as *const Message;
@@ -15984,7 +15984,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         919,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1509.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16010,7 +16010,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1510, Message);
-                    rt::temp!(t_1513, string);
+                    rt::temp!(t_1513, basic_string<i8>);
                     rt::temp!(t_1512, AssertHelper);
                     Message::ctor(t_1510.p());
                     let a_1511 = t_1510.live() as *const Message;
@@ -16023,7 +16023,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         919,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1513.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16049,7 +16049,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1514, Message);
-                    rt::temp!(t_1517, string);
+                    rt::temp!(t_1517, basic_string<i8>);
                     rt::temp!(t_1516, AssertHelper);
                     Message::ctor(t_1514.p());
                     let a_1515 = t_1514.live() as *const Message;
@@ -16062,7 +16062,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         920,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1517.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16088,7 +16088,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1518, Message);
-                    rt::temp!(t_1521, string);
+                    rt::temp!(t_1521, basic_string<i8>);
                     rt::temp!(t_1520, AssertHelper);
                     Message::ctor(t_1518.p());
                     let a_1519 = t_1518.live() as *const Message;
@@ -16101,7 +16101,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         920,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1521.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16129,7 +16129,7 @@ impl WasmSubtypingTest_Subtyping_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1522, Message);
-                    rt::temp!(t_1525, string);
+                    rt::temp!(t_1525, basic_string<i8>);
                     rt::temp!(t_1524, AssertHelper);
                     Message::ctor(t_1522.p());
                     let a_1523 = t_1522.live() as *const Message;
@@ -16142,7 +16142,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             _of: std::marker::PhantomData,
                         },
                         922,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_1525.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -16278,8 +16278,8 @@ impl WasmSubtypingTest_Subtyping_Test {
         ) {
             rt::local!(gtest_trace_951, ScopedTrace);
             {
-                rt::temp!(t_1535, string);
-                rt::temp!(t_1534, string);
+                rt::temp!(t_1535, basic_string<i8>);
+                rt::temp!(t_1534, basic_string<i8>);
                 ScopedTrace::ctor_string_ref(
                     gtest_trace_951,
                     c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -16464,8 +16464,8 @@ impl WasmSubtypingTest_Subtyping_Test {
             ) {
                 rt::local!(gtest_trace_963, ScopedTrace);
                 {
-                    rt::temp!(t_1555, string);
-                    rt::temp!(t_1554, string);
+                    rt::temp!(t_1555, basic_string<i8>);
+                    rt::temp!(t_1554, basic_string<i8>);
                     ScopedTrace::ctor_string_ref(
                         gtest_trace_963,
                         c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -16493,7 +16493,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_1556, Message);
-                                rt::temp!(t_1559, string);
+                                rt::temp!(t_1559, basic_string<i8>);
                                 rt::temp!(t_1558, AssertHelper);
                                 Message::ctor(t_1556.p());
                                 let a_1557 = t_1556.live() as *const Message;
@@ -16506,7 +16506,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     967,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_1559.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -16535,7 +16535,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1560, Message);
-                            rt::temp!(t_1563, string);
+                            rt::temp!(t_1563, basic_string<i8>);
                             rt::temp!(t_1562, AssertHelper);
                             Message::ctor(t_1560.p());
                             let a_1561 = t_1560.live() as *const Message;
@@ -16548,7 +16548,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 972,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_1563.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16574,7 +16574,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1564, Message);
-                            rt::temp!(t_1567, string);
+                            rt::temp!(t_1567, basic_string<i8>);
                             rt::temp!(t_1566, AssertHelper);
                             Message::ctor(t_1564.p());
                             let a_1565 = t_1564.live() as *const Message;
@@ -16587,7 +16587,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 973,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_1567.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16616,7 +16616,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1568, Message);
-                            rt::temp!(t_1571, string);
+                            rt::temp!(t_1571, basic_string<i8>);
                             rt::temp!(t_1570, AssertHelper);
                             Message::ctor(t_1568.p());
                             let a_1569 = t_1568.live() as *const Message;
@@ -16629,7 +16629,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 977,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_1571.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16656,7 +16656,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1572, Message);
-                            rt::temp!(t_1575, string);
+                            rt::temp!(t_1575, basic_string<i8>);
                             rt::temp!(t_1574, AssertHelper);
                             Message::ctor(t_1572.p());
                             let a_1573 = t_1572.live() as *const Message;
@@ -16669,7 +16669,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 978,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_1575.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -16831,8 +16831,8 @@ impl WasmSubtypingTest_Subtyping_Test {
                 ) {
                     rt::local!(gtest_trace_997, ScopedTrace);
                     {
-                        rt::temp!(t_1592, string);
-                        rt::temp!(t_1591, string);
+                        rt::temp!(t_1592, basic_string<i8>);
+                        rt::temp!(t_1591, basic_string<i8>);
                         ScopedTrace::ctor_string_ref(
                             gtest_trace_997,
                             c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
@@ -16917,7 +16917,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1599, Message);
-                                    rt::temp!(t_1602, string);
+                                    rt::temp!(t_1602, basic_string<i8>);
                                     rt::temp!(t_1601, AssertHelper);
                                     Message::ctor(t_1599.p());
                                     let a_1600 = t_1599.live() as *const Message;
@@ -16930,7 +16930,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         1011,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_1602.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -16963,7 +16963,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                 {
                                     rt::temp!(t_1603, Message);
-                                    rt::temp!(t_1606, string);
+                                    rt::temp!(t_1606, basic_string<i8>);
                                     rt::temp!(t_1605, AssertHelper);
                                     Message::ctor(t_1603.p());
                                     let a_1604 = t_1603.live() as *const Message;
@@ -16976,7 +16976,7 @@ impl WasmSubtypingTest_Subtyping_Test {
                                             _of: std::marker::PhantomData,
                                         },
                                         1019,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_1606.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -17009,11 +17009,11 @@ pub static WasmSubtypingTest_Subtyping_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_WasmSubtypingTest_Subtyping_Test_test_info_() {
     *WasmSubtypingTest_Subtyping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_936b);
-        string::ctor_0(t_1.p(), c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WasmSubtypingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Subtyping".as_ptr(),
@@ -17023,7 +17023,7 @@ pub unsafe fn start_WasmSubtypingTest_Subtyping_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/subtyping-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

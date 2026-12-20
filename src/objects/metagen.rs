@@ -10,7 +10,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__ostream::basic_ostream::op_shl_i8_ptr_ref;
 use crate::lib::fstream::ofstream;
 use crate::lib::ios::ios_base;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690};
 use crate::src::debug::debug_wasm_objects::WasmValueObject;
 use crate::src::ic::handler_configuration::{LoadHandler, StoreHandler};
 use crate::src::objects::abstract_code::AbstractCode;
@@ -399,11 +399,11 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         );
         return 1;
     }
-    rt::local!(folder, string);
-    string::ctor_0(folder, *argv.add(1), rt::zeroed!(allocator<i8>));
+    rt::local!(folder, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(folder, *argv.add(1), rt::zeroed!(allocator<i8>));
     let _folder = rt::guard(folder);
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         rt::temp!(t_1, ofstream);
         ofstream::ctor_string_ref(
             t_1.p(),
@@ -420,7 +420,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         op_shl_i8_ptr_ref::<ofstream>(t_1.live(), HeapObjectLayouts());
     }
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         rt::temp!(t_3, ofstream);
         ofstream::ctor_string_ref(
             t_3.p(),
@@ -437,7 +437,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *const i8) -> i32 {
         op_shl_i8_ptr_ref::<ofstream>(t_3.live(), HeapObjectInstanceTypes());
     }
     {
-        rt::temp!(t_6, string);
+        rt::temp!(t_6, basic_string<i8>);
         rt::temp!(t_5, ofstream);
         ofstream::ctor_string_ref(
             t_5.p(),

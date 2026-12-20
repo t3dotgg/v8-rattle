@@ -5,7 +5,7 @@
 // From src/base/vector.h
 
 use crate::lib::array::{__Cr_array_389e5, __Cr_array_b7f31};
-use crate::lib::span::{__Cr_span_af3c9, span_i32_3};
+use crate::lib::span::{__Cr_span_a3ba1, __Cr_span_af3c9};
 use crate::src::base::vector::{base_VectorOf_T_usize_249_a1b3f, base_Vector_02473, base_Vector_d161b};
 use crate::src::common::simd128::Simd128;
 use crate::src::utils::boxed_float::Float32;
@@ -18,8 +18,8 @@ use crate::test_::unittests::wasm::run_wasm_f16_unittest::FMOperation;
 
 impl base_Vector_02473<i32> {
     #[inline]
-    pub unsafe fn new_i32_3(span: span_i32_3) -> Self {
-        Self { span_: __Cr_span_af3c9::<i32, *mut i32>::__Cr_new_T_468_d3d23(span) }
+    pub unsafe fn new_i32_3(span: __Cr_span_a3ba1<i32, 3>) -> Self {
+        Self { span_: <__Cr_span_af3c9<i32>>::__Cr_new_T_468_d3d23(span), _of: std::marker::PhantomData }
     }
 }
 

@@ -83,7 +83,7 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, SharedStringAccessGuardIfNeeded};
 use crate::src::objects::struct_::AccessorPair;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::src::objects::union::{Union_Smi_4234, internal_Union_e13b5};
@@ -102,6 +102,7 @@ pub unsafe fn CanInlinePropertyAccess(map: MapRef, access_mode: AccessMode) -> b
     // load and the holder is a prototype. The latter ensures a 1:1
     // relationship between the map and the object (and therefore the property
     // dictionary).
+    const { assert!(instance_types::ODDBALL_TYPE as i32 == instance_types::LAST_PRIMITIVE_HEAP_OBJECT_TYPE as i32) };
     if IsBooleanMap(MapRef::object(&raw const map).internal_op_deref_const_a21ff()) {
         return true;
     }
@@ -1000,7 +1001,7 @@ impl AccessInfoFactory {
                         SharedFunctionInfoRef::object(&raw const sfi).internal_op_arrow_const_e867b().op_arrow(),
                         IsolateForSandbox::new_LocalIsolate(JSHeapBroker::local_isolate_or_isolate(Self::broker(this))),
                     );
-                    let mut wasm_data = internal_Tagged_c3d49::<WasmExportedFunctionData, Tagged_HeapObject>::new();
+                    let mut wasm_data = <internal_Tagged_c3d49<WasmExportedFunctionData>>::new();
                     if !TryCast_d8c6(trusted_data, &raw mut wasm_data) {
                         *ret = __Cr_optional_695cf::<ElementAccessInfo, __optional_move_base_ElementAccessInfo_0>::__Cr_new_5e35f();
                         return;
@@ -1195,7 +1196,7 @@ impl AccessInfoFactory {
         let descriptors_field_type_ref = TryMakeRef_Object(
             Self::broker(this),
             Handle::<Object>::new_T_172::<FieldType>(descriptors_field_type),
-            Flags::<u32, u32>::base_new_fa6b1(),
+            <Flags<u32>>::base_new_fa6b1(),
         );
         if !descriptors_field_type_ref.has_value() {
             Self::Invalid(ret, this);
@@ -1233,6 +1234,7 @@ impl AccessInfoFactory {
             if IsNone(descriptors_field_type.internal_op_deref_const_2c754()) {
                 // Cleared field-types are pre-monomorphic states. The field type was
                 // garbge collected and we need to record an updated type.
+                const { assert!(FieldType::kFieldTypesCanBeClearedOnGC) };
                 match access_mode {
                     access_mode::kStore | access_mode::kStoreInLiteral | access_mode::kDefine => {
                         Self::Invalid(ret, this);
@@ -1257,7 +1259,7 @@ impl AccessInfoFactory {
                 let maybe_field_map = TryMakeRef_Map_Tagged_Map(
                     Self::broker(this),
                     FieldType::AsClass(descriptors_field_type.internal_op_deref_const_2c754()),
-                    Flags::<u32, u32>::base_new_fa6b1(),
+                    <Flags<u32>>::base_new_fa6b1(),
                 );
                 if !maybe_field_map.has_value() {
                     Self::Invalid(ret, this);
@@ -1403,7 +1405,7 @@ pub unsafe fn AccessorAccessInfoHelper(
             PropertyAccessInfo::Invalid(ret, zone);
             return;
         }
-        let cell_ref = TryMakeRef_Cell(broker, cell, Flags::<u32, u32>::base_new_fa6b1());
+        let cell_ref = TryMakeRef_Cell(broker, cell, <Flags<u32>>::base_new_fa6b1());
         if !cell_ref.has_value() {
             PropertyAccessInfo::Invalid(ret, zone);
             return;
@@ -1448,7 +1450,7 @@ pub unsafe fn AccessorAccessInfoHelper(
             )
         },
     );
-    let accessor_ref = TryMakeRef_Object(broker, accessor, Flags::<u32, u32>::base_new_fa6b1());
+    let accessor_ref = TryMakeRef_Object(broker, accessor, <Flags<u32>>::base_new_fa6b1());
     if !accessor_ref.has_value() {
         PropertyAccessInfo::Invalid(ret, zone);
         return;
@@ -1482,7 +1484,7 @@ pub unsafe fn AccessorAccessInfoHelper(
             return;
         }
         if !api_holder.base.is_null() {
-            api_holder_ref = TryMakeRef_JSObject(broker, api_holder, Flags::<u32, u32>::base_new_fa6b1());
+            api_holder_ref = TryMakeRef_JSObject(broker, api_holder, <Flags<u32>>::base_new_fa6b1());
             if !api_holder_ref.has_value() {
                 PropertyAccessInfo::Invalid(ret, zone);
                 return;
@@ -1495,10 +1497,8 @@ pub unsafe fn AccessorAccessInfoHelper(
         if cached_property_name.base.base.base.base.base.__Cr_has_value_const_bef97() {
             let cached_property_name_ref = TryMakeRef_Name_Tagged_Name(
                 broker,
-                *__Cr_optional_15d95::<internal_Tagged_c3d49<Name, Tagged_HeapObject>>::__Cr_value_f7c19(
-                    &raw mut cached_property_name,
-                ),
-                Flags::<u32, u32>::base_new_fa6b1(),
+                *__Cr_optional_15d95::<internal_Tagged_c3d49<Name>>::__Cr_value_f7c19(&raw mut cached_property_name),
+                <Flags<u32>>::base_new_fa6b1(),
             );
             if cached_property_name_ref.has_value() {
                 AccessInfoFactory::ComputePropertyAccessInfo(
@@ -2321,7 +2321,7 @@ impl AccessInfoFactory {
                     SourceLocation::CurrentIfDebug(),
                 );
                 let maybe_getter = AccessorPair::getter_AcquireLoadTag(accessors.op_arrow(), kAcquireLoad);
-                let mut getter = internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new();
+                let mut getter = <internal_Tagged_c3d49<JSFunction>>::new();
                 if TryCast_JSFunction_Object_Tagged(maybe_getter, &raw mut getter) {
                     if SharedFunctionInfo::HasBuiltinId(JSFunction::shared(getter.op_arrow()).op_arrow())
                         && SharedFunctionInfo::builtin_id(JSFunction::shared(getter.op_arrow()).op_arrow())
@@ -2375,7 +2375,7 @@ impl AccessInfoFactory {
             return;
         }
         let maybe_transition_map =
-            TryMakeRef_Map_Tagged_Map(Self::broker(this), transition, Flags::<u32, u32>::base_new_fa6b1());
+            TryMakeRef_Map_Tagged_Map(Self::broker(this), transition, <Flags<u32>>::base_new_fa6b1());
         if !maybe_transition_map.has_value() {
             Self::Invalid(ret, this);
             return;
@@ -2446,7 +2446,7 @@ impl AccessInfoFactory {
             let descriptors_field_type_ref = TryMakeRef_Object(
                 Self::broker(this),
                 Handle::<Object>::new_T_172::<FieldType>(descriptors_field_type),
-                Flags::<u32, u32>::base_new_fa6b1(),
+                <Flags<u32>>::base_new_fa6b1(),
             );
             if !descriptors_field_type_ref.has_value() {
                 Self::Invalid(ret, this);
@@ -2455,6 +2455,7 @@ impl AccessInfoFactory {
             if IsNone(descriptors_field_type.internal_op_deref_const_2c754()) {
                 // Cleared field-types are pre-monomorphic states. The field type was
                 // garbge collected and we need to record an updated type.
+                const { assert!(FieldType::kFieldTypesCanBeClearedOnGC) };
                 Self::Invalid(ret, this);
                 return;
             }
@@ -2483,7 +2484,7 @@ impl AccessInfoFactory {
                 let maybe_field_map = TryMakeRef_Map_Tagged_Map(
                     Self::broker(this),
                     FieldType::AsClass(descriptors_field_type.internal_op_deref_const_2c754()),
-                    Flags::<u32, u32>::base_new_fa6b1(),
+                    <Flags<u32>>::base_new_fa6b1(),
                 );
                 if !maybe_field_map.has_value() {
                     Self::Invalid(ret, this);

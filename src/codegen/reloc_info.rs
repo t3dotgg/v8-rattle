@@ -14,7 +14,7 @@ use crate::src::base::vlq::{VLQDecodeUnsigned, base_VLQEncodeUnsigned_Lambda_Lam
 use crate::src::codegen::code_reference::CodeReference;
 use crate::src::codegen::x64::assembler_x64::{Assembler, RelocInfo_kApplyMask};
 use crate::src::common::code_memory_access::WritableJitAllocation;
-use crate::src::common::globals::{kBitsPerByte, kIntSize, kJSDispatchHandleSize, kNullJSDispatchHandle};
+use crate::src::common::globals::{kBitsPerByte, kBitsPerInt, kIntSize, kJSDispatchHandleSize, kNullJSDispatchHandle};
 use crate::src::flags::flags::FlagValues;
 use crate::src::heap::heap_write_barrier::WriteBarrier;
 use crate::src::objects::code::Code;
@@ -31,7 +31,7 @@ impl RelocInfo {
 
     pub unsafe fn Visit_ObjectVisitor(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         visitor: *mut ObjectVisitor,
     ) {
         let mode = Self::rmode(this);
@@ -77,7 +77,7 @@ impl WritableRelocInfo {
     #[inline(always)]
     pub unsafe fn set_target_object_Tagged_InstructionStream(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         target: Tagged_HeapObject,
         write_barrier_mode: WriteBarrierMode,
         icache_flush_mode: ICacheFlushMode,
@@ -410,6 +410,7 @@ impl RelocInfoWriter {
 
     #[inline]
     pub unsafe fn WriteMode(this: *mut Self, rmode: RelocInfo_Mode) {
+        const { assert!(RelocInfo::NUMBER_OF_MODES as i32 <= 1 << kLongTagBits) };
         (*this).pos_ = (*this).pos_.sub(1);
         *(*this).pos_ = ((rmode as i32).wrapping_shl(kTagBits as u32) | kDefaultTag) as u8;
     }
@@ -478,18 +479,14 @@ impl<RelocInfoT: Copy> RelocIteratorBase_AdvanceReadLongPCJump_Lambda<RelocInfoT
 
 impl RelocIterator {
     /// Convenience wrapper.
-    pub unsafe fn ctor_Tagged_Code(
-        this: *mut Self,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
-        mode_mask: i32,
-    ) {
+    pub unsafe fn ctor_Tagged_Code(this: *mut Self, code: internal_Tagged_c3d49<Code>, mode_mask: i32) {
         Self::ctor_Tagged_InstructionStream(this, Code::instruction_stream(code.op_arrow()), mode_mask);
     }
 
     /// Prefer using this ctor when possible:
     pub unsafe fn ctor_Tagged_InstructionStream(
         this: *mut Self,
-        istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        istream: internal_Tagged_c3d49<InstructionStream>,
         mode_mask: i32,
     ) {
         Self::ctor_usize(
@@ -524,7 +521,7 @@ impl RelocIterator {
     pub unsafe fn ctor_EmbeddedData_ptr(
         this: *mut Self,
         embedded_data: *mut EmbeddedData,
-        code: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        code: internal_Tagged_c3d49<Code>,
         mode_mask: i32,
     ) {
         Self::ctor_usize(
@@ -578,7 +575,7 @@ impl WritableRelocIterator {
     pub unsafe fn ctor(
         this: *mut Self,
         jit_allocation: *mut WritableJitAllocation,
-        istream: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        istream: internal_Tagged_c3d49<InstructionStream>,
         constant_pool: usize,
         mode_mask: i32,
     ) {
@@ -701,7 +698,7 @@ impl WritableRelocInfo {
 
     pub unsafe fn set_target_address_Tagged_InstructionStream(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         target: usize,
         write_barrier_mode: WriteBarrierMode,
         icache_flush_mode: ICacheFlushMode,
@@ -715,7 +712,7 @@ impl WritableRelocInfo {
 
     pub unsafe fn set_js_dispatch_handle(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         mut handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
         write_barrier_mode: WriteBarrierMode,
         icache_flush_mode: ICacheFlushMode,
@@ -849,6 +846,7 @@ pub struct RelocInfo {
     pub data_: isize,
     pub constant_pool_: usize,
 }
+const _: () = assert!(RelocInfo::NUMBER_OF_MODES as i32 <= kBitsPerInt);
 
 pub type RelocInfo_Mode = i8;
 impl RelocInfo {
@@ -908,17 +906,17 @@ impl RelocInfo {
     pub const PC_JUMP: RelocInfo_Mode = 23;
     /// Pseudo-types
     pub const NUMBER_OF_MODES: RelocInfo_Mode = 24;
-    pub const LAST_CODE_TARGET_MODE: RelocInfo_Mode = RelocInfo::RELATIVE_CODE_TARGET;
-    pub const FIRST_REAL_RELOC_MODE: RelocInfo_Mode = RelocInfo::CODE_TARGET;
-    pub const LAST_REAL_RELOC_MODE: RelocInfo_Mode = RelocInfo::VENEER_POOL;
-    pub const FIRST_EMBEDDED_OBJECT_RELOC_MODE: RelocInfo_Mode = RelocInfo::COMPRESSED_EMBEDDED_OBJECT;
-    pub const LAST_EMBEDDED_OBJECT_RELOC_MODE: RelocInfo_Mode = RelocInfo::FULL_EMBEDDED_OBJECT;
-    pub const LAST_GCED_ENUM: RelocInfo_Mode = RelocInfo::JS_DISPATCH_HANDLE;
-    pub const FIRST_BUILTIN_ENTRY_MODE: RelocInfo_Mode = RelocInfo::OFF_HEAP_TARGET;
-    pub const LAST_BUILTIN_ENTRY_MODE: RelocInfo_Mode = RelocInfo::NEAR_BUILTIN_ENTRY;
-    pub const FIRST_SHAREABLE_RELOC_MODE: RelocInfo_Mode = RelocInfo::WASM_CALL;
-    pub const FIRST_DEOPT_MODE: RelocInfo_Mode = RelocInfo::DEOPT_SCRIPT_OFFSET;
-    pub const LAST_DEOPT_MODE: RelocInfo_Mode = RelocInfo::DEOPT_NODE_ID;
+    pub const LAST_CODE_TARGET_MODE: RelocInfo_Mode = Self::RELATIVE_CODE_TARGET;
+    pub const FIRST_REAL_RELOC_MODE: RelocInfo_Mode = Self::CODE_TARGET;
+    pub const LAST_REAL_RELOC_MODE: RelocInfo_Mode = Self::VENEER_POOL;
+    pub const FIRST_EMBEDDED_OBJECT_RELOC_MODE: RelocInfo_Mode = Self::COMPRESSED_EMBEDDED_OBJECT;
+    pub const LAST_EMBEDDED_OBJECT_RELOC_MODE: RelocInfo_Mode = Self::FULL_EMBEDDED_OBJECT;
+    pub const LAST_GCED_ENUM: RelocInfo_Mode = Self::JS_DISPATCH_HANDLE;
+    pub const FIRST_BUILTIN_ENTRY_MODE: RelocInfo_Mode = Self::OFF_HEAP_TARGET;
+    pub const LAST_BUILTIN_ENTRY_MODE: RelocInfo_Mode = Self::NEAR_BUILTIN_ENTRY;
+    pub const FIRST_SHAREABLE_RELOC_MODE: RelocInfo_Mode = Self::WASM_CALL;
+    pub const FIRST_DEOPT_MODE: RelocInfo_Mode = Self::DEOPT_SCRIPT_OFFSET;
+    pub const LAST_DEOPT_MODE: RelocInfo_Mode = Self::DEOPT_NODE_ID;
 
     #[inline]
     pub unsafe fn new_isize(pc: usize, rmode: RelocInfo_Mode, data: isize, constant_pool: usize) -> Self {

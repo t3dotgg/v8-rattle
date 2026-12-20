@@ -22,7 +22,10 @@ use crate::lib::__algorithm::all_of::{
     __all_of_e494_Lambda,
 };
 use crate::lib::__algorithm::comp::{__Cr___less_9257e, __equal_to};
-use crate::lib::__algorithm::find::{__find_generic_288f_Lambda, __find_generic_715b_Lambda, __find_generic_Lambda};
+use crate::lib::__algorithm::find::{
+    __find_generic_288f_Lambda, __find_generic_715b_Lambda, __find_generic_Lambda,
+    __find_generic_string_ptr_acbf_Lambda,
+};
 use crate::lib::__algorithm::ranges_max_element::__max_element_call_isize_array_ref_identity_less_Lambda;
 use crate::lib::__algorithm::ranges_upper_bound::__upper_bound_call_7e34_Lambda;
 use crate::lib::__functional::bind_front::__bind_front_t;
@@ -31,8 +34,9 @@ use crate::lib::__functional::perfect_forward::__perfect_forward_impl;
 use crate::lib::__functional::ranges_operations::less;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{
-    unique_ptr_CompilationEventCallback, unique_ptr_CpuProfile, unique_ptr_DictionaryValue, unique_ptr_HeapSnapshot,
-    unique_ptr_array_PersistentNode_256,
+    unique_ptr_CompilationEventCallback, unique_ptr_CpuProfile, unique_ptr_DictionaryValue, unique_ptr_Duration,
+    unique_ptr_HeapSnapshot, unique_ptr_Instant, unique_ptr_ParsedDate, unique_ptr_ParsedDateTime,
+    unique_ptr_ParsedZonedDateTime, unique_ptr_PlainTime, unique_ptr_array_PersistentNode_256,
 };
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__ranges::transform_view::{ranges_transform_view_iota_view_i32_i32_Lambda_7d220, transform_view};
@@ -40,24 +44,27 @@ use crate::lib::__string::char_traits::{char_traits_i8, char_traits_u16};
 use crate::lib::__tree::{__tree_const_iterator_const_Block_ptr_9e07, __tree_const_iterator_u8_7503};
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__type_traits::invoke::{
-    __invoke_fn_ref_T_T_T_T_88, __invoke_void_return_wrapper, __invoke_void_return_wrapper_V_Word32_0,
-    __invoke_void_return_wrapper_void_1,
+    __invoke_fn_ref_T_T_T_T_88, __invoke_void_return_wrapper, __invoke_void_return_wrapper_2ce7,
+    __invoke_void_return_wrapper_6dfc, __invoke_void_return_wrapper_8360, __invoke_void_return_wrapper_852d,
+    __invoke_void_return_wrapper_V_Word32_0, __invoke_void_return_wrapper_b309, __invoke_void_return_wrapper_ca8b,
+    __invoke_void_return_wrapper_db5c, __invoke_void_return_wrapper_void_1,
 };
 use crate::lib::__utility::pair::{pair, pair_Node_ptr_ZoneCompactSet_MapRef};
 use crate::lib::__variant::monostate::monostate;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::{result_03af,
-result_OwnedRelativeTo_TemporalError, result_a136, result_a482, result_c981, result_d01c, result_unique_ptr_Instant_TemporalError};
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::OwnedRelativeTo::temporal_rs_OwnedRelativeTo;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::temporal_rs_TemporalError;
+use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::diplomat_runtime::result;
 use crate::lib::tuple::{
-    __Cr___tuple_impl_03b83, __Cr_tuple_39ed7, tuple_Block_ptr_ref_Block_ptr_ref, tuple_ConstOrV_Smi_Tagged_Smi,
-    tuple_Label_ptr_ZoneVector_u8, tuple_MapRef_ref_OptionalObjectRef_ref, tuple_StandardCharacterSet_Label_ptr,
-    tuple_V_Float64, tuple_V_Object_0ee8, tuple_V_Object_7238, tuple_V_Object_V_Word32_V_Word32,
-    tuple_V_Object_V_Word64_V_Word32, tuple_V_Word32, tuple_V_Word32_V_Word32, tuple_V_Word64, tuple_ValueNode_ptr_i32,
-    tuple_c903, tuple_i16_i16_586d, tuple_i16_i16_8909, tuple_i16_i16_u16_50c0, tuple_i16_i16_u16_i32_318b,
-    tuple_i16_i16_u16_u16_381b, tuple_i16_i16_u16_u32_186c, tuple_i16_i16_u32_u32_35e8, tuple_u16_StackCheckFlag,
-    tuple_u16_i32, tuple_u16_u16, tuple_u16_u16_u16_Label_ptr,
+    __Cr_tuple_39ed7, tuple_Block_ptr_ref_Block_ptr_ref, tuple_ConstOrV_Smi_Tagged_Smi, tuple_Label_ptr_ZoneVector_u8,
+    tuple_MapRef_ref_OptionalObjectRef_ref, tuple_StandardCharacterSet_Label_ptr, tuple_V_Float64, tuple_V_Object_0ee8,
+    tuple_V_Object_7238, tuple_V_Object_V_Word32_V_Word32, tuple_V_Object_V_Word64_V_Word32, tuple_V_Word32,
+    tuple_V_Word32_V_Word32, tuple_V_Word64, tuple_ValueNode_ptr_i32, tuple_c903, tuple_i16_i16_586d,
+    tuple_i16_i16_8909, tuple_i16_i16_u16_50c0, tuple_i16_i16_u16_i32_318b, tuple_i16_i16_u16_u16_381b,
+    tuple_i16_i16_u16_u32_186c, tuple_i16_i16_u32_u32_35e8, tuple_u16_StackCheckFlag, tuple_u16_i32, tuple_u16_u16,
+    tuple_u16_u16_u16_Label_ptr,
 };
 use crate::lib::variant::{
     __alt, __alt_0_Ok__OwnedRelativeTo, __alt_0_Ok__string, __alt_0_Ok__unique_ptr_Duration,
@@ -466,7 +473,7 @@ use crate::src::maglev::maglev_graph_builder::{
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169, MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3172,
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3176, MaglevGraphBuilder_VisitDefineKeyedOwnProperty_Lambda,
     MaglevGraphBuilder_VisitJumpLoop_Lambda, MaglevGraphBuilder_VisitSetKeyedProperty_Lambda,
-    MaglevGraphBuilder_VisitSetPrivateField_Lambda, Subgraph_MaglevGraphBuilder,
+    MaglevGraphBuilder_VisitSetPrivateField_Lambda,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_45e06,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_b30ee,
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
@@ -506,57 +513,24 @@ use crate::src::maglev::maglev_loop_peeler::{
 };
 use crate::src::maglev::maglev_node_type::NodeType;
 use crate::src::maglev::maglev_post_hoc_optimizations_processors::{
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda,
+    CommonSubexpressionEliminationProcessor_TryCSE_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertInt32_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_AssertPeeled_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntBinaryOperation_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_BigIntCompare_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDynamicValue_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInt32Condition_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSDataViewBounds_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Compare_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Binary_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32Compare_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_NewConsString_Lambda,
     CommonSubexpressionEliminationProcessor_f600_TryCSE_StringEqual_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda,
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda,
 };
 use crate::src::maglev::maglev_reducer::{
-    BranchResult, IsSmallFunction_Lambda, MaglevReducer_BuildFloat64Sign_Lambda_4547,
+    BranchResult, IsSmallFunction_Lambda, MaglevReducer_BranchBuilder, MaglevReducer_BuildFloat64Sign_Lambda_4547,
     MaglevReducer_BuildInt32Sign_Lambda_4528, MaglevReducer_EagerDeoptFrameScope, MaglevReducer_LazyDeoptFrameScope,
-    MaglevReducer_MaglevGraphBuilder_BranchBuilder, MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
+    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329,
     MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335,
     MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767,
     MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824,
@@ -1464,7 +1438,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_ad69c(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_afcf4(
     __args: *mut InstanceSizeWithMinSlack_Lambda,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     InstanceSizeWithMinSlack_Lambda::call(__args, __args_2);
 }
@@ -3889,28 +3863,32 @@ pub unsafe fn __Cr___invoke_Lambda_Operation_Lambda_ref_Operation_ref_88_37f7f(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_bool_Lambda_ref_bool_ref_88_8a199(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean>,
     __args_2: *mut bool,
 ) -> *mut Int32ToBoolean {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToBoolean_Lambda::maglev_call_bool_bool_ref_const_587_f1cc0(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToBoolean>>::maglev_call_bool_bool_ref_const_587_f1cc0(
         __args, __args_2,
     )
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_bool_Lambda_ref_bool_ref_88_373a4(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean>,
     __args_2: *mut bool,
 ) -> *mut IntPtrToBoolean {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_IntPtrToBoolean_Lambda::maglev_call_bool_bool_ref_const_587_0b33b(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<IntPtrToBoolean>>::maglev_call_bool_bool_ref_const_587_0b33b(
+        __args, __args_2,
+    )
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_bool_Lambda_ref_bool_ref_88_e4f2d(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean>,
     __args_2: *mut bool,
 ) -> *mut Float64ToBoolean {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToBoolean_Lambda::maglev_call_bool_bool_ref_const_587_84297(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToBoolean>>::maglev_call_bool_bool_ref_const_587_84297(
+        __args, __args_2,
+    )
 }
 
 #[inline]
@@ -3925,11 +3903,11 @@ pub unsafe fn __Cr___invoke_Lambda_bool_Lambda_ref_bool_ref_88_df405(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_i32_DeoptimizeReason_Lambda_ref_i32_ref_DeoptimizeReason_ref_88_3677a(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32>,
     __args_2: *mut i32,
     __args_3: *mut DeoptimizeReason,
 ) -> *mut CheckValueEqualsInt32 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsInt32_Lambda::call_i32_DeoptimizeReason(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsInt32>>::call_i32_DeoptimizeReason(
         __args, __args_2, __args_3,
     )
 }
@@ -3956,61 +3934,61 @@ pub unsafe fn __invoke_Lambda_ExternalArrayType(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_Float64_DeoptimizeReason_Lambda_ref_Float64_ref_DeoptimizeReason_ref_88_36971(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue>,
     __args_2: *mut Float64,
     __args_3: *mut DeoptimizeReason,
 ) -> *mut CheckFloat64SameValue {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckFloat64SameValue_Lambda::call_Float64_DeoptimizeReason(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckFloat64SameValue>>::call_Float64_DeoptimizeReason(
         __args, __args_2, __args_3,
     )
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_Conversion(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber>,
     __args_2: *mut Object_Conversion,
 ) -> *mut CheckNumber {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckNumber_Lambda::call_Conversion(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckNumber>>::call_Conversion(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_dc6e(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue>,
     __args_2: *mut HeapObjectRef,
     __args_3: *mut DeoptimizeReason,
 ) -> *mut CheckValue {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValue_Lambda::call_HeapObjectRef_DeoptimizeReason(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValue>>::call_HeapObjectRef_DeoptimizeReason(
         __args, __args_2, __args_3,
     )
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_345c(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString>,
     __args_2: *mut InternalizedStringRef,
     __args_3: *mut DeoptimizeReason,
 ) -> *mut CheckValueEqualsString {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckValueEqualsString_Lambda::call_e204(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckValueEqualsString>>::call_e204(
         __args, __args_2, __args_3,
     )
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NameRef_Lambda_ref_NameRef_ref_88_987d2(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowReferenceErrorIfTdzHole>,
     __args_2: *mut NameRef,
 ) -> *mut ThrowReferenceErrorIfTdzHole {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ThrowReferenceErrorIfTdzHole_Lambda::call_NameRef(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ThrowReferenceErrorIfTdzHole>>::call_NameRef(
         __args, __args_2,
     )
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_LiteralFlag(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf>,
     __args_2: *mut TestTypeOfFlags_LiteralFlag,
 ) -> *mut TestTypeOf {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_TestTypeOf_Lambda::call_LiteralFlag(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestTypeOf>>::call_LiteralFlag(__args, __args_2)
 }
 
 #[inline]
@@ -4035,102 +4013,102 @@ pub unsafe fn __invoke_Lambda_d319(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_CheckType_af3b(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType>,
     __args_2: *mut CheckType,
     __args_3: *mut InstanceType,
     __args_4: *mut InstanceType,
 ) -> *mut CheckInstanceType {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckInstanceType_Lambda::call_CheckType_2fcc(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckInstanceType>>::call_CheckType_2fcc(
         __args, __args_2, __args_3, __args_4,
     )
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_333b4(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball>,
     __args_2: *mut CheckType,
 ) -> *mut CheckStringOrOddball {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrOddball_Lambda::maglev_call_CheckType_CheckType_ref_const_587_489d6(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrOddball>>::maglev_call_CheckType_CheckType_ref_const_587_489d6(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_4558f(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable>,
     __args_2: *mut CheckType,
 ) -> *mut CheckDetectableCallable {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckDetectableCallable_Lambda::maglev_call_CheckType_CheckType_ref_const_587_561bb(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckDetectableCallable>>::maglev_call_CheckType_CheckType_ref_const_587_561bb(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_51b6a(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrStringWrapper>,
     __args_2: *mut CheckType,
 ) -> *mut CheckStringOrStringWrapper {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckStringOrStringWrapper_Lambda::maglev_call_CheckType_CheckType_ref_const_587_2af06(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckStringOrStringWrapper>>::maglev_call_CheckType_CheckType_ref_const_587_2af06(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_51cfd(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot>,
     __args_2: *mut CheckType,
 ) -> *mut ToBooleanLogicalNot {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBooleanLogicalNot_Lambda::maglev_call_CheckType_CheckType_ref_const_587_d45f2(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBooleanLogicalNot>>::maglev_call_CheckType_CheckType_ref_const_587_d45f2(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_9a3fc(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString>,
     __args_2: *mut CheckType,
 ) -> *mut CheckString {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckString_Lambda::maglev_call_CheckType_CheckType_ref_const_587_2afe8(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckString>>::maglev_call_CheckType_CheckType_ref_const_587_2afe8(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_37e33(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex>,
     __args_2: *mut CheckType,
 ) -> *mut CheckedObjectToIndex {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedObjectToIndex_Lambda::maglev_call_CheckType_CheckType_ref_const_587_ca255(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedObjectToIndex>>::maglev_call_CheckType_CheckType_ref_const_587_ca255(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_73ec7(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable>,
     __args_2: *mut CheckType,
 ) -> *mut TestUndetectable {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_TestUndetectable_Lambda::maglev_call_CheckType_CheckType_ref_const_587_7fde0(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TestUndetectable>>::maglev_call_CheckType_CheckType_ref_const_587_7fde0(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_3cead(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean>,
     __args_2: *mut CheckType,
 ) -> *mut ToBoolean {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_ToBoolean_Lambda::maglev_call_CheckType_CheckType_ref_const_587_8b428(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<ToBoolean>>::maglev_call_CheckType_CheckType_ref_const_587_8b428(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_34612(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol>,
     __args_2: *mut CheckType,
 ) -> *mut CheckSymbol {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckSymbol_Lambda::maglev_call_CheckType_CheckType_ref_const_587_d0317(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckSymbol>>::maglev_call_CheckType_CheckType_ref_const_587_d0317(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_070f2(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInternalizedString>,
     __args_2: *mut CheckType,
 ) -> *mut CheckedInternalizedString {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedInternalizedString_Lambda::maglev_call_CheckType_CheckType_ref_const_587_33367(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedInternalizedString>>::maglev_call_CheckType_CheckType_ref_const_587_33367(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_CheckType_Lambda_ref_CheckType_ref_88_d7554(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSReceiverOrNullOrUndefined>,
     __args_2: *mut CheckType,
 ) -> *mut CheckJSReceiverOrNullOrUndefined {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckJSReceiverOrNullOrUndefined_Lambda::maglev_call_CheckType_CheckType_ref_const_587_4f287(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckJSReceiverOrNullOrUndefined>>::maglev_call_CheckType_CheckType_ref_const_587_4f287(__args, __args_2)
 }
 
 #[inline]
@@ -4143,98 +4121,90 @@ pub unsafe fn __Cr___invoke_Lambda_Ieee754Function_Lambda_ref_Ieee754Function_re
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_Ieee754Function_Lambda_ref_Ieee754Function_ref_88_0852b(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary>,
     __args_2: *mut Float64Ieee754Unary_Ieee754Function,
 ) -> *mut Float64Ieee754Unary {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Ieee754Unary_Lambda::maglev_call_Ieee754Function_Ieee754Function_ref_const_587_c8c84(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Ieee754Unary>>::maglev_call_Ieee754Function_Ieee754Function_ref_const_587_c8c84(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_Kind(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round>,
     __args_2: *mut Float64Round_Kind,
 ) -> *mut Float64Round {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64Round_Lambda::call_Kind(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64Round>>::call_Kind(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NodeType_Lambda_ref_NodeType_ref_88_df56c(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToFloat64>,
     __args_2: *mut NodeType,
 ) -> *mut UnsafeNumberOrOddballToFloat64 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_UnsafeNumberOrOddballToFloat64_Lambda::maglev_call_NodeType_NodeType_ref_const_587_7efa1(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToFloat64>>::maglev_call_NodeType_NodeType_ref_const_587_7efa1(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NodeType_Lambda_ref_NodeType_ref_88_f9275(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateCheckedNumberOrOddballToInt32>,
     __args_2: *mut NodeType,
 ) -> *mut TruncateCheckedNumberOrOddballToInt32 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_7d63_Lambda::maglev_call_NodeType_NodeType_ref_const_587_9909e(
-        __args, __args_2,
-    )
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateCheckedNumberOrOddballToInt32>>::maglev_call_NodeType_NodeType_ref_const_587_9909e(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NodeType_Lambda_ref_NodeType_ref_88_7bbdc(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToFloat64>,
     __args_2: *mut NodeType,
 ) -> *mut CheckedNumberOrOddballToFloat64 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_CheckedNumberOrOddballToFloat64_Lambda::maglev_call_NodeType_NodeType_ref_const_587_a7bed(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToFloat64>>::maglev_call_NodeType_NodeType_ref_const_587_a7bed(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NodeType_Lambda_ref_NodeType_ref_88_06c87(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToHoleyFloat64>,
     __args_2: *mut NodeType,
 ) -> *mut UnsafeNumberOrOddballToHoleyFloat64 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_e766_Lambda::maglev_call_NodeType_NodeType_ref_const_587_22b22(
-        __args, __args_2,
-    )
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<UnsafeNumberOrOddballToHoleyFloat64>>::maglev_call_NodeType_NodeType_ref_const_587_22b22(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NodeType_Lambda_ref_NodeType_ref_88_b11c5(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateUnsafeNumberOrOddballToInt32>,
     __args_2: *mut NodeType,
 ) -> *mut TruncateUnsafeNumberOrOddballToInt32 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_8785_Lambda::maglev_call_NodeType_NodeType_ref_const_587_6c55d(
-        __args, __args_2,
-    )
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<TruncateUnsafeNumberOrOddballToInt32>>::maglev_call_NodeType_NodeType_ref_const_587_6c55d(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NodeType_Lambda_ref_NodeType_ref_88_5939e(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToHoleyFloat64>,
     __args_2: *mut NodeType,
 ) -> *mut CheckedNumberOrOddballToHoleyFloat64 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_67e9_Lambda::maglev_call_NodeType_NodeType_ref_const_587_0aa93(
-        __args, __args_2,
-    )
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<CheckedNumberOrOddballToHoleyFloat64>>::maglev_call_NodeType_NodeType_ref_const_587_0aa93(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NumberConversionMode_Lambda_ref_NumberConversionMode_ref_88_2afab(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged>,
     __args_2: *mut NumberConversionMode,
 ) -> *mut HoleyFloat64ToTagged {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_HoleyFloat64ToTagged_Lambda::maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_0acc5(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<HoleyFloat64ToTagged>>::maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_0acc5(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NumberConversionMode_Lambda_ref_NumberConversionMode_ref_88_3520a(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged>,
     __args_2: *mut NumberConversionMode,
 ) -> *mut Float64ToTagged {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToTagged_Lambda::maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_10414(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToTagged>>::maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_10414(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_NumberConversionMode_Lambda_ref_NumberConversionMode_ref_88_c4035(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber>,
     __args_2: *mut NumberConversionMode,
 ) -> *mut Int32ToNumber {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Int32ToNumber_Lambda::maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_4d16f(__args, __args_2)
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Int32ToNumber>>::maglev_call_NumberConversionMode_NumberConversionMode_ref_const_587_4d16f(__args, __args_2)
 }
 
 #[inline]
@@ -4254,9 +4224,9 @@ pub unsafe fn __Cr___invoke_Lambda_Lambda_ref_88_83f77(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_Lambda_ref_88_41349(
-    __args: *mut CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda,
+    __args: *mut CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToSilencedFloat64>,
 ) -> *mut Float64ToSilencedFloat64 {
-    CommonSubexpressionEliminationProcessor_f600_TryCSE_Float64ToSilencedFloat64_Lambda::maglev_call_const_587_a1466(
+    <CommonSubexpressionEliminationProcessor_TryCSE_Lambda<Float64ToSilencedFloat64>>::maglev_call_const_587_a1466(
         __args,
     )
 }
@@ -4293,7 +4263,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_i32_Lambda_ref_i32_ref_88_91b11(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_88_9b1c6(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __args: *mut AvailableCollations_Lambda,
     __args_2: *const i8,
 ) {
@@ -4302,7 +4272,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_88_9b1
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_88_623b4(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __args: *mut AvailableNumberingSystems_Lambda_2345,
     __args_2: *const i8,
 ) {
@@ -4327,7 +4297,7 @@ pub unsafe fn __invoke_Lambda_ref_i8_ptr_ref(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_08536(
-    ret: *mut result_c981,
+    ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDurationRust_Lambda_2305,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4336,7 +4306,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_1cb50(
-    ret: *mut result_c981,
+    ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDurationRust_Lambda_2309,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4345,7 +4315,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_a8293(
-    ret: *mut result_unique_ptr_Instant_TemporalError,
+    ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
     __args: *mut ToTemporalInstant_Lambda_2402,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4354,7 +4324,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_644c9(
-    ret: *mut result_unique_ptr_Instant_TemporalError,
+    ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
     __args: *mut ToTemporalInstant_Lambda_2406,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4363,7 +4333,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_a5803(
-    ret: *mut result_a136,
+    ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalTime_Lambda_2508,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4372,7 +4342,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_7f9f5(
-    ret: *mut result_a136,
+    ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalTime_Lambda_2512,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4381,7 +4351,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_fca50(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDate_Lambda_2640,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4390,7 +4360,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_d934c(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDate_Lambda_2644,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4399,7 +4369,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_2064f(
-    ret: *mut result_a482,
+    ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDateTime_Lambda_2760,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4408,7 +4378,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_e3f23(
-    ret: *mut result_a482,
+    ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDateTime_Lambda_2764,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4417,7 +4387,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_5a984(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalYearMonth_Lambda_2861,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4426,7 +4396,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_e9c58(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalYearMonth_Lambda_2865,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4435,7 +4405,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_47e64(
-    ret: *mut result_03af,
+    ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalZonedDateTime_Lambda_3024,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4444,7 +4414,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_bac2b(
-    ret: *mut result_03af,
+    ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalZonedDateTime_Lambda_3029,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4453,7 +4423,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_78f1f(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalMonthDay_Lambda_3138,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4462,7 +4432,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_d6e45(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalMonthDay_Lambda_3142,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4471,7 +4441,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88_c0154(
-    ret: *mut result_OwnedRelativeTo_TemporalError,
+    ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
     __args: *mut GetTemporalRelativeToOptionHandleUndefined_Lambda_3399,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
@@ -4480,7 +4450,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_string_view_Lambda_ref_string_view_ref_88
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_88_a85fc(
-    ret: *mut result_OwnedRelativeTo_TemporalError,
+    ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
     __args: *mut GetTemporalRelativeToOptionHandleUndefined_Lambda_3404,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
@@ -4490,7 +4460,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_u16string_view_Lambda_ref_u16string_view_
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_0ce69(
     __args: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_475,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     MapUpdater_CompleteInobjectSlackTracking_Lambda_475::call(__args, __args_2);
 }
@@ -4498,7 +4468,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_0
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_6f78a(
     __args: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_493,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     MapUpdater_CompleteInobjectSlackTracking_Lambda_493::call(__args, __args_2);
 }
@@ -4506,7 +4476,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_6
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_8bfee(
     __args: *mut Map_ComputeMinObjectSlack_Lambda,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     Map_ComputeMinObjectSlack_Lambda::call(__args, __args_2);
 }
@@ -5642,7 +5612,7 @@ pub unsafe fn __invoke_Lambda_ref_WeakScriptHandle_ref(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_8bfa(
     __args: *mut WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda::call(__args, __args_2);
 }
@@ -5650,7 +5620,7 @@ pub unsafe fn __invoke_Lambda_ref_8bfa(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_4c16(
     __args: *mut WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda::call(__args, __args_2);
 }
@@ -5998,17 +5968,17 @@ pub unsafe fn __invoke_Lambda_ref_5ac0(
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_cee3(
     __args: *mut __find_generic_715b_Lambda,
-    __args_2: shared_ptr<BackingStore, *mut BackingStore>,
+    __args_2: shared_ptr<BackingStore>,
 ) -> bool {
     __find_generic_715b_Lambda::call_shared_ptr_BackingStore_ref(__args, __args_2)
 }
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_string_ref(
-    __args: *mut __find_generic_Lambda<*mut string, string>,
-    __args_2: *mut string,
+    __args: *mut __find_generic_string_ptr_acbf_Lambda,
+    __args_2: *mut basic_string<i8>,
 ) -> bool {
-    __find_generic_Lambda::<*mut string, string>::__Cr_call_string_ref_string_ref_const_55_7feb4(__args, __args_2)
+    __find_generic_string_ptr_acbf_Lambda::__Cr_call_string_ref_string_ref_const_55_7feb4(__args, __args_2)
 }
 
 #[inline]
@@ -8217,7 +8187,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_8cdc3(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_16e41(
     __args: *const MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceReflectGet_Lambda_10595::call(__args, __args_2)
 }
@@ -8239,7 +8209,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_3f290(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_81426(
     __args: *const MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceReflectHas_Lambda_10628::call(__args, __args_2)
 }
@@ -8277,7 +8247,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_i32_Lambda_ref_i32_ref_88_a8254(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_89ea3(
     __args: *const MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_BuildCheckInternalizedStringValueOrByReference_Lambda_11233::call(__args, __args_2)
 }
@@ -8313,7 +8283,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_f6b6d(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_67e21(
     __args: *const MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceFunctionPrototypeApplyCallWithReceiver_Lambda_11496::call(__args, __args_2)
 }
@@ -8321,7 +8291,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilde
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_32343(
     __args: *const MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceConstructArrayConstructor_Lambda_12952::call(__args, __args_2)
 }
@@ -8364,7 +8334,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_d5aa2(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_11e10(
     __args: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceGetIterator_Lambda_call_Lambda_15953::call(__args, __args_2)
 }
@@ -8379,7 +8349,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_55b6a(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_e0a9c(
     __args: *const MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceGetIterator_Lambda_15960::call(__args, __args_2)
 }
@@ -8387,7 +8357,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilde
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_d9cd4(
     __args: *const maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     maglev_MaglevGraphBuilder_TryReduceArrayIteratorForOfNext_Lambda_16108_2d407::call(__args, __args_2)
 }
@@ -8409,7 +8379,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_90718(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_d864d(
     __args: *const maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     maglev_MaglevGraphBuilder_BuildForOfNextFallback_Lambda_16310_f07b9::call(__args, __args_2)
 }
@@ -8431,7 +8401,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_22cb0(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_bcbf5(
     __args: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryBuildNewConsString_Lambda_1950::call(__args, __args_2)
 }
@@ -8453,7 +8423,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_7e8e2(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_f8556(
     __args: *const MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryBuildNewConsString_Lambda_call_Lambda_1958::call(__args, __args_2)
 }
@@ -8475,7 +8445,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_c02e9(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_48b9f(
     __args: *const MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryReduceTypeOf_Lambda_Lambda_3169::call(__args, __args_2)
 }
@@ -8504,7 +8474,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_c25e9(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_5d039(
     __args: *const MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryBuildElementAccessOnString_Lambda_4938::call(__args, __args_2)
 }
@@ -8526,7 +8496,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_9267a(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_88ae4(
     __args: *const MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_TryBuildElementAccessOnTypedArray_Lambda_5189::call(__args, __args_2)
 }
@@ -8548,7 +8518,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_975db(
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_BranchBuilder_ref_Lambda_ref_BranchBuilder_ref_88_36464(
     __args: *const MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333,
-    __args_2: *mut MaglevReducer_MaglevGraphBuilder_BranchBuilder,
+    __args_2: *mut MaglevReducer_BranchBuilder<MaglevGraphBuilder>,
 ) -> BranchResult {
     MaglevGraphBuilder_BuildElementLoadOnJSArrayOrJSObject_Lambda_5333::call(__args, __args_2)
 }
@@ -8583,7 +8553,7 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_32083(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_1dc0(
-    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     __args: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7844,
     __args_2: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -8600,7 +8570,7 @@ pub unsafe fn __invoke_Lambda_ref_1dc0(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_c839(
-    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     __args: *const MaglevGraphBuilder_TryReduceArrayForEach_Lambda_7855,
     __args_2: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -8634,7 +8604,7 @@ pub unsafe fn __invoke_Lambda_ref_d3d3(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_359e(
-    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_LazyDeoptFrameScope<MaglevGraphBuilder>,
     __args: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7929,
     __args_2: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -8651,7 +8621,7 @@ pub unsafe fn __invoke_Lambda_ref_359e(
 
 #[inline]
 pub unsafe fn __invoke_Lambda_ref_d06a(
-    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    ret: *mut MaglevReducer_EagerDeoptFrameScope<MaglevGraphBuilder>,
     __args: *const MaglevGraphBuilder_TryReduceArrayMap_Lambda_7943,
     __args_2: JSFunctionRef,
     __args_3: *mut ValueNode,
@@ -8706,25 +8676,18 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_5d782(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_6d030(
-    __args: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113::<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >::maglev_call_const_329cd(__args)
+    <maglev_MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1310_ca113<MaglevGraphBuilder>>::maglev_call_const_329cd(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_59a60(
-    __args: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_c109e(__args)
+    <MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_1329<MaglevGraphBuilder>>::maglev_call_const_c109e(
+        __args,
+    )
 }
 
 #[inline]
@@ -8752,15 +8715,9 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_e2818(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_49dd0(
-    __args: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335::<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >::maglev_call_const_6e2a9(__args)
+    <MaglevReducer_TryReduceArrayPrototypeAt_Lambda_call_Lambda_call_Lambda_1335<MaglevGraphBuilder>>::maglev_call_const_6e2a9(__args)
 }
 
 #[inline]
@@ -8772,11 +8729,9 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_6a815(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_09f26(
-    __args: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    __args: *const MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_BuildInt32Sign_Lambda_4528::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_b12aa(
-        __args,
-    )
+    <MaglevReducer_BuildInt32Sign_Lambda_4528<MaglevGraphBuilder>>::maglev_call_const_b12aa(__args)
 }
 
 #[inline]
@@ -8788,19 +8743,16 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_5d534(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_63c33(
-    __args: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>,
+    __args: *const MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_BuildFloat64Sign_Lambda_4547::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_c1637(__args)
+    <MaglevReducer_BuildFloat64Sign_Lambda_4547<MaglevGraphBuilder>>::maglev_call_const_c1637(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_b8fe7(
-    __args: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_f2170(__args)
+    <MaglevReducer_TryReduceStringPrototypeCharAt_Lambda_6767<MaglevGraphBuilder>>::maglev_call_const_f2170(__args)
 }
 
 #[inline]
@@ -8825,22 +8777,16 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_c46fb(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_a85ac(
-    __args: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_1033c(__args)
+    <MaglevReducer_TryReduceStringPrototypeCharCodeAt_Lambda_6824<MaglevGraphBuilder>>::maglev_call_const_1033c(__args)
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_65534(
-    __args: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_990ff(__args)
+    <MaglevReducer_TryReduceStringPrototypeCodePointAt_Lambda_6873<MaglevGraphBuilder>>::maglev_call_const_990ff(__args)
 }
 
 #[inline]
@@ -8855,12 +8801,9 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_4114b(
 
 #[inline]
 pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_e8564(
-    __args: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<
-        MaglevGraphBuilder,
-        Subgraph_MaglevGraphBuilder,
-    >,
+    __args: *const MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder>,
 ) -> ReduceResult {
-    MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908::<MaglevGraphBuilder, Subgraph_MaglevGraphBuilder>::maglev_call_const_d0bde(__args)
+    <MaglevReducer_TryReduceStringPrototypeSlice_Lambda_6908<MaglevGraphBuilder>>::maglev_call_const_d0bde(__args)
 }
 
 #[inline]
@@ -9036,12 +8979,12 @@ pub unsafe fn __Cr___invoke_member_ref_LoopInfo_ref_member_ref_LoopInfo_ref_88_d
 
 #[inline]
 pub unsafe fn __invoke_4210(
-    __args: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    __args: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
     __args_2: *const TypeCanonicalizer_CanonicalType,
     __args_3: *const TypeCanonicalizer_CanonicalType,
 ) -> bool {
-    __perfect_forward_impl::<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>::call_eb76(
-        __args as *mut __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    <__perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality>>::call_eb76(
+        __args as *mut __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality>,
         __args_2,
         __args_3,
     )
@@ -9049,12 +8992,12 @@ pub unsafe fn __invoke_4210(
 
 #[inline]
 pub unsafe fn __invoke_3bdb(
-    __args: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    __args: *mut __bind_front_t<*const TypeCanonicalizer_CanonicalEquality>,
     __args_2: CanonicalValueType,
     __args_3: CanonicalValueType,
 ) -> bool {
-    __perfect_forward_impl::<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>::call_8482(
-        __args as *mut __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality, __Cr___tuple_impl_03b83>,
+    <__perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality>>::call_8482(
+        __args as *mut __perfect_forward_impl<*const TypeCanonicalizer_CanonicalEquality>,
         __args_2,
         __args_3,
     )
@@ -9095,8 +9038,8 @@ pub unsafe fn __invoke___equal_to_ref_5510(
 #[inline]
 pub unsafe fn __invoke___equal_to_ref_1c06(
     __args: __equal_to,
-    __args_2: *const string,
-    __args_3: *const string,
+    __args_2: *const basic_string<i8>,
+    __args_3: *const basic_string<i8>,
 ) -> bool {
     __args.call_string_string(__args_2, __args_3)
 }
@@ -9850,10 +9793,10 @@ impl __invoke_void_return_wrapper<f32> {
     }
 }
 
-impl __invoke_void_return_wrapper<string> {
+impl __invoke_void_return_wrapper<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_341_73d84(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __args: *mut AvailableCollations_Lambda,
         __args_2: *const i8,
     ) {
@@ -9862,7 +9805,7 @@ impl __invoke_void_return_wrapper<string> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_341_58a58(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         __args: *mut AvailableNumberingSystems_Lambda_2345,
         __args_2: *const i8,
     ) {
@@ -9870,10 +9813,10 @@ impl __invoke_void_return_wrapper<string> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_c981> {
+impl __invoke_void_return_wrapper_8360 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_678a6(
-        ret: *mut result_c981,
+        ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
         __args: *mut ToTemporalDurationRust_Lambda_2305,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9882,7 +9825,7 @@ impl __invoke_void_return_wrapper<result_c981> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_0bd49(
-        ret: *mut result_c981,
+        ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
         __args: *mut ToTemporalDurationRust_Lambda_2309,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9890,10 +9833,10 @@ impl __invoke_void_return_wrapper<result_c981> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_unique_ptr_Instant_TemporalError> {
+impl __invoke_void_return_wrapper_6dfc {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_23b42(
-        ret: *mut result_unique_ptr_Instant_TemporalError,
+        ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         __args: *mut ToTemporalInstant_Lambda_2402,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9902,7 +9845,7 @@ impl __invoke_void_return_wrapper<result_unique_ptr_Instant_TemporalError> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_4bc49(
-        ret: *mut result_unique_ptr_Instant_TemporalError,
+        ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
         __args: *mut ToTemporalInstant_Lambda_2406,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9910,10 +9853,10 @@ impl __invoke_void_return_wrapper<result_unique_ptr_Instant_TemporalError> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_d01c> {
+impl __invoke_void_return_wrapper_b309 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_03296(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __args: *mut ToTemporalDate_Lambda_2640,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9922,7 +9865,7 @@ impl __invoke_void_return_wrapper<result_d01c> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_2b1a4(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __args: *mut ToTemporalDate_Lambda_2644,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9931,7 +9874,7 @@ impl __invoke_void_return_wrapper<result_d01c> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_9c43c(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __args: *mut ToTemporalYearMonth_Lambda_2861,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9940,7 +9883,7 @@ impl __invoke_void_return_wrapper<result_d01c> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_48980(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __args: *mut ToTemporalYearMonth_Lambda_2865,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9949,7 +9892,7 @@ impl __invoke_void_return_wrapper<result_d01c> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_7bbab(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __args: *mut ToTemporalMonthDay_Lambda_3138,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9958,7 +9901,7 @@ impl __invoke_void_return_wrapper<result_d01c> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_682e5(
-        ret: *mut result_d01c,
+        ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
         __args: *mut ToTemporalMonthDay_Lambda_3142,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9966,10 +9909,10 @@ impl __invoke_void_return_wrapper<result_d01c> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_a482> {
+impl __invoke_void_return_wrapper_ca8b {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_50828(
-        ret: *mut result_a482,
+        ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
         __args: *mut ToTemporalDateTime_Lambda_2760,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9978,7 +9921,7 @@ impl __invoke_void_return_wrapper<result_a482> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_5c3da(
-        ret: *mut result_a482,
+        ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
         __args: *mut ToTemporalDateTime_Lambda_2764,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -9986,10 +9929,10 @@ impl __invoke_void_return_wrapper<result_a482> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_03af> {
+impl __invoke_void_return_wrapper_db5c {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_b98c2(
-        ret: *mut result_03af,
+        ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
         __args: *mut ToTemporalZonedDateTime_Lambda_3024,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -9998,7 +9941,7 @@ impl __invoke_void_return_wrapper<result_03af> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_16fd2(
-        ret: *mut result_03af,
+        ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
         __args: *mut ToTemporalZonedDateTime_Lambda_3029,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -10006,10 +9949,10 @@ impl __invoke_void_return_wrapper<result_03af> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_a136> {
+impl __invoke_void_return_wrapper_2ce7 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_cbb85(
-        ret: *mut result_a136,
+        ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
         __args: *mut ToTemporalTime_Lambda_2508,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -10018,7 +9961,7 @@ impl __invoke_void_return_wrapper<result_a136> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_8bc18(
-        ret: *mut result_a136,
+        ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
         __args: *mut ToTemporalTime_Lambda_2512,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -10026,10 +9969,10 @@ impl __invoke_void_return_wrapper<result_a136> {
     }
 }
 
-impl __invoke_void_return_wrapper<result_OwnedRelativeTo_TemporalError> {
+impl __invoke_void_return_wrapper_852d {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_7f80f(
-        ret: *mut result_OwnedRelativeTo_TemporalError,
+        ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         __args: *mut GetTemporalRelativeToOptionHandleUndefined_Lambda_3399,
         __args_2: basic_string_view<i8, char_traits_i8>,
     ) {
@@ -10038,7 +9981,7 @@ impl __invoke_void_return_wrapper<result_OwnedRelativeTo_TemporalError> {
 
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_3c0e0(
-        ret: *mut result_OwnedRelativeTo_TemporalError,
+        ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
         __args: *mut GetTemporalRelativeToOptionHandleUndefined_Lambda_3404,
         __args_2: basic_string_view<u16, char_traits_u16>,
     ) {
@@ -10976,7 +10919,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_4d37f(
         __args: *mut InstanceSizeWithMinSlack_Lambda,
-        __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args_2: internal_Tagged_c3d49<Map>,
     ) {
         __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_afcf4(__args, __args_2);
     }
@@ -11702,7 +11645,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_89404(
         __args: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_475,
-        __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args_2: internal_Tagged_c3d49<Map>,
     ) {
         __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_0ce69(__args, __args_2);
     }
@@ -11710,7 +11653,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_788e1(
         __args: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_493,
-        __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args_2: internal_Tagged_c3d49<Map>,
     ) {
         __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_6f78a(__args, __args_2);
     }
@@ -11718,7 +11661,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_6eb01(
         __args: *mut Map_ComputeMinObjectSlack_Lambda,
-        __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __args_2: internal_Tagged_c3d49<Map>,
     ) {
         __Cr___invoke_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_88_8bfee(__args, __args_2);
     }
@@ -11734,7 +11677,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_da01(
         __args: *mut WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda,
-        __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_8bfa(__args, __args_2);
     }
@@ -11742,7 +11685,7 @@ impl __invoke_void_return_wrapper_void_1 {
     #[inline]
     pub unsafe fn __call_Lambda_ref_acb5(
         __args: *mut WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda,
-        __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+        __args_2: shared_ptr<NativeModule>,
     ) {
         __invoke_Lambda_ref_4c16(__args, __args_2);
     }
@@ -12069,186 +12012,218 @@ pub unsafe fn __Cr___invoke_r_f32_Lambda_ref_f32_f32_Lambda_ref_f32_ref_f32_ref_
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_string_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_355_37977(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __args: *mut AvailableCollations_Lambda,
     __args_2: *const i8,
 ) {
-    __invoke_void_return_wrapper::<string>::__Cr___call_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_341_73d84(
-        ret, __args, __args_2,
-    );
+    __invoke_void_return_wrapper::<basic_string<i8>>::__Cr___call_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_341_73d84(ret, __args, __args_2);
 }
 
 #[inline]
 pub unsafe fn __Cr___invoke_r_string_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_355_67a7d(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     __args: *mut AvailableNumberingSystems_Lambda_2345,
     __args_2: *const i8,
 ) {
-    __invoke_void_return_wrapper::<string>::__Cr___call_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_341_58a58(
+    __invoke_void_return_wrapper::<basic_string<i8>>::__Cr___call_Lambda_ref_const_i8_ptr_Lambda_ref_i8_ptr_ref_341_58a58(ret, __args, __args_2);
+}
+
+#[inline]
+pub unsafe fn __invoke_r_a58b(
+    ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
+    __args: *mut ToTemporalDurationRust_Lambda_2305,
+    __args_2: basic_string_view<i8, char_traits_i8>,
+) {
+    __invoke_void_return_wrapper_8360::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_678a6(
         ret, __args, __args_2,
     );
 }
 
 #[inline]
-pub unsafe fn __invoke_r_a58b(
-    ret: *mut result_c981,
-    __args: *mut ToTemporalDurationRust_Lambda_2305,
-    __args_2: basic_string_view<i8, char_traits_i8>,
-) {
-    __invoke_void_return_wrapper::<result_c981>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_678a6(ret, __args, __args_2);
-}
-
-#[inline]
 pub unsafe fn __invoke_r_4c38(
-    ret: *mut result_c981,
+    ret: *mut result<unique_ptr_Duration, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDurationRust_Lambda_2309,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_c981>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_0bd49(ret, __args, __args_2);
+    __invoke_void_return_wrapper_8360::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_0bd49(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_de13(
-    ret: *mut result_unique_ptr_Instant_TemporalError,
+    ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
     __args: *mut ToTemporalInstant_Lambda_2402,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_unique_ptr_Instant_TemporalError>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_23b42(ret, __args, __args_2);
+    __invoke_void_return_wrapper_6dfc::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_23b42(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_ef74(
-    ret: *mut result_unique_ptr_Instant_TemporalError,
+    ret: *mut result<unique_ptr_Instant, temporal_rs_TemporalError>,
     __args: *mut ToTemporalInstant_Lambda_2406,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_unique_ptr_Instant_TemporalError>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_4bc49(ret, __args, __args_2);
+    __invoke_void_return_wrapper_6dfc::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_4bc49(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_1dfd(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDate_Lambda_2640,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_d01c>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_03296(ret, __args, __args_2);
+    __invoke_void_return_wrapper_b309::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_03296(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_7483(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDate_Lambda_2644,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_d01c>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_2b1a4(ret, __args, __args_2);
+    __invoke_void_return_wrapper_b309::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_2b1a4(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_4f51(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalYearMonth_Lambda_2861,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_d01c>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_9c43c(ret, __args, __args_2);
+    __invoke_void_return_wrapper_b309::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_9c43c(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_1ead(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalYearMonth_Lambda_2865,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_d01c>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_48980(ret, __args, __args_2);
+    __invoke_void_return_wrapper_b309::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_48980(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_867f(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalMonthDay_Lambda_3138,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_d01c>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_7bbab(ret, __args, __args_2);
+    __invoke_void_return_wrapper_b309::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_7bbab(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_9799(
-    ret: *mut result_d01c,
+    ret: *mut result<unique_ptr_ParsedDate, temporal_rs_TemporalError>,
     __args: *mut ToTemporalMonthDay_Lambda_3142,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_d01c>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_682e5(ret, __args, __args_2);
+    __invoke_void_return_wrapper_b309::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_682e5(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_fcb3(
-    ret: *mut result_a482,
+    ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDateTime_Lambda_2760,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_a482>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_50828(ret, __args, __args_2);
+    __invoke_void_return_wrapper_ca8b::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_50828(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_bd50(
-    ret: *mut result_a482,
+    ret: *mut result<unique_ptr_ParsedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalDateTime_Lambda_2764,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_a482>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_5c3da(ret, __args, __args_2);
+    __invoke_void_return_wrapper_ca8b::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_5c3da(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_73a0(
-    ret: *mut result_03af,
+    ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalZonedDateTime_Lambda_3024,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_03af>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_b98c2(ret, __args, __args_2);
+    __invoke_void_return_wrapper_db5c::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_b98c2(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_daf5(
-    ret: *mut result_03af,
+    ret: *mut result<unique_ptr_ParsedZonedDateTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalZonedDateTime_Lambda_3029,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_03af>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_16fd2(ret, __args, __args_2);
+    __invoke_void_return_wrapper_db5c::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_16fd2(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_9c39(
-    ret: *mut result_a136,
+    ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalTime_Lambda_2508,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_a136>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_cbb85(ret, __args, __args_2);
+    __invoke_void_return_wrapper_2ce7::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_cbb85(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_b51f(
-    ret: *mut result_a136,
+    ret: *mut result<unique_ptr_PlainTime, temporal_rs_TemporalError>,
     __args: *mut ToTemporalTime_Lambda_2512,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_a136>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_8bc18(ret, __args, __args_2);
+    __invoke_void_return_wrapper_2ce7::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_8bc18(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_ec08(
-    ret: *mut result_OwnedRelativeTo_TemporalError,
+    ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
     __args: *mut GetTemporalRelativeToOptionHandleUndefined_Lambda_3399,
     __args_2: basic_string_view<i8, char_traits_i8>,
 ) {
-    __invoke_void_return_wrapper::<result_OwnedRelativeTo_TemporalError>::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_7f80f(ret, __args, __args_2);
+    __invoke_void_return_wrapper_852d::__Cr___call_Lambda_ref_string_view_Lambda_ref_string_view_ref_341_7f80f(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
 pub unsafe fn __invoke_r_0e8a(
-    ret: *mut result_OwnedRelativeTo_TemporalError,
+    ret: *mut result<temporal_rs_OwnedRelativeTo, temporal_rs_TemporalError>,
     __args: *mut GetTemporalRelativeToOptionHandleUndefined_Lambda_3404,
     __args_2: basic_string_view<u16, char_traits_u16>,
 ) {
-    __invoke_void_return_wrapper::<result_OwnedRelativeTo_TemporalError>::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_3c0e0(ret, __args, __args_2);
+    __invoke_void_return_wrapper_852d::__Cr___call_Lambda_ref_u16string_view_Lambda_ref_u16string_view_ref_341_3c0e0(
+        ret, __args, __args_2,
+    );
 }
 
 #[inline]
@@ -13152,7 +13127,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_00ab(
 #[inline]
 pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_355_9243c(
     __args: *mut InstanceSizeWithMinSlack_Lambda,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_4d37f(
         __args, __args_2,
@@ -13915,7 +13890,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_e61f(
 #[inline]
 pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_355_19669(
     __args: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_475,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_89404(
         __args, __args_2,
@@ -13925,7 +13900,7 @@ pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_r
 #[inline]
 pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_355_5ef46(
     __args: *mut MapUpdater_CompleteInobjectSlackTracking_Lambda_493,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_788e1(
         __args, __args_2,
@@ -13935,7 +13910,7 @@ pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_r
 #[inline]
 pub unsafe fn __Cr___invoke_r_void_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_355_9f5e2(
     __args: *mut Map_ComputeMinObjectSlack_Lambda,
-    __args_2: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    __args_2: internal_Tagged_c3d49<Map>,
 ) {
     __invoke_void_return_wrapper_void_1::__Cr___call_Lambda_ref_Tagged_Map_Lambda_ref_Tagged_Map_ref_349_6eb01(
         __args, __args_2,
@@ -13953,7 +13928,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_c0b1(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_14bb(
     __args: *mut WasmModuleCompilation_Impl_SetMoreFunctionsCanBeSerializedCallback_Lambda,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_da01(__args, __args_2);
 }
@@ -13961,7 +13936,7 @@ pub unsafe fn __invoke_r_void_Lambda_ref_14bb(
 #[inline]
 pub unsafe fn __invoke_r_void_Lambda_ref_1dec(
     __args: *mut WasmStreaming_WasmStreamingImpl_SetMoreFunctionsCanBeSerializedCallback_Lambda,
-    __args_2: shared_ptr<NativeModule, *mut NativeModule>,
+    __args_2: shared_ptr<NativeModule>,
 ) {
     __invoke_void_return_wrapper_void_1::__call_Lambda_ref_acb5(__args, __args_2);
 }

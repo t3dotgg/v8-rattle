@@ -31,7 +31,7 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::vector_ElementOfImplCorpusType;
 use crate::lib::deque::__deque_iterator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::copies::lib::__algorithm::iter_swap::iter_swap_vector_usize_ptr_b06f;
 #[cfg(feature = "unittests")]
@@ -200,7 +200,10 @@ impl _IterOps__ClassicAlgPolicy {
     }
 
     #[inline]
-    pub unsafe fn iter_swap___wrap_iter_string_ptr_ref(__a: __wrap_iter<*mut string>, __b: __wrap_iter<*mut string>) {
+    pub unsafe fn iter_swap___wrap_iter_string_ptr_ref(
+        __a: __wrap_iter<*mut basic_string<i8>>,
+        __b: __wrap_iter<*mut basic_string<i8>>,
+    ) {
         iter_swap___wrap_iter_string_ptr(__a, __b);
     }
 
@@ -211,14 +214,16 @@ impl _IterOps__ClassicAlgPolicy {
 
     #[inline]
     pub unsafe fn __Cr_iter_swap_T_T_137_b9b1d<T: Copy>(
-        __a: *mut pair<string, *mut T>,
-        __b: *mut pair<string, *mut T>,
+        __a: *mut pair<basic_string<i8>, *mut T>,
+        __b: *mut pair<basic_string<i8>, *mut T>,
     ) {
         __Cr_iter_swap_T_T_23_2014f::<T>(__a, __b);
     }
 
     #[inline]
-    pub unsafe fn iter_swap_string_ptr_ref(__a: *mut string, __b: *mut string) { iter_swap_string_ptr(__a, __b); }
+    pub unsafe fn iter_swap_string_ptr_ref(__a: *mut basic_string<i8>, __b: *mut basic_string<i8>) {
+        iter_swap_string_ptr(__a, __b);
+    }
 
     #[cfg(feature = "v8")]
     #[inline]

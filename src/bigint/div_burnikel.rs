@@ -9,7 +9,7 @@ use crate::src::bigint::bigint::{
     InplaceSubAndReturnBorrow, Platform, Processor, RWDigits, RWDigits_WritableDigitReference, Subtract,
     SubtractWithNormalization, kBurnikelThreshold,
 };
-use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage};
+use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, Storage, kMaxNumDigits};
 use crate::src::bigint::div_helpers::{LeftShift, PutAt, RightShift};
 
 // Burnikel-Ziegler division.
@@ -29,6 +29,7 @@ pub unsafe fn SpecialCompare(a_high: usize, mut A: Digits, mut B: Digits) -> i32
     } else {
         Digits::len(&raw mut A).wrapping_add(1)
     };
+    const { assert!(kMaxNumDigits <= 2147483647) };
     let diff = a_len.wrapping_sub(Digits::len(&raw mut B)) as i32;
     if diff != 0 {
         return diff;

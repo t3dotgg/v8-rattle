@@ -145,7 +145,7 @@ impl OS {
 /// Parses /proc/self/maps.
 pub unsafe fn ParseProcSelfMaps(
     fp: *mut _IO_FILE,
-    predicate: *mut __Cr_function_8eaa9<*const MemoryRegion, bool>,
+    predicate: *mut __Cr_function_8eaa9<*const MemoryRegion>,
     early_stopping: bool,
 ) -> unique_ptr_vector_MemoryRegion {
     let mut result = make_unique_T_712::<vector_MemoryRegion>(vector_MemoryRegion::new());
@@ -164,7 +164,7 @@ pub unsafe fn ParseProcSelfMaps(
         if !__Cr_optional_15d95::<MemoryRegion>::__Cr_to_bool_const_58295(&raw const region) {
             break;
         }
-        if __Cr_function_8eaa9::<*const MemoryRegion, bool>::__Cr_call_T_const_a7ced(
+        if <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_call_T_const_a7ced(
             predicate,
             __Cr_optional_15d95::<MemoryRegion>::__Cr_op_deref_79d14(&raw mut region),
         ) {
@@ -185,8 +185,8 @@ pub unsafe fn ParseProcSelfMaps(
 
 pub unsafe fn FindEnclosingMapping(target_start: usize, size: usize) -> MemoryRegion {
     let mut result: unique_ptr_vector_MemoryRegion = {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion, bool>);
-        __Cr_function_8eaa9::<*const MemoryRegion, bool>::__Cr_ctor_Lambda_void_Lambda_647_a0c73(
+        rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion>);
+        <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_ctor_Lambda_void_Lambda_647_a0c73(
             t_1.p(),
             FindEnclosingMapping_Lambda { target_start, size },
         );
@@ -269,8 +269,8 @@ impl KernelSupportsRemapDontUnmap_Lambda {
 
 pub unsafe fn GetSharedLibraryAddresses(ret: *mut vector_SharedLibraryAddress, fp: *mut _IO_FILE) {
     let mut regions: unique_ptr_vector_MemoryRegion = {
-        rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion, bool>);
-        __Cr_function_8eaa9::<*const MemoryRegion, bool>::__Cr_ctor_Lambda_void_Lambda_647_1ccdb(
+        rt::temp!(t_1, __Cr_function_8eaa9<*const MemoryRegion>);
+        <__Cr_function_8eaa9<*const MemoryRegion>>::__Cr_ctor_Lambda_void_Lambda_647_1ccdb(
             t_1.p(),
             GetSharedLibraryAddresses_Lambda { _empty: 0 },
         );

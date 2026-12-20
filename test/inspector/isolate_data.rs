@@ -60,7 +60,7 @@ use crate::lib::map::{
     map_vector_u16_Global_Module,
 };
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::__value_type_i32_fd3b;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_5d25d};
 use crate::src::flags::flags::v8_flags;
@@ -432,11 +432,11 @@ impl InspectorIsolateData {
     ) -> MaybeLocal<Module> {
         // TODO(v8:11189) Consider JSON modules support in the InspectorClient
         let data = Self::FromContext(context);
-        rt::local!(str_, string);
+        rt::local!(str_, basic_string<i8>);
         {
             rt::temp!(t_1, String__Utf8Value);
             String__Utf8Value::ctor(t_1.p(), Self::isolate(data), Local::<Value>::new_T_373::<String_>(specifier));
-            string::ctor_0(str_, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(str_, String__Utf8Value::op_deref(t_1.live()), rt::zeroed!(allocator<i8>));
         }
         let _str = rt::guard(str_);
         let maybe_module: MaybeLocal<Module> = {
@@ -466,7 +466,7 @@ impl InspectorIsolateData {
         this: *mut Self,
         context_group_id: i32,
         state: *const StringView,
-        mut channel: shared_ptr<V8Inspector_Channel, *mut V8Inspector_Channel>,
+        mut channel: shared_ptr<V8Inspector_Channel>,
         is_fully_trusted: bool,
         embedder_state: *mut V8EmbedderState,
     ) -> __Cr_optional_15d95<i32> {
@@ -491,7 +491,7 @@ impl InspectorIsolateData {
             } else {
                 V8Inspector::kNotWaitingForDebugger
             },
-            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_8c1f9(&raw mut channel),
+            <shared_ptr<V8Inspector_Channel>>::__Cr_new_T_8c1f9(&raw mut channel),
             &mut rt::scoped(V8EmbedderState::new_V8EmbedderState_ref(embedder_state)).0,
         );
         {

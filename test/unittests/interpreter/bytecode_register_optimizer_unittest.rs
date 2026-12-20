@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ce7c, unique_ptr_d406, unique_ptr_d96c,
 };
 use crate::lib::__vector::vector::vector_RegisterTransfer;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_3247d, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::copies::base::logging::CmpEQImpl_usize_u32;
 use crate::src::interpreter::bytecode_register::Register;
@@ -22,7 +22,7 @@ use crate::src::interpreter::bytecodes::{Bytecode, bytecode};
 use crate::src::zone::zone::Zone;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_BytecodeRegisterOptimizerTest;
 use crate::test_::unittests::interpreter::bytecode_utils::BytecodeUtils;
-use crate::test_::unittests::test_utils::{TestWithIsolateAndZone, TestWithIsolateAndZone_vtable};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin, WithZoneMixin_vtable};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, TestInfo};
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
@@ -33,7 +33,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegister
 #[derive(Clone, Copy)]
 pub struct BytecodeRegisterOptimizerTest {
     pub base_BytecodeWriter: BytecodeRegisterOptimizer_BytecodeWriter,
-    pub base_TestWithIsolateAndZone: TestWithIsolateAndZone,
+    pub base_TestWithIsolateAndZone: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub register_allocator_: *mut BytecodeRegisterAllocator,
     pub register_optimizer_: *mut BytecodeRegisterOptimizer,
     pub output_: vector_RegisterTransfer,
@@ -51,7 +51,7 @@ pub struct BytecodeRegisterOptimizerTest_vtable {
 
 pub static BytecodeRegisterOptimizerTest_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -72,7 +72,7 @@ pub static BytecodeRegisterOptimizerTest_VTABLE: rt::Const<(
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest::dtor((p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest)
             },
@@ -100,7 +100,9 @@ impl BytecodeRegisterOptimizerTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut BytecodeRegisterOptimizer_BytecodeWriter) = BytecodeRegisterOptimizer_BytecodeWriter::new();
-        TestWithIsolateAndZone::internal_ctor_19131(&raw mut (*this).base_TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            &raw mut (*this).base_TestWithIsolateAndZone,
+        );
         (*this).base_BytecodeWriter.vptr =
             &raw const BytecodeRegisterOptimizerTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).base_TestWithIsolateAndZone.base.base.base.base.base.vptr =
@@ -118,7 +120,9 @@ impl BytecodeRegisterOptimizerTest {
             rt::operator_delete((*this).register_allocator_ as *mut rt::c_void);
         }
         vector_RegisterTransfer::__Cr_dtor_6810b(&raw mut (*this).output_);
-        TestWithIsolateAndZone::internal_dtor_8de5d(&raw mut (*this).base_TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            &raw mut (*this).base_TestWithIsolateAndZone,
+        );
         BytecodeRegisterOptimizer_BytecodeWriter::dtor(this as *mut BytecodeRegisterOptimizer_BytecodeWriter);
     }
 
@@ -129,8 +133,12 @@ impl BytecodeRegisterOptimizerTest {
             BytecodeRegisterAllocator::new(number_of_locals),
         );
         (*this).register_optimizer_ = Zone::New_BytecodeRegisterOptimizer(
-            TestWithIsolateAndZone::zone(&raw mut (*this).base_TestWithIsolateAndZone),
-            TestWithIsolateAndZone::zone(&raw mut (*this).base_TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                &raw mut (*this).base_TestWithIsolateAndZone,
+            ),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                &raw mut (*this).base_TestWithIsolateAndZone,
+            ),
             (*this).register_allocator_,
             number_of_locals,
             number_of_parameters,
@@ -214,7 +222,7 @@ pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_vtab
 
 pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -244,7 +252,7 @@ pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_VTAB
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test::dtor(
                     (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test
@@ -328,11 +336,11 @@ pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_test
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_99a6_599a6);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryMaterializedForFlush".as_ptr(),
@@ -342,7 +350,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForFlush_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -400,7 +408,7 @@ pub struct BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_vtabl
 
 pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -430,7 +438,7 @@ pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_VTABL
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test::dtor(
                     (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test
@@ -513,11 +521,11 @@ pub static BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_test_
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d96c);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryMaterializedForJump".as_ptr(),
@@ -527,7 +535,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryMaterializedForJump_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -587,7 +595,7 @@ pub struct BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_vtable {
 
 pub static BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -617,7 +625,7 @@ pub static BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_VTABLE: rt::Co
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test::dtor(
                     (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test
@@ -705,11 +713,11 @@ pub static BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_info_: rt
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4615);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TemporaryNotEmitted".as_ptr(),
@@ -719,7 +727,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_TemporaryNotEmitted_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -773,7 +781,7 @@ pub struct BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_vtable {
 
 pub static BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -803,7 +811,7 @@ pub static BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_VTABLE: rt::C
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test::dtor(
                     (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test
@@ -940,11 +948,11 @@ pub static BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test_info_: r
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c40);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReleasedRegisterUsed".as_ptr(),
@@ -954,7 +962,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterUsed_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1010,7 +1018,7 @@ pub struct BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_vtable 
 
 pub static BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1040,7 +1048,7 @@ pub static BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_VTABLE:
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test::dtor(
                     (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test
@@ -1137,11 +1145,11 @@ pub static BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_test_in
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ce7c);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReleasedRegisterNotFlushed".as_ptr(),
@@ -1151,7 +1159,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_ReleasedRegisterNotFlushed_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1209,7 +1217,7 @@ pub struct BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_vtable {
 
 pub static BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1239,7 +1247,7 @@ pub static BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_VTABLE: rt
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test::dtor(
                     (p0 as *mut u8).sub(8) as *mut BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test
@@ -1359,11 +1367,11 @@ pub static BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_test_info_
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d406);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StoresToLocalsImmediate".as_ptr(),
@@ -1373,7 +1381,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_StoresToLocalsImmediate_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1431,7 +1439,7 @@ pub struct BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_
 
 pub static BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1461,7 +1469,7 @@ pub static BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test::dtor((p0 as *mut u8).sub(8)
                     as *mut BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test)
@@ -1544,11 +1552,11 @@ pub static BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterializedForInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a738);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SingleTemporaryNotMaterializedForInput".as_ptr(),
@@ -1558,7 +1566,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_SingleTemporaryNotMaterialized
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1616,7 +1624,7 @@ pub struct BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_
 
 pub static BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_VTABLE: rt::Const<(
     rt::VTable<BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_vtable>,
-    rt::VTable<TestWithIsolateAndZone_vtable>,
+    rt::VTable<WithZoneMixin_vtable<WithInternalIsolateMixin<TestWithIsolate>>>,
 )> = rt::Const::new((
     rt::VTable {
         offset_to_top: 0,
@@ -1646,7 +1654,7 @@ pub static BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_
     rt::VTable {
         offset_to_top: -8,
         type_info: std::ptr::null(),
-        slots: TestWithIsolateAndZone_vtable {
+        slots: WithZoneMixin_vtable::<WithInternalIsolateMixin<TestWithIsolate>> {
             destroy: |p0| unsafe {
                 BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test::dtor((p0 as *mut u8).sub(8)
                     as *mut BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test)
@@ -1776,11 +1784,11 @@ pub static BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_
 
 pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_test_info_() {
     *BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterializedForInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ed4);
-        string::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"BytecodeRegisterOptimizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RangeOfTemporariesMaterializedForInput".as_ptr(),
@@ -1790,7 +1798,7 @@ pub unsafe fn start_BytecodeRegisterOptimizerTest_RangeOfTemporariesMaterialized
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/interpreter/bytecode-register-optimizer-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

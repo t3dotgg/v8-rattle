@@ -26,7 +26,7 @@ pub unsafe fn end_span_const_u8(__c: __Cr_span_af3c9<u8, *const u8>) -> __wrap_i
 }
 
 #[inline]
-pub unsafe fn end_span_u8(__c: __Cr_span_af3c9<u8, *mut u8>) -> __wrap_iter<*mut u8> {
+pub unsafe fn end_span_u8(__c: __Cr_span_af3c9<u8>) -> __wrap_iter<*mut u8> {
     // --------
     __c.__Cr_end_const_0c91f()
 }

@@ -45,9 +45,7 @@ use crate::src::objects::casting::{
 };
 use crate::src::objects::code::Code;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bb52, TrustedFixedArray, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TaggedArrayBase_bb52, TrustedFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::fixed_primitive_array::TrustedByteArray;
 use crate::src::objects::heap_object::{
@@ -68,7 +66,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{
     InternalizedString, SeqOneByteString, SeqTwoByteString, SlicedString, String_, String__FlatContent,
 };
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::regexp::experimental::experimental::ExperimentalRegExp;
 use crate::src::regexp::regexp_ast::{Atom, Capture, Tree, Tree_vtable};
@@ -113,7 +111,7 @@ impl RegExp {
         (*v8_flags.p()).regexp_interpret_all.to_bool() || (*v8_flags.p()).regexp_tier_up.to_bool()
     }
 
-    pub unsafe fn VerifyFlags(flags: Flags<i32, i32>) -> bool {
+    pub unsafe fn VerifyFlags(flags: Flags<i32>) -> bool {
         if IsUnicode(flags) && IsUnicodeSets(flags) {
             return false;
         }
@@ -127,7 +125,7 @@ impl RegExp {
         stack_limit: usize,
         input: *const u8,
         input_length: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         regexp_error_out: *mut Error,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
@@ -143,7 +141,7 @@ impl RegExp {
         stack_limit: usize,
         input: *const u16,
         input_length: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         regexp_error_out: *mut Error,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> bool {
@@ -156,7 +154,7 @@ impl RegExp {
 
     pub unsafe fn ThrowRegExpException_Flags(
         isolate: *mut Isolate,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         original_source: DirectHandle<String_>,
         error: Error,
     ) -> MaybeDirectHandle<Object> {
@@ -171,12 +169,11 @@ impl RegExp {
             ),
         );
         let flag_string = JSRegExp::StringFromFlags(isolate, JSRegExp::AsJSRegExpFlags(flags));
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewSyntaxError_5d75(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kMalformedRegExp,
                     original_source,
                     flag_string,
@@ -535,6 +532,7 @@ pub unsafe fn EscapeRegExpSource(isolate: *mut Isolate, source: DirectHandle<Str
     // |original_length|.
     // Note that |length| as signed integer can be negative. This case is handled
     // in the factory method and we raise an exception.
+    const { assert!(String_::kMaxLength as usize * 6 < u32::MAX as usize) };
     if one_byte {
         let mut result = DirectHandle::<SeqOneByteString>::new();
         if !FactoryBase::<Factory>::internal_NewRawOneByteString_u32_AllocationType_AllocationHint_1e98a(
@@ -579,7 +577,7 @@ impl RegExp {
         isolate: *mut Isolate,
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         backtrack_limit: u32,
     ) -> MaybeDirectHandle<Object> {
         // Caching is based only on the pattern and flags, but code also differs when
@@ -1056,7 +1054,7 @@ impl RegExp {
         isolate: *mut Isolate,
         zone: *mut Zone,
         data: *mut CompileData,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         pattern: DirectHandle<String_>,
         sample_subject: DirectHandle<String_>,
         re_data: DirectHandle<IrRegExpData>,
@@ -1073,7 +1071,7 @@ pub unsafe fn AtomExecRawImpl_u8_u8(
     subject: base_Vector_d161b<u8>,
     pattern: base_Vector_d161b<u8>,
     mut index: i32,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     output: *mut i32,
     output_size: i32,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1107,7 +1105,7 @@ pub unsafe fn AtomExecRawImpl_u8_u16(
     subject: base_Vector_d161b<u8>,
     pattern: base_Vector_d161b<u16>,
     mut index: i32,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     output: *mut i32,
     output_size: i32,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1141,7 +1139,7 @@ pub unsafe fn AtomExecRawImpl_u16_u8(
     subject: base_Vector_d161b<u16>,
     pattern: base_Vector_d161b<u8>,
     mut index: i32,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     output: *mut i32,
     output_size: i32,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1184,7 +1182,7 @@ pub unsafe fn AtomExecRawImpl_u16_u16(
     subject: base_Vector_d161b<u16>,
     pattern: base_Vector_d161b<u16>,
     mut index: i32,
-    flags: Flags<i32, i32>,
+    flags: Flags<i32>,
     output: *mut i32,
     output_size: i32,
     no_gc: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1228,7 +1226,7 @@ impl RegExpImpl {
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         match_pattern: DirectHandle<String_>,
     ) {
         Factory::SetRegExpAtomData(
@@ -1280,7 +1278,7 @@ impl RegExpImpl {
         pattern: *const String__FlatContent,
         subject: *const String__FlatContent,
         index: i32,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         result_offsets_vector: *mut i32,
         result_offsets_vector_length: i32,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1662,7 +1660,7 @@ impl RegExpImpl {
         re: DirectHandle<JSRegExp>,
         original_source: DirectHandle<String_>,
         escaped_source: DirectHandle<String_>,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         capture_count: i32,
         backtrack_limit: u32,
         bit_field: u32,
@@ -1747,6 +1745,9 @@ impl RegExpImpl {
                     isolate,
                 );
                 if res != NativeRegExpMacroAssembler::RETRY {
+                    const { assert!(NativeRegExpMacroAssembler::SUCCESS == RegExp::RE_SUCCESS) };
+                    const { assert!(NativeRegExpMacroAssembler::FAILURE == RegExp::RE_FAILURE) };
+                    const { assert!(NativeRegExpMacroAssembler::EXCEPTION == RegExp::RE_EXCEPTION) };
                     return res;
                 }
                 // If result is RETRY, the string has changed representation, and we
@@ -1767,6 +1768,11 @@ impl RegExpImpl {
                     output_size,
                     index,
                 );
+                const { assert!(IrregexpInterpreter::FAILURE == 0) };
+                const { assert!(IrregexpInterpreter::SUCCESS == 1) };
+                const { assert!(IrregexpInterpreter::FALLBACK_TO_EXPERIMENTAL < 0) };
+                const { assert!(IrregexpInterpreter::EXCEPTION < 0) };
+                const { assert!(IrregexpInterpreter::RETRY < 0) };
                 if result >= IrregexpInterpreter::FAILURE {
                     return result;
                 }
@@ -1887,7 +1893,7 @@ impl RegExpImpl {
         isolate: *mut Isolate,
         zone: *mut Zone,
         data: *mut CompileData,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         mut sample_subject: DirectHandle<String_>,
         re_data: DirectHandle<IrRegExpData>,
         is_one_byte: bool,
@@ -2278,15 +2284,15 @@ impl ResultsCache {
     /// On success, the returned result is guaranteed to be a COW-array.
     pub unsafe fn Lookup(
         heap: *mut Heap,
-        key_string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        key_string: internal_Tagged_c3d49<String_>,
         key_pattern: Tagged_Object,
-        last_match_cache: *mut internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        last_match_cache: *mut internal_Tagged_c3d49<FixedArray>,
         type_: ResultsCache_ResultsCacheType,
     ) -> Tagged_Object {
         if !(*v8_flags.p()).regexp_results_cache.to_bool() {
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
         }
-        let mut cache = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::new();
+        let mut cache = <internal_Tagged_c3d49<FixedArray>>::new();
         if !IsInternalizedString_Tagged_HeapObject(key_string.base) {
             return Tagged_Object::new_TaggedImpl_1_usize(Smi::zero().base);
         }
@@ -2311,28 +2317,28 @@ impl ResultsCache {
         let cache_size = Self::SizeForType(type_);
         let hash = Name::hash(key_string.op_arrow() as *const Name);
         let mut index = (hash as i32 & cache_size.wrapping_sub(1) & !(Self::kArrayEntriesPerCacheEntry - 1)) as u32;
-        if TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             index.wrapping_add(Self::kStringOffset as u32),
         )
         .base
         .op_ne::<1>(key_string.base.base)
-            || TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            || <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kPatternOffset as u32),
             )
             .base
             .op_ne::<1>(key_pattern.base)
         {
             index = ((index as i32).wrapping_add(Self::kArrayEntriesPerCacheEntry) & cache_size.wrapping_sub(1)) as u32;
-            if TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kStringOffset as u32),
             )
             .base
             .op_ne::<1>(key_string.base.base)
-                || TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                || <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     index.wrapping_add(Self::kPatternOffset as u32),
                 )
                 .base
@@ -2342,14 +2348,14 @@ impl ResultsCache {
             }
         }
         *last_match_cache = internal_Cast_Tagged_Object_SourceLocation_520_19179::<FixedArray>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kLastMatchOffset as u32),
             ),
             SourceLocation::CurrentIfDebug(),
         );
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             index.wrapping_add(Self::kArrayOffset as u32),
         )
     }
@@ -2390,33 +2396,33 @@ impl ResultsCache {
         let cache_size = Self::SizeForType(type_);
         let hash = Name::hash(key_string.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Name);
         let index = (hash as i32 & cache_size.wrapping_sub(1) & !(Self::kArrayEntriesPerCacheEntry - 1)) as u32;
-        if TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             index.wrapping_add(Self::kStringOffset as u32),
         )
         .base
         .op_eq::<1>(Smi::zero().base)
         {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kStringOffset as u32),
                 Tagged_Object::new_TaggedImpl_1_usize(key_string.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kPatternOffset as u32),
                 key_pattern.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kArrayOffset as u32),
                 Tagged_Object::new_TaggedImpl_1_usize(value_array.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 index.wrapping_add(Self::kLastMatchOffset as u32),
                 Tagged_Object::new_TaggedImpl_1_usize(last_match_cache.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -2424,90 +2430,91 @@ impl ResultsCache {
         } else {
             let index2 =
                 ((index as i32).wrapping_add(Self::kArrayEntriesPerCacheEntry) & cache_size.wrapping_sub(1)) as u32;
-            if TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            if <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 index2.wrapping_add(Self::kStringOffset as u32),
             )
             .base
             .op_eq::<1>(Smi::zero().base)
             {
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kStringOffset as u32),
                     Tagged_Object::new_TaggedImpl_1_usize(key_string.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kPatternOffset as u32),
                     key_pattern.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kArrayOffset as u32),
                     Tagged_Object::new_TaggedImpl_1_usize(value_array.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kLastMatchOffset as u32),
                     Tagged_Object::new_TaggedImpl_1_usize(last_match_cache.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
             } else {
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kStringOffset as u32),
                     Smi::zero(),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kPatternOffset as u32),
                     Smi::zero(),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kArrayOffset as u32),
                     Smi::zero(),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index2.wrapping_add(Self::kLastMatchOffset as u32),
                     Smi::zero(),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index.wrapping_add(Self::kStringOffset as u32),
                     Tagged_Object::new_TaggedImpl_1_usize(key_string.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index.wrapping_add(Self::kPatternOffset as u32),
                     key_pattern.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index.wrapping_add(Self::kArrayOffset as u32),
                     Tagged_Object::new_TaggedImpl_1_usize(value_array.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     cache.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     index.wrapping_add(Self::kLastMatchOffset as u32),
                     Tagged_Object::new_TaggedImpl_1_usize(last_match_cache.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -2523,9 +2530,9 @@ impl ResultsCache {
             for i in 0..value_array_len {
                 let str_ = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             value_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -2533,9 +2540,9 @@ impl ResultsCache {
                     isolate,
                 );
                 let internalized_str = Factory::InternalizeString_String__DirectHandle_String_(factory, str_);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     value_array.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     i,
                     Tagged_Object::new_TaggedImpl_1_usize(internalized_str.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
@@ -2546,7 +2553,7 @@ impl ResultsCache {
         HeapObject::set_map_no_write_barrier(
             value_array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut HeapObject,
             isolate,
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).fixed_cow_array_map(),
             ),
             kRelaxedStore,
@@ -2625,14 +2632,14 @@ impl ResultsCache {
         ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value().base.base.base.ptr()
     }
 
-    pub unsafe fn Clear(cache: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>) {
+    pub unsafe fn Clear(cache: internal_Tagged_c3d49<FixedArray>) {
         let mut i: i32 = 0;
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
             cache.op_arrow() as *const FixedArrayBase,
         )) as i32;
         while i < length {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                cache.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                cache.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Smi::zero(),
             );
@@ -2644,8 +2651,8 @@ impl ResultsCache {
 impl ResultsCache_MatchGlobalAtom {
     pub unsafe fn TryInsert(
         isolate: *mut Isolate,
-        subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        pattern: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        subject: internal_Tagged_c3d49<String_>,
+        pattern: internal_Tagged_c3d49<String_>,
         number_of_matches: u32,
         last_match_index: i32,
     ) {
@@ -2653,25 +2660,25 @@ impl ResultsCache_MatchGlobalAtom {
             return;
         }
         let cache = Heap::regexp_match_global_atom_cache(Isolate::heap(isolate));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            cache.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            cache.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kSubjectIndex as u32,
             Tagged_Object::new_TaggedImpl_1_usize(subject.base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            cache.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            cache.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kPatternIndex as u32,
             Tagged_Object::new_TaggedImpl_1_usize(pattern.base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            cache.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            cache.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kNumberOfMatchesIndex as u32,
             Smi::FromUInt(number_of_matches),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            cache.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            cache.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::kLastMatchIndexIndex as u32,
             Smi::FromInt(last_match_index),
         );
@@ -2679,8 +2686,8 @@ impl ResultsCache_MatchGlobalAtom {
 
     pub unsafe fn TryGet(
         isolate: *mut Isolate,
-        subject: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        pattern: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        subject: internal_Tagged_c3d49<String_>,
+        pattern: internal_Tagged_c3d49<String_>,
         number_of_matches_out: *mut u32,
         last_match_index_out: *mut i32,
     ) -> bool {
@@ -2689,8 +2696,8 @@ impl ResultsCache_MatchGlobalAtom {
             return false;
         }
         if pattern.base.base.op_ne::<1>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 Self::kPatternIndex as u32,
             )
             .base,
@@ -2703,8 +2710,8 @@ impl ResultsCache_MatchGlobalAtom {
             subject,
             SourceLocation::CurrentIfDebug(),
         );
-        let cached_subject_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let cached_subject_object = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             Self::kSubjectIndex as u32,
         );
         if !Is_SlicedString_Object(cached_subject_object) {
@@ -2732,12 +2739,12 @@ impl ResultsCache_MatchGlobalAtom {
         {
             return false;
         }
-        *number_of_matches_out = Smi::ToUInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        *number_of_matches_out = Smi::ToUInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             Self::kNumberOfMatchesIndex as u32,
         ));
-        *last_match_index_out = Smi::ToInt(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            cache.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        *last_match_index_out = Smi::ToInt(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            cache.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             Self::kLastMatchIndexIndex as u32,
         ));
         true
@@ -2745,8 +2752,8 @@ impl ResultsCache_MatchGlobalAtom {
 
     pub unsafe fn Clear(heap: *mut Heap) {
         Relaxed_MemsetTagged_CompressedObjectSlot(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                Heap::regexp_match_global_atom_cache(heap).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                Heap::regexp_match_global_atom_cache(heap).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             )
             .base,
             Tagged_MaybeObject::internal_new_Tagged_Smi_674_269b3(Smi::zero()),
@@ -2757,7 +2764,7 @@ impl ResultsCache_MatchGlobalAtom {
 
 // clang-format on
 
-pub unsafe fn op_shl(os: *mut ostream, flags: Flags<i32, i32>) -> *mut ostream {
+pub unsafe fn op_shl(os: *mut ostream, flags: Flags<i32>) -> *mut ostream {
     if base_op_and_T_T_10d27(flags, flag::kHasIndices).to_i32() != 0 {
         op_shl_char_traits_i8(os, b'd' as i8);
     }
@@ -2875,11 +2882,11 @@ impl RegExp {
 
 pub type RegExp_IrregexpResult = i32;
 impl RegExp {
-    pub const RE_FAILURE: RegExp_IrregexpResult = RegExp::kInternalRegExpFailure;
-    pub const RE_SUCCESS: RegExp_IrregexpResult = RegExp::kInternalRegExpSuccess;
-    pub const RE_EXCEPTION: RegExp_IrregexpResult = RegExp::kInternalRegExpException;
-    pub const RE_RETRY: RegExp_IrregexpResult = RegExp::kInternalRegExpRetry;
-    pub const RE_FALLBACK_TO_EXPERIMENTAL: RegExp_IrregexpResult = RegExp::kInternalRegExpFallbackToExperimental;
+    pub const RE_FAILURE: RegExp_IrregexpResult = Self::kInternalRegExpFailure;
+    pub const RE_SUCCESS: RegExp_IrregexpResult = Self::kInternalRegExpSuccess;
+    pub const RE_EXCEPTION: RegExp_IrregexpResult = Self::kInternalRegExpException;
+    pub const RE_RETRY: RegExp_IrregexpResult = Self::kInternalRegExpRetry;
+    pub const RE_FALLBACK_TO_EXPERIMENTAL: RegExp_IrregexpResult = Self::kInternalRegExpFallbackToExperimental;
 
     pub const kMaxOptimizedPatternLength: i32 = 20 * KB;
 }

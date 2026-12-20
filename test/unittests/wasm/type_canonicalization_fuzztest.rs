@@ -12,27 +12,27 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__optional::optional::{__Cr___optional_destruct_base_48189, __Cr_optional_15d95};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_const_iterator_da4d, __tree_iterator_1ae8, __tree_node_ce73};
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_const_iterator_da4d, __tree_iterator_1ae8};
 use crate::lib::__utility::pair::{
     __Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, __Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, make_pair_string_ref_T_525,
-    pair, pair_edce,
+    pair_const_string_CanonicalTypeIndex, pair_edce,
 };
 use crate::lib::__vector::vector::{
-    vector_BigO, vector_FieldType, vector_JsType, vector_Module, vector_Nullability, vector_RecursionGroup,
-    vector_SubType, vector_TypeDefinition, vector_ValType, vector_ValueType, vector_const_SubType_ptr,
+    vector_BigO, vector_FieldType, vector_JsType, vector_Module, vector_RecursionGroup, vector_SubType,
+    vector_TypeDefinition, vector_ValType, vector_const_SubType_ptr,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, __map_iterator, map_string_CanonicalTypeIndex};
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_2a82;
 use crate::lib::variant::{
     __Cr_get_T_1393_53ea5, __Cr_holds_alternative_T_1345_975eb, variant_FunctionType_a37b, variant_GenericKind_u32,
 };
-use crate::opaque::SharedFlagTag;
+use crate::opaque::{SharedFlagTag, __value_type_string_CanonicalTypeIndex};
 use crate::src::base::numerics::safe_conversions::checked_cast_u32_CheckOnFailure_usize;
 use crate::src::base::small_vector::{
     SmallVector_u32_16, SmallVector_u32_8, base_kInlineSize_d7631, base_kInlineSize_ff5f3,
@@ -53,7 +53,7 @@ use crate::src::wasm::wasm_features::{WasmDetectedFeatures, WasmEnabledFeatures}
 use crate::src::wasm::wasm_limits::kV8MaxRttSubtypingDepth;
 use crate::src::wasm::wasm_module::WasmModule;
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, ZoneBuffer};
-use crate::src::wasm::wasm_result::{Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 use crate::src::wasm::wasm_subtyping::IsHeapSubtypeOf;
 use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
@@ -311,7 +311,7 @@ impl RefType {
             } else {
                 {
                     let mut t_2 = rt::room!(ValueType);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"ref ".as_ptr()), {
                         ValueTypeBase::generic_heaptype_name(t_1.p(), {
                             t_2 = Self::value_type(this);
@@ -345,7 +345,7 @@ impl NumType {
     #[inline]
     pub unsafe fn Print(this: *const Self, os: *mut ostream) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ValueTypeBase::name(t_1.p(), &raw const (*this).type_.base);
             op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
         }
@@ -1583,12 +1583,21 @@ pub struct PrintRecgroupsWithSameId {
 }
 
 pub unsafe fn op_shl(os: *mut ostream, p: *const PrintRecgroupsWithSameId) -> *mut ostream {
-    let mut begin_1 = map_string_CanonicalTypeIndex::begin_const::<__tree_node_ce73>((*p).canonical_types);
-    let end_1 = map_string_CanonicalTypeIndex::end_const::<__tree_node_ce73>((*p).canonical_types);
-    while __Cr_op_ne_T_T_02a41::<string, CanonicalTypeIndex, __tree_node_ce73>(begin_1, end_1) {
+    let mut begin_1 = map_string_CanonicalTypeIndex::begin_const::<
+        __Cr___tree_node_c55ed<__value_type_string_CanonicalTypeIndex, pair_const_string_CanonicalTypeIndex>,
+    >((*p).canonical_types);
+    let end_1 = map_string_CanonicalTypeIndex::end_const::<
+        __Cr___tree_node_c55ed<__value_type_string_CanonicalTypeIndex, pair_const_string_CanonicalTypeIndex>,
+    >((*p).canonical_types);
+    while __Cr_op_ne_T_T_02a41::<
+        basic_string<i8>,
+        CanonicalTypeIndex,
+        __Cr___tree_node_c55ed<__value_type_string_CanonicalTypeIndex, pair_const_string_CanonicalTypeIndex>,
+    >(begin_1, end_1)
+    {
         let parts = __map_const_iterator::<__tree_const_iterator_da4d>::__Cr_op_deref_const_ff0ab(&raw const begin_1);
-        let str_ = __Cr_get_T_604_b0417::<string, CanonicalTypeIndex>(parts);
-        let id = __Cr_get_T_604_94f2d::<string, CanonicalTypeIndex>(parts);
+        let str_ = __Cr_get_T_604_b0417::<basic_string<i8>, CanonicalTypeIndex>(parts);
+        let id = __Cr_get_T_604_94f2d::<basic_string<i8>, CanonicalTypeIndex>(parts);
         if (*id).op_eq((*p).index) {
             op_shl_char_traits_i8_i8_ptr(
                 op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c"- ".as_ptr()), str_),
@@ -1810,7 +1819,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
         rt::temp!(t_3, VariantOfImpl_53a7);
         rt::temp!(t_4, ElementOfImpl_SharedFlag);
         let mut t_6 = rt::room!([Nullability; 2]);
-        rt::temp!(t_5, ElementOfImpl<Nullability, vector_Nullability>);
+        rt::temp!(t_5, ElementOfImpl<Nullability>);
         VariantOfImpl_53a7::internal_ctor_VariantOfImpl_53a7_ref_21026(t_3.p(), heap_type_domain);
         ConstructorOf_RefType_d3ff(
             ref_type_domain,
@@ -1841,7 +1850,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
     rt::local!(num_type_domain, AggregateOfImpl_NumType_1_7ad2);
     {
         let mut t_8 = rt::room!([ValueType; 5]);
-        rt::temp!(t_7, ElementOfImpl<ValueType, vector_ValueType>);
+        rt::temp!(t_7, ElementOfImpl<ValueType>);
         ElementOf_ValueType(
             t_7.p(),
             initializer_list::<ValueType> {
@@ -1896,7 +1905,7 @@ pub unsafe fn ArbitraryModule(ret: *mut Domain<Module>) {
     rt::local!(packed_type_domain, MapImpl_Lambda_e38c);
     {
         let mut t_15 = rt::room!([ValueType; 2]);
-        rt::temp!(t_14, ElementOfImpl<ValueType, vector_ValueType>);
+        rt::temp!(t_14, ElementOfImpl<ValueType>);
         rt::temp!(t_13, AggregateOfImpl_NumType_1_7ad2);
         StructOf_NumType_ElementOfImpl_ValueType(t_13.p(), {
             ElementOf_ValueType(
@@ -2151,7 +2160,7 @@ impl TypeCanonicalizerTest {
                 WasmModuleBuilder::WriteTo(builder, &raw mut buffer);
                 let mut detected_features = WasmDetectedFeatures::new();
                 let kValidateModule = true;
-                rt::local!(result, Result__shared_ptr_WasmModule);
+                rt::local!(result, Result_<shared_ptr<WasmModule>>);
                 DecodeWasmModule(
                     result,
                     (*this).enabled_features_,
@@ -2164,19 +2173,19 @@ impl TypeCanonicalizerTest {
                 // the fuzzer domains.
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
-                        assertion_result: AssertionResult::new_bool_0(Result__shared_ptr_WasmModule::ok(result)),
+                        assertion_result: AssertionResult::new_bool_0(Result_::<shared_ptr<WasmModule>>::ok(result)),
                         expected_result: true,
                     };
                     let _gtest_are_ = rt::guard(&raw mut gtest_are_);
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = Message::op_shl_string(
                                 t_1.live(),
-                                WasmError::message(Result__shared_ptr_WasmModule::error_const(result)),
+                                WasmError::message(Result_::<shared_ptr<WasmModule>>::error_const(result)),
                             ) as *const Message;
                             AssertHelper::ctor_string_view(
                                 t_3.p(),
@@ -2187,7 +2196,7 @@ impl TypeCanonicalizerTest {
                                     _of: std::marker::PhantomData,
                                 },
                                 801,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2203,9 +2212,8 @@ impl TypeCanonicalizerTest {
                         return;
                     }
                 }
-                let mut module = shared_ptr::<WasmModule, *mut WasmModule>::__Cr_new_T_8c1f9(
-                    Result__shared_ptr_WasmModule::value(result),
-                );
+                let mut module =
+                    <shared_ptr<WasmModule>>::__Cr_new_T_8c1f9(Result_::<shared_ptr<WasmModule>>::value(result));
                 let _module = rt::guard(&raw mut module);
                 let mut total_types: usize = 0;
                 for rec_group in rt::each(
@@ -2375,7 +2383,7 @@ impl TypeCanonicalizerTest {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_14, Message);
-                                        rt::temp!(t_17, string);
+                                        rt::temp!(t_17, basic_string<i8>);
                                         rt::temp!(t_16, AssertHelper);
                                         Message::ctor(t_14.p());
                                         let a_15 = t_14.live() as *const Message;
@@ -2389,7 +2397,7 @@ impl TypeCanonicalizerTest {
                                                 _of: std::marker::PhantomData,
                                             },
                                             849,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(t_17.p(), &raw const gtest_are_.assertion_result, c"GetTypeCanonicalizer()->IsHeapSubtype( canonical_id, canonical_supertype)".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                                 t_17.live()
                                             }),
@@ -2412,7 +2420,7 @@ impl TypeCanonicalizerTest {
                                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                                     {
                                         rt::temp!(t_18, Message);
-                                        rt::temp!(t_21, string);
+                                        rt::temp!(t_21, basic_string<i8>);
                                         rt::temp!(t_20, AssertHelper);
                                         Message::ctor(t_18.p());
                                         let a_19 = t_18.live() as *const Message;
@@ -2426,7 +2434,7 @@ impl TypeCanonicalizerTest {
                                                 _of: std::marker::PhantomData,
                                             },
                                             851,
-                                            string::to_string_view({
+                                            <basic_string<i8>>::to_string_view({
                                                 GetBoolAssertionFailureMessage(t_21.p(), &raw const gtest_are_.assertion_result, c"GetTypeCanonicalizer()->IsHeapSubtype( canonical_supertype, canonical_id)".as_ptr(), c"true".as_ptr(), c"false".as_ptr());
                                                 t_21.live()
                                             }),
@@ -2439,7 +2447,7 @@ impl TypeCanonicalizerTest {
                         }
                         i = i.wrapping_add(1);
                     }
-                    let mut recgroup_str = rt::room!(string);
+                    let mut recgroup_str = rt::room!(basic_string<i8>);
                     {
                         rt::temp!(t_22, ostringstream);
                         ostringstream::ctor(t_22.p());
@@ -2450,7 +2458,7 @@ impl TypeCanonicalizerTest {
                     }
                     let _recgroup_str = rt::guard(&raw mut recgroup_str);
                     let mut parts: pair_edce = {
-                        rt::temp!(t_23, pair<string, CanonicalTypeIndex>);
+                        rt::temp!(t_23, pair_const_string_CanonicalTypeIndex);
                         make_pair_string_ref_T_525::<CanonicalTypeIndex>(
                             t_23.p(),
                             &raw mut recgroup_str,
@@ -2479,7 +2487,7 @@ impl TypeCanonicalizerTest {
                                 {
                                     rt::temp!(t_24, Message);
                                     let mut t_28 = rt::room!(PrintRecgroupsWithSameId);
-                                    rt::temp!(t_27, string);
+                                    rt::temp!(t_27, basic_string<i8>);
                                     rt::temp!(t_26, AssertHelper);
                                     Message::ctor(t_24.p());
                                     let a_25 = Message::op_shl_PrintRecgroupsWithSameId(
@@ -2515,7 +2523,7 @@ impl TypeCanonicalizerTest {
                                             _of: std::marker::PhantomData,
                                         },
                                         860,
-                                        string::to_string_view({
+                                        <basic_string<i8>>::to_string_view({
                                             GetBoolAssertionFailureMessage(
                                                 t_27.p(),
                                                 &raw const gtest_are_.assertion_result,
@@ -2583,9 +2591,9 @@ pub static fuzztest_reg___TypeCanonicalizerTest___TestCanonicalization: rt::Glob
 
 pub unsafe fn start_fuzztest_reg___TypeCanonicalizerTest___TestCanonicalization() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_a3a5);
         rt::temp!(t_7, Domain<Module>);
         rt::temp!(t_6, SequenceContainerOfImpl_vector_Module_Domain_Module);
@@ -2600,15 +2608,23 @@ pub unsafe fn start_fuzztest_reg___TypeCanonicalizerTest___TestCanonicalization(
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"TypeCanonicalizerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"TypeCanonicalizerTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestCanonicalization".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"TestCanonicalization".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/type-canonicalization-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

@@ -29,7 +29,7 @@ use crate::lib::__vector::vector::{vector_ElementOfImplCorpusType, vector_Traced
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_usize;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::common::globals::GarbageCollector;
@@ -322,7 +322,7 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -335,7 +335,7 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
                             _of: std::marker::PhantomData,
                         },
                         114,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -414,7 +414,7 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -427,7 +427,7 @@ impl ExpectCppGCToV8GenerationalBarrierToFire {
                                 _of: std::marker::PhantomData,
                             },
                             126,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_7.p(), &raw const gtest_are_.assertion_result, c"std::includes(young_wrappers_after.begin(), young_wrappers_after.end(), expected_wrappers_.begin(), expected_wrappers_.end())".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_7.live()
                             }),
@@ -662,11 +662,11 @@ pub static YoungUnifiedHeapTest_OnlyGC_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_YoungUnifiedHeapTest_OnlyGC_Test_test_info_() {
     *YoungUnifiedHeapTest_OnlyGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b956);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OnlyGC".as_ptr(),
@@ -676,7 +676,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_OnlyGC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -772,7 +772,7 @@ impl YoungUnifiedHeapTest_CollectUnreachableCppGCObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -785,7 +785,7 @@ impl YoungUnifiedHeapTest_CollectUnreachableCppGCObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         177,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -847,11 +847,11 @@ pub static YoungUnifiedHeapTest_CollectUnreachableCppGCObject_Test_test_info_: r
 
 pub unsafe fn start_YoungUnifiedHeapTest_CollectUnreachableCppGCObject_Test_test_info_() {
     *YoungUnifiedHeapTest_CollectUnreachableCppGCObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c833_cc833);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CollectUnreachableCppGCObject".as_ptr(),
@@ -861,7 +861,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_CollectUnreachableCppGCObject_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -955,7 +955,7 @@ impl YoungUnifiedHeapTest_FindingV8ToCppGCReference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -968,7 +968,7 @@ impl YoungUnifiedHeapTest_FindingV8ToCppGCReference_Test {
                             _of: std::marker::PhantomData,
                         },
                         189,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1069,11 +1069,11 @@ pub static YoungUnifiedHeapTest_FindingV8ToCppGCReference_Test_test_info_: rt::L
 
 pub unsafe fn start_YoungUnifiedHeapTest_FindingV8ToCppGCReference_Test_test_info_() {
     *YoungUnifiedHeapTest_FindingV8ToCppGCReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ee5);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindingV8ToCppGCReference".as_ptr(),
@@ -1083,7 +1083,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_FindingV8ToCppGCReference_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1181,7 +1181,7 @@ impl YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -1194,7 +1194,7 @@ impl YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test {
                                 _of: std::marker::PhantomData,
                             },
                             210,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1238,7 +1238,7 @@ impl YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1251,7 +1251,7 @@ impl YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1280,11 +1280,11 @@ pub static YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test_test_info_: rt::L
 
 pub unsafe fn start_YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test_test_info_() {
     *YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_21e2);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FindingCppGCToV8Reference".as_ptr(),
@@ -1294,7 +1294,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_FindingCppGCToV8Reference_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1399,7 +1399,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1412,7 +1412,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test {
                             _of: std::marker::PhantomData,
                         },
                         229,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1466,7 +1466,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1479,7 +1479,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test {
                             _of: std::marker::PhantomData,
                         },
                         232,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1554,11 +1554,11 @@ pub static YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test_test_
 
 pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test_test_info_() {
     *YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a8f9);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenerationalBarrierV8ToCppGCReference".as_ptr(),
@@ -1568,7 +1568,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierV8ToCppGCReference_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1705,11 +1705,11 @@ pub static YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8NoInitializingStoreB
 
 pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8NoInitializingStoreBarrier_Test_test_info_() {
     *YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8NoInitializingStoreBarrier_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cf4d);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenerationalBarrierCppGCToV8NoInitializingStoreBarrier".as_ptr(),
@@ -1719,7 +1719,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8NoInitializ
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1830,7 +1830,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1843,7 +1843,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                             _of: std::marker::PhantomData,
                         },
                         272,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1900,7 +1900,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1913,7 +1913,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                             _of: std::marker::PhantomData,
                         },
                         275,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1948,7 +1948,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -1961,7 +1961,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                                 _of: std::marker::PhantomData,
                             },
                             280,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2021,7 +2021,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2034,7 +2034,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test {
                             _of: std::marker::PhantomData,
                         },
                         290,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2065,11 +2065,11 @@ pub static YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test_
 
 pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test_test_info_() {
     *YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceReset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2f06);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenerationalBarrierCppGCToV8ReferenceReset".as_ptr(),
@@ -2079,7 +2079,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceRe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2190,7 +2190,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2203,7 +2203,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                             _of: std::marker::PhantomData,
                         },
                         301,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2260,7 +2260,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2273,7 +2273,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                             _of: std::marker::PhantomData,
                         },
                         304,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2308,7 +2308,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -2321,7 +2321,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                                 _of: std::marker::PhantomData,
                             },
                             309,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2405,7 +2405,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2418,7 +2418,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2449,11 +2449,11 @@ pub static YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test_t
 
 pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test_test_info_() {
     *YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCopy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_95d9);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenerationalBarrierCppGCToV8ReferenceCopy".as_ptr(),
@@ -2463,7 +2463,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceCo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2574,7 +2574,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2587,7 +2587,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                             _of: std::marker::PhantomData,
                         },
                         341,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2644,7 +2644,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2657,7 +2657,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                             _of: std::marker::PhantomData,
                         },
                         344,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2692,7 +2692,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_12, Message);
-                        rt::temp!(t_15, string);
+                        rt::temp!(t_15, basic_string<i8>);
                         rt::temp!(t_14, AssertHelper);
                         Message::ctor(t_12.p());
                         let a_13 = t_12.live() as *const Message;
@@ -2705,7 +2705,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                                 _of: std::marker::PhantomData,
                             },
                             349,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_15.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -2789,7 +2789,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -2802,7 +2802,7 @@ impl YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test {
                             _of: std::marker::PhantomData,
                         },
                         370,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2833,11 +2833,11 @@ pub static YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test_t
 
 pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test_test_info_() {
     *YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_452c);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GenerationalBarrierCppGCToV8ReferenceMove".as_ptr(),
@@ -2847,7 +2847,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_GenerationalBarrierCppGCToV8ReferenceMo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3024,11 +3024,11 @@ pub static YoungUnifiedHeapTest_Regress_513324065_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_YoungUnifiedHeapTest_Regress_513324065_Test_test_info_() {
     *YoungUnifiedHeapTest_Regress_513324065_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_179f);
-        string::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"YoungUnifiedHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regress_513324065".as_ptr(),
@@ -3038,7 +3038,7 @@ pub unsafe fn start_YoungUnifiedHeapTest_Regress_513324065_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc-js/young-unified-heap-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

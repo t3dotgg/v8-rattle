@@ -21,8 +21,8 @@ use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::vector_CaseInfo;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::map_u32_i32;
-use crate::lib::string::string;
-use crate::lib::tuple::{__Cr___tuple_impl_babb9, tuple_V_Any_V_Any};
+use crate::lib::string::basic_string;
+use crate::lib::tuple::tuple_V_Any_V_Any;
 use crate::opaque::LazyDeoptOnThrowTag;
 use crate::src::base::bit_field::{
     AccessModeField, ArchOpcodeField, BitField_i32_0_5, BitField_i32_23_2, BitField_i32_23_9, BitField_i32_25_7,
@@ -169,7 +169,7 @@ impl InstructionSelector {
         max_unoptimized_frame_height: *mut usize,
         max_pushed_argument_count: *mut usize,
         source_position_mode: InstructionSelector_SourcePositionMode,
-        features: EnumSet<u32, u32>,
+        features: EnumSet<u32>,
         enable_scheduling: InstructionSelector_EnableScheduling,
         enable_roots_relative_addressing: InstructionSelector_EnableRootsRelativeAddressing,
         trace_turbo: InstructionSelector_EnableTraceTurboJson,
@@ -1742,7 +1742,7 @@ impl InstructionSelector {
         this: *mut Self,
         node: OpIndex,
         buffer: *mut CallBuffer,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         callee: OpIndex,
         frame_state_opt: OptionalOpIndex,
         arguments: base_Vector_d161b<OpIndex>,
@@ -3079,7 +3079,7 @@ pub unsafe fn ExceptionLocation() -> LinkageLocation {
 }
 
 #[inline]
-pub unsafe fn EncodeCallDescriptorFlags(opcode: u32, flags: Flags<u32, u32>) -> u32 {
+pub unsafe fn EncodeCallDescriptorFlags(opcode: u32, flags: Flags<u32>) -> u32 {
     opcode
         | BitField_i32_23_9::base_encode_i32_4bdc3::<{ BitField_i32_23_9::base_kMax_140e4 }, { base_kShift_ac8b2 }>(
             flags.to_u32() as i32,
@@ -3309,9 +3309,9 @@ impl InstructionSelector {
         // Improve constant pool and the heuristics in the register allocator
         // for where to emit constants.
         let mut call_buffer_flags =
-            Flags::<u32, u32>::base_new_T_8f479(Self::kCallCodeImmediate | Self::kCallAddressImmediate);
+            <Flags<u32>>::base_new_T_8f479(Self::kCallCodeImmediate | Self::kCallAddressImmediate);
         if base_op_and_T_T_26ac5(flags, CallDescriptor::kFixedTargetRegister).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut call_buffer_flags, Self::kCallFixedTargetRegister);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut call_buffer_flags, Self::kCallFixedTargetRegister);
         }
         Self::InitializeCallBuffer(
             this,
@@ -3354,20 +3354,20 @@ impl InstructionSelector {
             &raw const (*(*call_op).descriptor).lazy_deopt_on_throw,
         );
         if !exception_handler.is_null() {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasExceptionHandler);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasExceptionHandler);
             ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::Label(&raw mut g, exception_handler),
             );
         } else if lazy_deopt_on_throw {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasExceptionHandler);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasExceptionHandler);
             ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
                 &raw mut (*buffer).instruction_args,
                 &mut OperandGenerator::UseImmediate(&raw mut g, kLazyDeoptOnThrowSentinel),
             );
         }
         if !effect_handlers.empty() {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasEffectHandler);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, CallDescriptor::kHasEffectHandler);
             for handler in rt::each(effect_handlers.begin(), effect_handlers.end()) {
                 if !EffectHandler::is_switch(handler) {
                     ZoneVector::<InstructionOperand>::internal_push_back_T_ed28d(
@@ -3400,7 +3400,7 @@ impl InstructionSelector {
         } else {
             // This bit had a different meaning before isel, so ensure that it is
             // cleared:
-            Flags::<u32, u32>::base_op_and_assign_T_6de1b(&raw mut flags, op_not(CallDescriptor::kHasEffectHandler));
+            <Flags<u32>>::base_op_and_assign_T_6de1b(&raw mut flags, op_not(CallDescriptor::kHasEffectHandler));
         }
         // Select the appropriate opcode based on the call type.
         let mut opcode: u32 = 0;
@@ -3495,12 +3495,12 @@ impl InstructionSelector {
         rt::local!(buffer, CallBuffer);
         CallBuffer::ctor(buffer, Self::zone(this), callee, std::ptr::null_mut::<FrameStateDescriptor>());
         // Compute InstructionOperands for inputs and outputs.
-        let mut flags = Flags::<u32, u32>::base_new_T_8f479(Self::kCallCodeImmediate | Self::kCallTail);
+        let mut flags = <Flags<u32>>::base_new_T_8f479(Self::kCallCodeImmediate | Self::kCallTail);
         if Self::IsTailCallAddressImmediate(this) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, Self::kCallAddressImmediate);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, Self::kCallAddressImmediate);
         }
         if base_op_and_T_T_26ac5(CallDescriptor::flags(callee), CallDescriptor::kFixedTargetRegister).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut flags, Self::kCallFixedTargetRegister);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut flags, Self::kCallFixedTargetRegister);
         }
         Self::InitializeCallBuffer(
             this,
@@ -3969,16 +3969,16 @@ impl InstructionSelector {
                 return;
             }
             _ => {
-                rt::local!(op_string, string);
+                rt::local!(op_string, basic_string<i8>);
                 Operation::ToString(op_string, op);
                 let _op_string = rt::guard(op_string);
                 PrintF(
                     c"\x1b[31mNo ISEL support for: %s\x1b[m\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(op_string)),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(op_string)),
                 );
                 V8_Fatal(
                     c"Unexpected operation #%d:%s".as_ptr(),
-                    rt::va!(node.id(), string::__Cr_c_str_const_e0295(op_string)),
+                    rt::va!(node.id(), <basic_string<i8>>::__Cr_c_str_const_e0295(op_string)),
                 );
             }
         }
@@ -7518,7 +7518,7 @@ impl InstructionSelector {
         max_unoptimized_frame_height: *mut usize,
         max_pushed_argument_count: *mut usize,
         source_position_mode: InstructionSelector_SourcePositionMode,
-        features: EnumSet<u32, u32>,
+        features: EnumSet<u32>,
         enable_scheduling: InstructionSelector_EnableScheduling,
         enable_roots_relative_addressing: InstructionSelector_EnableRootsRelativeAddressing,
         trace_turbo: InstructionSelector_EnableTraceTurboJson,
@@ -8405,7 +8405,7 @@ pub struct InstructionSelector {
     pub sequence_: *mut InstructionSequence,
     pub source_positions_: *mut GrowingOpIndexSidetable<SourcePosition>,
     pub source_position_mode_: InstructionSelector_SourcePositionMode,
-    pub features_: EnumSet<u32, u32>,
+    pub features_: EnumSet<u32>,
     pub schedule_: *mut Graph,
     pub current_block_: *const Block,
     pub instructions_: ZoneVector<*mut Instruction>,
@@ -8638,7 +8638,7 @@ impl InstructionSelector {
         }
         op_eq(
             (*constant).kind,
-            turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::new_Kind_ref(
+            <turboshaft_any_of_2aecf<u8>>::new_Kind_ref(
                 &constant_op_kind::kRelocatableWasmCall,
                 &constant_op_kind::kRelocatableWasmStubCall,
             ),

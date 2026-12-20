@@ -74,7 +74,7 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::arg::FormatArgImpl;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
@@ -131,7 +131,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_f64_usize(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 0x9fe00, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_f64(args_3),
@@ -152,7 +152,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_f32_u32(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 0x9fe00, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_f32(args_3),
@@ -171,12 +171,12 @@ pub unsafe fn StreamFormat_const_i8_ptr_i32_e5df(
     args_4: *const i32,
     args_5: *const i8,
     args_6: *const u32,
-    args_7: *const string,
+    args_7: *const basic_string<i8>,
 ) {
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_6767f::<262148, 655355, 524292>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_i32(args_3),
@@ -204,7 +204,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_i32_db46(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::Extract_92d8(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_i32(args_3),
@@ -229,7 +229,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_u8_u8(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 655355, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_u8(args_3),
@@ -250,7 +250,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_u32_u32(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 655355, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_u32(args_3),
@@ -271,7 +271,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_usize_usize(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 655355, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_usize(args_3),
@@ -292,7 +292,7 @@ pub unsafe fn StreamFormat_const_i8_ptr_u16_u16(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_8927f::<262148, 655355, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_const_i8_ptr(args),
                 FormatArgImpl::new_u16(args_3),
@@ -318,7 +318,7 @@ pub unsafe fn StreamFormat_u32_u32_u32_u32_u32_u32_u32_u32(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_9b105::<655355, 655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[
                 FormatArgImpl::new_u32(args),
                 FormatArgImpl::new_u32(args_3),
@@ -342,7 +342,7 @@ pub unsafe fn StreamFormat_usize(
     Streamable::ctor(
         ret,
         UntypedFormatSpecImpl::str_format_internal_Extract_T_75_82e77::<655355>(format),
-        Span::<FormatArgImpl, *const FormatArgImpl>::new_T_302(initializer_list::<FormatArgImpl> {
+        <Span<FormatArgImpl>>::new_T_302(initializer_list::<FormatArgImpl> {
             __begin_: &[FormatArgImpl::new_usize(args)] as *const [FormatArgImpl; 1] as *const FormatArgImpl,
             __size_: 1,
         }),

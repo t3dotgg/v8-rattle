@@ -12,6 +12,8 @@ struct Ring {
     at: u32,
     /// Before an event with this number is stored, C wants to see those before it.
     limit: u32,
+    /// How many calls are open in a function that is left out with its calls. If there is one, nothing is stored.
+    skip: u32,
 }
 
 #[cfg(feature = "rattle")]
@@ -48,11 +50,13 @@ unsafe fn full(ring: *mut Ring) {
 }
 
 #[inline(always)]
-unsafe fn push(event: u64) {
-    let mut ring = *own();
-    if ring.is_null() {
-        ring = start();
-    }
+unsafe fn ring() -> *mut Ring {
+    let ring = *own();
+    if ring.is_null() { start() } else { ring }
+}
+
+#[inline(always)]
+unsafe fn push(ring: *mut Ring, event: u64) {
     if (*ring).at == (*ring).limit {
         full(ring);
     }
@@ -65,15 +69,30 @@ unsafe fn push(event: u64) {
 // PERF: not inlined, so that a program with millions of these isn't mostly these. The code around it is as it would be with any call.
 #[inline(never)]
 pub unsafe fn trace_line(id: u32) {
-    push(id as i32 as i64 as u64);
+    let ring = ring();
+    if (*ring).skip != 0 {
+        match id >> 29 {
+            6 => (*ring).skip += 1,
+            0 => (*ring).skip -= 1,
+            _ => {}
+        }
+        if (*ring).skip != 0 {
+            return;
+        }
+    }
+    push(ring, id as i32 as i64 as u64);
 }
 
 /// The numbers in a value. One byte of `layout` for each: 0x80, its offset times 8, and how it is read, `u8` to `u64` or `i8` to `i64`.
 #[inline(never)]
 unsafe fn trace_numbers(at: *const u8, mut layout: u64) {
+    let ring = ring();
+    if (*ring).skip != 0 {
+        return;
+    }
     while layout != 0 {
         let from = at.add((layout >> 3 & 15) as usize);
-        trace_bits(match layout & 7 {
+        trace_bits(ring, match layout & 7 {
             0 => from.read() as u64,
             1 => from.cast::<u16>().read_unaligned() as u64,
             2 => from.cast::<u32>().read_unaligned() as u64,
@@ -100,35 +119,36 @@ pub unsafe fn trace_result<T>(value: T, layout: u64) -> T {
 }
 
 #[inline(always)]
-unsafe fn trace_bits(bits: u64) {
+unsafe fn trace_bits(ring: *mut Ring, bits: u64) {
     const VALUE: u64 = 1 << 29;
     const HIGH: u64 = 2 << 29;
     const LOW: u64 = 3 << 29;
     const POINTER: u64 = 4 << 29;
     // `rt_is_place` in trace.h.
     if bits.wrapping_sub(0x5000_0000_0000) < 0x3000_0000_0000 || bits.wrapping_sub(0x2000_0000_0000) < 0x0800_0000_0000 {
-        push(POINTER);
+        push(ring, POINTER);
     } else if bits >> 32 == 0 {
-        push(bits << 32 | VALUE);
+        push(ring, bits << 32 | VALUE);
     } else {
-        push(bits >> 32 << 32 | HIGH);
-        push(bits << 32 | LOW);
+        push(ring, bits >> 32 << 32 | HIGH);
+        push(ring, bits << 32 | LOW);
     }
 }
 
 /// The start of a function, and when this goes out of scope, its end.
 pub struct Traced(u32);
 
-#[inline(never)]
+// (Inlined, so that both numbers are in the machine code, where the crash report finds the end of a function that was inlined.)
+#[inline(always)]
 pub unsafe fn trace_enter(id: u32) -> Traced {
-    push(id as i32 as i64 as u64);
+    trace_line(id);
     Traced(id & 0x1fff_ffff)
 }
 
 impl Drop for Traced {
-    #[inline(never)]
+    #[inline(always)]
     fn drop(&mut self) {
-        unsafe { push(self.0 as u64) }
+        unsafe { trace_line(self.0) }
     }
 }
 

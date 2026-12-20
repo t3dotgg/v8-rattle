@@ -24,7 +24,7 @@ use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::api_callbacks::AccessorInfo;
 use crate::src::objects::casting::internal_Cast_T_SourceLocation_520_cef79;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
     IsAccessorInfo, IsJSDeferredModuleNamespace_Tagged_HeapObject, IsJSProxy_Tagged_HeapObject,
@@ -163,9 +163,9 @@ impl DebugPropertyIterator {
         } else {
             internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(
                 direct_handle_Object(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         (*this).current_keys_.internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         (*this).current_key_index_ as u32,
                     ),
                     (*this).isolate_,
@@ -352,12 +352,12 @@ impl DebugPropertyIterator {
 pub unsafe fn GetNativeAccessorDescriptorInternal(
     object: DirectHandle<JSReceiver>,
     name: DirectHandle<Name>,
-) -> Flags<i32, i32> {
+) -> Flags<i32> {
     let isolate = Isolate::Current();
     rt::local!(key, PropertyKey);
     PropertyKey::ctor_DirectHandle(key, isolate, name);
     if (*key).is_element() {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     rt::local!(it, LookupIterator);
     LookupIterator::internal_ctor_Isolate_ptr_DirectHandle_JSAny_PropertyKey_ref__a2a8a(
@@ -368,58 +368,58 @@ pub unsafe fn GetNativeAccessorDescriptorInternal(
         LookupIterator::OWN,
     );
     if !LookupIterator::IsFound(it) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if LookupIterator::state(it) != LookupIterator::ACCESSOR {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     let structure = LookupIterator::GetAccessors(it);
     if !IsAccessorInfo(structure.internal_op_deref_const_1a7e3()) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
-    let mut result = Flags::<i32, i32>::base_new_c6769();
+    let mut result = <Flags<i32>>::base_new_c6769();
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::value_unavailable_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::IsValueUnavailable);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::IsValueUnavailable);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::arguments_iterator_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
         // not used
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure
         .internal_op_deref_const_1a7e3()
         .base
         .op_eq::<1>(Factory::array_length_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base)
     {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::bound_function_length_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::bound_function_name_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::function_name_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::function_length_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::function_prototype_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::module_namespace_property_accessor(Isolate::factory(isolate))
@@ -427,42 +427,42 @@ pub unsafe fn GetNativeAccessorDescriptorInternal(
             .base
             .base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::string_length_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::value_unavailable_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::wrapped_function_length_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure.internal_op_deref_const_1a7e3().base.op_eq::<1>(
         Factory::wrapped_function_name_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base,
     ) {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     if structure
         .internal_op_deref_const_1a7e3()
         .base
         .op_eq::<1>(Factory::lazy_closure_accessor(Isolate::factory(isolate)).internal_op_deref_const_a21ff().base.base)
     {
-        return Flags::<i32, i32>::base_new_T_a7beb(native_accessor_type::None_);
+        return <Flags<i32>>::base_new_T_a7beb(native_accessor_type::None_);
     }
     let accessor_info =
         internal_Cast_T_SourceLocation_520_cef79::<Object, AccessorInfo>(structure, SourceLocation::CurrentIfDebug());
     if AccessorInfo::has_getter(accessor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut result, native_accessor_type::HasGetter);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut result, native_accessor_type::HasGetter);
     }
     if AccessorInfo::has_setter(accessor_info.op_arrow().internal_op_arrow_const_e867b().op_arrow(), isolate) {
-        Flags::<i32, i32>::base_op_or_assign_T_4c4fb(&raw mut result, native_accessor_type::HasSetter);
+        <Flags<i32>>::base_op_or_assign_T_4c4fb(&raw mut result, native_accessor_type::HasSetter);
     }
     result
 }

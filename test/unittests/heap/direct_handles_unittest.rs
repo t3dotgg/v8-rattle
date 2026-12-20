@@ -25,7 +25,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -50,7 +50,7 @@ use crate::src::sandbox::sandboxable_thread::SandboxableThread;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_3928, make_unique_54d4};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGT_u32_u32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_8eb79;
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -67,7 +67,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_CreateDirectHandleFromLocal_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -103,21 +103,15 @@ pub static DirectHandlesTest_CreateDirectHandleFromLocal_Test_VTABLE: rt::Const<
 impl DirectHandlesTest_CreateDirectHandleFromLocal_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_CreateDirectHandleFromLocal_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let foo = String_::NewFromUtf8Literal_i8_array_ref::<4, 4>(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"foo".as_ptr() as *const [i8; 4],
             new_string_type::kNormal,
         );
@@ -160,37 +154,59 @@ pub static DirectHandlesTest_CreateDirectHandleFromLocal_Test_test_info_: rt::La
 
 pub unsafe fn start_DirectHandlesTest_CreateDirectHandleFromLocal_Test_test_info_() {
     *DirectHandlesTest_CreateDirectHandleFromLocal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_844f);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CreateDirectHandleFromLocal".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 19);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 19), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 19), unique_ptr_844f::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateDirectHandleFromLocal_Test>>(TestFactoryImpl::<DirectHandlesTest_CreateDirectHandleFromLocal_Test>::internal_new_9b430());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateDirectHandleFromLocal".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    19,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                19,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                19,
+            ),
+            unique_ptr_844f::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateDirectHandleFromLocal_Test>>(
+                    TestFactoryImpl::<DirectHandlesTest_CreateDirectHandleFromLocal_Test>::internal_new_9b430(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_CreateDirectHandleFromLocal_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_HandleNull_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -225,22 +241,16 @@ pub static DirectHandlesTest_HandleNull_Test_VTABLE: rt::Const<
 impl DirectHandlesTest_HandleNull_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_HandleNull_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let n = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
             Tagged_Object::new_usize(kNullAddress),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -251,7 +261,7 @@ impl DirectHandlesTest_HandleNull_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -264,7 +274,7 @@ impl DirectHandlesTest_HandleNull_Test {
                             _of: std::marker::PhantomData,
                         },
                         33,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -286,37 +296,60 @@ pub static DirectHandlesTest_HandleNull_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_DirectHandlesTest_HandleNull_Test_test_info_() {
     *DirectHandlesTest_HandleNull_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f041);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"HandleNull".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 29);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 29), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 29), unique_ptr_f041::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_HandleNull_Test>>(TestFactoryImpl::<DirectHandlesTest_HandleNull_Test>::internal_new_90ad0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"HandleNull".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    29,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                29,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                29,
+            ),
+            unique_ptr_f041::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_HandleNull_Test>>(TestFactoryImpl::<
+                    DirectHandlesTest_HandleNull_Test,
+                >::internal_new_90ad0(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_HandleNull_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_CreateLocalFromDirectHandle_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -352,21 +385,15 @@ pub static DirectHandlesTest_CreateLocalFromDirectHandle_Test_VTABLE: rt::Const<
 impl DirectHandlesTest_CreateLocalFromDirectHandle_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_CreateLocalFromDirectHandle_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let handle = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             allocation_type::kYoung,
         );
@@ -407,37 +434,59 @@ pub static DirectHandlesTest_CreateLocalFromDirectHandle_Test_test_info_: rt::La
 
 pub unsafe fn start_DirectHandlesTest_CreateLocalFromDirectHandle_Test_test_info_() {
     *DirectHandlesTest_CreateLocalFromDirectHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3f39);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CreateLocalFromDirectHandle".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 36);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 36), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 36), unique_ptr_3f39::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateLocalFromDirectHandle_Test>>(TestFactoryImpl::<DirectHandlesTest_CreateLocalFromDirectHandle_Test>::internal_new_3779e());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateLocalFromDirectHandle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    36,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                36,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                36,
+            ),
+            unique_ptr_3f39::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateLocalFromDirectHandle_Test>>(
+                    TestFactoryImpl::<DirectHandlesTest_CreateLocalFromDirectHandle_Test>::internal_new_3779e(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_CreateLocalFromDirectHandle_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_CreateMaybeDirectHandle_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -473,21 +522,15 @@ pub static DirectHandlesTest_CreateMaybeDirectHandle_Test_VTABLE: rt::Const<(
 impl DirectHandlesTest_CreateMaybeDirectHandle_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_CreateMaybeDirectHandle_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let handle = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             allocation_type::kYoung,
         );
@@ -535,37 +578,59 @@ pub static DirectHandlesTest_CreateMaybeDirectHandle_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DirectHandlesTest_CreateMaybeDirectHandle_Test_test_info_() {
     *DirectHandlesTest_CreateMaybeDirectHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8a53);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CreateMaybeDirectHandle".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 48);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 48), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 48), unique_ptr_8a53::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateMaybeDirectHandle_Test>>(TestFactoryImpl::<DirectHandlesTest_CreateMaybeDirectHandle_Test>::internal_new_9bddc());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateMaybeDirectHandle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    48,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                48,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                48,
+            ),
+            unique_ptr_8a53::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateMaybeDirectHandle_Test>>(
+                    TestFactoryImpl::<DirectHandlesTest_CreateMaybeDirectHandle_Test>::internal_new_9bddc(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_CreateMaybeDirectHandle_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_CreateMaybeDirectObjectHandle_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -601,21 +666,15 @@ pub static DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_VTABLE: rt::Cons
 impl DirectHandlesTest_CreateMaybeDirectObjectHandle_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let handle = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-            Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )) as *mut FactoryBase<Factory>,
+            Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate)) as *mut FactoryBase<Factory>,
             c"foo".as_ptr(),
             allocation_type::kYoung,
         );
@@ -661,37 +720,59 @@ pub static DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_test_info_: rt::
 
 pub unsafe fn start_DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_test_info_() {
     *DirectHandlesTest_CreateMaybeDirectObjectHandle_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e4ae);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"CreateMaybeDirectObjectHandle".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 60);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 60), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 60), unique_ptr_e4ae::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateMaybeDirectObjectHandle_Test>>(TestFactoryImpl::<DirectHandlesTest_CreateMaybeDirectObjectHandle_Test>::internal_new_150b0());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"CreateMaybeDirectObjectHandle".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    60,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                60,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                60,
+            ),
+            unique_ptr_e4ae::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_CreateMaybeDirectObjectHandle_Test>>(
+                    TestFactoryImpl::<DirectHandlesTest_CreateMaybeDirectObjectHandle_Test>::internal_new_150b0(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_CreateMaybeDirectObjectHandle_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_IsIdenticalTo_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -726,9 +807,7 @@ pub static DirectHandlesTest_IsIdenticalTo_Test_VTABLE: rt::Const<(
 impl DirectHandlesTest_IsIdenticalTo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_IsIdenticalTo_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -736,9 +815,8 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let d1 = DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"foo".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -746,9 +824,8 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
         let d2 = d1;
         let d3 = DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"bar".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -766,7 +843,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -779,7 +856,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -805,7 +882,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -818,7 +895,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         83,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -844,7 +921,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -857,7 +934,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -883,7 +960,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -896,7 +973,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         85,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -922,7 +999,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -935,7 +1012,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         86,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -961,7 +1038,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -974,7 +1051,7 @@ impl DirectHandlesTest_IsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         87,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -996,37 +1073,61 @@ pub static DirectHandlesTest_IsIdenticalTo_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_DirectHandlesTest_IsIdenticalTo_Test_test_info_() {
     *DirectHandlesTest_IsIdenticalTo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a36c);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"IsIdenticalTo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 72);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 72), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 72), unique_ptr_a36c::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_IsIdenticalTo_Test>>(TestFactoryImpl::<DirectHandlesTest_IsIdenticalTo_Test>::internal_new_b6f0f());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"IsIdenticalTo".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    72,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                72,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                72,
+            ),
+            unique_ptr_a36c::release({
+                *t_4.p() =
+                    make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_IsIdenticalTo_Test>>(TestFactoryImpl::<
+                        DirectHandlesTest_IsIdenticalTo_Test,
+                    >::internal_new_b6f0f(
+                    ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_IsIdenticalTo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -1063,9 +1164,7 @@ pub static DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_VTABLE: r
 impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1073,18 +1172,16 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let foo = DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"foo".as_ptr(),
                 allocation_type::kYoung,
             ),
         );
         let bar = DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
-                Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )) as *mut FactoryBase<Factory>,
+                Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate))
+                    as *mut FactoryBase<Factory>,
                 c"bar".as_ptr(),
                 allocation_type::kYoung,
             ),
@@ -1109,7 +1206,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1122,7 +1219,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         102,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1146,7 +1243,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1159,7 +1256,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         103,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1183,7 +1280,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1196,7 +1293,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         104,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1220,7 +1317,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1233,7 +1330,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         105,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1257,7 +1354,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1270,7 +1367,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         106,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1294,7 +1391,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -1307,7 +1404,7 @@ impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
                             _of: std::marker::PhantomData,
                         },
                         107,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1330,31 +1427,55 @@ pub static DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_test_info
 
 pub unsafe fn start_DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_test_info_() {
     *DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1d63);
-        string::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"MaybeObjectDirectHandleIsIdenticalTo".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 90);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 90), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 90), unique_ptr_1d63::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test>>(TestFactoryImpl::<DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test>::internal_new_90733());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"MaybeObjectDirectHandleIsIdenticalTo".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    90,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                90,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                90,
+            ),
+            unique_ptr_1d63::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test>,
+                >(TestFactoryImpl::<
+                    DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test,
+                >::internal_new_90733());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesTest_MaybeObjectDirectHandleIsIdenticalTo_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 pub unsafe fn TestContainerOfDirectHandles_c98f(
@@ -1382,13 +1503,13 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
         let _os = rt::guard(os);
         ostream::op_shl_i32(os as *mut ostream, i);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             DirectHandleSmallVector_String__10::push_back(
                 container,
                 DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), os);
                             t_1.live()
                         }),
@@ -1438,7 +1559,7 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1451,7 +1572,7 @@ pub unsafe fn TestContainerOfDirectHandles_c98f(
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1594,13 +1715,13 @@ pub unsafe fn TestContainerOfDirectHandles_DirectHandleVector_String_(
         let _os = rt::guard(os);
         ostream::op_shl_i32(os as *mut ostream, i);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             DirectHandleVector::<crate::src::objects::string::String_>::push_back(
                 container,
                 DirectHandle::<crate::src::objects::string::String_>::internal_new_T_674_f08ef(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), os);
                             t_1.live()
                         }),
@@ -1650,7 +1771,7 @@ pub unsafe fn TestContainerOfDirectHandles_DirectHandleVector_String_(
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1663,7 +1784,7 @@ pub unsafe fn TestContainerOfDirectHandles_DirectHandleVector_String_(
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1905,7 +2026,7 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -1918,7 +2039,7 @@ impl ContainerBackgroundThread<DirectHandleSmallVector_HeapNumber_10> {
                                     _of: std::marker::PhantomData,
                                 },
                                 369,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2108,7 +2229,7 @@ impl ContainerBackgroundThread<DirectHandleVector<HeapNumber>> {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -2121,7 +2242,7 @@ impl ContainerBackgroundThread<DirectHandleVector<HeapNumber>> {
                                     _of: std::marker::PhantomData,
                                 },
                                 369,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -2212,7 +2333,7 @@ impl ContainerBackgroundThread<DirectHandleVector<HeapNumber>> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesContainerTest_Vector_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2247,30 +2368,20 @@ pub static DirectHandlesContainerTest_Vector_Test_VTABLE: rt::Const<(
 impl DirectHandlesContainerTest_Vector_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesContainerTest_Vector_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
-            let mut vec =
-                DirectHandleVector::<crate::src::objects::string::String_>::new_T::<Isolate>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+            let mut vec = DirectHandleVector::<crate::src::objects::string::String_>::new_T::<Isolate>(
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            );
             let _vec = rt::guard(&raw mut vec);
             TestContainerOfDirectHandles_DirectHandleVector_String_(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 &raw mut vec,
                 42,
             );
@@ -2281,38 +2392,61 @@ impl DirectHandlesContainerTest_Vector_Test {
 pub static DirectHandlesContainerTest_Vector_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_DirectHandlesContainerTest_Vector_Test_test_info_() {
-    *DirectHandlesContainerTest_Vector_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, unique_ptr_a1e9);
-        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"Vector".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 385);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 385), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 385), unique_ptr_a1e9::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_Vector_Test>>(TestFactoryImpl::<DirectHandlesContainerTest_Vector_Test>::internal_new_aa773());
-            t_4.live()
-        }) as *mut TestFactoryBase)
-    };
+    *DirectHandlesContainerTest_Vector_Test_test_info_.start() =
+        {
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, CodeLocation);
+            rt::temp!(t_4, unique_ptr_a1e9);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            MakeAndRegisterTestInfo(
+                t_1.live(),
+                c"Vector".as_ptr(),
+                std::ptr::null::<i8>(),
+                std::ptr::null::<i8>(),
+                {
+                    CodeLocation::ctor_string(
+                        t_2.p(),
+                        {
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
+                            t_3.live()
+                        },
+                        385,
+                    );
+                    t_2.live()
+                },
+                internal_GetTypeId_TestWithIsolate_417_8eb79(),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                    c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                    385,
+                ),
+                SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                    c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                    385,
+                ),
+                unique_ptr_a1e9::release({
+                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_Vector_Test>>(
+                        TestFactoryImpl::<DirectHandlesContainerTest_Vector_Test>::internal_new_aa773(),
+                    );
+                    t_4.live()
+                }) as *mut TestFactoryBase,
+            )
+        };
 }
 
 impl DirectHandlesContainerTest_Vector_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesContainerTest_SmallVectorSmall_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2348,34 +2482,21 @@ pub static DirectHandlesContainerTest_SmallVectorSmall_Test_VTABLE: rt::Const<(
 impl DirectHandlesContainerTest_SmallVectorSmall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesContainerTest_SmallVectorSmall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             rt::local!(vec, DirectHandleSmallVector_String__10);
             DirectHandleSmallVector_String__10::ctor::<Isolate, { base_kInlineSize_ce903 }>(
                 vec,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let _vec = rt::guard(vec);
-            TestContainerOfDirectHandles_c98f(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                vec,
-                7,
-            );
+            TestContainerOfDirectHandles_c98f(TestWithIsolate::i_isolate(this as *const TestWithIsolate), vec, 7);
         }
     }
 }
@@ -2384,37 +2505,59 @@ pub static DirectHandlesContainerTest_SmallVectorSmall_Test_test_info_: rt::Late
 
 pub unsafe fn start_DirectHandlesContainerTest_SmallVectorSmall_Test_test_info_() {
     *DirectHandlesContainerTest_SmallVectorSmall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec34);
-        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SmallVectorSmall".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 394);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 394), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 394), unique_ptr_ec34::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_SmallVectorSmall_Test>>(TestFactoryImpl::<DirectHandlesContainerTest_SmallVectorSmall_Test>::internal_new_14760());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorSmall".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    394,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                394,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                394,
+            ),
+            unique_ptr_ec34::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_SmallVectorSmall_Test>>(
+                    TestFactoryImpl::<DirectHandlesContainerTest_SmallVectorSmall_Test>::internal_new_14760(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesContainerTest_SmallVectorSmall_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesContainerTest_SmallVectorBig_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2450,34 +2593,21 @@ pub static DirectHandlesContainerTest_SmallVectorBig_Test_VTABLE: rt::Const<(
 impl DirectHandlesContainerTest_SmallVectorBig_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesContainerTest_SmallVectorBig_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             rt::local!(vec, DirectHandleSmallVector_String__10);
             DirectHandleSmallVector_String__10::ctor::<Isolate, { base_kInlineSize_ce903 }>(
                 vec,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let _vec = rt::guard(vec);
-            TestContainerOfDirectHandles_c98f(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                vec,
-                42,
-            );
+            TestContainerOfDirectHandles_c98f(TestWithIsolate::i_isolate(this as *const TestWithIsolate), vec, 42);
         }
     }
 }
@@ -2486,37 +2616,59 @@ pub static DirectHandlesContainerTest_SmallVectorBig_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DirectHandlesContainerTest_SmallVectorBig_Test_test_info_() {
     *DirectHandlesContainerTest_SmallVectorBig_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f9b7);
-        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SmallVectorBig".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 403);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 403), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 403), unique_ptr_f9b7::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_SmallVectorBig_Test>>(TestFactoryImpl::<DirectHandlesContainerTest_SmallVectorBig_Test>::internal_new_d91af());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorBig".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    403,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                403,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                403,
+            ),
+            unique_ptr_f9b7::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_SmallVectorBig_Test>>(
+                    TestFactoryImpl::<DirectHandlesContainerTest_SmallVectorBig_Test>::internal_new_d91af(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesContainerTest_SmallVectorBig_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesContainerTest_VectorInBackgroundThread_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2553,27 +2705,18 @@ pub static DirectHandlesContainerTest_VectorInBackgroundThread_Test_VTABLE: rt::
 impl DirectHandlesContainerTest_VectorInBackgroundThread_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesContainerTest_VectorInBackgroundThread_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut thread = make_unique_54d4(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            42,
-        );
+        let mut thread = make_unique_54d4(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 42);
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             thread.op_arrow() as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::main_thread_local_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
     }
 }
@@ -2583,37 +2726,59 @@ pub static DirectHandlesContainerTest_VectorInBackgroundThread_Test_test_info_: 
 
 pub unsafe fn start_DirectHandlesContainerTest_VectorInBackgroundThread_Test_test_info_() {
     *DirectHandlesContainerTest_VectorInBackgroundThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_615d);
-        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"VectorInBackgroundThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 412);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 412), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 412), unique_ptr_615d::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_VectorInBackgroundThread_Test>>(TestFactoryImpl::<DirectHandlesContainerTest_VectorInBackgroundThread_Test>::internal_new_34360());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"VectorInBackgroundThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    412,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                412,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                412,
+            ),
+            unique_ptr_615d::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_VectorInBackgroundThread_Test>>(
+                    TestFactoryImpl::<DirectHandlesContainerTest_VectorInBackgroundThread_Test>::internal_new_34360(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesContainerTest_VectorInBackgroundThread_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2650,28 +2815,19 @@ pub static DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_VT
 impl DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut thread = make_unique_3928(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            7,
-        );
+        let mut thread = make_unique_3928(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 7);
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             thread.op_arrow() as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::main_thread_local_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
     }
 }
@@ -2681,37 +2837,61 @@ pub static DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_te
 
 pub unsafe fn start_DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_test_info_() {
     *DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_63ed);
-        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SmallVectorSmallInBackgroundThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 420);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 420), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 420), unique_ptr_63ed::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test>>(TestFactoryImpl::<DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test>::internal_new_368a1());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorSmallInBackgroundThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    420,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                420,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                420,
+            ),
+            unique_ptr_63ed::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test>,
+                >(TestFactoryImpl::<
+                    DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test,
+                >::internal_new_368a1());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesContainerTest_SmallVectorSmallInBackgroundThread_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2748,28 +2928,19 @@ pub static DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_VTAB
 impl DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut thread = make_unique_3928(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            42,
-        );
+        let mut thread = make_unique_3928(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 42);
         let _thread = rt::guard(&raw mut thread);
         rt::check!(Thread::Start(&raw mut (*thread.op_arrow()).base.base.base), V8_Fatal, c"thread->Start()");
         ParkingThread::ParkedJoin_LocalIsolate_ptr(
             thread.op_arrow() as *mut ParkingThread,
-            Isolate::main_thread_local_isolate(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::main_thread_local_isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
         );
     }
 }
@@ -2779,37 +2950,61 @@ pub static DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_test
 
 pub unsafe fn start_DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_test_info_() {
     *DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6696_f6696);
-        string::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"SmallVectorBigInBackgroundThread".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 428);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 428), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 428), __Cr_unique_ptr_6696_f6696::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test>>(TestFactoryImpl::<DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test>::internal_new_05b97());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandlesContainerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"SmallVectorBigInBackgroundThread".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    428,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                428,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                428,
+            ),
+            __Cr_unique_ptr_6696_f6696::release({
+                *t_4.p() = make_unique_T_712::<
+                    TestFactoryImpl<DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test>,
+                >(TestFactoryImpl::<
+                    DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test,
+                >::internal_new_05b97());
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandlesContainerTest_SmallVectorBigInBackgroundThread_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandleVectorTest_UninitializedMinorGC_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2845,31 +3040,23 @@ pub static DirectHandleVectorTest_UninitializedMinorGC_Test_VTABLE: rt::Const<(
 impl DirectHandleVectorTest_UninitializedMinorGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandleVectorTest_UninitializedMinorGC_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(vec, DirectHandleVector<crate::src::objects::string::String_>);
         DirectHandleVector::<crate::src::objects::string::String_>::ctor_Isolate_ptr(
             vec,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             10,
         );
         let _vec = rt::guard(vec);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMinorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+        TestWithIsolate::InvokeMinorGC(
+            this as *mut TestWithIsolate,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
     }
 }
@@ -2878,37 +3065,59 @@ pub static DirectHandleVectorTest_UninitializedMinorGC_Test_test_info_: rt::Late
 
 pub unsafe fn start_DirectHandleVectorTest_UninitializedMinorGC_Test_test_info_() {
     *DirectHandleVectorTest_UninitializedMinorGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8d78);
-        string::ctor_0(t_1.p(), c"DirectHandleVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"UninitializedMinorGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 476);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 476), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 476), unique_ptr_8d78::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandleVectorTest_UninitializedMinorGC_Test>>(TestFactoryImpl::<DirectHandleVectorTest_UninitializedMinorGC_Test>::internal_new_baa49());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandleVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"UninitializedMinorGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    476,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                476,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                476,
+            ),
+            unique_ptr_8d78::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandleVectorTest_UninitializedMinorGC_Test>>(
+                    TestFactoryImpl::<DirectHandleVectorTest_UninitializedMinorGC_Test>::internal_new_baa49(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandleVectorTest_UninitializedMinorGC_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DirectHandleVectorTest_UninitializedMajorGC_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -2944,31 +3153,23 @@ pub static DirectHandleVectorTest_UninitializedMajorGC_Test_VTABLE: rt::Const<(
 impl DirectHandleVectorTest_UninitializedMajorGC_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const DirectHandleVectorTest_UninitializedMajorGC_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(vec, DirectHandleVector<crate::src::objects::string::String_>);
         DirectHandleVector::<crate::src::objects::string::String_>::ctor_Isolate_ptr(
             vec,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             10,
         );
         let _vec = rt::guard(vec);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+        TestWithIsolate::InvokeMajorGC(
+            this as *mut TestWithIsolate,
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
     }
 }
@@ -2977,29 +3178,51 @@ pub static DirectHandleVectorTest_UninitializedMajorGC_Test_test_info_: rt::Late
 
 pub unsafe fn start_DirectHandleVectorTest_UninitializedMajorGC_Test_test_info_() {
     *DirectHandleVectorTest_UninitializedMajorGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9921);
-        string::ctor_0(t_1.p(), c"DirectHandleVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"UninitializedMajorGC".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 482);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 482), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(), 482), unique_ptr_9921::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandleVectorTest_UninitializedMajorGC_Test>>(TestFactoryImpl::<DirectHandleVectorTest_UninitializedMajorGC_Test>::internal_new_ecbe2());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DirectHandleVectorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"UninitializedMajorGC".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    482,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                482,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/heap/direct-handles-unittest.cc".as_ptr(),
+                482,
+            ),
+            unique_ptr_9921::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<DirectHandleVectorTest_UninitializedMajorGC_Test>>(
+                    TestFactoryImpl::<DirectHandleVectorTest_UninitializedMajorGC_Test>::internal_new_ecbe2(),
+                );
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl DirectHandleVectorTest_UninitializedMajorGC_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

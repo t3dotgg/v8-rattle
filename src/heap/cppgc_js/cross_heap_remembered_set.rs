@@ -11,14 +11,14 @@ use crate::src::heap::cppgc_internal::heap_base::HeapBase;
 use crate::src::heap::cppgc_internal::heap_object_header::HeapObjectHeader;
 use crate::src::heap::cppgc_internal::heap_page::BasePage;
 use crate::src::heap::minor_mark_sweep::MinorMarkSweepCollector_MarkRootsFromTracedHandles_Lambda;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_351e1};
+use crate::src::objects::tagged::internal_Tagged_351e1;
 use crate::src::objects::union::Union_JSObject_bc8a;
 
 impl CrossHeapRememberedSet {
     pub unsafe fn RememberReferenceIfNeeded(
         this: *mut Self,
         isolate: *mut Isolate,
-        host_obj: internal_Tagged_351e1<Union_JSObject_bc8a, Tagged_HeapObject>,
+        host_obj: internal_Tagged_351e1<Union_JSObject_bc8a>,
         cppgc_object: *mut rt::c_void,
     ) {
         // Any in-cage pointer must point to a vaild, not freed cppgc object.

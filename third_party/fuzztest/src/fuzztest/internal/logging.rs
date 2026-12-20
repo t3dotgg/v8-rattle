@@ -19,7 +19,7 @@ use crate::imports::{
     fdopen, fileno, fopen, getenv, stderr, stdout, write,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -371,14 +371,19 @@ pub unsafe fn IsSilenceTargetEnabled() -> bool {
     )
 }
 
-pub unsafe fn Abort(file: *const i8, line: i32, message: *const string) {
-    rt::fprintf(GetStderr(), c"%s:%d: %s\n".as_ptr(), rt::va!(file, line, string::__Cr_c_str_const_e0295(message)));
+pub unsafe fn Abort(file: *const i8, line: i32, message: *const basic_string<i8>) {
+    rt::fprintf(
+        GetStderr(),
+        c"%s:%d: %s\n".as_ptr(),
+        rt::va!(file, line, <basic_string<i8>>::__Cr_c_str_const_e0295(message)),
+    );
     abort()
 }
 
-pub static test_abort_message: rt::Global<*const string> = rt::Global::new(std::ptr::null::<string>());
+pub static test_abort_message: rt::Global<*const basic_string<i8>> =
+    rt::Global::new(std::ptr::null::<basic_string<i8>>());
 
-pub unsafe fn AbortInTest(message: *const string) -> ! {
+pub unsafe fn AbortInTest(message: *const basic_string<i8>) -> ! {
     // When we are within a test, we set the message here and call abort().
     // The signal handler will pickup the message and print it at the right time.
     rt::store_volatile(test_abort_message.p(), message);

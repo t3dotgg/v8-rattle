@@ -18,7 +18,7 @@ use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_string, vector_variant_i32_string};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{string, strstr_i8_ptr_i8_ptr_28cc0};
+use crate::lib::string::{basic_string, strstr_i8_ptr_i8_ptr_28cc0};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::variant::variant_i32_string;
 use crate::src::base::logging::V8_Fatal;
@@ -73,7 +73,7 @@ impl op_shl_Lambda {
     pub unsafe fn call_i32_ref(this: *const Self, val: i32) { ostream::op_shl_i32((*this).out, val); }
 
     #[inline]
-    pub unsafe fn call_string_ref(this: *const Self, val: *const string) {
+    pub unsafe fn call_string_ref(this: *const Self, val: *const basic_string<i8>) {
         op_shl_i8_char_traits_i8_allocator_i8((*this).out, val);
     }
 }
@@ -400,7 +400,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
         // The deopt fuzzer generates a different call sequence.
         let emit_call_main = false;
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             stringstream::str__const(t_2.p(), flags);
             GenerateTestCase_StdoutStream_ref(
                 os,
@@ -408,24 +408,24 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
                 wire_bytes,
                 valid,
                 emit_call_main,
-                string::to_string_view(t_2.live()),
+                <basic_string<i8>>::to_string_view(t_2.live()),
             );
         }
         // Emit helper.
         op_shl_char_traits_i8_i8_ptr(os as *mut ostream, c"let maybeThrows = (fct, ...args) => {\n  try {\n    print(fct(...args));\n  } catch (e) {\n    print(`caught ${e}`);\n  }\n};\n\n".as_ptr());
         // Emit calls for the different call target indices each followed by an
         // explicit tier-up.
-        rt::local!(fct, string);
-        string::ctor_0(fct, c"instance.exports.".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(fct, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(fct, c"instance.exports.".as_ptr(), rt::zeroed!(allocator<i8>));
         let _fct = rt::guard(fct);
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             if optimize_main_function {
-                string::ctor_0(t_3.p(), c"main".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"main".as_ptr(), rt::zeroed!(allocator<i8>));
             } else {
-                string::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::back(&raw mut inlinees));
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_3.p(), vector_string::back(&raw mut inlinees));
             }
-            string::append_string_ref(fct, t_3.live());
+            <basic_string<i8>>::append_string_ref(fct, t_3.live());
         }
         let mut i: usize = 0;
         while i < vector_string::size(&raw const callees) {
@@ -454,7 +454,7 @@ pub unsafe fn FuzzIt(data: base_Vector_d161b<u8>) -> i32 {
     let _thrower = rt::guard(thrower);
     let compiled: MaybeDirectHandle<WasmModuleObject> = {
         rt::temp!(t_4, CompileTimeImports);
-        rt::temp!(t_6, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_6, UniqueArray<u8>);
         rt::temp!(t_5, UniqueArray<u8, *const u8>);
         WasmEngine::SyncCompile(
             GetWasmEngine(),

@@ -42,7 +42,7 @@ use crate::src::execution::isolate::{Isolate, StackLimitCheck};
 use crate::src::execution::messages::{MessageHandler, MessageLocation};
 use crate::src::execution::stack_guard::stack_guard_interrupt_level;
 use crate::src::handles::handles::{
-    DirectHandle, DirectHandleSmallVector_JSGeneratorObject_4, DirectHandleVector, DirectHandle_InState_Module_2,
+    DirectHandle, DirectHandleSmallVector, DirectHandleVector, DirectHandle_InState_Module_2,
     DirectHandle_InState_Module_4, DirectHandle_InState_SourceTextModule_1, DirectHandle_InState_SourceTextModule_2,
     DirectHandle_InState_SourceTextModule_4, DirectHandle_InState_SourceTextModule_5,
     DirectHandle_InState_SourceTextModule_6, DirectHandle_InState_SourceTextModule_7, Handle,
@@ -65,7 +65,7 @@ use crate::src::objects::casting::{
 use crate::src::objects::cell::Cell;
 use crate::src::objects::contexts::NativeContext;
 use crate::src::objects::debug_objects::StackTraceInfo;
-use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{ArrayList, FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::hash_table::{
     HashTable, HashTableBase, ObjectHashTable, ObjectHashTableBase, ObjectHashTableShape, kElementsStartIndex,
@@ -99,13 +99,12 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::struct_::Struct;
 use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Object, Tagged_Union_JSObject_TheHole, Tagged_Union_JSPromise_Undefined,
+    Tagged_Object, Tagged_Union_JSObject_TheHole, Tagged_Union_JSPromise_Undefined,
     Tagged_Union_SourceTextModule_TheHole, Tagged_Union_String__Undefined, Tagged_Union_TheHole_JSObject,
     internal_Tagged_351e1, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_9752, TaggedMember_ArrayList, TaggedMember_FixedArray, TaggedMember_Smi,
-    TaggedMember_String_, TaggedMember_Union_SourceTextModule_TheHole, TaggedMember_Union_String__Undefined,
+    SmiBitFieldMember, TaggedMember, TaggedMember_Union_SourceTextModule_TheHole, TaggedMember_Union_String__Undefined,
     TaggedMember_Union_TheHole_JSObject,
 };
 use crate::src::objects::union::{Union_1fd9, internal_Union_e13b5};
@@ -123,18 +122,18 @@ impl ModuleRequest {
     pub unsafe fn ctor(
         this: *mut Self,
         witness: *const AllocationWitness,
-        specifier: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        specifier: internal_Tagged_c3d49<String_>,
         phase: ModuleImportPhase,
-        import_attributes: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        import_attributes: internal_Tagged_c3d49<FixedArray>,
         position: i32,
     ) {
         Struct::ctor(this as *mut Struct, AllocationWitness::roots(witness).module_request_map());
-        TaggedMember_String_::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<String_>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).specifier_,
             witness,
             specifier,
         );
-        TaggedMember_FixedArray::internal_ctor_AllocationWitness_ref_T_b078b(
+        <TaggedMember<FixedArray>>::internal_ctor_AllocationWitness_ref_T_b078b(
             &raw mut (*this).import_attributes_,
             witness,
             import_attributes,
@@ -146,12 +145,12 @@ impl ModuleRequest {
     }
 
     #[inline]
-    pub unsafe fn specifier(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn specifier(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).specifier_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn import_attributes(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn import_attributes(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).import_attributes_.internal_load_const_2c95f()
     }
 
@@ -188,13 +187,13 @@ impl SourceTextModuleInfoEntry {
             witness,
             import_name,
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(
             &raw mut (*this).module_request_,
             Smi::FromInt(module_request),
         );
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).cell_index_, Smi::FromInt(cell_index));
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).beg_pos_, Smi::FromInt(beg_pos));
-        TaggedMember_Smi::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).end_pos_, Smi::FromInt(end_pos));
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).cell_index_, Smi::FromInt(cell_index));
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).beg_pos_, Smi::FromInt(beg_pos));
+        <TaggedMember<Smi>>::internal_ctor_Tagged_Smi_daa5d(&raw mut (*this).end_pos_, Smi::FromInt(end_pos));
     }
 
     #[inline]
@@ -224,17 +223,13 @@ impl SourceTextModuleInfoEntry {
 
 impl SourceTextModule {
     #[inline]
-    pub unsafe fn code(this: *const Self) -> internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject> {
+    pub unsafe fn code(this: *const Self) -> internal_Tagged_351e1<Union_1fd9> {
         (*this).code_.internal_load_const_f543d()
     }
 
     #[inline]
-    pub unsafe fn set_code(
-        this: *mut Self,
-        value: internal_Tagged_351e1<Union_1fd9, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_9752::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
+    pub unsafe fn set_code(this: *mut Self, value: internal_Tagged_351e1<Union_1fd9>, mode: WriteBarrierMode) {
+        <TaggedMember<Union_1fd9>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_ae217(
             &raw mut (*this).code_,
             this as *mut HeapObject,
             value,
@@ -243,17 +238,17 @@ impl SourceTextModule {
     }
 
     #[inline]
-    pub unsafe fn regular_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regular_exports(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).regular_exports_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_regular_exports(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).regular_exports_,
             this as *mut HeapObject,
             value,
@@ -262,17 +257,17 @@ impl SourceTextModule {
     }
 
     #[inline]
-    pub unsafe fn regular_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn regular_imports(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).regular_imports_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_regular_imports(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).regular_imports_,
             this as *mut HeapObject,
             value,
@@ -281,17 +276,17 @@ impl SourceTextModule {
     }
 
     #[inline]
-    pub unsafe fn requested_modules(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn requested_modules(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).requested_modules_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_requested_modules(
         this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FixedArray>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).requested_modules_,
             this as *mut HeapObject,
             value,
@@ -343,17 +338,17 @@ impl SourceTextModule {
     }
 
     #[inline]
-    pub unsafe fn async_parent_modules(this: *const Self) -> internal_Tagged_c3d49<ArrayList, Tagged_HeapObject> {
+    pub unsafe fn async_parent_modules(this: *const Self) -> internal_Tagged_c3d49<ArrayList> {
         (*this).async_parent_modules_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_async_parent_modules(
         this: *mut Self,
-        value: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<ArrayList>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_ArrayList::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<ArrayList>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).async_parent_modules_,
             this as *mut HeapObject,
             value,
@@ -366,7 +361,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_dfs_index(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).dfs_index_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -381,7 +376,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_dfs_ancestor_index(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).dfs_ancestor_index_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -396,7 +391,7 @@ impl SourceTextModule {
 
     #[inline]
     pub unsafe fn set_pending_async_dependencies(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).pending_async_dependencies_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -415,14 +410,14 @@ impl SourceTextModule {
 
 impl internal_Module_InState_25c13<SourceTextModule, 1> {
     #[inline]
-    pub unsafe fn sfi(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn sfi(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         CheckedCast_c281(SourceTextModule::code(this as *const SourceTextModule), SourceLocation::CurrentIfDebug())
     }
 }
 
 impl internal_Module_InState_25c13<SourceTextModule, 2> {
     #[inline]
-    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction, Tagged_HeapObject> {
+    pub unsafe fn function(this: *const Self) -> internal_Tagged_c3d49<JSFunction> {
         CheckedCast_JSFunction_398e(
             SourceTextModule::code(this as *const SourceTextModule),
             SourceLocation::CurrentIfDebug(),
@@ -432,21 +427,19 @@ impl internal_Module_InState_25c13<SourceTextModule, 2> {
 
 impl Module_InState_SourceTextModule_4_5 {
     #[inline]
-    pub unsafe fn generator(this: *const Self) -> internal_Tagged_c3d49<JSGeneratorObject, Tagged_HeapObject> {
+    pub unsafe fn generator(this: *const Self) -> internal_Tagged_c3d49<JSGeneratorObject> {
         CheckedCast_c651(SourceTextModule::code(this as *const SourceTextModule), SourceLocation::CurrentIfDebug())
     }
 
     #[inline]
-    pub unsafe fn async_function_object(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<JSAsyncFunctionObject, Tagged_HeapObject> {
+    pub unsafe fn async_function_object(this: *const Self) -> internal_Tagged_c3d49<JSAsyncFunctionObject> {
         CheckedCast_383a(SourceTextModule::code(this as *const SourceTextModule), SourceLocation::CurrentIfDebug())
     }
 }
 
 impl internal_Module_InState_25c13<SourceTextModule, 5> {
     #[inline]
-    pub unsafe fn generator(this: *const Self) -> internal_Tagged_c3d49<JSGeneratorObject, Tagged_HeapObject> {
+    pub unsafe fn generator(this: *const Self) -> internal_Tagged_c3d49<JSGeneratorObject> {
         CheckedCast_c651(SourceTextModule::code(this as *const SourceTextModule), SourceLocation::CurrentIfDebug())
     }
 }
@@ -574,9 +567,7 @@ impl SourceTextModule_AsyncEvaluationOrdinalCompare {
 }
 
 impl SourceTextModule {
-    pub unsafe fn GetSharedFunctionInfo(
-        this: *const Self,
-    ) -> internal_Tagged_c3d49<SharedFunctionInfo, Tagged_HeapObject> {
+    pub unsafe fn GetSharedFunctionInfo(this: *const Self) -> internal_Tagged_c3d49<SharedFunctionInfo> {
         match Module::status(this as *const Module) {
             Module::kUnlinked | Module::kPreLinking => {
                 return internal_Cast_T_SourceLocation_520_31341::<Union_1fd9, SharedFunctionInfo>(
@@ -616,7 +607,7 @@ impl SourceTextModule {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 
-    pub unsafe fn GetScript(this: *const Self) -> internal_Tagged_c3d49<Script, Tagged_HeapObject> {
+    pub unsafe fn GetScript(this: *const Self) -> internal_Tagged_c3d49<Script> {
         internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<Script>(
             SharedFunctionInfo::script(Self::GetSharedFunctionInfo(this).op_arrow()),
             SourceLocation::CurrentIfDebug(),
@@ -661,9 +652,9 @@ impl SourceTextModule {
             names.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         let cell = DirectHandle::<Cell>::internal_new_T_674_f08ef(Factory::NewCell(Isolate::factory(isolate)));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             Self::regular_exports(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self)
-                .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             Self::ExportIndex(cell_index) as u32,
             Tagged_Object::new_TaggedImpl_1_usize(cell.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -675,9 +666,9 @@ impl SourceTextModule {
         for i in 0..names_len {
             let name = DirectHandle::<String_>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<String_>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         names.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -698,18 +689,18 @@ impl SourceTextModule {
         );
     }
 
-    pub unsafe fn GetCell(this: *mut Self, cell_index: i32) -> internal_Tagged_c3d49<Cell, Tagged_HeapObject> {
+    pub unsafe fn GetCell(this: *mut Self, cell_index: i32) -> internal_Tagged_c3d49<Cell> {
         let mut cell = Tagged_Object::new();
         match SourceTextModuleDescriptor::GetCellIndexKind(cell_index) {
             SourceTextModuleDescriptor::kImport => {
-                cell = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    Self::regular_imports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                cell = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    Self::regular_imports(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     Self::ImportIndex(cell_index) as u32,
                 );
             }
             SourceTextModuleDescriptor::kExport => {
-                cell = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    Self::regular_exports(this).op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                cell = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    Self::regular_exports(this).op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     Self::ExportIndex(cell_index) as u32,
                 );
             }
@@ -884,12 +875,12 @@ impl SourceTextModule {
     ) -> MaybeHandle<Cell> {
         let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
             internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     SourceTextModuleInfo::module_requests(
                         Self::info(module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self)
                             .op_arrow(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     module_request_index as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -909,11 +900,11 @@ impl SourceTextModule {
                 let cell = Factory::NewCell(Isolate::factory(isolate));
                 Cell::set_value(
                     cell.internal_op_arrow_const_e867b().op_arrow(),
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         Self::requested_modules(
                             module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self
                         )
-                        .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         module_request_index as u32,
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -923,11 +914,11 @@ impl SourceTextModule {
             module_import_phase::kDefer | module_import_phase::kEvaluation => {
                 let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                     CheckedCast_Module_Object_Tagged(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             Self::requested_modules(
                                 module.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const Self
                             )
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             module_request_index as u32,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -980,7 +971,7 @@ impl SourceTextModule {
     ) -> MaybeHandle<Cell> {
         if !String_::Equals(
             export_name.internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).default_string(),
             ),
         ) {
@@ -1000,9 +991,9 @@ impl SourceTextModule {
             for i in 0..special_exports_len {
                 let entry = DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_Isolate_ptr_439a9(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             i,
                         ),
                         SourceLocation::CurrentIfDebug(),
@@ -1135,9 +1126,9 @@ impl SourceTextModule {
         for i in 0..module_requests_len {
             let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1185,9 +1176,9 @@ impl SourceTextModule {
                         Local::<crate::include::v8_script::Module>::op_deref(&raw const api_requested_module),
                         false,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             requested_module.internal_op_deref_const_6bcd5().base.base,
@@ -1227,9 +1218,9 @@ impl SourceTextModule {
                         Local::<crate::include::v8_object::Object>::op_deref(&raw const api_requested_module_source),
                         false,
                     );
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             requested_module_source.internal_op_deref_const_6bcd5().base.base,
@@ -1250,9 +1241,9 @@ impl SourceTextModule {
         for i in 0..requested_modules_len {
             let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1266,9 +1257,9 @@ impl SourceTextModule {
             }
             let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Module>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1315,9 +1306,9 @@ impl SourceTextModule {
         for i in 0..special_exports_len {
             let entry = DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1374,7 +1365,7 @@ impl SourceTextModule {
         };
         Self::set_code(
             module.internal_op_arrow_const_e867b().op_arrow() as *mut Self,
-            internal_Tagged_351e1::<Union_1fd9, Tagged_HeapObject>::internal_new_T_674_418ab::<JSFunction>(
+            <internal_Tagged_351e1<Union_1fd9>>::internal_new_T_674_418ab::<JSFunction>(
                 function.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -1548,8 +1539,10 @@ impl SourceTextModule {
         // RunInitializationCode can fail (e.g. stack overflow or termination), it
         // must complete for every module in the SCC before any module in the SCC
         // transitions to kLinked below.
-        rt::local!(generators, DirectHandleSmallVector_JSGeneratorObject_4);
-        DirectHandleSmallVector_JSGeneratorObject_4::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(generators, isolate);
+        rt::local!(generators, DirectHandleSmallVector<JSGeneratorObject, 4>);
+        <DirectHandleSmallVector<JSGeneratorObject, 4>>::ctor::<Isolate, { base_kInlineSize_b0ac7 }>(
+            generators, isolate,
+        );
         let _generators = rt::guard(generators);
         if internal_Module_InState_25c13::<Self, 2>::dfs_ancestor_index(
             module.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -1572,7 +1565,7 @@ impl SourceTextModule {
                 {
                     return false;
                 }
-                DirectHandleSmallVector_JSGeneratorObject_4::push_back(generators, generator);
+                <DirectHandleSmallVector<JSGeneratorObject, 4>>::push_back(generators, generator);
                 if required_module
                     .internal_op_deref_const_6bcd5()
                     .base
@@ -1588,7 +1581,7 @@ impl SourceTextModule {
             }
             rt::check!(found, V8_Fatal, c"found");
         }
-        let mut gen_it = DirectHandleSmallVector_JSGeneratorObject_4::begin(generators);
+        let mut gen_it = <DirectHandleSmallVector<JSGeneratorObject, 4>>::begin(generators);
         Self::TransitionComponent_2_Lambda(
             module,
             stack,
@@ -1611,7 +1604,7 @@ impl SourceTextModule_TransitionComponentToLinked_Lambda {
         // iv. Set requiredModule.[[Status]] to LINKED.
         SourceTextModule::set_code(
             ancestor.internal_op_arrow_const_e867b().op_arrow() as *mut SourceTextModule,
-            internal_Tagged_351e1::<Union_1fd9, Tagged_HeapObject>::internal_new_T_674_418ab::<JSGeneratorObject>(
+            <internal_Tagged_351e1<Union_1fd9>>::internal_new_T_674_418ab::<JSGeneratorObject>(
                 (*WrappedIterator_ec79::op_post_inc((*this).gen_it, 0).internal_op_deref_const_421d1())
                     .internal_op_deref_const_6bcd5(),
             ),
@@ -1700,9 +1693,9 @@ impl SourceTextModule {
         for i in 0..requested_modules_len {
             let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1716,9 +1709,9 @@ impl SourceTextModule {
             }
             let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                 CheckedCast_Module_Object_Tagged(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1768,9 +1761,9 @@ impl SourceTextModule {
         for i in 0..regular_imports_len {
             let entry = DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         regular_imports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1810,9 +1803,9 @@ impl SourceTextModule {
             {
                 return false;
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 Self::regular_imports(module.internal_op_arrow_const_e867b().op_arrow() as *const Self).op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 Self::ImportIndex(SourceTextModuleInfoEntry::cell_index(
                     entry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )) as u32,
@@ -1832,9 +1825,9 @@ impl SourceTextModule {
         for i in 0..special_exports_len {
             let entry = DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1962,9 +1955,9 @@ impl SourceTextModule {
         for i in 0..special_exports_len {
             let entry = DirectHandle::<SourceTextModuleInfoEntry>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<SourceTextModuleInfoEntry>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         special_exports.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -1985,11 +1978,11 @@ impl SourceTextModule {
             let _cmp = base_CmpEQImpl_T_T_424_a50cb(
                 ModuleRequest::phase(
                     internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             SourceTextModuleInfo::module_requests(
                                 Self::info(module.internal_op_arrow_const_e867b().op_arrow() as *const Self).op_arrow(),
                             )
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             SourceTextModuleInfoEntry::module_request(
                                 entry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                             ) as u32,
@@ -2003,9 +1996,9 @@ impl SourceTextModule {
             rt::check!(_cmp, V8_Fatal, c"Cast<ModuleRequest>(module->info()->module_requests()->get( entry->module_request())) ->phase() == ModuleImportPhase::kEvaluation");
             let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                 CheckedCast_Module_Object_Tagged(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         Self::requested_modules(module.internal_op_arrow_const_e867b().op_arrow() as *const Self)
-                            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         SourceTextModuleInfoEntry::module_request(
                             entry.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                         ) as u32,
@@ -2053,9 +2046,9 @@ impl SourceTextModule {
                     );
                     if String_::Equals(
                         name.internal_op_arrow_const_e867b().op_arrow(),
-                        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_ad19d::<
-                            InternalizedString,
-                        >(roots.default_string()),
+                        <internal_Tagged_c3d49<String_>>::internal_new_T_768_ad19d::<InternalizedString>(
+                            roots.default_string(),
+                        ),
                     ) {
                         break 'next;
                     }
@@ -2266,11 +2259,11 @@ impl SourceTextModule {
         module_request_index: i32,
     ) -> DirectHandle<JSModuleNamespace> {
         let module_request = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 SourceTextModuleInfo::module_requests(
                     Self::info(module.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 module_request_index as u32,
             ),
             SourceLocation::CurrentIfDebug(),
@@ -2283,9 +2276,9 @@ impl SourceTextModule {
         rt::check!(_cmp, V8_Fatal, c"module_request->phase() != ModuleImportPhase::kSource");
         let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
             CheckedCast_Module_Object_Tagged(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     Self::requested_modules(module.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     module_request_index as u32,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -3137,9 +3130,9 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
         for i in 0..requested_modules_len {
             let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3153,9 +3146,9 @@ impl SourceTextModule_InnerModuleEvaluation_Lambda_1404 {
             }
             let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                 CheckedCast_Module_Object_Tagged(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3564,9 +3557,9 @@ impl SourceTextModule {
         for i in 0..requested_modules_len {
             let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3581,9 +3574,9 @@ impl SourceTextModule {
             }
             let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                 CheckedCast_Module_Object_Tagged(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3700,9 +3693,9 @@ impl SourceTextModule_ReadyForSyncExecution_Lambda_1696 {
         for i in 0..requested_modules_len {
             let module_request = DirectHandle::<ModuleRequest>::internal_new_T_Isolate_ptr_439a9(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         module_requests.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3716,9 +3709,9 @@ impl SourceTextModule_ReadyForSyncExecution_Lambda_1696 {
             }
             let requested_module = Handle::<Module>::internal_new_T_Isolate_ptr_8d6f3(
                 internal_Cast_Tagged_Object_SourceLocation_520_19179::<Module>(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         requested_modules.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     SourceLocation::CurrentIfDebug(),
@@ -3769,13 +3762,13 @@ impl SourceTextModule {
                 AllocationHint::new(),
             ),
         );
-        let raw_module = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<
-            Module_InState_SourceTextModule_1_2,
-        >(module.internal_op_deref_const_6bcd5());
+        let raw_module = <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<Module_InState_SourceTextModule_1_2>(
+            module.internal_op_deref_const_6bcd5(),
+        );
         if Module::status(raw_module.op_arrow() as *const Module) == Module::kLinking {
             Self::set_code(
                 raw_module.op_arrow(),
-                internal_Tagged_351e1::<Union_1fd9, Tagged_HeapObject>::internal_new_T_674_418ab::<SharedFunctionInfo>(
+                <internal_Tagged_351e1<Union_1fd9>>::internal_new_T_674_418ab::<SharedFunctionInfo>(
                     JSFunction::shared(
                         internal_Cast_T_SourceLocation_520_31341::<Union_1fd9, JSFunction>(
                             Self::code(raw_module.op_arrow()),
@@ -3908,7 +3901,7 @@ impl SourceTextModule {
                 DirectHandleVector::<Self>::push_back(
                     result,
                     internal_direct_handle_T_Isolate_ptr_140_6c2a3::<Self>(
-                        internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+                        <internal_Tagged_c3d49<Self>>::new_T(this),
                         isolate,
                     ),
                 );
@@ -3923,8 +3916,8 @@ impl SourceTextModule {
         ));
         for i in 0..length {
             let request = internal_Cast_Tagged_Object_SourceLocation_520_19179::<ModuleRequest>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    requests.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    requests.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -3933,8 +3926,8 @@ impl SourceTextModule {
                 continue;
             }
             let requested_module = internal_Cast_Tagged_Object_SourceLocation_520_19179::<Module>(
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    requested.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    requested.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 SourceLocation::CurrentIfDebug(),
@@ -3960,20 +3953,22 @@ impl SourceTextModule {
 #[derive(Clone, Copy)]
 pub struct SourceTextModule {
     pub base: Module,
-    pub code_: TaggedMember_9752,
+    pub code_: TaggedMember<Union_1fd9>,
     /// Public for offsetof() in interpreter/baseline/compiler assemblers (some in
     /// anonymous namespaces that cannot be friended).
-    pub regular_exports_: TaggedMember_FixedArray,
-    pub regular_imports_: TaggedMember_FixedArray,
-    pub requested_modules_: TaggedMember_FixedArray,
+    pub regular_exports_: TaggedMember<FixedArray>,
+    pub regular_imports_: TaggedMember<FixedArray>,
+    pub requested_modules_: TaggedMember<FixedArray>,
     pub import_meta_: TaggedMember_Union_TheHole_JSObject,
     pub cycle_root_: TaggedMember_Union_SourceTextModule_TheHole,
-    pub async_parent_modules_: TaggedMember_ArrayList,
-    pub dfs_index_: TaggedMember_Smi,
-    pub dfs_ancestor_index_: TaggedMember_Smi,
-    pub pending_async_dependencies_: TaggedMember_Smi,
+    pub async_parent_modules_: TaggedMember<ArrayList>,
+    pub dfs_index_: TaggedMember<Smi>,
+    pub dfs_ancestor_index_: TaggedMember<Smi>,
+    pub pending_async_dependencies_: TaggedMember<Smi>,
     pub flags_: SmiBitFieldMember<SourceTextModule_Flags>,
 }
+const _: () = assert!(SourceTextModule::kNotAsyncEvaluated < SourceTextModule::kAsyncEvaluateDidFinish);
+const _: () = assert!(SourceTextModule::kAsyncEvaluateDidFinish < SourceTextModule::kFirstAsyncEvaluationOrdinal);
 
 impl SourceTextModule {
     pub const kFirstAsyncEvaluationOrdinal: u32 = 2;
@@ -3983,7 +3978,7 @@ pub type SourceTextModule_ExecuteAsyncModuleContextSlots = u32;
 impl SourceTextModule {
     pub const kModule: SourceTextModule_ExecuteAsyncModuleContextSlots =
         crate::src::objects::contexts::Context::MIN_CONTEXT_SLOTS;
-    pub const kContextLength: SourceTextModule_ExecuteAsyncModuleContextSlots = 3;
+    pub const kContextLength: SourceTextModule_ExecuteAsyncModuleContextSlots = Self::kModule + 1;
 }
 
 #[repr(C)]
@@ -4046,10 +4041,14 @@ impl SourceTextModuleInfo {
 #[derive(Clone, Copy)]
 pub struct ModuleRequest {
     pub base: Struct,
-    pub specifier_: TaggedMember_String_,
-    pub import_attributes_: TaggedMember_FixedArray,
+    pub specifier_: TaggedMember<String_>,
+    pub import_attributes_: TaggedMember<FixedArray>,
     pub flags_: SmiBitFieldMember<ModuleRequest_Flags>,
 }
+const _: () = assert!(
+    BitField_u32_2_29::base_kMax_ff26d >= String_::kMaxLength,
+    "String::kMaxLength should fit in PositionBits::kMax"
+);
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -4098,8 +4097,8 @@ pub struct SourceTextModuleInfoEntry {
     pub export_name_: TaggedMember_Union_String__Undefined,
     pub local_name_: TaggedMember_Union_String__Undefined,
     pub import_name_: TaggedMember_Union_String__Undefined,
-    pub module_request_: TaggedMember_Smi,
-    pub cell_index_: TaggedMember_Smi,
-    pub beg_pos_: TaggedMember_Smi,
-    pub end_pos_: TaggedMember_Smi,
+    pub module_request_: TaggedMember<Smi>,
+    pub cell_index_: TaggedMember<Smi>,
+    pub beg_pos_: TaggedMember<Smi>,
+    pub end_pos_: TaggedMember<Smi>,
 }

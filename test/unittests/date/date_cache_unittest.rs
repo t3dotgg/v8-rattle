@@ -9,7 +9,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_fcd9_1fcd9, make_unique_T_712, unique_ptr_StringEnumeration, unique_ptr_ad48,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::strenum::StringEnumeration_vtable;
 use crate::lib::third_party::icu::source::common::unicode::unistr::UnicodeString;
 use crate::lib::third_party::icu::source::common::unicode::utypes::U_ZERO_ERROR;
@@ -281,11 +281,11 @@ pub static DateCache_AdoptDefaultFirst_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
     *DateCache_AdoptDefaultFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fcd9_1fcd9);
-        string::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AdoptDefaultFirst".as_ptr(),
@@ -295,7 +295,7 @@ pub unsafe fn start_DateCache_AdoptDefaultFirst_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -405,11 +405,11 @@ pub static DateCache_AdoptDefaultMixed_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
     *DateCache_AdoptDefaultMixed_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad48);
-        string::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DateCache".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AdoptDefaultMixed".as_ptr(),
@@ -419,7 +419,7 @@ pub unsafe fn start_DateCache_AdoptDefaultMixed_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/date/date-cache-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -11,7 +11,7 @@ use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_e3c2};
 use crate::lib::__memory::unique_ptr::{make_unique, unique_ptr_CppMarkingState, unique_ptr_Worklist_Tagged_HeapObject_64};
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{vector_ContextWorklistPair, vector_ElementOfImplCorpusType, vector_Local};
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_3740, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_3740};
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator, unordered_map_usize_u32_ContextHash};
 use crate::src::copies::lib::__algorithm::all_of::all_of_8230;
 use crate::src::copies::lib::__algorithm::for_each::{for_each_143e, for_each___wrap_iter_Local_ptr_Lambda, for_each_dc94};
@@ -117,14 +117,14 @@ impl MarkingWorklists_Print_Lambda {
     #[inline]
     pub unsafe fn call_ContextWorklistPair(this: *const Self, context_worklist: *mut ContextWorklistPair) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"context".as_ptr(), {
                 to_string_usize(t_2.p(), (*context_worklist).context);
                 t_2.live()
             });
             MarkingWorklists::PrintWorklist(
-                string::__Cr_c_str_const_e0295(t_1.live()),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live()),
                 (*context_worklist).worklist.get(),
             );
         }

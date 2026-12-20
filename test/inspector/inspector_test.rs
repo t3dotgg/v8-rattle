@@ -38,7 +38,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__vector::vector::{vector_JsType, vector_V8URLBreakpoint, vector_u16, vector_unique_ptr_SetupGlobalTask};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::list::list_vector_u16;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::Thread;
 use crate::src::base::platform::semaphore::Semaphore;
@@ -730,13 +730,13 @@ impl UtilsExtension {
     }
 
     #[inline]
-    pub unsafe fn ReadFile(isolate: *mut Isolate, name: Local<Value>, chars: *mut string) -> bool {
+    pub unsafe fn ReadFile(isolate: *mut Isolate, name: Local<Value>, chars: *mut basic_string<i8>) -> bool {
         rt::local!(str_, String__Utf8Value);
         String__Utf8Value::ctor(str_, isolate, name);
         let _str = rt::guard(str_);
         let mut exists = false;
-        rt::local!(filename, string);
-        string::ctor_i8_ptr(
+        rt::local!(filename, basic_string<i8>);
+        <basic_string<i8>>::ctor_i8_ptr(
             filename,
             String__Utf8Value::op_deref(str_),
             String__Utf8Value::length(str_),
@@ -744,9 +744,9 @@ impl UtilsExtension {
         );
         let _filename = rt::guard(filename);
         {
-            rt::temp!(t_1, string);
-            ReadFile(t_1.p(), string::__Cr_c_str_const_e0295(filename), &raw mut exists, true);
-            string::__Cr_op_assign_string_ref_7549b(chars, t_1.live());
+            rt::temp!(t_1, basic_string<i8>);
+            ReadFile(t_1.p(), <basic_string<i8>>::__Cr_c_str_const_e0295(filename), &raw mut exists, true);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(chars, t_1.live());
         }
         if !exists {
             Isolate::ThrowError_i8_array_ref::<19, 19>(isolate, c"Error reading file".as_ptr() as *const [i8; 19]);
@@ -765,8 +765,8 @@ impl UtilsExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: read gets one string argument.");
         }
-        rt::local!(chars, string);
-        string::ctor(chars);
+        rt::local!(chars, basic_string<i8>);
+        <basic_string<i8>>::ctor(chars);
         let _chars = rt::guard(chars);
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -798,8 +798,8 @@ impl UtilsExtension {
         {
             rt::fatal!(V8_Fatal, c"Internal error: load gets one string argument.");
         }
-        rt::local!(chars, string);
-        string::ctor(chars);
+        rt::local!(chars, basic_string<i8>);
+        <basic_string<i8>>::ctor(chars);
         let _chars = rt::guard(chars);
         let isolate = FunctionCallbackInfo::<Value>::GetIsolate::<
             { FunctionCallbackInfo::<Value>::FunctionCallbackInfo_Value_Enum_kIsolateIndex },
@@ -1764,7 +1764,7 @@ impl UtilsExtension_ConnectSession_Lambda_429 {
 pub struct UtilsExtension_ConnectSession_Lambda_506 {
     pub context_group_id: i32,
     pub session_id: *mut __Cr_optional_15d95<i32>,
-    pub channel: *mut shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
+    pub channel: *mut shared_ptr<FrontendChannelImpl>,
     pub state: *mut vector_JsType,
     pub is_fully_trusted: bool,
     pub embedder_state: V8EmbedderState,
@@ -1806,9 +1806,7 @@ impl UtilsExtension_ConnectSession_Lambda_506 {
             data,
             (*this).context_group_id,
             &StringView::new_u8_ptr(vector_JsType::data((*this).state), vector_JsType::size((*this).state)),
-            shared_ptr::<V8Inspector_Channel, *mut V8Inspector_Channel>::__Cr_new_T_418_2498b::<FrontendChannelImpl>(
-                (*this).channel,
-            ),
+            <shared_ptr<V8Inspector_Channel>>::__Cr_new_T_418_2498b::<FrontendChannelImpl>((*this).channel),
             (*this).is_fully_trusted,
             &mut rt::scoped(V8EmbedderState::new_V8EmbedderState_ref(&raw mut (*this).embedder_state)).0,
         );
@@ -3463,7 +3461,7 @@ pub unsafe fn InspectorTestMain(mut argc: i32, argv: *mut *mut i8) -> i32 {
                     break 'next;
                 }
                 let mut exists = false;
-                rt::local!(chars, string);
+                rt::local!(chars, basic_string<i8>);
                 ReadFile(chars, *argv.offset(i as isize), &raw mut exists, true);
                 let _chars = rt::guard(chars);
                 if !exists {

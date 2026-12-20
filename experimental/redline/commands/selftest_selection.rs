@@ -40,7 +40,7 @@ use crate::experimental::redline::generators::generators::{FnGenerator, MakeGenC
 use crate::experimental::redline::mutators::mutator::MutatorSet;
 use crate::experimental::redline::mutators::mutators::ApplyMutation;
 use crate::imports::abort;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
+use crate::lib::__atomic::atomic::atomic_usize;
 use crate::lib::__bit_reference::__bit_reference;
 use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_8eaa9};
 use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61};
@@ -61,12 +61,12 @@ use crate::lib::__vector::vector::{
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_3740,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
-    op_eq_i8_char_traits_i8_allocator_i8_string_ref, string,
+    op_eq_i8_char_traits_i8_allocator_i8_string_ref,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::libc__::src::src::string::to_string_f64;
@@ -89,18 +89,18 @@ pub const kCorpusPicks: i32 = 1000;
 /// generator finds something to work with.
 pub static kProgram: rt::Const<*const i8> = rt::Const::new(c"let n = 42;\nlet s = \"text\";\nlet a = [1, 2, 3];\nlet o = {x: 1, y: \"two\"};\nfunction f(p, q) {\n    let t = p + q;\n    for (let i = 0; i < 3; i++) {\n        t += a[i];\n    }\n    return t;\n}\nlet r = f(n, 7);\nclass C {\n    constructor(v) { this.v = v; }\n    get value() { return this.v; }\n}\nlet c = new C(r);\n".as_ptr());
 
-pub unsafe fn ParseOrDie(source: *const string, origin: *const string) -> shared_ptr<Program, *mut Program> {
+pub unsafe fn ParseOrDie(source: *const basic_string<i8>, origin: *const basic_string<i8>) -> shared_ptr<Program> {
     rt::local!(lineage, Lineage);
     Lineage::ctor(lineage);
     let _lineage = rt::guard(lineage);
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).origin, origin);
-    rt::local!(error, string);
-    string::ctor(error);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*lineage).origin, origin);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
-    let mut program: shared_ptr<Program, *mut Program> = {
+    let mut program: shared_ptr<Program> = {
         rt::temp!(t_1, Lineage);
         Program::Parse(
-            string::to_string_view(source),
+            <basic_string<i8>>::to_string_view(source),
             {
                 Lineage::redline_ctor_Lineage_ref_fa2f5(t_1.p(), lineage);
                 t_1.live()
@@ -114,7 +114,7 @@ pub unsafe fn ParseOrDie(source: *const string, origin: *const string) -> shared
             log_level::kError,
             c"selftest".as_ptr(),
             c"selection check program does not parse: %s".as_ptr(),
-            rt::va!(string::__Cr_c_str_const_e0295(error)),
+            rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(error)),
         );
         abort();
     }
@@ -125,15 +125,15 @@ pub unsafe fn ParseOrDie(source: *const string, origin: *const string) -> shared
 // --- the four traces ------------------------------------------------------
 
 /// Which mutator is applied: MutatorSet::Pick with and without a partner.
-pub unsafe fn TraceMutatorPicks(ret: *mut string, mutators: *const MutatorSet) {
+pub unsafe fn TraceMutatorPicks(ret: *mut basic_string<i8>, mutators: *const MutatorSet) {
     let mut rng = Random::new(kSeed);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _trace = rt::guard(ret);
     for i in 0..kMutatorPicks {
         let has_partner = i % 3 != 0;
         let m = MutatorSet::Pick(mutators, &raw mut rng, has_partner);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringPrintf(
                 t_1.p(),
                 c"%d\t%d\t%s\n".as_ptr(),
@@ -141,13 +141,13 @@ pub unsafe fn TraceMutatorPicks(ret: *mut string, mutators: *const MutatorSet) {
                     i,
                     if has_partner { 1i32 } else { 0i32 },
                     if !m.is_null() {
-                        string::__Cr_c_str_const_e0295(Component::name(m as *const Component))
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(m as *const Component))
                     } else {
                         c"-".as_ptr()
                     }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
         }
     }
     core::mem::forget(_trace);
@@ -155,21 +155,25 @@ pub unsafe fn TraceMutatorPicks(ret: *mut string, mutators: *const MutatorSet) {
 
 /// Which generator is chosen for a random insertion slot of the fixed
 /// program: GeneratorSet::Pick.
-pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const GeneratorSet, env: *const Environment) {
+pub unsafe fn TraceGeneratorPicks(
+    ret: *mut basic_string<i8>,
+    generators: *const GeneratorSet,
+    env: *const Environment,
+) {
     let mut rng = Random::new(kSeed);
     let mut program: shared_ptr<Program, *const Program> = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, shared_ptr<Program, *mut Program>);
-        string::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, shared_ptr<Program>);
+        <basic_string<i8>>::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
         *t_3.p() = ParseOrDie(t_1.live(), {
-            string::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         shared_ptr::<Program, *const Program>::__Cr_new_T_418_96f2b(t_3.live())
     };
     let _program = rt::guard(&raw mut program);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _trace = rt::guard(ret);
     for i in 0..kGeneratorPicks {
         let mut tree = Program::CopyTree(program.op_arrow());
@@ -180,9 +184,9 @@ pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const Generator
         let slot = Builder::RandomInsertionSlot(builder);
         if !Builder_Slot::valid(&raw const slot) {
             {
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 StringPrintf(t_4.p(), c"%d\t(no slot)\n".as_ptr(), rt::va!(i));
-                string::op_add_assign_string_ref(ret, t_4.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_4.live());
             }
             continue;
         }
@@ -191,20 +195,20 @@ pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const Generator
         let _ctx = rt::guard(ctx);
         let g = GeneratorSet::Pick(generators, ctx);
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             StringPrintf(
                 t_5.p(),
                 c"%d\t%s\n".as_ptr(),
                 rt::va!(
                     i,
                     if !g.is_null() {
-                        string::__Cr_c_str_const_e0295(Component::name(g as *const Component))
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(g as *const Component))
                     } else {
                         c"-".as_ptr()
                     }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_5.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_5.live());
         }
     }
     core::mem::forget(_trace);
@@ -213,7 +217,7 @@ pub unsafe fn TraceGeneratorPicks(ret: *mut string, generators: *const Generator
 /// Which generators CodeGen inserts, through the whole mutator (its own
 /// generator filter and slot choice included): the `detail` of each mutation.
 pub unsafe fn TraceCodeGen(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     mutators: *const MutatorSet,
     generators: *const GeneratorSet,
     env: *const Environment,
@@ -227,27 +231,27 @@ pub unsafe fn TraceCodeGen(
         },
     );
     if codegen.is_null() {
-        string::ctor_0(ret, c"(no CodeGen mutator)\n".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, c"(no CodeGen mutator)\n".as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
     let mut rng = Random::new(kSeed);
     let mut program: shared_ptr<Program, *const Program> = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, shared_ptr<Program, *mut Program>);
-        string::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, shared_ptr<Program>);
+        <basic_string<i8>>::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
         *t_3.p() = ParseOrDie(t_1.live(), {
-            string::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_2.live()
         });
         shared_ptr::<Program, *const Program>::__Cr_new_T_418_96f2b(t_3.live())
     };
     let _program = rt::guard(&raw mut program);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _trace = rt::guard(ret);
     for i in 0..kCodeGenMutations {
-        rt::local!(detail, string);
-        string::ctor(detail);
+        rt::local!(detail, basic_string<i8>);
+        <basic_string<i8>>::ctor(detail);
         let _detail = rt::guard(detail);
         let mut tree = ApplyMutation(
             codegen,
@@ -265,20 +269,20 @@ pub unsafe fn TraceCodeGen(
         );
         let _tree = rt::guard(&raw mut tree);
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             StringPrintf(
                 t_4.p(),
                 c"%d\t%s\n".as_ptr(),
                 rt::va!(
                     i,
                     if !op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
-                        string::__Cr_c_str_const_e0295(detail)
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(detail)
                     } else {
                         c"noop".as_ptr()
                     }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_4.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_4.live());
         }
     }
     core::mem::forget(_trace);
@@ -287,15 +291,15 @@ pub unsafe fn TraceCodeGen(
 /// Which corpus program a scheduler picks next and which partner it offers,
 /// with the feedback a fuzzing session would give (every 7th mutation
 /// "interesting").
-pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
-    rt::local!(error, string);
-    string::ctor(error);
+pub unsafe fn TraceScheduler(ret: *mut basic_string<i8>, name: *const basic_string<i8>) {
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let registry = SelectorRegistry::<Program>::redline_Instance_c61e6();
     let mut seeds: unique_ptr_Selector_const_Program = {
         rt::temp!(t_1, SelectionConfig);
         let v_2 = t_1.p();
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).strategy, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*v_2).strategy, name);
         JsonValue::ctor(&raw mut (*v_2).params);
         SelectorRegistry::<Program>::Create(registry, t_1.live(), error)
     };
@@ -305,7 +309,7 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
         std::ptr::null_mut::<rt::c_void>(),
     ) {
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_3.p(), c"(".as_ptr(), error);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_3.live(), c")\n".as_ptr());
         }
@@ -314,7 +318,7 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
     let mut partners: unique_ptr_Selector_const_Program = {
         rt::temp!(t_4, SelectionConfig);
         let v_5 = t_4.p();
-        string::ctor_0(&raw mut (*v_5).strategy, c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(&raw mut (*v_5).strategy, c"uniform-partner".as_ptr(), rt::zeroed!(allocator<i8>));
         JsonValue::ctor(&raw mut (*v_5).params);
         SelectorRegistry::<Program>::Create(registry, t_4.live(), error)
     };
@@ -324,7 +328,7 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
         std::ptr::null_mut::<rt::c_void>(),
     ) {
         {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c"(".as_ptr(), error);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(ret, t_6.live(), c")\n".as_ptr());
         }
@@ -339,14 +343,14 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
     let _corpus = rt::guard(corpus);
     for i in 0..kCorpusPrograms {
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             rt::temp!(t_9, shared_ptr<Program, *const Program>);
             StringPrintf(t_7.p(), c"let v%d = %d;\n".as_ptr(), rt::va!(i, i));
             *t_9.p() = Corpus::Add(
                 corpus,
                 ParseOrDie(t_7.live(), {
-                    string::ctor_0(t_8.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_8.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 }),
             );
@@ -354,16 +358,16 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
         }
     }
     let mut rng = Random::new(kSeed);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _trace = rt::guard(ret);
     for i in 0..kCorpusPicks {
         let mut parent = Corpus::Pick(corpus, &raw mut rng);
         let _parent = rt::guard(&raw mut parent);
         if __Cr_op_eq_T_mutrtcvoid_1005_9a7e5::<Program>(parent, std::ptr::null_mut::<rt::c_void>()) {
             {
-                rt::temp!(t_10, string);
+                rt::temp!(t_10, basic_string<i8>);
                 StringPrintf(t_10.p(), c"%d\t-\t-\n".as_ptr(), rt::va!(i));
-                string::op_add_assign_string_ref(ret, t_10.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_10.live());
             }
             continue;
         }
@@ -371,7 +375,7 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
         let _partner = rt::guard(&raw mut partner);
         Corpus::OnResult(corpus, parent.op_deref(), i % 7 == 0);
         {
-            rt::temp!(t_11, string);
+            rt::temp!(t_11, basic_string<i8>);
             StringPrintf(
                 t_11.p(),
                 c"%d\t%u\t%u\n".as_ptr(),
@@ -385,7 +389,7 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
                     }
                 ),
             );
-            string::op_add_assign_string_ref(ret, t_11.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_11.live());
         }
     }
     core::mem::forget(_trace);
@@ -400,14 +404,17 @@ pub unsafe fn TraceScheduler(ret: *mut string, name: *const string) {
 
 pub const kOutputsPerComponent: i32 = 5;
 
-pub unsafe fn Glimpse(ret: *mut string, source: *const string) {
-    string::ctor(ret);
+pub unsafe fn Glimpse(ret: *mut basic_string<i8>, source: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _out = rt::guard(ret);
-    for c in rt::values(string::__Cr_begin_const_a7072(source).__i_, string::__Cr_end_const_83253(source).__i_) {
-        if string::__Cr_size_const_a6eef(ret) >= 70 {
+    for c in rt::values(
+        <basic_string<i8>>::__Cr_begin_const_a7072(source).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(source).__i_,
+    ) {
+        if <basic_string<i8>>::__Cr_size_const_a6eef(ret) >= 70 {
             break;
         }
-        string::op_add_assign(ret, if c as u8 == b'\n' || c == 9 { b' ' as i8 } else { c });
+        <basic_string<i8>>::op_add_assign(ret, if c as u8 == b'\n' || c == 9 { b' ' as i8 } else { c });
     }
     core::mem::forget(_out);
 }
@@ -423,11 +430,10 @@ pub unsafe fn GenerateSample(
     env: *const Environment,
     out: *mut __Cr_vector_Statement_ptr_35b77,
 ) -> unique_ptr_Tree {
-    let mut rng = Random::new(
-        kSeed
-            .wrapping_add((i as usize).wrapping_mul(7919))
-            .wrapping_add(Program::HashSource(string::to_string_view(Component::name(g as *const Component)))),
-    );
+    let mut rng =
+        Random::new(kSeed.wrapping_add((i as usize).wrapping_mul(7919)).wrapping_add(Program::HashSource(
+            <basic_string<i8>>::to_string_view(Component::name(g as *const Component)),
+        )));
     let mut tree = Program::CopyTree(program);
     let _tree = rt::guard(&raw mut tree);
     rt::local!(builder, Builder);
@@ -454,18 +460,22 @@ pub unsafe fn GenerateSample(
     unique_ptr_Tree::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
 }
 
-pub unsafe fn TraceGeneratorOutputs(ret: *mut string, generators: *const GeneratorSet, env: *const Environment) {
-    let mut program: shared_ptr<Program, *mut Program> = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
+pub unsafe fn TraceGeneratorOutputs(
+    ret: *mut basic_string<i8>,
+    generators: *const GeneratorSet,
+    env: *const Environment,
+) {
+    let mut program: shared_ptr<Program> = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
         ParseOrDie(t_1.live(), {
-            string::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
     let _program = rt::guard(&raw mut program);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _trace = rt::guard(ret);
     let range_1 = GeneratorSet::candidates(generators);
     for g in rt::values(vector_Generator_ptr::begin_const(range_1).__i_, vector_Generator_ptr::end_const(range_1).__i_)
@@ -475,30 +485,30 @@ pub unsafe fn TraceGeneratorOutputs(ret: *mut string, generators: *const Generat
             let _out = rt::guard(&raw mut out);
             let mut tree = GenerateSample(g, i, program.op_deref(), generators, env, &raw mut out);
             let _tree = rt::guard(&raw mut tree);
-            let mut result = rt::room!(string);
+            let mut result = rt::room!(basic_string<i8>);
             if !op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
                 Print(&raw mut result, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
             } else {
-                string::ctor_0(&raw mut result, c"noop".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut result, c"noop".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             let _result = rt::guard(&raw mut result);
             {
-                rt::temp!(t_4, string);
-                rt::temp!(t_3, string);
+                rt::temp!(t_4, basic_string<i8>);
+                rt::temp!(t_3, basic_string<i8>);
                 StringPrintf(
                     t_3.p(),
                     c"%s\t%d\t%016llx\t%s\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(Component::name(g as *const Component)),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(g as *const Component)),
                         i,
-                        Program::HashSource(string::to_string_view(&raw const result)) as u64,
-                        string::__Cr_c_str_const_e0295({
+                        Program::HashSource(<basic_string<i8>>::to_string_view(&raw const result)) as u64,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Glimpse(t_4.p(), &raw const result);
                             t_4.live()
                         })
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_3.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_3.live());
             }
         }
     }
@@ -506,47 +516,45 @@ pub unsafe fn TraceGeneratorOutputs(ret: *mut string, generators: *const Generat
 }
 
 pub unsafe fn TraceMutatorOutputs(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     mutators: *const MutatorSet,
     generators: *const GeneratorSet,
     env: *const Environment,
 ) {
-    let mut program: shared_ptr<Program, *mut Program> = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
+    let mut program: shared_ptr<Program> = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
         ParseOrDie(t_1.live(), {
-            string::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
     let _program = rt::guard(&raw mut program);
-    let mut partner: shared_ptr<Program, *mut Program> = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        string::ctor_0(
+    let mut partner: shared_ptr<Program> = {
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_3.p(),
             c"function g(x) { return x * 2; }\nlet q = [g(1), g(2)];\nlet m = new Map([[1, 'a']]);\n".as_ptr(),
             rt::zeroed!(allocator<i8>),
         );
         ParseOrDie(t_3.live(), {
-            string::ctor_0(t_4.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_4.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_4.live()
         })
     };
     let _partner = rt::guard(&raw mut partner);
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _trace = rt::guard(ret);
     let range_1 = MutatorSet::candidates(mutators);
     for m in rt::values(vector_Mutator_ptr::begin_const(range_1).__i_, vector_Mutator_ptr::end_const(range_1).__i_) {
         for i in 0..kOutputsPerComponent {
-            let mut rng = Random::new(
-                kSeed
-                    .wrapping_add((i as usize).wrapping_mul(7919))
-                    .wrapping_add(Program::HashSource(string::to_string_view(Component::name(m as *const Component)))),
-            );
-            rt::local!(detail, string);
-            string::ctor(detail);
+            let mut rng = Random::new(kSeed.wrapping_add((i as usize).wrapping_mul(7919)).wrapping_add(
+                Program::HashSource(<basic_string<i8>>::to_string_view(Component::name(m as *const Component))),
+            ));
+            rt::local!(detail, basic_string<i8>);
+            <basic_string<i8>>::ctor(detail);
             let _detail = rt::guard(detail);
             let mut tree = ApplyMutation(
                 m,
@@ -560,31 +568,31 @@ pub unsafe fn TraceMutatorOutputs(
                 std::ptr::null_mut::<vector_ExploreProbe>(),
             );
             let _tree = rt::guard(&raw mut tree);
-            let mut result = rt::room!(string);
+            let mut result = rt::room!(basic_string<i8>);
             if !op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(tree, std::ptr::null_mut::<rt::c_void>()) {
                 Print(&raw mut result, Tree::root(tree.op_arrow()) as *const Node, &PrintOptions::new());
             } else {
-                string::ctor_0(&raw mut result, c"noop".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(&raw mut result, c"noop".as_ptr(), rt::zeroed!(allocator<i8>));
             }
             let _result = rt::guard(&raw mut result);
             {
-                rt::temp!(t_6, string);
-                rt::temp!(t_5, string);
+                rt::temp!(t_6, basic_string<i8>);
+                rt::temp!(t_5, basic_string<i8>);
                 StringPrintf(
                     t_5.p(),
                     c"%s\t%d\t%016llx\t%s\t%s\n".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295(Component::name(m as *const Component)),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(Component::name(m as *const Component)),
                         i,
-                        Program::HashSource(string::to_string_view(&raw const result)) as u64,
-                        string::__Cr_c_str_const_e0295(detail),
-                        string::__Cr_c_str_const_e0295({
+                        Program::HashSource(<basic_string<i8>>::to_string_view(&raw const result)) as u64,
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(detail),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Glimpse(t_6.p(), &raw const result);
                             t_6.live()
                         })
                     ),
                 );
-                string::op_add_assign_string_ref(ret, t_5.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_5.live());
             }
         }
     }
@@ -594,32 +602,37 @@ pub unsafe fn TraceMutatorOutputs(
 // --- golden comparison ------------------------------------------------------
 
 /// Returns the first line that differs, formatted for a FAIL message.
-pub unsafe fn FirstDifference(ret: *mut string, expected: *const string, actual: *const string) {
+pub unsafe fn FirstDifference(
+    ret: *mut basic_string<i8>,
+    expected: *const basic_string<i8>,
+    actual: *const basic_string<i8>,
+) {
     let mut line: usize = 1;
     let mut i: usize = 0;
-    while i < string::__Cr_size_const_a6eef(expected)
-        && i < string::__Cr_size_const_a6eef(actual)
-        && *string::__Cr_op_index_usize_const_95e27(expected, i) == *string::__Cr_op_index_usize_const_95e27(actual, i)
+    while i < <basic_string<i8>>::__Cr_size_const_a6eef(expected)
+        && i < <basic_string<i8>>::__Cr_size_const_a6eef(actual)
+        && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(expected, i)
+            == *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(actual, i)
     {
-        if *string::__Cr_op_index_usize_const_95e27(expected, i) as u8 == b'\n' {
+        if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(expected, i) as u8 == b'\n' {
             line = line.wrapping_add(1);
         }
         i = i.wrapping_add(1);
     }
     let line_at = FirstDifference_Lambda { _empty: 0 };
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
         StringPrintf(
             ret,
             c"first difference at line %zu: golden '%s', now '%s'".as_ptr(),
             rt::va!(
                 line,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     FirstDifference_Lambda::call(t_1.p(), &raw const line_at, expected, i);
                     t_1.live()
                 }),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     FirstDifference_Lambda::call(t_2.p(), &raw const line_at, actual, i);
                     t_2.live()
                 })
@@ -636,41 +649,41 @@ pub struct FirstDifference_Lambda {
 
 impl FirstDifference_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, s: *const string, pos: usize) {
-        let mut start = string::rfind(s, b'\n' as i8, if pos == 0 { 0 } else { pos.wrapping_sub(1) });
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, s: *const basic_string<i8>, pos: usize) {
+        let mut start = <basic_string<i8>>::rfind(s, b'\n' as i8, if pos == 0 { 0 } else { pos.wrapping_sub(1) });
         start = if start == usize::MAX { 0 } else { start.wrapping_add(1) };
-        let end = string::find(s, b'\n' as i8, pos);
-        string::__Cr_substr_usize_usize_const_bd081(
+        let end = <basic_string<i8>>::find(s, b'\n' as i8, pos);
+        <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
             ret,
             s,
             start,
-            (if end == usize::MAX { string::__Cr_size_const_a6eef(s) } else { end }).wrapping_sub(start),
+            (if end == usize::MAX { <basic_string<i8>>::__Cr_size_const_a6eef(s) } else { end }).wrapping_sub(start),
         );
     }
 }
 
 /// Removes the spaces and tabs at the end of each line. Gerrit marks trailing
 /// whitespace, so the golden files must not have it.
-pub unsafe fn StripTrailingWhitespace(ret: *mut string, text: *const string) {
-    string::ctor(ret);
+pub unsafe fn StripTrailingWhitespace(ret: *mut basic_string<i8>, text: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _out = rt::guard(ret);
-    string::__Cr_reserve_usize_7eeac(ret, string::__Cr_size_const_a6eef(text));
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(ret, <basic_string<i8>>::__Cr_size_const_a6eef(text));
     let mut start: usize = 0;
-    while start < string::__Cr_size_const_a6eef(text) {
-        let newline = string::find(text, b'\n' as i8, start);
-        let end: usize = if newline == usize::MAX { string::__Cr_size_const_a6eef(text) } else { newline };
+    while start < <basic_string<i8>>::__Cr_size_const_a6eef(text) {
+        let newline = <basic_string<i8>>::find(text, b'\n' as i8, start);
+        let end: usize = if newline == usize::MAX { <basic_string<i8>>::__Cr_size_const_a6eef(text) } else { newline };
         let mut last = end;
         while last > start
-            && (*string::__Cr_op_index_usize_const_95e27(text, last.wrapping_sub(1)) as u8 == b' '
-                || *string::__Cr_op_index_usize_const_95e27(text, last.wrapping_sub(1)) == 9)
+            && (*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, last.wrapping_sub(1)) as u8 == b' '
+                || *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(text, last.wrapping_sub(1)) == 9)
         {
             last = last.wrapping_sub(1);
         }
-        string::append_string_ref_usize_usize(ret, text, start, last.wrapping_sub(start));
+        <basic_string<i8>>::append_string_ref_usize_usize(ret, text, start, last.wrapping_sub(start));
         if newline == usize::MAX {
             break;
         }
-        string::op_add_assign(ret, b'\n' as i8);
+        <basic_string<i8>>::op_add_assign(ret, b'\n' as i8);
         start = newline.wrapping_add(1);
     }
     core::mem::forget(_out);
@@ -678,42 +691,42 @@ pub unsafe fn StripTrailingWhitespace(ret: *mut string, text: *const string) {
 
 pub unsafe fn CompareOrWrite(
     checker: *mut Checker,
-    check_name: *const string,
-    path: *const string,
-    raw_trace: *const string,
+    check_name: *const basic_string<i8>,
+    path: *const basic_string<i8>,
+    raw_trace: *const basic_string<i8>,
     write_golden: bool,
 ) {
-    rt::local!(trace, string);
+    rt::local!(trace, basic_string<i8>);
     StripTrailingWhitespace(trace, raw_trace);
     let _trace = rt::guard(trace);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     if write_golden {
-        let ok = WriteStringToFile(path, string::to_string_view(trace), error);
+        let ok = WriteStringToFile(path, <basic_string<i8>>::to_string_view(trace), error);
         {
-            rt::temp!(t_1, string);
-            Checker::Check(checker, string::__Cr_c_str_const_e0295(check_name), ok, {
+            rt::temp!(t_1, basic_string<i8>);
+            Checker::Check(checker, <basic_string<i8>>::__Cr_c_str_const_e0295(check_name), ok, {
                 if ok {
                     op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"written: ".as_ptr(), path);
                 } else {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), error);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), error);
                 }
                 t_1.live()
             });
         }
         return;
     }
-    rt::local!(golden, string);
-    string::ctor(golden);
+    rt::local!(golden, basic_string<i8>);
+    <basic_string<i8>>::ctor(golden);
     let _golden = rt::guard(golden);
     if !ReadFileToString(path, golden, error) {
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            Checker::Check(checker, string::__Cr_c_str_const_e0295(check_name), false, {
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            Checker::Check(checker, <basic_string<i8>>::__Cr_c_str_const_e0295(check_name), false, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_2.p(),
                     {
@@ -743,20 +756,20 @@ pub unsafe fn CompareOrWrite(
     }
     if op_eq_i8_char_traits_i8_allocator_i8_string_ref(golden, trace) {
         let lines = count___wrap_iter_const_i8_ptr_i8(
-            string::__Cr_begin_const_a7072(trace),
-            string::__Cr_end_const_83253(trace),
+            <basic_string<i8>>::__Cr_begin_const_a7072(trace),
+            <basic_string<i8>>::__Cr_end_const_83253(trace),
             &(b'\n' as i8),
         ) as usize;
         {
-            rt::temp!(t_7, string);
-            rt::temp!(t_6, string);
-            Checker::Check(checker, string::__Cr_c_str_const_e0295(check_name), true, {
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_6, basic_string<i8>);
+            Checker::Check(checker, <basic_string<i8>>::__Cr_c_str_const_e0295(check_name), true, {
                 StringPrintf(
                     t_6.p(),
                     c"%zu picks identical to %s".as_ptr(),
                     rt::va!(
                         lines,
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             BaseName(t_7.p(), path);
                             t_7.live()
                         })
@@ -768,8 +781,8 @@ pub unsafe fn CompareOrWrite(
         return;
     }
     {
-        rt::temp!(t_8, string);
-        Checker::Check(checker, string::__Cr_c_str_const_e0295(check_name), false, {
+        rt::temp!(t_8, basic_string<i8>);
+        Checker::Check(checker, <basic_string<i8>>::__Cr_c_str_const_e0295(check_name), false, {
             FirstDifference(t_8.p(), golden, trace);
             t_8.live()
         });
@@ -778,10 +791,10 @@ pub unsafe fn CompareOrWrite(
 
 /// Parses a JSON `selection` block the way FuzzConfig::Load does and runs the
 /// startup validation. Returns the error message ("" when accepted).
-pub unsafe fn SelectionError(ret: *mut string, selection_json: *const string) {
-    let mut text = rt::room!(string);
+pub unsafe fn SelectionError(ret: *mut basic_string<i8>, selection_json: *const basic_string<i8>) {
+    let mut text = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"{\"selection\": ".as_ptr(), selection_json);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut text, t_1.live(), c"}".as_ptr());
     }
@@ -789,10 +802,10 @@ pub unsafe fn SelectionError(ret: *mut string, selection_json: *const string) {
     rt::local!(json, JsonValue);
     JsonValue::ctor(json);
     let _json = rt::guard(json);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
-    if !JsonValue::Parse(string::to_string_view(&raw const text), json, error) {
+    if !JsonValue::Parse(<basic_string<i8>>::to_string_view(&raw const text), json, error) {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"test bug, invalid JSON: ".as_ptr(), error);
         return;
     }
@@ -802,38 +815,38 @@ pub unsafe fn SelectionError(ret: *mut string, selection_json: *const string) {
     // The JSON part of the real loader, then the startup validation that
     // Load() runs last.
     if !FuzzConfig::LoadJsonForTest(json, config, error) {
-        string::__Cr_ctor_string_ref_c350e(ret, error);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, error);
         return;
     }
     if FuzzConfig::ValidateSelection(&raw const (*config).selection, error) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     } else {
-        string::__Cr_ctor_string_ref_366d5(ret, error);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, error);
     }
 }
 
 pub unsafe fn CheckConfigErrors(checker: *mut Checker) {
     for c in rt::each_in(CheckConfigErrors_cases.p()) {
-        rt::local!(error, string);
+        rt::local!(error, basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), (*c).json, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), (*c).json, rt::zeroed!(allocator<i8>));
             SelectionError(error, t_1.live());
         }
         let _error = rt::guard(error);
         let ok: bool = if (*c).accepted {
-            string::__Cr_empty_const_672c8(error)
+            <basic_string<i8>>::__Cr_empty_const_672c8(error)
         } else {
-            !string::__Cr_empty_const_672c8(error)
-                && string::find_i8_ptr_usize_const(error, (*c).expect, 0) != usize::MAX
+            !<basic_string<i8>>::__Cr_empty_const_672c8(error)
+                && <basic_string<i8>>::find_i8_ptr_usize_const(error, (*c).expect, 0) != usize::MAX
         };
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Checker::Check(checker, (*c).name, ok, {
-                if string::__Cr_empty_const_672c8(error) {
-                    string::ctor_0(t_2.p(), c"accepted".as_ptr(), rt::zeroed!(allocator<i8>));
+                if <basic_string<i8>>::__Cr_empty_const_672c8(error) {
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"accepted".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
-                    string::__Cr_ctor_string_ref_366d5(t_2.p(), error);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), error);
                 }
                 t_2.live()
             });
@@ -861,17 +874,17 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config = rt::guard(config);
-        let mut error = rt::room!(string);
+        let mut error = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"{\"consecutive_mutations\": 9,\n                \"stages\": {\"prefix\": {\"min_values\": 3, \"extra_values\": 1, \"from_scratch\": false},\n                           \"mutate\": {\"consecutive\": 2, \"rounds\": 1, \"scratch_codegen\": 2, \"log\": \"events\",\n                                      \"capture\": {\"on\": \"timeout,invalid\", \"mutators\": [\"Input\"], \"max\": 3}},\n                           \"check\": {\"min_reruns\": 2, \"max_reruns\": 8, \"capture\": {\"on\": [\"flaky\"]}},\n                           \"minimize\": {\"enabled\": false, \"max_tests\": 12},\n                           \"publish\": {\"save_corpus\": false, \"stats\": false}}}".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"{\"consecutive_mutations\": 9,\n                \"stages\": {\"prefix\": {\"min_values\": 3, \"extra_values\": 1, \"from_scratch\": false},\n                           \"mutate\": {\"consecutive\": 2, \"rounds\": 1, \"scratch_codegen\": 2, \"log\": \"events\",\n                                      \"capture\": {\"on\": \"timeout,invalid\", \"mutators\": [\"Input\"], \"max\": 3}},\n                           \"check\": {\"min_reruns\": 2, \"max_reruns\": 8, \"capture\": {\"on\": [\"flaky\"]}},\n                           \"minimize\": {\"enabled\": false, \"max_tests\": 12},\n                           \"publish\": {\"save_corpus\": false, \"stats\": false}}}".as_ptr(), rt::zeroed!(allocator<i8>));
             CheckStageConfig_Lambda::call(&raw mut error, &raw const load, t_1.live(), config);
         }
         let _error = rt::guard(&raw mut error);
         let mut ok: bool = {
-            rt::temp!(t_3, [string; 1]);
+            rt::temp!(t_3, [basic_string<i8>; 1]);
             rt::temp!(t_2, vector_string);
-            string::__Cr_empty_const_672c8(&raw const error)
+            <basic_string<i8>>::__Cr_empty_const_672c8(&raw const error)
                 && (*config).prefix_min_values == 3
                 && (*config).prefix_extra_values == 1
                 && !(*config).prefix_from_scratch
@@ -885,15 +898,15 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
                     {
                         vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                             t_2.p(),
-                            initializer_list::<string> {
+                            initializer_list::<basic_string<i8>> {
                                 __begin_: {
-                                    string::ctor_0(
-                                        t_3.p() as *mut string,
+                                    <basic_string<i8>>::ctor_0(
+                                        t_3.p() as *mut basic_string<i8>,
                                         c"Input".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
                                     );
                                     t_3.live()
-                                } as *const string,
+                                } as *const basic_string<i8>,
                                 __size_: 1,
                             },
                         );
@@ -918,12 +931,12 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
                 && !(*FuzzConfig::stage(config, stage::kPublish)).stats
         };
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             Checker::Check(checker, c"stages: block sets the stage parameters and wins over flat keys".as_ptr(), ok, {
-                if string::__Cr_empty_const_672c8(&raw const error) {
-                    string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const error) {
+                    <basic_string<i8>>::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
-                    string::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const error);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_5.p(), &raw const error);
                 }
                 t_5.live()
             });
@@ -932,13 +945,13 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
         rt::local!(again, JsonValue);
         JsonValue::ctor(again);
         let _again = rt::guard(again);
-        rt::local!(parse_error, string);
-        string::ctor(parse_error);
+        rt::local!(parse_error, basic_string<i8>);
+        <basic_string<i8>>::ctor(parse_error);
         let _parse_error = rt::guard(parse_error);
         let round_trip: bool = {
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             FuzzConfig::ToJson(t_6.p(), config, fuzz_config_detail::kCompact);
-            JsonValue::Parse(string::to_string_view(t_6.live()), again, parse_error)
+            JsonValue::Parse(<basic_string<i8>>::to_string_view(t_6.live()), again, parse_error)
                 && JsonValue::GetInt(
                     JsonValue::Get(
                         JsonValue::Get(
@@ -1072,18 +1085,18 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config_2 = rt::guard(config);
-        let mut error = rt::room!(string);
+        let mut error = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_7, string);
-            string::ctor_0(t_7.p(), (*c).json, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_7, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_7.p(), (*c).json, rt::zeroed!(allocator<i8>));
             CheckStageConfig_Lambda::call(&raw mut error, &raw const load, t_7.live(), config);
         }
         let _error_2 = rt::guard(&raw mut error);
         Checker::Check(
             checker,
             (*c).name,
-            !string::__Cr_empty_const_672c8(&raw const error)
-                && string::find_i8_ptr_usize_const(&raw const error, (*c).expect, 0) != usize::MAX,
+            !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const error)
+                && <basic_string<i8>>::find_i8_ptr_usize_const(&raw const error, (*c).expect, 0) != usize::MAX,
             &raw const error,
         );
     }
@@ -1092,8 +1105,8 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
         let mut stage = stage::kPick;
         let mut rule = CaptureRule::new();
         let _rule = rt::guard(&raw mut rule);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error_3 = rt::guard(error);
         let mut ok = CaptureRule::FromFlag(
             basic_string_view::<i8, char_traits_i8> {
@@ -1136,7 +1149,7 @@ pub unsafe fn CheckStageConfig(checker: *mut Checker) {
             &raw mut stage,
             &raw mut rule,
             error,
-        ) && string::find_i8_ptr_usize_const(error, c"does not apply".as_ptr(), 0) != usize::MAX;
+        ) && <basic_string<i8>>::find_i8_ptr_usize_const(error, c"does not apply".as_ptr(), 0) != usize::MAX;
         Checker::Check(checker, c"stages: --capture with an inapplicable trigger is an error".as_ptr(), ok, error);
     }
 }
@@ -1149,21 +1162,26 @@ pub struct CheckStageConfig_Lambda {
 
 impl CheckStageConfig_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, text: *const string, config: *mut FuzzConfig) {
+    pub unsafe fn call(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        text: *const basic_string<i8>,
+        config: *mut FuzzConfig,
+    ) {
         rt::local!(json, JsonValue);
         JsonValue::ctor(json);
         let _json = rt::guard(json);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
-        if !JsonValue::Parse(string::to_string_view(text), json, error) {
+        if !JsonValue::Parse(<basic_string<i8>>::to_string_view(text), json, error) {
             op_add_i8_char_traits_i8_allocator_i8(ret, c"test bug, invalid JSON: ".as_ptr(), error);
             return;
         }
         if FuzzConfig::LoadJsonForTest(json, config, error) {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
-            string::__Cr_ctor_string_ref_366d5(ret, error);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, error);
         }
     }
 }
@@ -1214,7 +1232,7 @@ pub static CheckStageConfig_cases: rt::Const<[CheckStageConfig_Case; 6]> = rt::C
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FakeComponent {
-    pub label: string,
+    pub label: basic_string<i8>,
     pub base: f64,
     pub counters: ComponentStats,
 }
@@ -1227,16 +1245,16 @@ impl rt::Destroy for FakeComponent {
 impl FakeComponent {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).label);
+        <basic_string<i8>>::ctor(&raw mut (*this).label);
         (*this).base = 1.0;
         (*this).counters = ComponentStats::new();
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).label); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).label); }
 
     #[inline]
-    pub unsafe fn name(this: *const Self) -> *const string { &raw const (*this).label }
+    pub unsafe fn name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).label }
 
     #[inline]
     pub unsafe fn weight(this: *const Self) -> f64 { (*this).base }
@@ -1250,9 +1268,9 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
     settings.prior_executions = 1e01;
     rt::local!(selector, AdaptiveSelector<FakeComponent>);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         rt::temp!(t_2, vector_pair_string_f64);
-        string::ctor_0(t_1.p(), c"component".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"component".as_ptr(), rt::zeroed!(allocator<i8>));
         AdaptiveSelector::<FakeComponent>::redline_ctor_string_vector_pair_string_f64_Settings_ref_418af(
             selector,
             t_1.live(),
@@ -1276,13 +1294,13 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
     rt::local!(cheap, FakeComponent);
     FakeComponent::ctor(cheap);
     let _cheap = rt::guard(cheap);
-    string::op_assign_i8_ptr(&raw mut (*cheap).label, c"Cheap".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*cheap).label, c"Cheap".as_ptr());
     rt::local!(costly, FakeComponent);
     FakeComponent::ctor(costly);
     let _costly = rt::guard(costly);
-    string::op_assign_i8_ptr(&raw mut (*costly).label, c"Costly".as_ptr());
-    rt::local!(error, string);
-    string::ctor(error);
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*costly).label, c"Costly".as_ptr());
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     let initialized: bool = {
         let mut t_5 = rt::room!([*mut FakeComponent; 2]);
@@ -1300,16 +1318,16 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
         AdaptiveSelector::<FakeComponent>::Initialize_vector_FakeComponent_ptr_ref(selector, t_4.live(), error)
     };
     // Same new edges; Costly spent 10 times more executions for them.
-    __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*cheap).counters.new_edges, 100);
-    __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*cheap).counters.spent, 1000);
-    __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*costly).counters.new_edges, 100);
-    __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::op_assign(&raw mut (*costly).counters.spent, 10000);
+    atomic_usize::op_assign(&raw mut (*cheap).counters.new_edges, 100);
+    atomic_usize::op_assign(&raw mut (*cheap).counters.spent, 1000);
+    atomic_usize::op_assign(&raw mut (*costly).counters.new_edges, 100);
+    atomic_usize::op_assign(&raw mut (*costly).counters.spent, 10000);
     let mut rng = Random::new(1);
     now_us = 1000000;
     {
         let mut t_8 = rt::room!([*mut FakeComponent; 2]);
         rt::temp!(t_6, vector_FakeComponent_ptr);
-        rt::temp!(t_7, __Cr_function_8eaa9<*const FakeComponent, bool>);
+        rt::temp!(t_7, __Cr_function_8eaa9<*const FakeComponent>);
         vector_FakeComponent_ptr::__Cr_ctor_T_494ed(
             t_6.p(),
             initializer_list::<*mut FakeComponent> {
@@ -1321,7 +1339,7 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
             },
         );
         AdaptiveSelector::<FakeComponent>::Pick_vector_FakeComponent_ptr_ref(selector, t_6.live(), &raw mut rng, {
-            __Cr_function_8eaa9::<*const FakeComponent, bool>::__Cr_ctor_Lambda_void_Lambda_647_8d3d5(
+            <__Cr_function_8eaa9<*const FakeComponent>>::__Cr_ctor_Lambda_void_Lambda_647_8d3d5(
                 t_7.p(),
                 CheckAdaptiveWindow_Lambda_556 { _empty: 0 },
             );
@@ -1340,7 +1358,7 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
     {
         let mut t_11 = rt::room!([*mut FakeComponent; 2]);
         rt::temp!(t_9, vector_FakeComponent_ptr);
-        rt::temp!(t_10, __Cr_function_8eaa9<*const FakeComponent, bool>);
+        rt::temp!(t_10, __Cr_function_8eaa9<*const FakeComponent>);
         vector_FakeComponent_ptr::__Cr_ctor_T_494ed(
             t_9.p(),
             initializer_list::<*mut FakeComponent> {
@@ -1352,7 +1370,7 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
             },
         );
         AdaptiveSelector::<FakeComponent>::Pick_vector_FakeComponent_ptr_ref(selector, t_9.live(), &raw mut rng, {
-            __Cr_function_8eaa9::<*const FakeComponent, bool>::__Cr_ctor_Lambda_void_Lambda_647_68dbe(
+            <__Cr_function_8eaa9<*const FakeComponent>>::__Cr_ctor_Lambda_void_Lambda_647_68dbe(
                 t_10.p(),
                 CheckAdaptiveWindow_Lambda_563 { _empty: 0 },
             );
@@ -1360,7 +1378,7 @@ pub unsafe fn CheckAdaptiveWindow(checker: *mut Checker) {
         });
     }
     {
-        rt::temp!(t_12, string);
+        rt::temp!(t_12, basic_string<i8>);
         Checker::Check(
             checker,
             c"adaptive: the time window updates the weights, and new edges per spent execution favour the cheap one"
@@ -1420,8 +1438,8 @@ pub unsafe fn CheckAmplifyConfig(checker: *mut Checker) {
         rt::local!(params, JsonValue);
         JsonValue::ctor(params);
         let _params = rt::guard(params);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         JsonValue::Parse(basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49((*c).params), params, error);
         let built = !op_eq::<AmplifyStrategy, __Cr_default_delete_b7b17<AmplifyStrategy>>(
@@ -1436,22 +1454,22 @@ pub unsafe fn CheckAmplifyConfig(checker: *mut Checker) {
         let ok: bool = if (*c).accepted {
             built
         } else {
-            !built && string::find_i8_ptr_usize_const(error, (*c).expect, 0) != usize::MAX
+            !built && <basic_string<i8>>::find_i8_ptr_usize_const(error, (*c).expect, 0) != usize::MAX
         };
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Checker::Check(checker, (*c).name, ok, {
                 if built {
-                    string::ctor_0(t_1.p(), c"accepted".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"accepted".as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), error);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), error);
                 }
                 t_1.live()
             });
         }
     }
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         Checker::Check(
             checker,
             c"amplify: --stress-runs follows the run time within [2, max_loops]".as_ptr(),
@@ -1490,20 +1508,20 @@ pub static CheckAmplifyConfig_cases: rt::Const<[CheckAmplifyConfig_Case; 7]> = r
 /// WrapInTry on a real script (Redline's own prelude): the result parses, and
 /// everything except a leading directive prologue is in one try statement.
 pub unsafe fn CheckWrapInTry(checker: *mut Checker) {
-    rt::local!(wrapped, string);
+    rt::local!(wrapped, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_string_view_0(t_1.p(), DefaultPrelude(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_string_view_0(t_1.p(), DefaultPrelude(), rt::zeroed!(allocator<i8>));
         WrapInTry(wrapped, t_1.live());
     }
     let _wrapped = rt::guard(wrapped);
     rt::local!(error, ParseError);
     ParseError::ctor(error);
     let _error = rt::guard(error);
-    let mut tree: unique_ptr_Tree = if string::__Cr_empty_const_672c8(wrapped) {
+    let mut tree: unique_ptr_Tree = if <basic_string<i8>>::__Cr_empty_const_672c8(wrapped) {
         unique_ptr_Tree::new_mutrtcvoid(std::ptr::null_mut::<rt::c_void>())
     } else {
-        Parser::ParseScript(string::to_string_view(wrapped), &ParseOptions::new(), error)
+        Parser::ParseScript(<basic_string<i8>>::to_string_view(wrapped), &ParseOptions::new(), error)
     };
     let _tree = rt::guard(&raw mut tree);
     let mut statements: usize = 0;
@@ -1529,7 +1547,7 @@ pub unsafe fn CheckWrapInTry(checker: *mut Checker) {
             .is_null();
     }
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         Checker::Check(
             checker,
             c"amplify: WrapInTry puts the program into one try statement that parses".as_ptr(),
@@ -1549,21 +1567,21 @@ pub unsafe fn CheckWrapInTry(checker: *mut Checker) {
         );
     }
     {
-        rt::temp!(t_4, string);
-        rt::temp!(t_3, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         Checker::Check(
             checker,
             c"amplify: WrapInTry of an empty program is empty".as_ptr(),
-            string::__Cr_empty_const_672c8({
+            <basic_string<i8>>::__Cr_empty_const_672c8({
                 WrapInTry(t_3.p(), {
-                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_4.live()
                 });
                 t_3.live()
             }),
             {
-                string::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_5.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_5.live()
             },
         );
@@ -1577,7 +1595,7 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
     TunableRegistry::All(all, registry);
     let _all = rt::guard(all);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Checker::Check(
             checker,
             c"tunables: the registry is populated".as_ptr(),
@@ -1592,8 +1610,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
         return;
     }
     let t = *vector_const_Tunable_ptr::front(all);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     // A value inside the range is accepted and visible; the recorded
     // configuration lists it as non-default.
@@ -1601,29 +1619,29 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
         if Tunable::min(t) == Tunable::max(t) { Tunable::min(t) } else { (Tunable::min(t) + Tunable::max(t)) / 2.0 };
     let mut ok = TunableRegistry::Set(registry, Tunable::name(t), inside, error) && Tunable::call(t) == inside;
     {
-        rt::temp!(t_2, string);
+        rt::temp!(t_2, basic_string<i8>);
         Checker::Check(checker, c"tunables: a value in range is set".as_ptr(), ok, {
-            if string::__Cr_empty_const_672c8(error) {
-                string::ctor_string_view_0(t_2.p(), Tunable::name(t), rt::zeroed!(allocator<i8>));
+            if <basic_string<i8>>::__Cr_empty_const_672c8(error) {
+                <basic_string<i8>>::ctor_string_view_0(t_2.p(), Tunable::name(t), rt::zeroed!(allocator<i8>));
             } else {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), error);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), error);
             }
             t_2.live()
         });
     }
-    rt::local!(json, string);
+    rt::local!(json, basic_string<i8>);
     TunableRegistry::NonDefaultsJson(json, registry);
     let _json = rt::guard(json);
     {
-        rt::temp!(t_3, string);
+        rt::temp!(t_3, basic_string<i8>);
         Checker::Check(
             checker,
             c"tunables: changed values appear in the recorded configuration".as_ptr(),
             inside == Tunable::default_value(t)
-                || string::find_string_ref(
+                || <basic_string<i8>>::find_string_ref(
                     json,
                     {
-                        string::ctor_string_view_0(t_3.p(), Tunable::name(t), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_string_view_0(t_3.p(), Tunable::name(t), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     0,
@@ -1633,19 +1651,19 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
     }
     TunableRegistry::Reset(registry);
     {
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         Checker::Check(
             checker,
             c"tunables: Reset restores the default".as_ptr(),
             Tunable::call(t) == Tunable::default_value(t),
             {
-                string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
         );
     }
     ok = !TunableRegistry::Set(registry, Tunable::name(t), Tunable::max(t) + 1.0, error)
-        && string::find_i8_ptr_usize_const(error, c"outside its range".as_ptr(), 0) != usize::MAX;
+        && <basic_string<i8>>::find_i8_ptr_usize_const(error, c"outside its range".as_ptr(), 0) != usize::MAX;
     Checker::Check(checker, c"tunables: a value outside the range is an error".as_ptr(), ok, error);
     ok = !TunableRegistry::Set(
         registry,
@@ -1656,20 +1674,20 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
         },
         0.5,
         error,
-    ) && string::find_i8_ptr_usize_const(error, c"unknown tunable".as_ptr(), 0) != usize::MAX;
+    ) && <basic_string<i8>>::find_i8_ptr_usize_const(error, c"unknown tunable".as_ptr(), 0) != usize::MAX;
     Checker::Check(checker, c"tunables: an unknown name is an error".as_ptr(), ok, error);
     {
-        rt::temp!(t_7, string);
-        rt::temp!(t_6, string);
-        rt::temp!(t_8, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_7, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        rt::temp!(t_8, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
             t_5.p(),
             {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_6.p(),
                     {
-                        string::ctor_string_view_0(t_7.p(), Tunable::name(t), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_string_view_0(t_7.p(), Tunable::name(t), rt::zeroed!(allocator<i8>));
                         t_7.live()
                     },
                     c"=".as_ptr(),
@@ -1681,7 +1699,7 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
                 t_8.live()
             },
         );
-        ok = TunableRegistry::SetFromList(registry, string::to_string_view(t_5.live()), error)
+        ok = TunableRegistry::SetFromList(registry, <basic_string<i8>>::to_string_view(t_5.live()), error)
             && Tunable::call(t) == inside;
     }
     Checker::Check(checker, c"tunables: --tunable=name=value parses".as_ptr(), ok, error);
@@ -1694,7 +1712,7 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
             _of: std::marker::PhantomData,
         },
         error,
-    ) && string::find_i8_ptr_usize_const(error, c"NAME=VALUE".as_ptr(), 0) != usize::MAX;
+    ) && <basic_string<i8>>::find_i8_ptr_usize_const(error, c"NAME=VALUE".as_ptr(), 0) != usize::MAX;
     Checker::Check(checker, c"tunables: a malformed --tunable is an error".as_ptr(), ok, error);
     // Through the config loader.
     rt::local!(cfg, JsonValue);
@@ -1703,8 +1721,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
     rt::local!(config, FuzzConfig);
     FuzzConfig::ctor(config);
     let _config = rt::guard(config);
-    rt::local!(parse, string);
-    string::ctor(parse);
+    rt::local!(parse, basic_string<i8>);
+    <basic_string<i8>>::ctor(parse);
     let _parse = rt::guard(parse);
     JsonValue::Parse(
         basic_string_view::<i8, char_traits_i8> {
@@ -1716,7 +1734,7 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
         parse,
     );
     ok = !FuzzConfig::LoadJsonForTest(cfg, config, error)
-        && string::find_i8_ptr_usize_const(error, c"unknown tunable".as_ptr(), 0) != usize::MAX;
+        && <basic_string<i8>>::find_i8_ptr_usize_const(error, c"unknown tunable".as_ptr(), 0) != usize::MAX;
     Checker::Check(checker, c"tunables: unknown name in the config file is an error".as_ptr(), ok, error);
     TunableRegistry::Reset(registry);
 }
@@ -1726,8 +1744,8 @@ pub unsafe fn CheckTunables(checker: *mut Checker) {
 /// trip.
 pub unsafe fn CheckConfigDump(checker: *mut Checker) {
     TunableRegistry::Reset(TunableRegistry::Instance());
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     // The engine knobs land in their fields.
     {
@@ -1770,22 +1788,22 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
             Flags::op_assign(flags, t_1.live());
         }
         ok = !FuzzConfig::Load(flags, config, error, /* for_run= */ false)
-            && string::find_i8_ptr_usize_const(error, c"--config:".as_ptr(), 0) != usize::MAX;
+            && <basic_string<i8>>::find_i8_ptr_usize_const(error, c"--config:".as_ptr(), 0) != usize::MAX;
         Checker::Check(checker, c"config: malformed inline JSON is an error naming --config".as_ptr(), ok, error);
     }
     // The full dump: every tunable and every weight, and it round-trips.
     {
-        string::clear(error);
+        <basic_string<i8>>::clear(error);
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config_3 = rt::guard(config);
-        rt::local!(dump, string);
+        rt::local!(dump, basic_string<i8>);
         FuzzConfig::ToJson(dump, config, fuzz_config_detail::kFull);
         let _dump = rt::guard(dump);
         rt::local!(json, JsonValue);
         JsonValue::ctor(json);
         let _json_2 = rt::guard(json);
-        let mut ok = JsonValue::Parse(string::to_string_view(dump), json, error);
+        let mut ok = JsonValue::Parse(<basic_string<i8>>::to_string_view(dump), json, error);
         let tunables: usize = if ok {
             __Cr_vector_pair_string_JsonValue_da383::size(JsonValue::as_object(JsonValue::Get(
                 json,
@@ -1875,7 +1893,7 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
                 );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"config: the full dump lists every tunable and every mutator weight".as_ptr(),
@@ -1890,7 +1908,7 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
         FuzzConfig::ctor(again);
         let _again = rt::guard(again);
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             ok = FuzzConfig::LoadJsonForTest(json, again, error)
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
@@ -1906,9 +1924,9 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
         JsonValue::ctor(compact);
         let _compact = rt::guard(compact);
         {
-            rt::temp!(t_5, string);
+            rt::temp!(t_5, basic_string<i8>);
             FuzzConfig::ToJson(t_5.p(), config, fuzz_config_detail::kCompact);
-            ok = JsonValue::Parse(string::to_string_view(t_5.live()), compact, error)
+            ok = JsonValue::Parse(<basic_string<i8>>::to_string_view(t_5.live()), compact, error)
                 && __Cr_vector_pair_string_JsonValue_da383::empty(JsonValue::as_object(JsonValue::Get(
                     compact,
                     basic_string_view::<i8, char_traits_i8> {
@@ -1929,11 +1947,11 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
         JsonValue::ctor(pretty);
         let _pretty = rt::guard(pretty);
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_7, string);
-            rt::temp!(t_8, string);
-            JsonPretty(t_6.p(), string::to_string_view(dump), 2);
-            ok = JsonValue::Parse(string::to_string_view(t_6.live()), pretty, error)
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            JsonPretty(t_6.p(), <basic_string<i8>>::to_string_view(dump), 2);
+            ok = JsonValue::Parse(<basic_string<i8>>::to_string_view(t_6.live()), pretty, error)
                 && op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                     {
                         JsonValue::ToString(t_7.p(), pretty);
@@ -1950,7 +1968,7 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
     {
         // Event logs must stay valid UTF-8: UTF-8 is kept, other bytes
         // (a lone surrogate from a string literal) become U+FFFD.
-        rt::local!(quoted, string);
+        rt::local!(quoted, basic_string<i8>);
         JsonQuote(
             quoted,
             basic_string_view::<i8, char_traits_i8> {
@@ -1960,8 +1978,12 @@ pub unsafe fn CheckConfigDump(checker: *mut Checker) {
             },
         );
         let _quoted = rt::guard(quoted);
-        rt::local!(expect, string);
-        string::ctor_0(expect, c"\"aé€😀|\\ufffd\\ufffd\\ufffd|\\ufffd|\\ufffd\"".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(expect, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
+            expect,
+            c"\"aé€😀|\\ufffd\\ufffd\\ufffd|\\ufffd|\\ufffd\"".as_ptr(),
+            rt::zeroed!(allocator<i8>),
+        );
         let _expect = rt::guard(expect);
         Checker::Check(
             checker,
@@ -1980,7 +2002,7 @@ pub static kD8ArgsConfig: rt::Const<*const i8> =
 /// Loads the configuration of `redline fuzz ARGS` and returns its d8 flags,
 /// with a space between two flags. If the configuration is not correct, it
 /// returns the error.
-pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
+pub unsafe fn LoadedD8Args(ret: *mut basic_string<i8>, args: initializer_list<basic_string<i8>>) {
     rt::local!(argv, vector_const_i8_ptr);
     vector_const_i8_ptr::__Cr_ctor_T_494ed(
         argv,
@@ -1991,7 +2013,7 @@ pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
     );
     let _argv = rt::guard(argv);
     for arg in rt::each(args.begin(), args.end()) {
-        vector_const_i8_ptr::__Cr_push_back_T_780bf(argv, string::__Cr_c_str_const_e0295(arg));
+        vector_const_i8_ptr::__Cr_push_back_T_780bf(argv, <basic_string<i8>>::__Cr_c_str_const_e0295(arg));
     }
     rt::local!(flags, Flags);
     Flags::Parse(flags, vector_const_i8_ptr::size(argv) as i32, vector_const_i8_ptr::data(argv), 2);
@@ -1999,27 +2021,27 @@ pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
     rt::local!(config, FuzzConfig);
     FuzzConfig::ctor(config);
     let _config = rt::guard(config);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     if !FuzzConfig::Load(flags, config, error, /* for_run= */ false) {
         op_add_i8_char_traits_i8_allocator_i8(ret, c"error: ".as_ptr(), error);
         return;
     }
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _joined = rt::guard(ret);
     for arg in rt::each(
         vector_string::begin(&raw mut (*config).target.args).__i_,
         vector_string::end(&raw mut (*config).target.args).__i_,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8(
                 t_1.p(),
-                if string::__Cr_empty_const_672c8(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
+                if <basic_string<i8>>::__Cr_empty_const_672c8(ret) { rt::EMPTY.as_ptr() } else { c" ".as_ptr() },
                 arg,
             );
-            string::op_add_assign_string_ref(ret, t_1.live());
+            <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
         }
     }
     core::mem::forget(_joined);
@@ -2028,14 +2050,17 @@ pub unsafe fn LoadedD8Args(ret: *mut string, args: initializer_list<string>) {
 /// The flag --d8-args replaces the d8_args key of the configuration. The
 /// d8_extra_args key of the configuration stays after the flags of --d8-args.
 pub unsafe fn CheckD8ArgLayers(checker: *mut Checker) {
-    rt::local!(got, string);
+    rt::local!(got, basic_string<i8>);
     {
-        rt::temp!(t_1, [string; 3]);
-        let a_2 = t_1.p() as *mut string;
-        string::ctor_0(a_2, *kD8ArgsConfig.p(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_2.add(1), c"--d8-args=--base-a --base-b".as_ptr(), rt::zeroed!(allocator<i8>));
-        string::ctor_0(a_2.add(2), c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>));
-        LoadedD8Args(got, initializer_list::<string> { __begin_: t_1.live() as *const string, __size_: 3 });
+        rt::temp!(t_1, [basic_string<i8>; 3]);
+        let a_2 = t_1.p() as *mut basic_string<i8>;
+        <basic_string<i8>>::ctor_0(a_2, *kD8ArgsConfig.p(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_2.add(1), c"--d8-args=--base-a --base-b".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(a_2.add(2), c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>));
+        LoadedD8Args(
+            got,
+            initializer_list::<basic_string<i8>> { __begin_: t_1.live() as *const basic_string<i8>, __size_: 3 },
+        );
     }
     let _got = rt::guard(got);
     Checker::Check(
@@ -2055,29 +2080,29 @@ pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config = rt::guard(config);
-        let mut error = rt::room!(string);
+        let mut error = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"{\"init\": {\"strategy\": \"import\", \"params\": {\"paths\": [\"a.js\", \"dir\"], \"root\": \"/r\", \"keep\": \"all\"}},\n                \"accept\": {\"strategy\": \"new-edges\"},\n                \"stages\": {\"minimize\": {\"reducers\": [\"truncate\", \"statements\"]}}}".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"{\"init\": {\"strategy\": \"import\", \"params\": {\"paths\": [\"a.js\", \"dir\"], \"root\": \"/r\", \"keep\": \"all\"}},\n                \"accept\": {\"strategy\": \"new-edges\"},\n                \"stages\": {\"minimize\": {\"reducers\": [\"truncate\", \"statements\"]}}}".as_ptr(), rt::zeroed!(allocator<i8>));
             CheckStrategyBlocks_Lambda::call(&raw mut error, &raw const load, t_1.live(), config);
         }
         let _error = rt::guard(&raw mut error);
         let mut ok: bool = {
-            rt::temp!(t_3, [string; 2]);
+            rt::temp!(t_3, [basic_string<i8>; 2]);
             rt::temp!(t_2, vector_string);
-            rt::temp!(t_6, [string; 2]);
+            rt::temp!(t_6, [basic_string<i8>; 2]);
             rt::temp!(t_5, vector_string);
-            string::__Cr_empty_const_672c8(&raw const error)
+            <basic_string<i8>>::__Cr_empty_const_672c8(&raw const error)
                 && op_eq_string_allocator_string(&raw const (*config).imports, {
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_2.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_4 = t_3.p() as *mut string;
-                                string::ctor_0(a_4, c"a.js".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_4.add(1), c"dir".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_4 = t_3.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_4, c"a.js".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_4.add(1), c"dir".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_3.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -2088,13 +2113,17 @@ pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
                 && op_eq_string_allocator_string(&raw const (*config).minimizer_reducers, {
                     vector_string::__Cr_ctor_initializer_list_string_a6bf0(
                         t_5.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_7 = t_6.p() as *mut string;
-                                string::ctor_0(a_7, c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_7.add(1), c"statements".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_7 = t_6.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_7, c"truncate".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    a_7.add(1),
+                                    c"statements".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_6.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 2,
                         },
                     );
@@ -2103,13 +2132,13 @@ pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
         };
         Checker::Check(checker, c"init, accept, reducers: the blocks set their fields".as_ptr(), ok, &raw const error);
         {
-            rt::temp!(t_9, string);
-            rt::temp!(t_8, string);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
             CheckStrategyBlocks_Lambda::call(
                 t_8.p(),
                 &raw const load,
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_9.p(),
                         c"{\"init\": {\"strategy\": \"generate\", \"params\": {\"programs\": 5}}}".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2118,9 +2147,9 @@ pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
                 },
                 config,
             );
-            string::__Cr_op_assign_string_ref_7549b(&raw mut error, t_8.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut error, t_8.live());
         }
-        ok = string::__Cr_empty_const_672c8(&raw const error)
+        ok = <basic_string<i8>>::__Cr_empty_const_672c8(&raw const error)
             && vector_string::empty(&raw const (*config).imports)
             && (*config).initial_programs == 5;
         Checker::Check(
@@ -2134,18 +2163,18 @@ pub unsafe fn CheckStrategyBlocks(checker: *mut Checker) {
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config_2 = rt::guard(config);
-        let mut error = rt::room!(string);
+        let mut error = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_10, string);
-            string::ctor_0(t_10.p(), (*c).json, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_10, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_10.p(), (*c).json, rt::zeroed!(allocator<i8>));
             CheckStrategyBlocks_Lambda::call(&raw mut error, &raw const load, t_10.live(), config);
         }
         let _error_2 = rt::guard(&raw mut error);
         Checker::Check(
             checker,
             (*c).name,
-            !string::__Cr_empty_const_672c8(&raw const error)
-                && string::find_i8_ptr_usize_const(&raw const error, (*c).expect, 0) != usize::MAX,
+            !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const error)
+                && <basic_string<i8>>::find_i8_ptr_usize_const(&raw const error, (*c).expect, 0) != usize::MAX,
             &raw const error,
         );
     }
@@ -2159,25 +2188,30 @@ pub struct CheckStrategyBlocks_Lambda {
 
 impl CheckStrategyBlocks_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, text: *const string, config: *mut FuzzConfig) {
+    pub unsafe fn call(
+        ret: *mut basic_string<i8>,
+        this: *const Self,
+        text: *const basic_string<i8>,
+        config: *mut FuzzConfig,
+    ) {
         rt::local!(json, JsonValue);
         JsonValue::ctor(json);
         let _json = rt::guard(json);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
-        if !JsonValue::Parse(string::to_string_view(text), json, error) {
+        if !JsonValue::Parse(<basic_string<i8>>::to_string_view(text), json, error) {
             op_add_i8_char_traits_i8_allocator_i8(ret, c"test bug, invalid JSON: ".as_ptr(), error);
             return;
         }
         if !FuzzConfig::LoadJsonForTest(json, config, error) {
-            string::__Cr_ctor_string_ref_c350e(ret, error);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, error);
             return;
         }
         if FuzzConfig::ValidateReducers(&raw const (*config).minimizer_reducers, error) {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
-            string::__Cr_ctor_string_ref_366d5(ret, error);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, error);
         }
     }
 }
@@ -2254,12 +2288,12 @@ pub unsafe fn GeneratedKinds(ret: *mut vector_bool) {
     let mut generators = GeneratorSet::CreateDefault();
     let _generators = rt::guard(&raw mut generators);
     let env = Environment::Default_();
-    let mut program: shared_ptr<Program, *mut Program> = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        string::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
+    let mut program: shared_ptr<Program> = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), *kProgram.p(), rt::zeroed!(allocator<i8>));
         ParseOrDie(t_1.live(), {
-            string::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_2.p(), c"selftest".as_ptr(), rt::zeroed!(allocator<i8>));
             t_2.live()
         })
     };
@@ -2449,18 +2483,19 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
             for_await_using_ok,
             &raw const (*err).message,
         );
-        rt::local!(deep, string);
-        string::ctor_0(deep, c"let x = 0".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::local!(deep, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(deep, c"let x = 0".as_ptr(), rt::zeroed!(allocator<i8>));
         let _deep = rt::guard(deep);
         for _ in 0..1300i32 {
-            string::op_add_assign_i8_ptr(deep, c" + 1".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(deep, c" + 1".as_ptr());
         }
-        string::op_add_assign_i8_ptr(deep, c";".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(deep, c";".as_ptr());
         let deep_rejected: bool = {
             rt::temp!(t_7, unique_ptr_Tree);
-            *t_7.p() = Parser::ParseScript(string::to_string_view(deep), &raw const opts, err);
+            *t_7.p() = Parser::ParseScript(<basic_string<i8>>::to_string_view(deep), &raw const opts, err);
             op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(*t_7.live(), std::ptr::null_mut::<rt::c_void>())
-                && string::find_i8_ptr_usize_const(&raw const (*err).message, c"nesting".as_ptr(), 0) != usize::MAX
+                && <basic_string<i8>>::find_i8_ptr_usize_const(&raw const (*err).message, c"nesting".as_ptr(), 0)
+                    != usize::MAX
         };
         Checker::Check(
             checker,
@@ -2474,8 +2509,8 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
         rt::local!(val, JsonValue);
         JsonValue::ctor(val);
         let _val = rt::guard(val);
-        rt::local!(err, string);
-        string::ctor(err);
+        rt::local!(err, basic_string<i8>);
+        <basic_string<i8>>::ctor(err);
         let _err_2 = rt::guard(err);
         let surrogate_not_swallowed = JsonValue::Parse(
             basic_string_view::<i8, char_traits_i8> {
@@ -2485,8 +2520,8 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
             },
             val,
             err,
-        ) && string::__Cr_size_const_a6eef(JsonValue::as_string(val)) == 4
-            && *string::back_const(JsonValue::as_string(val)) as u8 == b'A';
+        ) && <basic_string<i8>>::__Cr_size_const_a6eef(JsonValue::as_string(val)) == 4
+            && *<basic_string<i8>>::back_const(JsonValue::as_string(val)) as u8 == b'A';
         rt::local!(pos_huge, JsonValue);
         JsonValue::ctor(pos_huge);
         let _pos_huge = rt::guard(pos_huge);
@@ -2533,13 +2568,13 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
             }
         }
         {
-            rt::temp!(t_8, string);
+            rt::temp!(t_8, basic_string<i8>);
             Checker::Check(
                 checker,
                 c"random: full int64 Range and trailing zero weight in Weighted".as_ptr(),
                 weighted_ok,
                 {
-                    string::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_8.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                     t_8.live()
                 },
             );
@@ -2548,8 +2583,8 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
     // CodeGen recursion cap under adversarial tunable settings.
     {
         let reg = TunableRegistry::Instance();
-        rt::local!(err, string);
-        string::ctor(err);
+        rt::local!(err, basic_string<i8>);
+        <basic_string<i8>>::ctor(err);
         let _err_3 = rt::guard(err);
         let set_ok = TunableRegistry::Set(
             reg,
@@ -2648,17 +2683,20 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
                 let _parse_err = rt::guard(parse_err);
                 if {
                     let mut t_13 = rt::room!(PrintOptions);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_14, unique_ptr_Tree);
                     Print(t_12.p(), Tree::root(tree.op_arrow()) as *const Node, {
                         t_13 = PrintOptions::new();
                         &raw const t_13
                     });
-                    *t_14.p() =
-                        Parser::ParseScript(string::to_string_view(t_12.live()), &ParseOptions::new(), parse_err);
+                    *t_14.p() = Parser::ParseScript(
+                        <basic_string<i8>>::to_string_view(t_12.live()),
+                        &ParseOptions::new(),
+                        parse_err,
+                    );
                     op_eq::<Tree, __Cr_default_delete_b7b17<Tree>>(*t_14.live(), std::ptr::null_mut::<rt::c_void>())
                 } {
-                    string::__Cr_op_assign_string_ref_d0e05(err, &raw const (*parse_err).message);
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(err, &raw const (*parse_err).message);
                     depth_ok = false;
                 }
             }
@@ -2682,17 +2720,17 @@ pub unsafe fn CheckEdgeCases(checker: *mut Checker) {
 ///
 /// With `write_golden` the traces are written instead of compared (only for
 /// deliberate behaviour changes; say so in the CL description).
-pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const string, write_golden: bool) {
+pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const basic_string<i8>, write_golden: bool) {
     // Defaults everywhere before the traces are compared.
     TunableRegistry::Reset(TunableRegistry::Instance());
     CheckConfigErrors(checker);
     CheckStageConfig(checker);
     CheckStrategyBlocks(checker);
-    let mut dir = rt::room!(string);
+    let mut dir = rt::room!(basic_string<i8>);
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(&raw mut dir, testdata_dir, c"/selection".as_ptr());
     let _dir = rt::guard(&raw mut dir);
-    rt::local!(error, string);
-    string::ctor(error);
+    rt::local!(error, basic_string<i8>);
+    <basic_string<i8>>::ctor(error);
     let _error = rt::guard(error);
     if write_golden && !MakeDirectories(&raw const dir, error) {
         Checker::Check(checker, c"selection: create golden directory".as_ptr(), false, error);
@@ -2704,10 +2742,10 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
     let _generators = rt::guard(&raw mut generators);
     let env = Environment::Default_();
     {
-        rt::temp!(t_1, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_3, string);
-        string::ctor_0(
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_1.p(),
             c"selection: mutator picks match the golden trace".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -2731,10 +2769,10 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
         );
     }
     {
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
-        string::ctor_0(
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_4.p(),
             c"selection: generator picks match the golden trace".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -2758,10 +2796,10 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
         );
     }
     {
-        rt::temp!(t_7, string);
-        rt::temp!(t_8, string);
-        rt::temp!(t_9, string);
-        string::ctor_0(
+        rt::temp!(t_7, basic_string<i8>);
+        rt::temp!(t_8, basic_string<i8>);
+        rt::temp!(t_9, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_7.p(),
             c"selection: CodeGen insertions match the golden trace".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -2785,10 +2823,10 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
         );
     }
     {
-        rt::temp!(t_10, string);
-        rt::temp!(t_11, string);
-        rt::temp!(t_12, string);
-        string::ctor_0(
+        rt::temp!(t_10, basic_string<i8>);
+        rt::temp!(t_11, basic_string<i8>);
+        rt::temp!(t_12, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_10.p(),
             c"components: every generator's output matches the golden trace".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -2812,10 +2850,10 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
         );
     }
     {
-        rt::temp!(t_13, string);
-        rt::temp!(t_14, string);
-        rt::temp!(t_15, string);
-        string::ctor_0(
+        rt::temp!(t_13, basic_string<i8>);
+        rt::temp!(t_14, basic_string<i8>);
+        rt::temp!(t_15, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(
             t_13.p(),
             c"components: every mutator's output matches the golden trace".as_ptr(),
             rt::zeroed!(allocator<i8>),
@@ -2846,22 +2884,22 @@ pub unsafe fn RunSelectionChecks(checker: *mut Checker, testdata_dir: *const str
         *(&raw mut t_16 as *mut *const i8).add(3) = c"productive".as_ptr();
         let range_1 = initializer_list::<*const i8> { __begin_: &raw mut t_16 as *const *const i8, __size_: 4 };
         for at_1 in rt::each(range_1.begin(), range_1.end()) {
-            rt::local!(name, string);
-            string::ctor_0(name, *at_1, rt::zeroed!(allocator<i8>));
+            rt::local!(name, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(name, *at_1, rt::zeroed!(allocator<i8>));
             let _name = rt::guard(name);
-            rt::local!(check, string);
-            string::ctor_0(check, c"selection: scheduler '".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::local!(check, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(check, c"selection: scheduler '".as_ptr(), rt::zeroed!(allocator<i8>));
             let _check = rt::guard(check);
-            string::op_add_assign_string_ref(check, name);
-            string::op_add_assign_i8_ptr(check, c"' picks match the golden trace".as_ptr());
-            rt::local!(path, string);
-            string::__Cr_ctor_string_ref_366d5(path, &raw const dir);
+            <basic_string<i8>>::op_add_assign_string_ref(check, name);
+            <basic_string<i8>>::op_add_assign_i8_ptr(check, c"' picks match the golden trace".as_ptr());
+            rt::local!(path, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(path, &raw const dir);
             let _path = rt::guard(path);
-            string::op_add_assign_i8_ptr(path, c"/scheduler_".as_ptr());
-            string::op_add_assign_string_ref(path, name);
-            string::op_add_assign_i8_ptr(path, c".trace".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(path, c"/scheduler_".as_ptr());
+            <basic_string<i8>>::op_add_assign_string_ref(path, name);
+            <basic_string<i8>>::op_add_assign_i8_ptr(path, c".trace".as_ptr());
             {
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 TraceScheduler(t_17.p(), name);
                 CompareOrWrite(checker, check, path, t_17.live(), write_golden);
             }
@@ -2904,9 +2942,9 @@ pub unsafe fn RunNodeKindChecks(checker: *mut Checker) {
     }
     let join = RunNodeKindChecks_Lambda_1152 { _empty: 0 };
     {
-        rt::temp!(t_3, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         Checker::Check(
             checker,
             c"node kinds: every FAST node kind comes out of a generator".as_ptr(),
@@ -2932,16 +2970,16 @@ pub unsafe fn RunNodeKindChecks(checker: *mut Checker) {
         );
     }
     {
-        rt::temp!(t_6, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_4, string);
+        rt::temp!(t_6, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
         Checker::Check(
             checker,
             c"node kinds: the list of ungenerated kinds is up to date".as_ptr(),
             vector_string::empty(&raw const stale),
             {
                 if vector_string::empty(&raw const stale) {
-                    string::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_4.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
                 } else {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_4.p(),
@@ -2970,8 +3008,8 @@ pub struct RunNodeKindChecks_Lambda_1144 {
 impl RunNodeKindChecks_Lambda_1144 {
     #[inline]
     pub unsafe fn call(this: *const Self, k: UngeneratedKind) -> bool {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), k.kind, rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), k.kind, rt::zeroed!(allocator<i8>));
         op_eq_i8_char_traits_i8_allocator_i8(t_1.live(), *(*this).name)
     }
 }
@@ -2984,18 +3022,18 @@ pub struct RunNodeKindChecks_Lambda_1152 {
 
 impl RunNodeKindChecks_Lambda_1152 {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, names: *const vector_string) {
-        string::ctor(ret);
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, names: *const vector_string) {
+        <basic_string<i8>>::ctor(ret);
         let _out = rt::guard(ret);
         for name in rt::each(vector_string::begin_const(names).__i_, vector_string::end_const(names).__i_) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(
                     t_1.p(),
-                    if string::__Cr_empty_const_672c8(ret) { rt::EMPTY.as_ptr() } else { c", ".as_ptr() },
+                    if <basic_string<i8>>::__Cr_empty_const_672c8(ret) { rt::EMPTY.as_ptr() } else { c", ".as_ptr() },
                     name,
                 );
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
         }
         core::mem::forget(_out);
@@ -3006,26 +3044,26 @@ impl RunNodeKindChecks_Lambda_1152 {
 /// existing strategies, mutators and generators. Skipped if the directory is not
 /// found.
 pub unsafe fn RunPresetChecks(checker: *mut Checker) {
-    rt::local!(dir, string);
+    rt::local!(dir, basic_string<i8>);
     {
-        rt::temp!(t_1, string);
-        string::ctor_0(t_1.p(), c"presets".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_1, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"presets".as_ptr(), rt::zeroed!(allocator<i8>));
         RedlineDataDir(dir, t_1.live());
     }
     let _dir = rt::guard(dir);
     Checker::Check(
         checker,
         c"presets: locate experimental/redline/presets".as_ptr(),
-        !string::__Cr_empty_const_672c8(dir),
+        !<basic_string<i8>>::__Cr_empty_const_672c8(dir),
         dir,
     );
-    if string::__Cr_empty_const_672c8(dir) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(dir) {
         return;
     }
     rt::local!(files, vector_string);
     {
-        rt::temp!(t_2, string);
-        string::ctor_0(t_2.p(), c".json".as_ptr(), rt::zeroed!(allocator<i8>));
+        rt::temp!(t_2, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(t_2.p(), c".json".as_ptr(), rt::zeroed!(allocator<i8>));
         ListFiles(files, dir, t_2.live());
     }
     let _files = rt::guard(files);
@@ -3033,25 +3071,25 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
     for path in rt::each(vector_string::begin(files).__i_, vector_string::end(files).__i_) {
         // The same path as `redline fuzz --preset=FILE`: the preset, then
         // the validation that every configuration goes through.
-        let mut arg = rt::room!(string);
+        let mut arg = rt::room!(basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8(&raw mut arg, c"--preset=".as_ptr(), path);
         let _arg = rt::guard(&raw mut arg);
         let mut argv: [*const i8; 3] =
-            [c"redline".as_ptr(), c"fuzz".as_ptr(), string::__Cr_c_str_const_e0295(&raw const arg)];
+            [c"redline".as_ptr(), c"fuzz".as_ptr(), <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const arg)];
         rt::local!(flags, Flags);
         Flags::Parse(flags, 3, &raw mut argv as *const *const i8, 2);
         let _flags = rt::guard(flags);
         rt::local!(config, FuzzConfig);
         FuzzConfig::ctor(config);
         let _config = rt::guard(config);
-        rt::local!(error, string);
-        string::ctor(error);
+        rt::local!(error, basic_string<i8>);
+        <basic_string<i8>>::ctor(error);
         let _error = rt::guard(error);
         let ok = FuzzConfig::Load(flags, config, error, /* for_run= */ false);
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_3.p(),
                 {
@@ -3063,19 +3101,19 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
                 },
                 c" loads".as_ptr(),
             );
-            Checker::Check(checker, string::__Cr_c_str_const_e0295(t_3.live()), ok, error);
+            Checker::Check(checker, <basic_string<i8>>::__Cr_c_str_const_e0295(t_3.live()), ok, error);
         }
         // The flag --d8-args keeps the d8_extra_args of the preset. A d8_args
         // key in --config removes them.
-        rt::local!(text, string);
-        string::ctor(text);
+        rt::local!(text, basic_string<i8>);
+        <basic_string<i8>>::ctor(text);
         let _text = rt::guard(text);
         rt::local!(json, JsonValue);
         JsonValue::ctor(json);
         let _json = rt::guard(json);
         if !ok
             || !ReadFileToString(path, text, error)
-            || !JsonValue::Parse(string::to_string_view(text), json, error)
+            || !JsonValue::Parse(<basic_string<i8>>::to_string_view(text), json, error)
             || !JsonValue::is_array(JsonValue::Get(
                 json,
                 basic_string_view::<i8, char_traits_i8> {
@@ -3095,8 +3133,8 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
         {
             continue;
         }
-        rt::local!(preset_flags, string);
-        string::ctor(preset_flags);
+        rt::local!(preset_flags, basic_string<i8>);
+        <basic_string<i8>>::ctor(preset_flags);
         let _preset_flags = rt::guard(preset_flags);
         let range_2 = JsonValue::as_array(JsonValue::Get(
             json,
@@ -3109,27 +3147,30 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
         for flag in rt::each(vector_JsonValue::begin_const(range_2).__i_, vector_JsonValue::end_const(range_2).__i_) {
             if JsonValue::is_string(flag) {
                 {
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8(t_6.p(), c" ".as_ptr(), JsonValue::as_string(flag));
-                    string::op_add_assign_string_ref(preset_flags, t_6.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(preset_flags, t_6.live());
                 }
             }
         }
-        rt::local!(got, string);
+        rt::local!(got, basic_string<i8>);
         {
-            rt::temp!(t_7, [string; 3]);
-            let a_8 = t_7.p() as *mut string;
-            string::__Cr_ctor_string_ref_366d5(a_8, &raw const arg);
-            string::ctor_0(a_8.add(1), c"--d8-args=--base-a".as_ptr(), rt::zeroed!(allocator<i8>));
-            string::ctor_0(a_8.add(2), c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>));
-            LoadedD8Args(got, initializer_list::<string> { __begin_: t_7.live() as *const string, __size_: 3 });
+            rt::temp!(t_7, [basic_string<i8>; 3]);
+            let a_8 = t_7.p() as *mut basic_string<i8>;
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(a_8, &raw const arg);
+            <basic_string<i8>>::ctor_0(a_8.add(1), c"--d8-args=--base-a".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(a_8.add(2), c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>));
+            LoadedD8Args(
+                got,
+                initializer_list::<basic_string<i8>> { __begin_: t_7.live() as *const basic_string<i8>, __size_: 3 },
+            );
         }
         let _got = rt::guard(got);
         {
-            rt::temp!(t_10, string);
-            rt::temp!(t_9, string);
-            rt::temp!(t_12, string);
-            rt::temp!(t_11, string);
+            rt::temp!(t_10, basic_string<i8>);
+            rt::temp!(t_9, basic_string<i8>);
+            rt::temp!(t_12, basic_string<i8>);
+            rt::temp!(t_11, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_9.p(),
                 c"presets: --d8-args keeps the d8_extra_args of ".as_ptr(),
@@ -3140,7 +3181,7 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
             );
             Checker::Check(
                 checker,
-                string::__Cr_c_str_const_e0295(t_9.live()),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_9.live()),
                 op_eq_i8_char_traits_i8_allocator_i8_string_ref(got, {
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                         t_11.p(),
@@ -3156,27 +3197,35 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
             );
         }
         {
-            rt::temp!(t_14, [string; 4]);
-            rt::temp!(t_13, string);
+            rt::temp!(t_14, [basic_string<i8>; 4]);
+            rt::temp!(t_13, basic_string<i8>);
             LoadedD8Args(
                 t_13.p(),
-                initializer_list::<string> {
+                initializer_list::<basic_string<i8>> {
                     __begin_: {
-                        let a_15 = t_14.p() as *mut string;
-                        string::__Cr_ctor_string_ref_366d5(a_15, &raw const arg);
-                        string::ctor_0(a_15.add(1), *kD8ArgsConfig.p(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_15.add(2), c"--d8-args=--base-a".as_ptr(), rt::zeroed!(allocator<i8>));
-                        string::ctor_0(a_15.add(3), c"--d8-extra-args=--extra-b".as_ptr(), rt::zeroed!(allocator<i8>));
+                        let a_15 = t_14.p() as *mut basic_string<i8>;
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(a_15, &raw const arg);
+                        <basic_string<i8>>::ctor_0(a_15.add(1), *kD8ArgsConfig.p(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(
+                            a_15.add(2),
+                            c"--d8-args=--base-a".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        <basic_string<i8>>::ctor_0(
+                            a_15.add(3),
+                            c"--d8-extra-args=--extra-b".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
                         t_14.live()
-                    } as *const string,
+                    } as *const basic_string<i8>,
                     __size_: 4,
                 },
             );
-            string::__Cr_op_assign_string_ref_7549b(got, t_13.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(got, t_13.live());
         }
         {
-            rt::temp!(t_17, string);
-            rt::temp!(t_16, string);
+            rt::temp!(t_17, basic_string<i8>);
+            rt::temp!(t_16, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(
                 t_16.p(),
                 c"presets: a d8_args key removes the d8_extra_args of ".as_ptr(),
@@ -3187,7 +3236,7 @@ pub unsafe fn RunPresetChecks(checker: *mut Checker) {
             );
             Checker::Check(
                 checker,
-                string::__Cr_c_str_const_e0295(t_16.live()),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_16.live()),
                 op_eq_i8_char_traits_i8_allocator_i8(got, c"--base-a --extra-a --extra-b".as_ptr()),
                 got,
             );

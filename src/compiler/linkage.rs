@@ -478,8 +478,8 @@ impl Linkage {
                 BytecodeArray::parameter_count(
                     OptimizedCompilationInfo::bytecode_array(info).internal_op_arrow_const_e867b().op_arrow(),
                 ) as i32,
-                Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             );
         }
         // TODO(titzer): ?
@@ -524,8 +524,8 @@ impl Linkage {
         zone: *mut Zone,
         function_id: Runtime_FunctionId,
         parameter_count: i32,
-        properties: Flags<u8, u8>,
-        mut flags: Flags<u32, u32>,
+        properties: Flags<u8>,
+        mut flags: Flags<u32>,
         lazy_deopt_on_throw: StrongAlias<LazyDeoptOnThrowTag, bool>,
     ) -> *mut CallDescriptor {
         let function = Runtime::FunctionForId(function_id);
@@ -555,8 +555,8 @@ impl Linkage {
         zone: *mut Zone,
         js_parameter_count: i32,
         debug_name: *const i8,
-        properties: Flags<u8, u8>,
-        flags: Flags<u32, u32>,
+        properties: Flags<u8>,
+        flags: Flags<u32>,
     ) -> *mut CallDescriptor {
         Self::GetCEntryStubCallDescriptor_1(
             zone,
@@ -574,8 +574,8 @@ impl Linkage {
         return_count: i32,
         stack_parameter_count: i32,
         debug_name: *const i8,
-        properties: Flags<u8, u8>,
-        flags: Flags<u32, u32>,
+        properties: Flags<u8>,
+        flags: Flags<u32>,
         entrypoint_tag: CodeEntrypointTag,
     ) -> *mut CallDescriptor {
         let function_count: usize = 1;
@@ -670,8 +670,8 @@ impl Linkage {
         return_count: i32,
         stack_parameter_count: i32,
         debug_name: *const i8,
-        properties: Flags<u8, u8>,
-        flags: Flags<u32, u32>,
+        properties: Flags<u8>,
+        flags: Flags<u32>,
         entrypoint_tag: CodeEntrypointTag,
     ) -> *mut CallDescriptor {
         let function_count: usize = 1;
@@ -768,8 +768,8 @@ impl Linkage {
         is_osr: bool,
         js_parameter_count: i32,
         expected_parameter_count: u16,
-        flags: Flags<u32, u32>,
-        properties: Flags<u8, u8>,
+        flags: Flags<u32>,
+        properties: Flags<u8>,
     ) -> *mut CallDescriptor {
         let return_count: usize = 1;
         let context_count: usize = 1;
@@ -875,8 +875,8 @@ impl Linkage {
         zone: *mut Zone,
         descriptor: *const CallInterfaceDescriptor,
         stack_parameter_count: i32,
-        flags: Flags<u32, u32>,
-        properties: Flags<u8, u8>,
+        flags: Flags<u32>,
+        properties: Flags<u8>,
         stub_mode: StubCallMode,
     ) -> *mut CallDescriptor {
         let register_parameter_count = (*descriptor).GetRegisterParameterCount();
@@ -1039,7 +1039,7 @@ impl Linkage {
         // The target for interpreter dispatches is a code entry address.
         let target_type = MachineType::Pointer();
         let target_loc = LinkageLocation::ForAnyRegister(target_type);
-        let kFlags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kFixedTargetRegister);
+        let kFlags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kFixedTargetRegister);
         // --
         // kind
         // tag
@@ -1060,7 +1060,7 @@ impl Linkage {
             target_loc,
             a_1,
             stack_parameter_count as usize,
-            Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
             kNoCalleeSaved,
             kNoCalleeSavedFp,
             kFlags,
@@ -1171,13 +1171,13 @@ pub struct CallDescriptor {
     pub param_slot_count_: usize,
     pub return_slot_count_: usize,
     pub expected_parameter_count_: u16,
-    pub properties_: Flags<u8, u8>,
+    pub properties_: Flags<u8>,
     pub callee_saved_registers_: RegListBase<Register>,
     pub callee_saved_fp_registers_: RegListBase<XMMRegister>,
     /// Non-zero value means restricting the set of allocatable registers for
     /// register allocator to use.
     pub allocatable_registers_: RegListBase<Register>,
-    pub flags_: Flags<u32, u32>,
+    pub flags_: Flags<u32>,
     pub debug_name_: *const i8,
     pub signature_hash_: usize,
     /// If this is a descriptor for a call to a runtime function,
@@ -1222,7 +1222,7 @@ impl CallDescriptor {
     pub const kNoAllocate: CallDescriptor_Flag = 1 << 3;
     /// Repurpose this bit during instruction selection. Signal the presence of
     /// an effect handler to code generation.
-    pub const kHasEffectHandler: CallDescriptor_Flag = CallDescriptor::kNoAllocate;
+    pub const kHasEffectHandler: CallDescriptor_Flag = Self::kNoAllocate;
     /// Use the kJavaScriptCallCodeStartRegister (fixed) register for the
     /// indirect target address when calling.
     pub const kFixedTargetRegister: CallDescriptor_Flag = 1 << 4;
@@ -1259,10 +1259,10 @@ impl CallDescriptor {
         target_loc: LinkageLocation,
         location_sig: *mut Signature<LinkageLocation>,
         param_slot_count: usize,
-        properties: Flags<u8, u8>,
+        properties: Flags<u8>,
         callee_saved_registers: RegListBase<Register>,
         callee_saved_fp_registers: RegListBase<XMMRegister>,
-        flags: Flags<u32, u32>,
+        flags: Flags<u32>,
         debug_name: *const i8,
         allocatable_registers: RegListBase<Register>,
         return_slot_count: usize,
@@ -1305,6 +1305,7 @@ impl CallDescriptor {
     /// kCodeEntrypointTagShift so that it fits into a 32-bit immediate.
     #[inline]
     pub unsafe fn shifted_tag(this: *const Self) -> u32 {
+        const { assert!(kCodeEntrypointTagShift >= 32) };
         (*this).tag_.wrapping_shr(kCodeEntrypointTagShift as u32) as u32
     }
 
@@ -1432,7 +1433,7 @@ impl CallDescriptor {
     }
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u32, u32> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u32> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn NeedsFrameState(this: *const Self) -> bool {
@@ -1492,7 +1493,7 @@ impl CallDescriptor {
 
     /// Operator properties describe how this call can be optimized, if at all.
     #[inline]
-    pub unsafe fn properties(this: *const Self) -> Flags<u8, u8> { (*this).properties_ }
+    pub unsafe fn properties(this: *const Self) -> Flags<u8> { (*this).properties_ }
 
     /// Get the callee-saved registers, if any, across this call.
     #[inline]
@@ -1520,8 +1521,8 @@ impl CallDescriptor {
 }
 
 #[inline]
-pub unsafe fn op_not(val: CallDescriptor_Flag) -> Flags<u32, u32> {
-    Flags::<u32, u32>::base_new_T_a7beb(val).base_op_not_const_0d4b9()
+pub unsafe fn op_not(val: CallDescriptor_Flag) -> Flags<u32> {
+    <Flags<u32>>::base_new_T_a7beb(val).base_op_not_const_0d4b9()
 }
 
 /// Defines the linkage for a compilation, including the calling conventions
@@ -1543,6 +1544,7 @@ pub unsafe fn op_not(val: CallDescriptor_Flag) -> Flags<u32, u32> {
 pub struct Linkage {
     pub incoming_: *mut CallDescriptor,
 }
+const _: () = assert!(Linkage::kJSCallClosureParamIndex == -1);
 
 impl Linkage {
     #[inline]
@@ -1558,8 +1560,8 @@ impl Linkage {
         zone: *mut Zone,
         is_osr: bool,
         js_parameter_count: i32,
-        flags: Flags<u32, u32>,
-        properties: Flags<u8, u8>,
+        flags: Flags<u32>,
+        properties: Flags<u8>,
     ) -> *mut CallDescriptor {
         Self::GetJSCallDescriptor_u16(zone, is_osr, js_parameter_count, js_parameter_count as u16, flags, properties)
     }

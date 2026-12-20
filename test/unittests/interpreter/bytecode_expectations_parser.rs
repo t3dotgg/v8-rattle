@@ -15,7 +15,7 @@ use crate::lib::__vector::vector::vector_path;
 use crate::lib::ios::ios;
 use crate::lib::istream::{getline_i8_char_traits_i8_allocator_i8, istream};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::V8_Fatal;
@@ -45,37 +45,37 @@ pub unsafe fn GetHeaderParam(line: basic_string_view<i8, char_traits_i8>, key: *
     post_key.__Cr_substr_usize_usize_const_620df(2, usize::MAX).data()
 }
 
-pub unsafe fn UnescapeString(ret: *mut string, escaped_string: *const string) {
-    string::ctor(ret);
+pub unsafe fn UnescapeString(ret: *mut basic_string<i8>, escaped_string: *const basic_string<i8>) {
+    <basic_string<i8>>::ctor(ret);
     let _unescaped_string = rt::guard(ret);
     let mut previous_was_backslash = false;
     for c in rt::values(
-        string::__Cr_begin_const_a7072(escaped_string).__i_,
-        string::__Cr_end_const_83253(escaped_string).__i_,
+        <basic_string<i8>>::__Cr_begin_const_a7072(escaped_string).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(escaped_string).__i_,
     ) {
         if previous_was_backslash {
             // If it was not an escape sequence, emit the previous backslash.
             if c != 92 && c as u8 != b'"' {
-                string::op_add_assign(ret, 92);
+                <basic_string<i8>>::op_add_assign(ret, 92);
             }
-            string::op_add_assign(ret, c);
+            <basic_string<i8>>::op_add_assign(ret, c);
             previous_was_backslash = false;
         } else if c == 92 {
             previous_was_backslash = true;
             // Defer emission to the point where we can check if it was an escape.
         } else {
-            string::op_add_assign(ret, c);
+            <basic_string<i8>>::op_add_assign(ret, c);
         }
     }
     if previous_was_backslash {
         // Emit the previous backslash if it wasn't emitted.
-        string::op_add_assign(ret, 92);
+        <basic_string<i8>>::op_add_assign(ret, 92);
     }
     core::mem::forget(_unescaped_string);
 }
 
 impl BytecodeExpectationsParser {
-    pub unsafe fn GetLine(this: *mut Self, line: *mut string) -> bool {
+    pub unsafe fn GetLine(this: *mut Self, line: *mut basic_string<i8>) -> bool {
         (*this).current_line_ = (*this).current_line_.wrapping_add(1);
         ios::to_bool(rt::virtual_base_const::<istream, ios>(
             getline_i8_char_traits_i8_allocator_i8((*this).is_, line),
@@ -86,8 +86,8 @@ impl BytecodeExpectationsParser {
     pub unsafe fn ParseHeader(ret: *mut BytecodeExpectationsHeaderOptions, this: *mut Self) {
         BytecodeExpectationsHeaderOptions::ctor(ret);
         let _options = rt::guard(ret);
-        rt::local!(line, string);
-        string::ctor(line);
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         // Skip to the beginning of the options header.
         while Self::GetLine(this, line) {
@@ -96,48 +96,51 @@ impl BytecodeExpectationsParser {
             }
         }
         while Self::GetLine(this, line) {
-            let mut v = GetHeaderParam(string::to_string_view(line), c"module".as_ptr());
+            let mut v = GetHeaderParam(<basic_string<i8>>::to_string_view(line), c"module".as_ptr());
             if !v.is_null() {
                 (*ret).module = ParseBoolean(v);
             } else {
-                v = GetHeaderParam(string::to_string_view(line), c"wrap".as_ptr());
+                v = GetHeaderParam(<basic_string<i8>>::to_string_view(line), c"wrap".as_ptr());
                 if !v.is_null() {
                     (*ret).wrap = ParseBoolean(v);
                 } else {
-                    v = GetHeaderParam(string::to_string_view(line), c"test function name".as_ptr());
+                    v = GetHeaderParam(<basic_string<i8>>::to_string_view(line), c"test function name".as_ptr());
                     if !v.is_null() {
                         {
-                            rt::temp!(t_1, string);
-                            string::ctor_0(t_1.p(), v, rt::zeroed!(allocator<i8>));
-                            string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).test_function_name, t_1.live());
+                            rt::temp!(t_1, basic_string<i8>);
+                            <basic_string<i8>>::ctor_0(t_1.p(), v, rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+                                &raw mut (*ret).test_function_name,
+                                t_1.live(),
+                            );
                         }
                     } else {
-                        v = GetHeaderParam(string::to_string_view(line), c"top level".as_ptr());
+                        v = GetHeaderParam(<basic_string<i8>>::to_string_view(line), c"top level".as_ptr());
                         if !v.is_null() {
                             (*ret).top_level = ParseBoolean(v);
                         } else {
-                            v = GetHeaderParam(string::to_string_view(line), c"print callee".as_ptr());
+                            v = GetHeaderParam(<basic_string<i8>>::to_string_view(line), c"print callee".as_ptr());
                             if !v.is_null() {
                                 (*ret).print_callee = ParseBoolean(v);
                             } else {
-                                v = GetHeaderParam(string::to_string_view(line), c"extra flags".as_ptr());
+                                v = GetHeaderParam(<basic_string<i8>>::to_string_view(line), c"extra flags".as_ptr());
                                 if !v.is_null() {
                                     {
-                                        rt::temp!(t_2, string);
-                                        string::ctor_0(t_2.p(), v, rt::zeroed!(allocator<i8>));
-                                        string::__Cr_op_assign_string_ref_7549b(
+                                        rt::temp!(t_2, basic_string<i8>);
+                                        <basic_string<i8>>::ctor_0(t_2.p(), v, rt::zeroed!(allocator<i8>));
+                                        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
                                             &raw mut (*ret).extra_flags,
                                             t_2.live(),
                                         );
                                     }
-                                } else if string::__Cr_empty_const_672c8(line) {
+                                } else if <basic_string<i8>>::__Cr_empty_const_672c8(line) {
                                     continue;
                                 } else if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
                                     break;
                                 } else {
                                     V8_Fatal(
                                         c"Unrecognised option: %s".as_ptr(),
-                                        rt::va!(string::__Cr_c_str_const_e0295(line)),
+                                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(line)),
                                     );
                                 }
                             }
@@ -149,12 +152,12 @@ impl BytecodeExpectationsParser {
         core::mem::forget(_options);
     }
 
-    pub unsafe fn ReadNextSnippet(this: *mut Self, string_out: *mut string, line_out: *mut i32) -> bool {
-        rt::local!(line, string);
-        string::ctor(line);
+    pub unsafe fn ReadNextSnippet(this: *mut Self, string_out: *mut basic_string<i8>, line_out: *mut i32) -> bool {
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         let mut found_begin_snippet = false;
-        string::clear(string_out);
+        <basic_string<i8>>::clear(string_out);
         while Self::GetLine(this, line) {
             if op_eq_i8_char_traits_i8_allocator_i8(line, c"snippet: \"".as_ptr()) {
                 found_begin_snippet = true;
@@ -167,42 +170,42 @@ impl BytecodeExpectationsParser {
             if op_eq_i8_char_traits_i8_allocator_i8(line, c"\"".as_ptr()) {
                 return true;
             }
-            if string::__Cr_size_const_a6eef(line) == 0 {
-                string::append(string_out, c"\n".as_ptr()); // consume empty line.
+            if <basic_string<i8>>::__Cr_size_const_a6eef(line) == 0 {
+                <basic_string<i8>>::append(string_out, c"\n".as_ptr()); // consume empty line.
                 continue;
             }
             // We should have the indent.
-            let _cmp = CmpGEImpl_usize_u32(string::__Cr_size_const_a6eef(line), 2);
+            let _cmp = CmpGEImpl_usize_u32(<basic_string<i8>>::__Cr_size_const_a6eef(line), 2);
             rt::check!(_cmp, V8_Fatal, c"line.size() >= 2u");
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 UnescapeString(t_1.p(), line);
-                string::__Cr_op_assign_string_ref_7549b(line, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(line, t_1.live());
             }
-            string::append___wrap_iter_i8_ptr_0(
+            <basic_string<i8>>::append___wrap_iter_i8_ptr_0(
                 string_out,
-                string::__Cr_begin_97e26(line).__Cr_op_add_isize_const_972f5(2),
-                string::end(line),
+                <basic_string<i8>>::__Cr_begin_97e26(line).__Cr_op_add_isize_const_972f5(2),
+                <basic_string<i8>>::end(line),
             );
-            string::op_add_assign(string_out, b'\n' as i8);
+            <basic_string<i8>>::op_add_assign(string_out, b'\n' as i8);
         }
         false
     }
 
-    pub unsafe fn ReadToNextSeparator(ret: *mut string, this: *mut Self) {
-        string::ctor(ret);
+    pub unsafe fn ReadToNextSeparator(ret: *mut basic_string<i8>, this: *mut Self) {
+        <basic_string<i8>>::ctor(ret);
         let _out = rt::guard(ret);
-        rt::local!(line, string);
-        string::ctor(line);
+        rt::local!(line, basic_string<i8>);
+        <basic_string<i8>>::ctor(line);
         let _line = rt::guard(line);
         while Self::GetLine(this, line) {
             if op_eq_i8_char_traits_i8_allocator_i8(line, c"---".as_ptr()) {
                 break;
             }
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), line, c"\n".as_ptr());
-                string::op_add_assign_string_ref(ret, t_1.live());
+                <basic_string<i8>>::op_add_assign_string_ref(ret, t_1.live());
             }
         }
         core::mem::forget(_out);
@@ -282,8 +285,8 @@ pub struct BytecodeExpectationsHeaderOptions {
     pub module: bool,
     pub top_level: bool,
     pub print_callee: bool,
-    pub test_function_name: string,
-    pub extra_flags: string,
+    pub test_function_name: basic_string<i8>,
+    pub extra_flags: basic_string<i8>,
 }
 
 impl rt::Destroy for BytecodeExpectationsHeaderOptions {
@@ -298,8 +301,8 @@ impl BytecodeExpectationsHeaderOptions {
         (*this).module = false;
         (*this).top_level = false;
         (*this).print_callee = false;
-        string::ctor(&raw mut (*this).test_function_name);
-        string::ctor(&raw mut (*this).extra_flags);
+        <basic_string<i8>>::ctor(&raw mut (*this).test_function_name);
+        <basic_string<i8>>::ctor(&raw mut (*this).extra_flags);
     }
 
     #[inline]
@@ -308,8 +311,11 @@ impl BytecodeExpectationsHeaderOptions {
         (*this).module = (*p1).module;
         (*this).top_level = (*p1).top_level;
         (*this).print_callee = (*p1).print_callee;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).test_function_name, &raw const (*p1).test_function_name);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).extra_flags, &raw const (*p1).extra_flags);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).test_function_name,
+            &raw const (*p1).test_function_name,
+        );
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).extra_flags, &raw const (*p1).extra_flags);
     }
 
     #[inline]
@@ -321,11 +327,11 @@ impl BytecodeExpectationsHeaderOptions {
         (*this).module = (*p1).module;
         (*this).top_level = (*p1).top_level;
         (*this).print_callee = (*p1).print_callee;
-        string::__Cr_op_assign_string_ref_d0e05(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*this).test_function_name,
             &raw const (*p1).test_function_name,
         );
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).extra_flags, &raw const (*p1).extra_flags);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).extra_flags, &raw const (*p1).extra_flags);
         this
     }
 
@@ -338,15 +344,18 @@ impl BytecodeExpectationsHeaderOptions {
         (*this).module = (*p1).module;
         (*this).top_level = (*p1).top_level;
         (*this).print_callee = (*p1).print_callee;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).test_function_name, &raw mut (*p1).test_function_name);
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).extra_flags, &raw mut (*p1).extra_flags);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
+            &raw mut (*this).test_function_name,
+            &raw mut (*p1).test_function_name,
+        );
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).extra_flags, &raw mut (*p1).extra_flags);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).extra_flags);
-        string::__Cr_dtor_8796b(&raw mut (*this).test_function_name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).extra_flags);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).test_function_name);
     }
 }
 

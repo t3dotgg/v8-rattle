@@ -24,8 +24,8 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instruction_stream::InstructionStream;
 use crate::src::objects::object_predicates::IsHeapObject;
 use crate::src::objects::slots::{
-    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase_CompressedObjectSlot_u32_4,
-    SlotBase_FullObjectSlot_usize_8, TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    CppHeapPointerSlot, ExternalPointerSlot, FullObjectSlot, SlotBase, SlotBase_FullObjectSlot_usize_8,
+    TrustedPointerSlot, internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::trusted_object::TrustedObject;
@@ -140,7 +140,7 @@ impl ClientObjectVisitor {
     #[inline]
     pub unsafe fn VisitInstructionStreamPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<Code, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<Code>,
         slot: OffHeapCompressedObjectSlot<ExternalCodeCompressionScheme>,
     ) {
     }
@@ -148,7 +148,7 @@ impl ClientObjectVisitor {
     #[inline]
     pub unsafe fn VisitCodeTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -156,7 +156,7 @@ impl ClientObjectVisitor {
     #[inline]
     pub unsafe fn VisitEmbeddedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
         if !Self::IsSharedHeapObject(Tagged_Object::new_TaggedImpl_1_usize(RelocInfo::target_object(rinfo).base)) {
@@ -219,7 +219,7 @@ impl ClientObjectVisitor {
         while p.base.op_lt(end.base) {
             // The map slot should be handled in VisitMapPointer.
             Self::VisitPointer(this, host, p);
-            SlotBase_CompressedObjectSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
+            <SlotBase<CompressedObjectSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(&raw mut p.base);
         }
     }
 
@@ -276,7 +276,7 @@ impl ObjectVisitor {
     /// Visits the relocation info using the given iterator.
     pub unsafe fn VisitRelocInfo(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         it: *mut RelocIterator,
     ) {
         // RelocInfo iteration is only valid for fully-initialized InstructionStream
@@ -675,7 +675,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitCodeTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -683,7 +683,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitEmbeddedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -691,7 +691,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitExternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -699,7 +699,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitInternalReference(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -708,7 +708,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitOffHeapTarget(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         rinfo: *mut RelocInfo,
     ) {
     }
@@ -733,7 +733,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitProtectedPointer(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: OffHeapCompressedObjectSlot<V8HeapCompressionSchemeImpl<TrustedCage>>,
     ) {
     }
@@ -741,7 +741,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitProtectedPointer_ProtectedMaybeObjectSlot(
         this: *mut Self,
-        host: internal_Tagged_c3d49<TrustedObject, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<TrustedObject>,
         slot: ProtectedMaybeObjectSlot,
     ) {
     }
@@ -760,7 +760,7 @@ impl ObjectVisitor {
     #[inline]
     pub unsafe fn VisitJSDispatchTableEntry_Tagged_InstructionStream(
         this: *mut Self,
-        host: internal_Tagged_c3d49<InstructionStream, Tagged_HeapObject>,
+        host: internal_Tagged_c3d49<InstructionStream>,
         handle: StrongAlias<JSDispatchHandleAliasTag, u32>,
     ) {
         ((**(this as *const *const ObjectVisitor_vtable)).VisitJSDispatchTableEntry)(

@@ -19,7 +19,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     make_unique_T_712, unique_ptr_3014, unique_ptr_67b2, unique_ptr_8970, unique_ptr_bdd8, unique_ptr_efd3,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::ValidateCallbackInfo_Value;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::execution::frames::{JavaScriptFrame, JavaScriptStackFrameIterator};
@@ -28,7 +28,7 @@ use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::handles::handles::DirectHandle;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_RunDeoptTest;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -58,7 +58,7 @@ pub unsafe fn IsOptimized(info: *const FunctionCallbackInfo<Value>) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunDeoptTest {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -91,17 +91,13 @@ pub static RunDeoptTest_VTABLE: rt::Const<(rt::VTable<RunDeoptTest_vtable>,)> = 
 impl RunDeoptTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const RunDeoptTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
@@ -120,7 +116,7 @@ impl RunDeoptTest {
             0,
             0,
         );
-        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"IsOptimized".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const t), context))))), V8_Fatal, c"context->Global() ->Set(context, NewString(\"IsOptimized\"), t->GetFunction(context).ToLocalChecked()) .FromJust()");
+        rt::check!(Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&raw const context))), context, Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"IsOptimized".as_ptr())), Local::<Value>::new_T_373::<Function>(MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(Local::<FunctionTemplate>::op_arrow(&raw const t), context))))), V8_Fatal, c"context->Global() ->Set(context, NewString(\"IsOptimized\"), t->GetFunction(context).ToLocalChecked()) .FromJust()");
     }
 }
 
@@ -169,10 +165,12 @@ impl RunDeoptTest_DeoptSimple_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), c"(function f(a) {  var b = 1;  if (!IsOptimized()) return 0;  %DeoptimizeFunction(f);  if (IsOptimized()) return 0;  return a + b;})".as_ptr(), 0);
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f(a) {  var b = 1;  if (!IsOptimized()) return 0;  %DeoptimizeFunction(f);  if (IsOptimized()) return 0;  return a + b;})".as_ptr(), 0);
         RunDeoptTest::InstallIsOptimizedHelper(
             this as *mut RunDeoptTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
             T,
@@ -190,11 +188,11 @@ pub static RunDeoptTest_DeoptSimple_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_RunDeoptTest_DeoptSimple_Test_test_info_() {
     *RunDeoptTest_DeoptSimple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efd3);
-        string::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptSimple".as_ptr(),
@@ -204,7 +202,7 @@ pub unsafe fn start_RunDeoptTest_DeoptSimple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -286,10 +284,12 @@ impl RunDeoptTest_DeoptSimpleInExpr_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), c"(function f(a) {  var b = 1;  var c = 2;  if (!IsOptimized()) return 0;  var d = b + (%DeoptimizeFunction(f), c);  if (IsOptimized()) return 0;  return d + a;})".as_ptr(), 0);
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f(a) {  var b = 1;  var c = 2;  if (!IsOptimized()) return 0;  var d = b + (%DeoptimizeFunction(f), c);  if (IsOptimized()) return 0;  return d + a;})".as_ptr(), 0);
         RunDeoptTest::InstallIsOptimizedHelper(
             this as *mut RunDeoptTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
             T,
@@ -307,11 +307,11 @@ pub static RunDeoptTest_DeoptSimpleInExpr_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunDeoptTest_DeoptSimpleInExpr_Test_test_info_() {
     *RunDeoptTest_DeoptSimpleInExpr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3014);
-        string::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptSimpleInExpr".as_ptr(),
@@ -321,7 +321,7 @@ pub unsafe fn start_RunDeoptTest_DeoptSimpleInExpr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -404,14 +404,16 @@ impl RunDeoptTest_DeoptExceptionHandlerCatch_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } catch (e) {    return is_opt();  }})".as_ptr(), 0);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } catch (e) {    return is_opt();  }})".as_ptr(), 0);
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".as_ptr(),
         );
         RunDeoptTest::InstallIsOptimizedHelper(
             this as *mut RunDeoptTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         FunctionTester::CheckCall(
             T,
@@ -426,11 +428,11 @@ pub static RunDeoptTest_DeoptExceptionHandlerCatch_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_RunDeoptTest_DeoptExceptionHandlerCatch_Test_test_info_() {
     *RunDeoptTest_DeoptExceptionHandlerCatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67b2);
-        string::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptExceptionHandlerCatch".as_ptr(),
@@ -440,7 +442,7 @@ pub unsafe fn start_RunDeoptTest_DeoptExceptionHandlerCatch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -522,14 +524,16 @@ impl RunDeoptTest_DeoptExceptionHandlerFinally_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
         rt::local!(T, FunctionTester);
-        FunctionTester::ctor(T, WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } finally {    return is_opt();  }})".as_ptr(), 0);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        FunctionTester::ctor(T, TestWithIsolate::i_isolate(this as *const TestWithIsolate), c"(function f() {  var is_opt = IsOptimized;  try {    DeoptAndThrow(f);  } finally {    return is_opt();  }})".as_ptr(), 0);
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function DeoptAndThrow(f) { %DeoptimizeFunction(f); throw 0; }".as_ptr(),
         );
         RunDeoptTest::InstallIsOptimizedHelper(
             this as *mut RunDeoptTest,
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
         );
         FunctionTester::CheckCall(
             T,
@@ -544,11 +548,11 @@ pub static RunDeoptTest_DeoptExceptionHandlerFinally_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_RunDeoptTest_DeoptExceptionHandlerFinally_Test_test_info_() {
     *RunDeoptTest_DeoptExceptionHandlerFinally_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bdd8);
-        string::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptExceptionHandlerFinally".as_ptr(),
@@ -558,7 +562,7 @@ pub unsafe fn start_RunDeoptTest_DeoptExceptionHandlerFinally_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -640,9 +644,7 @@ impl RunDeoptTest_DeoptTrivial_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function foo() {  %DeoptimizeFunction(foo);  return 1;})".as_ptr(),
             0,
         );
@@ -659,11 +661,11 @@ pub static RunDeoptTest_DeoptTrivial_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunDeoptTest_DeoptTrivial_Test_test_info_() {
     *RunDeoptTest_DeoptTrivial_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8970);
-        string::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunDeoptTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeoptTrivial".as_ptr(),
@@ -673,7 +675,7 @@ pub unsafe fn start_RunDeoptTest_DeoptTrivial_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-deopt-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

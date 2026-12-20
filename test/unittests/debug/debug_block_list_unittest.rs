@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_DebugScriptScope};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::FUNCTION_SCOPE;
 use crate::src::debug::debug_block_list::{CalculateScopeBlockList, EnsureLocalsBlockList};
@@ -36,7 +36,9 @@ use crate::src::objects::string::String_;
 use crate::src::objects::string_set::StringSet;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_DebugBlockListTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -53,7 +55,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct DebugBlockListTest {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -87,41 +89,51 @@ pub static DebugBlockListTest_VTABLE: rt::Const<(rt::VTable<DebugBlockListTest_v
 impl DebugBlockListTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const DebugBlockListTest_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn GetSharedFunctionInfo(this: *mut Self, name: *const i8) -> DirectHandle<SharedFunctionInfo> {
-        let val = DirectHandle::<Object>::internal_new_T_674_f08ef(TestWithNativeContext::RunJS::<
-            Object,
-            WithDefaultPlatformMixin<Test>,
-            0,
-        >(this as *mut TestWithNativeContext, name));
+        let val = DirectHandle::<Object>::internal_new_T_674_f08ef(WithInternalIsolateMixin::<
+            WithContextMixin<TestWithIsolate>,
+        >::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            name,
+        ));
         let func =
             internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(val, SourceLocation::CurrentIfDebug());
         internal_direct_handle_T_Isolate_ptr_140_6c2a3::<SharedFunctionInfo>(
             JSFunction::shared(func.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         )
     }
 
     #[inline]
     pub unsafe fn HasInBlockList(this: *mut Self, blocklist: DirectHandle<StringSet>, name: *const i8) -> bool {
         let str_ = DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
-            Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
-            )),
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)),
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
         ));
         StringSet::Has(
             blocklist.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             str_,
         )
     }
@@ -174,10 +186,12 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function f(a) {\n      let local = 1;\n      return a + local;\n    }\n    function empty() {}\n    var arrow = () => {};\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function f(a) {\n      let local = 1;\n      return a + local;\n    }\n    function empty() {}\n    var arrow = () => {};\n  ".as_ptr());
         let sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"f".as_ptr());
         let blocklist = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             sfi,
         );
         {
@@ -222,7 +236,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -235,7 +249,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         50,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -263,7 +277,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -276,7 +290,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         51,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -304,7 +318,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -317,7 +331,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         52,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -334,7 +348,9 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
         }
         let empty_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"empty".as_ptr());
         let empty_bl = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             empty_sfi,
         );
         {
@@ -379,7 +395,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_19, Message);
-                    rt::temp!(t_22, string);
+                    rt::temp!(t_22, basic_string<i8>);
                     rt::temp!(t_21, AssertHelper);
                     Message::ctor(t_19.p());
                     let a_20 = t_19.live() as *const Message;
@@ -392,7 +408,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         57,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_22.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -409,7 +425,9 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
         }
         let arrow_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"arrow".as_ptr());
         let arrow_bl = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             arrow_sfi,
         );
         {
@@ -454,7 +472,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_26, Message);
-                    rt::temp!(t_29, string);
+                    rt::temp!(t_29, basic_string<i8>);
                     rt::temp!(t_28, AssertHelper);
                     Message::ctor(t_26.p());
                     let a_27 = t_26.live() as *const Message;
@@ -467,7 +485,7 @@ impl DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_29.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -490,11 +508,11 @@ pub static DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test_test_i
 
 pub unsafe fn start_DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test_test_info_() {
     *DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6a5e);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TopLevelFunctionCollectsOwnStackLocals".as_ptr(),
@@ -504,7 +522,7 @@ pub unsafe fn start_DebugBlockListTest_TopLevelFunctionCollectsOwnStackLocals_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -588,11 +606,13 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function outer(param_stack, param_ctx) {\n      let stack_let = 1;\n      var stack_var = 2;\n      let ctx_let = 3;\n      return function inner(inner_stack) {\n        return param_ctx + ctx_let + inner_stack;\n      };\n    }\n    var inner_fn = outer(10, 20);\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function outer(param_stack, param_ctx) {\n      let stack_let = 1;\n      var stack_var = 2;\n      let ctx_let = 3;\n      return function inner(inner_stack) {\n        return param_ctx + ctx_let + inner_stack;\n      };\n    }\n    var inner_fn = outer(10, 20);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
         let inner_bl = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             inner_sfi,
         );
         {
@@ -608,7 +628,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -621,7 +641,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -649,7 +669,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -662,7 +682,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -682,10 +702,14 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                 SharedFunctionInfo::scope_info(inner_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                     .op_arrow(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_outer_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             outer_scope_info,
         );
         {
@@ -697,7 +721,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -710,7 +734,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         88,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -731,7 +755,9 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                 maybe_outer_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         // Stack-allocated outer variables and parameters must be in outer's
         // blocklist.
@@ -748,7 +774,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -761,7 +787,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         93,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -789,7 +815,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -802,7 +828,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         94,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -830,7 +856,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -843,7 +869,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         95,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -873,7 +899,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -886,7 +912,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         99,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -914,7 +940,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -927,7 +953,7 @@ impl DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test 
                             _of: std::marker::PhantomData,
                         },
                         100,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -951,11 +977,11 @@ pub static DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter
 
 pub unsafe fn start_DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test_test_info_() {
     *DebugBlockListTest_CollectsStackAllocatedLocalsAndParametersFromOuter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d73f_bd73f);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CollectsStackAllocatedLocalsAndParametersFromOuter".as_ptr(),
@@ -965,7 +991,7 @@ pub unsafe fn start_DebugBlockListTest_CollectsStackAllocatedLocalsAndParameters
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1049,11 +1075,13 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function grandOuter(go_stack, go_ctx) {\n      let go_local = 1;\n      return function middle(mid_stack, mid_ctx) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          let block_ctx = 4;\n          return function inner(in_stack) {\n            return go_ctx + mid_ctx + block_ctx + in_stack;\n          };\n        }\n      };\n    }\n    var inner_fn = grandOuter(1, 2)(3, 4);\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function grandOuter(go_stack, go_ctx) {\n      let go_local = 1;\n      return function middle(mid_stack, mid_ctx) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          let block_ctx = 4;\n          return function inner(in_stack) {\n            return go_ctx + mid_ctx + block_ctx + in_stack;\n          };\n        }\n      };\n    }\n    var inner_fn = grandOuter(1, 2)(3, 4);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
         let inner_blocklist = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             inner_sfi,
         );
         // 1. `inner`'s blocklist covers [inner, block) -> `in_stack`.
@@ -1070,7 +1098,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1083,7 +1111,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1111,7 +1139,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1124,7 +1152,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1152,7 +1180,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1165,7 +1193,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1187,10 +1215,14 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 SharedFunctionInfo::scope_info(inner_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                     .op_arrow(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_block_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             block_scope_info,
         );
         {
@@ -1202,7 +1234,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -1215,7 +1247,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1236,7 +1268,9 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 maybe_block_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1251,7 +1285,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -1264,7 +1298,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         139,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1292,7 +1326,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -1305,7 +1339,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         140,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1333,7 +1367,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -1346,7 +1380,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         141,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1365,10 +1399,14 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
         // Its blocklist covers [middle, grandOuter) -> `mid_stack` and `mid_local`.
         let mid_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(block_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_mid_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             mid_scope_info,
         );
         {
@@ -1380,7 +1418,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -1393,7 +1431,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         149,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1414,7 +1452,9 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 maybe_mid_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1429,7 +1469,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -1442,7 +1482,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         151,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1470,7 +1510,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -1483,7 +1523,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1511,7 +1551,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -1524,7 +1564,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         153,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1552,7 +1592,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -1565,7 +1605,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1584,10 +1624,14 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
         // Its blocklist covers [grandOuter, script) -> `go_stack` and `go_local`.
         let go_scope_info = DirectHandle::<ScopeInfo>::internal_new_T_Isolate_ptr_439a9(
             ScopeInfo::OuterScopeInfo(mid_scope_info.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_go_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             go_scope_info,
         );
         {
@@ -1599,7 +1643,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -1612,7 +1656,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1633,7 +1677,9 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                 maybe_go_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1648,7 +1694,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -1661,7 +1707,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1689,7 +1735,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -1702,7 +1748,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         165,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1730,7 +1776,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -1743,7 +1789,7 @@ impl DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test {
                             _of: std::marker::PhantomData,
                         },
                         166,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1766,11 +1812,11 @@ pub static DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Te
 
 pub unsafe fn start_DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test_test_info_() {
     *DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoundaries_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a024);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SplitsBlockListsAcrossMultipleContextBoundaries".as_ptr(),
@@ -1780,7 +1826,7 @@ pub unsafe fn start_DebugBlockListTest_SplitsBlockListsAcrossMultipleContextBoun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1864,11 +1910,13 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function outer(outer_ctx) {\n      let outer_stack = 1;\n      function middleNoContext(mid_stack) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          return function inner(in_stack) {\n            return outer_ctx + in_stack;\n          };\n        }\n      }\n      return middleNoContext(10);\n    }\n    var inner_fn = outer(42);\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function outer(outer_ctx) {\n      let outer_stack = 1;\n      function middleNoContext(mid_stack) {\n        let mid_local = 2;\n        {\n          let block_stack = 3;\n          return function inner(in_stack) {\n            return outer_ctx + in_stack;\n          };\n        }\n      }\n      return middleNoContext(10);\n    }\n    var inner_fn = outer(42);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
         let inner_blocklist = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             inner_sfi,
         );
         // Neither `block` nor `middleNoContext` allocates a context, so `inner`'s
@@ -1887,7 +1935,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1900,7 +1948,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         195,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1928,7 +1976,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1941,7 +1989,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1969,7 +2017,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1982,7 +2030,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         197,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2010,7 +2058,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2023,7 +2071,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         198,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2051,7 +2099,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2064,7 +2112,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         199,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2092,7 +2140,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2105,7 +2153,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2126,10 +2174,14 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                 SharedFunctionInfo::scope_info(inner_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow())
                     .op_arrow(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_outer_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             outer_scope_info,
         );
         {
@@ -2141,7 +2193,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2154,7 +2206,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         207,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2175,7 +2227,9 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                 maybe_outer_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2190,7 +2244,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2203,7 +2257,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         209,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2231,7 +2285,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -2244,7 +2298,7 @@ impl DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2267,11 +2321,11 @@ pub static DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test_
 
 pub unsafe fn start_DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test_test_info_() {
     *DebugBlockListTest_AccumulatesThroughNonContextAllocatingScopes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_733d);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AccumulatesThroughNonContextAllocatingScopes".as_ptr(),
@@ -2281,7 +2335,7 @@ pub unsafe fn start_DebugBlockListTest_AccumulatesThroughNonContextAllocatingSco
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2364,15 +2418,19 @@ impl DebugBlockListTest_CachesResultOnSubsequentCalls_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function outer(a) {\n      let b = 1;\n      return function inner() { return a; };\n    }\n    var inner_fn = outer(1);\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function outer(a) {\n      let b = 1;\n      return function inner() { return a; };\n    }\n    var inner_fn = outer(1);\n  ".as_ptr());
         let inner_sfi =
             DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"inner_fn".as_ptr());
         let first = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             inner_sfi,
         );
         let second = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             inner_sfi,
         );
         {
@@ -2410,11 +2468,11 @@ pub static DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_info_: rt:
 
 pub unsafe fn start_DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_info_() {
     *DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9819);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachesResultOnSubsequentCalls".as_ptr(),
@@ -2424,7 +2482,7 @@ pub unsafe fn start_DebugBlockListTest_CachesResultOnSubsequentCalls_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2506,10 +2564,12 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n      }\n      return function g() {};\n    }\n    var g_fn = f();\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n      }\n      return function g() {};\n    }\n    var g_fn = f();\n  ".as_ptr());
         let g_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"g_fn".as_ptr());
         let g_bl = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             g_sfi,
         );
         {
@@ -2525,7 +2585,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2538,7 +2598,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         245,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2566,7 +2626,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2579,7 +2639,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         246,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2607,7 +2667,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2620,7 +2680,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         247,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2639,10 +2699,14 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             ScopeInfo::OuterScopeInfo(
                 SharedFunctionInfo::scope_info(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_f_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             f_scope_info,
         );
         {
@@ -2654,7 +2718,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2667,7 +2731,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         253,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2688,7 +2752,9 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                 maybe_f_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2703,7 +2769,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2716,7 +2782,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         255,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2744,7 +2810,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2757,7 +2823,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         256,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2785,7 +2851,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2798,7 +2864,7 @@ impl DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test {
                             _of: std::marker::PhantomData,
                         },
                         257,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2821,11 +2887,11 @@ pub static DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test_test
 
 pub unsafe fn start_DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test_test_info_() {
     *DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c94a);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SiblingInnerBlockNotIncludedInBlockLists".as_ptr(),
@@ -2835,7 +2901,7 @@ pub unsafe fn start_DebugBlockListTest_SiblingInnerBlockNotIncludedInBlockLists_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2926,10 +2992,12 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        TestWithNativeContext::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut TestWithNativeContext, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n        return function g() {};\n      }\n    }\n    var g_fn = f();\n  ".as_ptr());
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<Object, WithDefaultPlatformMixin<Test>, 0>(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, c"\n    function f() {\n      let a = 42;\n      let b = 21;\n      () => b;\n      {\n        const c = 'foo';\n        return function g() {};\n      }\n    }\n    var g_fn = f();\n  ".as_ptr());
         let g_sfi = DebugBlockListTest::GetSharedFunctionInfo(this as *mut DebugBlockListTest, c"g_fn".as_ptr());
         let g_bl = EnsureLocalsBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             g_sfi,
         );
         // `g`'s blocklist [g, f) contains `c` from the enclosing inner block,
@@ -2947,7 +3015,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2960,7 +3028,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         281,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2988,7 +3056,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3001,7 +3069,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         282,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3029,7 +3097,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3042,7 +3110,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         283,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3063,10 +3131,14 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             ScopeInfo::OuterScopeInfo(
                 SharedFunctionInfo::scope_info(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let maybe_f_bl = Isolate::LocalsBlockListCacheGet(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             f_scope_info,
         );
         {
@@ -3078,7 +3150,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -3091,7 +3163,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         291,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3112,7 +3184,9 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                 maybe_f_bl,
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -3127,7 +3201,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3140,7 +3214,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         293,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3168,7 +3242,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -3181,7 +3255,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         294,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3209,7 +3283,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3222,7 +3296,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         295,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3243,10 +3317,14 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                 SharedFunctionInfo::script(g_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let debug_scope_info = EnsureDebugScriptScopeInfo(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             script,
         );
         let mut g_scope = FindClosureScope_i32(
@@ -3268,7 +3346,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -3281,7 +3359,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         304,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3312,7 +3390,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -3325,7 +3403,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         306,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3353,7 +3431,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -3366,7 +3444,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         307,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3382,7 +3460,9 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             }
         }
         let block_bl = CalculateScopeBlockList(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             *__Cr_optional_15d95::<DebugScriptScope>::__Cr_op_deref_c7901(&raw mut inner_block_scope),
         );
         {
@@ -3398,7 +3478,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -3411,7 +3491,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         311,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3439,7 +3519,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -3452,7 +3532,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         312,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3480,7 +3560,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -3493,7 +3573,7 @@ impl DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculat
                             _of: std::marker::PhantomData,
                         },
                         313,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3517,11 +3597,11 @@ pub unsafe fn start_DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunc
  {
     *DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList_Test_test_info_
         .start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b574);
-        string::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DebugBlockListTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EnclosingInnerBlockSeparatedFromOuterFunctionAndCalculateScopeBlockList".as_ptr(),
@@ -3531,7 +3611,7 @@ pub unsafe fn start_DebugBlockListTest_EnclosingInnerBlockSeparatedFromOuterFunc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/debug/debug-block-list-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

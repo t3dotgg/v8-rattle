@@ -11,10 +11,10 @@ pub mod wrappable_cpp_heap_pointer_tag {
     pub const kFirst: u16 = 28416;
     /// Repeat kFirst so the first macro entry gets value kFirst.
     pub const kBeforeFirst: u16 = (kFirst as i32 - 1) as u16;
-    pub const kTagForTesting: u16 = 28416;
-    pub const kInspectorTaskInfoTag: u16 = 28417;
-    pub const kWasmMemoryMapDescriptorTag: u16 = 28418;
-    pub const kLast: u16 = 28419;
+    pub const kTagForTesting: u16 = kBeforeFirst + 1;
+    pub const kInspectorTaskInfoTag: u16 = kTagForTesting + 1;
+    pub const kWasmMemoryMapDescriptorTag: u16 = kInspectorTaskInfoTag + 1;
+    pub const kLast: u16 = kWasmMemoryMapDescriptorTag + 1;
 }
 
 pub const kTagForTesting: CppHeapPointerTag = wrappable_cpp_heap_pointer_tag::kTagForTesting;
@@ -23,14 +23,14 @@ pub type NonWrappableCppHeapPointerTag = u16;
 pub mod non_wrappable_cpp_heap_pointer_tag {
     pub const kFirst: u16 = 28672;
     pub const kBeforeFirst: u16 = (kFirst as i32 - 1) as u16;
-    pub const kMicrotaskQueueTag: u16 = 28672;
-    pub const kCppGCManagedTag: u16 = 28673;
-    pub const kEmbedderDataSlotTag: u16 = 28674;
-    pub const kExternalStringResourceTag: u16 = 28675;
-    pub const kInspectorV8ConsoleTag: u16 = 28676;
-    pub const kInspectorCommandLineAPIDataTag: u16 = 28677;
-    pub const kInspectorCommandLineAPIScopeDataTag: u16 = 28678;
-    pub const kLast: u16 = 28679;
+    pub const kMicrotaskQueueTag: u16 = kBeforeFirst + 1;
+    pub const kCppGCManagedTag: u16 = kMicrotaskQueueTag + 1;
+    pub const kEmbedderDataSlotTag: u16 = kCppGCManagedTag + 1;
+    pub const kExternalStringResourceTag: u16 = kEmbedderDataSlotTag + 1;
+    pub const kInspectorV8ConsoleTag: u16 = kExternalStringResourceTag + 1;
+    pub const kInspectorCommandLineAPIDataTag: u16 = kInspectorV8ConsoleTag + 1;
+    pub const kInspectorCommandLineAPIScopeDataTag: u16 = kInspectorCommandLineAPIDataTag + 1;
+    pub const kLast: u16 = kInspectorCommandLineAPIScopeDataTag + 1;
 }
 
 pub const kCppGCManagedTag: CppHeapPointerTag = non_wrappable_cpp_heap_pointer_tag::kCppGCManagedTag;

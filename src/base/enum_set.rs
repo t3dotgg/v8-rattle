@@ -24,12 +24,12 @@ use crate::src::wasm::wasm_features::WasmDetectedFeature;
 /// values), fitting into an integral type T.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct EnumSet<E, T> {
+pub struct EnumSet<E, T = E> {
     pub bits_: T,
     pub _of: std::marker::PhantomData<E>,
 }
 
-impl EnumSet<u32, u32> {
+impl EnumSet<u32> {
     #[inline]
     pub unsafe fn op_eq(self, p1: Self) -> bool { self.bits_ == p1.bits_ }
 
@@ -106,7 +106,7 @@ impl EnumSet<BackingStore_Flag, u16> {
     pub unsafe fn base_Mask_Flag_c6ab5(element: BackingStore_Flag) -> u16 { 1i32.wrapping_shl(element) as u16 }
 }
 
-impl EnumSet<u8, u8> {
+impl EnumSet<u8> {
     #[inline]
     pub unsafe fn base_new_eaa76() -> Self { Self { bits_: 0, _of: std::marker::PhantomData } }
 
@@ -266,7 +266,7 @@ impl EnumSet<u8, i32> {
     pub unsafe fn base_Mask_T_4d681(element: u8) -> i32 { 1i32.wrapping_shl(element as u32) }
 }
 
-impl EnumSet<i32, i32> {
+impl EnumSet<i32> {
     #[inline]
     pub unsafe fn base_contains_T_const_d2321(self, element: i32) -> bool {
         (self.bits_ & Self::base_Mask_T_34991(element)) != 0
@@ -305,7 +305,7 @@ impl<E: Copy, T: Copy> EnumSet<E, T> {
     pub unsafe fn new_T(bits: T) -> Self { Self { bits_: bits, _of: std::marker::PhantomData } }
 }
 
-impl EnumSet<u32, u32> {
+impl EnumSet<u32> {
     #[inline]
     pub unsafe fn base_op_or_T_const_f84f7(self, set: Self) -> Self { Self::new_T(self.bits_ | set.bits_) }
 }

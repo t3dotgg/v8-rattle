@@ -9,12 +9,12 @@ use crate::src::torque::constants::AbstractTypeFlag;
 use crate::src::torque::cpp_builder::Function_FunctionFlag;
 use crate::src::torque::types::StructType_ClassificationFlag;
 
-impl Flags<i32, i32> {
+impl Flags<i32> {
     #[inline]
     pub unsafe fn op_eq_ClassificationFlag(self, flag: StructType_ClassificationFlag) -> bool { self.mask_ == flag }
 }
 
-impl Flags<u32, u32> {
+impl Flags<u32> {
     #[inline]
     pub unsafe fn op_eq_FunctionFlag(self, flag: Function_FunctionFlag) -> bool { self.mask_ == flag }
 
@@ -35,11 +35,11 @@ impl Flags<u32, u32> {
 }
 
 #[inline]
-pub unsafe fn op_or(flags: Flags<i32, i32>, flag: AbstractTypeFlag) -> Flags<i32, i32> {
-    op_or_AbstractTypeFlags_ref(flags, Flags::<i32, i32>::base_new_T_a7beb(flag))
+pub unsafe fn op_or(flags: Flags<i32>, flag: AbstractTypeFlag) -> Flags<i32> {
+    op_or_AbstractTypeFlags_ref(flags, <Flags<i32>>::base_new_T_a7beb(flag))
 }
 
 #[inline]
-pub unsafe fn op_or_AbstractTypeFlags_ref(flags1: Flags<i32, i32>, flags2: Flags<i32, i32>) -> Flags<i32, i32> {
-    Flags::<i32, i32>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
+pub unsafe fn op_or_AbstractTypeFlags_ref(flags1: Flags<i32>, flags2: Flags<i32>) -> Flags<i32> {
+    <Flags<i32>>::base_new_T_8f479(flags1.mask_ | flags2.mask_)
 }

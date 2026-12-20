@@ -19,7 +19,7 @@ use crate::lib::__vector::vector::{
     __Cr_vector_Node_ptr_bfb49, __Cr_vector_Statement_ptr_35b77, vector_Generator_ptr, vector_Variable,
     vector_unique_ptr_Generator,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 /// Everything a generator needs to know about the place it generates code
@@ -214,14 +214,14 @@ impl Generator {
     #[inline]
     pub unsafe fn ctor(
         this: *mut Self,
-        name: *mut string,
+        name: *mut basic_string<i8>,
         description: basic_string_view<i8, char_traits_i8>,
         weight: f64,
         requirements: u32,
     ) {
         {
-            rt::temp!(t_1, string);
-            string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
             Component::ctor(this as *mut Component, t_1.live());
         }
         (*this).base.vptr = &raw const Generator_VTABLE.0.0.slots as *const rt::Table;

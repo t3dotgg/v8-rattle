@@ -14,12 +14,9 @@ use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__algorithm::sort::__Cr___sort_dispatch_T_T_fn_ref_864_8afd7;
 use crate::lib::__algorithm::unwrap_iter::{__Cr___unwrap_iter_T_62_5a597, __Cr___unwrap_iter_T_62_94129};
 use crate::lib::__bit::bit_log2::__bit_log2;
-use crate::lib::__iterator::wrap_iter::{
-    __Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_string_Regexp_ptr_ptr, __wrap_iter_pair_usize_i32_ptr,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_usize_i32_ptr};
 use crate::lib::__type_traits::make_unsigned::__to_unsigned_like_isize;
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_pair_string_Regexp_ptr_ptr_bool};
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair, pair_string_Regexp_ptr};
 use crate::src::objects::tagged::Tagged_Object;
 use crate::test_::unittests::copies::lib::__algorithm::partial_sort::{
     __partial_sort_5b0d, __partial_sort_aa33, __partial_sort_b7c6, __partial_sort_da3d,
@@ -72,9 +69,9 @@ pub unsafe fn __sort3_bd2f(
 
 #[inline]
 pub unsafe fn __sort3_702c(
-    __x: *mut pair<string, *mut Regexp>,
-    __y: *mut pair<string, *mut Regexp>,
-    __z: *mut pair<string, *mut Regexp>,
+    __x: *mut pair_string_Regexp_ptr,
+    __y: *mut pair_string_Regexp_ptr,
+    __z: *mut pair_string_Regexp_ptr,
     __c: *mut RE2_Set_Compile_Lambda,
 ) -> bool {
     // if x <= y
@@ -203,10 +200,10 @@ pub unsafe fn __sort4_1ee5(
 
 #[inline]
 pub unsafe fn __sort4_ec9d(
-    __x1: *mut pair<string, *mut Regexp>,
-    __x2: *mut pair<string, *mut Regexp>,
-    __x3: *mut pair<string, *mut Regexp>,
-    __x4: *mut pair<string, *mut Regexp>,
+    __x1: *mut pair_string_Regexp_ptr,
+    __x2: *mut pair_string_Regexp_ptr,
+    __x3: *mut pair_string_Regexp_ptr,
+    __x4: *mut pair_string_Regexp_ptr,
     __c: *mut RE2_Set_Compile_Lambda,
 ) {
     __sort3_702c(__x1, __x2, __x3, __c);
@@ -287,11 +284,11 @@ pub unsafe fn __sort5_456d(
 
 #[inline]
 pub unsafe fn __sort5_ecf6(
-    __x1: *mut pair<string, *mut Regexp>,
-    __x2: *mut pair<string, *mut Regexp>,
-    __x3: *mut pair<string, *mut Regexp>,
-    __x4: *mut pair<string, *mut Regexp>,
-    __x5: *mut pair<string, *mut Regexp>,
+    __x1: *mut pair_string_Regexp_ptr,
+    __x2: *mut pair_string_Regexp_ptr,
+    __x3: *mut pair_string_Regexp_ptr,
+    __x4: *mut pair_string_Regexp_ptr,
+    __x5: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
     __sort4_ec9d(__x1, __x2, __x3, __x4, __comp);
@@ -402,8 +399,8 @@ pub unsafe fn __insertion_sort_0ad5(
 }
 
 pub unsafe fn __insertion_sort_11fb(
-    __first: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
     if __first == __last {
@@ -415,18 +412,18 @@ pub unsafe fn __insertion_sort_11fb(
         let mut j = i;
         j = j.sub(1);
         if RE2_Set_Compile_Lambda::call(__comp, i, j) {
-            rt::local!(t, pair<string, *mut Regexp>);
-            pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+            rt::local!(t, pair_string_Regexp_ptr);
+            pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+                pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(k),
                 );
                 j = k;
                 if !(j != __first
@@ -438,7 +435,7 @@ pub unsafe fn __insertion_sort_11fb(
                     break;
                 }
             }
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(j, t);
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(j, t);
         }
         i = i.add(1);
     }
@@ -593,8 +590,8 @@ pub unsafe fn __insertion_sort_unguarded_20dd(
 }
 
 pub unsafe fn __insertion_sort_unguarded_a423(
-    __first: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
     if __first == __last {
@@ -605,18 +602,18 @@ pub unsafe fn __insertion_sort_unguarded_a423(
     while i != __last {
         let mut j = i.sub(1);
         if RE2_Set_Compile_Lambda::call(__comp, i, j) {
-            rt::local!(t, pair<string, *mut Regexp>);
-            pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+            rt::local!(t, pair_string_Regexp_ptr);
+            pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+                pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(k),
                 );
                 j = k;
                 rt::check!(k != leftmost, __libcpp_verbose_abort_87ddb(c"%s".as_ptr(), c"sort.h:293: libc++ Hardening assertion __k != __leftmost failed: Would read out of bounds, does your comparator satisfy the strict-weak ordering requirement?\n".as_ptr()));
@@ -625,7 +622,7 @@ pub unsafe fn __insertion_sort_unguarded_a423(
                     break;
                 }
             } // No need for bounds check due to the assumption stated above.
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(j, t);
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(j, t);
         }
         i = i.add(1);
     }
@@ -793,8 +790,8 @@ pub unsafe fn __insertion_sort_incomplete_63a3(
 }
 
 pub unsafe fn __insertion_sort_incomplete_ae6f(
-    __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) -> bool {
     match rt::ptr_diff(__last, __first) {
@@ -854,18 +851,18 @@ pub unsafe fn __insertion_sort_incomplete_ae6f(
     let mut i = j.add(1);
     while i != __last {
         if RE2_Set_Compile_Lambda::call(__comp, i, j) {
-            rt::local!(t, pair<string, *mut Regexp>);
-            pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+            rt::local!(t, pair_string_Regexp_ptr);
+            pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
                 t,
-                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(i),
+                _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(i),
             );
             let _t = rt::guard(t);
             let mut k = j;
             j = i;
             loop {
-                pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+                pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
                     j,
-                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(k),
+                    _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(k),
                 );
                 j = k;
                 if !(j != __first
@@ -877,7 +874,7 @@ pub unsafe fn __insertion_sort_incomplete_ae6f(
                     break;
                 }
             }
-            pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(j, t);
+            pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(j, t);
             count = count.wrapping_add(1);
             if count == limit {
                 i = i.add(1);
@@ -1157,16 +1154,16 @@ pub unsafe fn __partition_with_equals_on_right_33e8(
 }
 
 pub unsafe fn __partition_with_equals_on_right_088e(
-    mut __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    mut __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
-) -> pair_pair_string_Regexp_ptr_ptr_bool {
+) -> pair<*mut pair_string_Regexp_ptr, bool> {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, pair<string, *mut Regexp>);
-    pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+    rt::local!(pivot, pair_string_Regexp_ptr);
+    pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(__first),
     );
     let _pivot = rt::guard(pivot);
     // Find the first element greater or equal to the pivot.  It will be always
@@ -1228,13 +1225,13 @@ pub unsafe fn __partition_with_equals_on_right_088e(
     // Move the pivot to its correct position.
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+        pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(pivot_pos),
         );
     }
-    pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(pivot_pos, pivot);
-    __Cr_make_pair_T_T_525_9be21::<*mut pair<string, *mut Regexp>, bool>(pivot_pos, already_partitioned)
+    pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(pivot_pos, pivot);
+    __Cr_make_pair_T_T_525_9be21::<*mut pair_string_Regexp_ptr, bool>(pivot_pos, already_partitioned)
 }
 
 pub unsafe fn __partition_with_equals_on_right_ede1(
@@ -1447,16 +1444,16 @@ pub unsafe fn __partition_with_equals_on_left_f42e(
 }
 
 pub unsafe fn __partition_with_equals_on_left_9382(
-    mut __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    mut __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
-) -> *mut pair<string, *mut Regexp> {
+) -> *mut pair_string_Regexp_ptr {
     let begin = __first; // used for bounds checking, those are not moved around
     let end = __last;
-    rt::local!(pivot, pair<string, *mut Regexp>);
-    pair::<string, *mut Regexp>::__Cr_ctor_T_4273f(
+    rt::local!(pivot, pair_string_Regexp_ptr);
+    pair_string_Regexp_ptr::__Cr_ctor_T_4273f(
         pivot,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(__first),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(__first),
     );
     let _pivot = rt::guard(pivot);
     if RE2_Set_Compile_Lambda::call(__comp, pivot, __last.sub(1)) {
@@ -1506,12 +1503,12 @@ pub unsafe fn __partition_with_equals_on_left_9382(
     }
     let pivot_pos = __first.sub(1);
     if begin != pivot_pos {
-        pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(
+        pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(
             begin,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair<string, *mut Regexp>>(pivot_pos),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<pair_string_Regexp_ptr>(pivot_pos),
         );
     }
-    pair::<string, *mut Regexp>::__Cr_op_assign_T_c1b97(pivot_pos, pivot);
+    pair_string_Regexp_ptr::__Cr_op_assign_T_c1b97(pivot_pos, pivot);
     __first
 }
 
@@ -1779,8 +1776,8 @@ pub unsafe fn __introsort_6d35(
 }
 
 pub unsafe fn __introsort_f787(
-    mut __first: *mut pair<string, *mut Regexp>,
-    mut __last: *mut pair<string, *mut Regexp>,
+    mut __first: *mut pair_string_Regexp_ptr,
+    mut __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
     mut __depth: isize,
     mut __leftmost: bool,
@@ -2209,8 +2206,8 @@ pub unsafe fn __sort_dispatch_57a7(
 
 #[inline]
 pub unsafe fn __sort_dispatch_0002(
-    __first: *mut pair<string, *mut Regexp>,
-    __last: *mut pair<string, *mut Regexp>,
+    __first: *mut pair_string_Regexp_ptr,
+    __last: *mut pair_string_Regexp_ptr,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
     // log(0) is undefined, so don't try computing the depth
@@ -2304,13 +2301,13 @@ pub unsafe fn __sort_impl_23eb(
 
 #[inline]
 pub unsafe fn __sort_impl_6d9f(
-    __first: __wrap_iter_pair_string_Regexp_ptr_ptr,
-    __last: __wrap_iter_pair_string_Regexp_ptr_ptr,
+    __first: __wrap_iter<*mut pair_string_Regexp_ptr>,
+    __last: __wrap_iter<*mut pair_string_Regexp_ptr>,
     __comp: *mut RE2_Set_Compile_Lambda,
 ) {
     __sort_dispatch_0002(
-        __Cr___unwrap_iter_T_62_94129::<*mut pair<string, *mut Regexp>>(__first),
-        __Cr___unwrap_iter_T_62_94129::<*mut pair<string, *mut Regexp>>(__last),
+        __Cr___unwrap_iter_T_62_94129::<*mut pair_string_Regexp_ptr>(__first),
+        __Cr___unwrap_iter_T_62_94129::<*mut pair_string_Regexp_ptr>(__last),
         __comp,
     );
 }
@@ -2370,8 +2367,8 @@ pub unsafe fn sort_d893(
 
 #[inline]
 pub unsafe fn sort_d392(
-    __first: __wrap_iter_pair_string_Regexp_ptr_ptr,
-    __last: __wrap_iter_pair_string_Regexp_ptr_ptr,
+    __first: __wrap_iter<*mut pair_string_Regexp_ptr>,
+    __last: __wrap_iter<*mut pair_string_Regexp_ptr>,
     mut __comp: RE2_Set_Compile_Lambda,
 ) {
     __sort_impl_6d9f(__first, __last, &raw mut __comp);

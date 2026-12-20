@@ -72,7 +72,7 @@ use crate::lib::__vector::vector::{
 use crate::lib::map::map_i32_V8InspectorSessionImpl_ptr;
 use crate::lib::set::set_i32;
 use crate::lib::stdexcept::__Cr___throw_out_of_range_i8_ptr_e8486;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     __Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, __Cr_tuple_39ed7, forward_as_tuple,
     tuple_Isolate_ptr_ref_f986, tuple_ValueNode_ptr_i32,
@@ -158,10 +158,8 @@ use crate::src::compiler::node::Node;
 use crate::src::compiler::processed_feedback::ProcessedFeedback;
 use crate::src::compiler::turboshaft::graph::Block;
 use crate::src::compiler::turboshaft::index::{Any, OpIndex, V};
-use crate::src::compiler::turboshaft::operations::{LoadOp, Simd128ReplaceLaneOp, VariableData};
-use crate::src::compiler::turboshaft::snapshot_table::{
-    SnapshotTableKey, turboshaft_SnapshotTableEntry_13633, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6,
-};
+use crate::src::compiler::turboshaft::operations::{LoadOp, Simd128ReplaceLaneOp};
+use crate::src::compiler::turboshaft::snapshot_table::{Variable, turboshaft_SnapshotTableKey_OpIndex_KeyData_dc0a6};
 use crate::src::compiler::turboshaft::wasm_load_elimination_reducer::{BaseData, WasmMemoryAddress};
 use crate::src::compiler::turboshaft::wasm_revec_reducer::PackNode;
 use crate::src::copies::lib::__utility::swap::swap_hash_NativeModule_ptr;
@@ -663,13 +661,10 @@ impl __unordered_map_equal_8086 {
     pub unsafe fn call_pair_0cf4_ref(
         self,
         __x: *const pair_0cf4,
-        __y: internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        __y: internal_Tagged_c3d49<EphemeronHashTable>,
     ) -> bool {
-        __Cr_equal_to_7c429::<internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        }
-        .__Cr_call_T_T_const_f55d7((*__x).first, __y)
+        __Cr_equal_to_7c429::<internal_Tagged_c3d49<EphemeronHashTable>> { _empty: 0, _of: std::marker::PhantomData }
+            .__Cr_call_T_T_const_f55d7((*__x).first, __y)
     }
 }
 
@@ -686,13 +681,10 @@ impl __unordered_map_equal_Tagged_Map_a5b8 {
     pub unsafe fn call_pair_const_Tagged_Map_7408_ref(
         self,
         __x: pair_const_Tagged_Map_7408,
-        __y: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __y: internal_Tagged_c3d49<Map>,
     ) -> bool {
-        __Cr_equal_to_7c429::<internal_Tagged_c3d49<Map, Tagged_HeapObject>> {
-            _empty: 0,
-            _of: std::marker::PhantomData,
-        }
-        .__Cr_call_T_T_const_f55d7(__x.first, __y)
+        __Cr_equal_to_7c429::<internal_Tagged_c3d49<Map>> { _empty: 0, _of: std::marker::PhantomData }
+            .__Cr_call_T_T_const_f55d7(__x.first, __y)
     }
 }
 
@@ -1000,7 +992,7 @@ impl unordered_map_dce0 {
     pub unsafe fn emplace_WasmCode_ptr_ref_UniqueArray_u8(
         this: *mut Self,
         __args: *mut *const WasmCode,
-        __args_2: *mut UniqueArray<u8, *mut u8>,
+        __args_2: *mut UniqueArray<u8>,
     ) -> pair_eabb {
         pair_eabb::__Cr_new_T_185_9f4a5(__hash_table_2a24::__emplace_unique_WasmCode_ptr_ref_UniqueArray_u8(
             &raw mut (*this).__table_,
@@ -1145,7 +1137,7 @@ impl unordered_map_i32_ScriptData {
     pub unsafe fn try_emplace_ca54(
         this: *mut Self,
         __k: *mut i32,
-        __args: *mut internal_Tagged_c3d49<Script, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<Script>,
         __args_3: *mut *mut Isolate,
         __args_4: *mut *mut AllocationTracker,
         __args_5: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -1184,15 +1176,15 @@ impl unordered_map_string_vector_Flag_ptr {
     pub unsafe fn __Cr_dtor_a5903(this: *mut Self) { __hash_table_101e::__Cr_dtor_5109c(&raw mut (*this).__table_); }
 
     #[inline]
-    pub unsafe fn erase_string_ref(this: *mut Self, __k: *const string) -> usize {
+    pub unsafe fn erase_string_ref(this: *mut Self, __k: *const basic_string<i8>) -> usize {
         __hash_table_101e::__Cr___erase_unique_string_string_ref_1941_62609(&raw mut (*this).__table_, __k)
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_38866(this: *mut Self, __k: *mut string) -> *mut vector_Flag_ptr {
+    pub unsafe fn __Cr_op_index_string_ref_38866(this: *mut Self, __k: *mut basic_string<i8>) -> *mut vector_Flag_ptr {
         &raw mut (*__hash_table_101e::__emplace_unique_ea0f(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first
@@ -1392,7 +1384,7 @@ impl unordered_map_5a3f {
     #[inline]
     pub unsafe fn emplace_4364(
         this: *mut Self,
-        __args: *mut internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        __args: *mut internal_Tagged_c3d49<EphemeronHashTable>,
         __args_2: *mut flat_hash_set_i32_Hash_i32_e113,
     ) -> pair_4701 {
         pair_4701::__Cr_new_T_185_9f4a5(__hash_table_070f::__emplace_unique_6ca3(
@@ -1408,7 +1400,7 @@ impl unordered_map_5a3f {
     #[inline]
     pub unsafe fn find_Tagged_EphemeronHashTable_ref(
         this: *mut Self,
-        __k: *const internal_Tagged_c3d49<EphemeronHashTable, Tagged_HeapObject>,
+        __k: *const internal_Tagged_c3d49<EphemeronHashTable>,
     ) -> __hash_map_iterator<__hash_iterator_7535> {
         __hash_map_iterator::<__hash_iterator_7535>::new_T(__hash_table_070f::find_Tagged_EphemeronHashTable(
             &raw mut (*this).__table_,
@@ -1546,7 +1538,7 @@ impl unordered_map_String16_4913 {
     pub unsafe fn __Cr_op_index_String16_ref_e2d8a(
         this: *mut Self,
         __k: *const String16,
-    ) -> *mut shared_ptr<V8DebuggerScript, *mut V8DebuggerScript> {
+    ) -> *mut shared_ptr<V8DebuggerScript> {
         &raw mut (*__hash_table_64e0::__emplace_unique_0ace(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
@@ -1558,12 +1550,9 @@ impl unordered_map_String16_4913 {
         .second
     }
 
-    pub unsafe fn at_String16_ref(
-        this: *mut Self,
-        __k: *const String16,
-    ) -> *mut shared_ptr<V8DebuggerScript, *mut V8DebuggerScript> {
+    pub unsafe fn at_String16_ref(this: *mut Self, __k: *const String16) -> *mut shared_ptr<V8DebuggerScript> {
         let i = Self::find_String16_ref(this, __k);
-        if __Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript, *mut V8DebuggerScript>>(i, Self::end(this)) {
+        if __Cr_op_eq_T_T_95895::<String16, shared_ptr<V8DebuggerScript>>(i, Self::end(this)) {
             __Cr___throw_out_of_range_i8_ptr_e8486(c"unordered_map::at: key not found".as_ptr());
         }
         &raw mut (*i.op_arrow()).second
@@ -1658,7 +1647,7 @@ impl unordered_map_i32_shared_ptr_WasmWrapperHandle {
     pub unsafe fn emplace_i32_ref_c3aa(
         this: *mut Self,
         __args: *mut i32,
-        __args_2: *mut shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>,
+        __args_2: *mut shared_ptr<WasmWrapperHandle>,
     ) -> pair_56cd {
         pair_56cd::__Cr_new_T_185_9f4a5(__hash_table_88c8::__emplace_unique_i32_ref_6937(
             &raw mut (*this).__table_,
@@ -2088,7 +2077,7 @@ impl unordered_map_Tagged_Map_b899 {
     #[inline]
     pub unsafe fn find_Tagged_Map_ref(
         this: *mut Self,
-        __k: *const internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        __k: *const internal_Tagged_c3d49<Map>,
     ) -> __hash_map_iterator<__hash_iterator_d6f5> {
         __hash_map_iterator::<__hash_iterator_d6f5>::new_T(__hash_table_bda6::find_Tagged_Map(
             &raw mut (*this).__table_,
@@ -2117,7 +2106,7 @@ impl unordered_map_i32_weak_ptr_AsyncStackTrace {
     pub unsafe fn emplace_i32_ref_df01(
         this: *mut Self,
         __args: *mut i32,
-        __args_2: *mut shared_ptr<AsyncStackTrace, *mut AsyncStackTrace>,
+        __args_2: *mut shared_ptr<AsyncStackTrace>,
     ) -> pair_4263 {
         pair_4263::__Cr_new_T_185_9f4a5(__hash_table_5fe5::__emplace_unique_i32_ref_7b86(
             &raw mut (*this).__table_,
@@ -2167,7 +2156,7 @@ impl unordered_map_string_i32 {
     #[inline]
     pub unsafe fn emplace_string_ref_Builtin_ref(
         this: *mut Self,
-        __args: *mut string,
+        __args: *mut basic_string<i8>,
         __args_2: *mut Builtin,
     ) -> pair_aed1 {
         pair_aed1::__Cr_new_T_185_9f4a5(__hash_table_1c7b::__emplace_unique_string_ref_Builtin_ref(
@@ -2177,11 +2166,11 @@ impl unordered_map_string_i32 {
         ))
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_53ee8(this: *mut Self, __k: *mut string) -> *mut i32 {
+    pub unsafe fn __Cr_op_index_string_ref_53ee8(this: *mut Self, __k: *mut basic_string<i8>) -> *mut i32 {
         &raw mut (*__hash_table_1c7b::__emplace_unique_0c7d(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first
@@ -2507,7 +2496,7 @@ impl unordered_map_b4ef {
     pub unsafe fn emplace_2067(
         this: *mut Self,
         __args: *mut V8Debugger_CachedStackFrameKey,
-        __args_2: *mut shared_ptr<StackFrame, *mut StackFrame>,
+        __args_2: *mut shared_ptr<StackFrame>,
     ) -> pair_ea53 {
         pair_ea53::__Cr_new_T_185_9f4a5(__hash_table_1af9::__emplace_unique_129b(
             &raw mut (*this).__table_,
@@ -3209,10 +3198,7 @@ impl unordered_map_const_DeoptFrame_ptr_i32 {
 }
 
 impl unordered_map_i32_Tagged_ScopeInfo {
-    pub unsafe fn __Cr_op_index_i32_ref_34e38(
-        this: *mut Self,
-        __k: *mut i32,
-    ) -> *mut internal_Tagged_c3d49<ScopeInfo, Tagged_HeapObject> {
+    pub unsafe fn __Cr_op_index_i32_ref_34e38(this: *mut Self, __k: *mut i32) -> *mut internal_Tagged_c3d49<ScopeInfo> {
         &raw mut (*__hash_table_f5f8::__emplace_unique_177b(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
@@ -3243,10 +3229,7 @@ impl unordered_map_i32_a718 {
 }
 
 impl unordered_map_i32_Variable_3ca3 {
-    pub unsafe fn __Cr_op_index_i32_ref_55c39(
-        this: *mut Self,
-        __k: *mut i32,
-    ) -> *mut SnapshotTableKey<OpIndex, VariableData, turboshaft_SnapshotTableEntry_13633<OpIndex, VariableData>> {
+    pub unsafe fn __Cr_op_index_i32_ref_55c39(this: *mut Self, __k: *mut i32) -> *mut Variable {
         &raw mut (*__hash_table_ab3d::__emplace_unique_c4af(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
@@ -3274,11 +3257,11 @@ impl unordered_map_pair_i32_i32_i32_f161 {
 }
 
 impl unordered_map_string_InstanceType {
-    pub unsafe fn __Cr_op_index_string_ref_5a87e(this: *mut Self, __k: *mut string) -> *mut InstanceType {
+    pub unsafe fn __Cr_op_index_string_ref_5a87e(this: *mut Self, __k: *mut basic_string<i8>) -> *mut InstanceType {
         &raw mut (*__hash_table_4b22::__emplace_unique_729d(
             &raw mut (*this).__table_,
             piecewise_construct_.p(),
-            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+            &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
             &mut forward_as_tuple(),
         )
         .first

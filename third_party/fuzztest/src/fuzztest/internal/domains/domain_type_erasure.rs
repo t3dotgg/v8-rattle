@@ -20,12 +20,13 @@ use crate::experimental::fuzztests::modules_fuzztest::{
 };
 use crate::imports::ctor_i8_ptr_i32;
 use crate::lib::__memory::unique_ptr::{
-    __Cr_unique_ptr_1444_61444, __Cr_unique_ptr_25a5_c25a5, __Cr_unique_ptr_514d_e514d, __Cr_unique_ptr_9782_d9782,
-    __Cr_unique_ptr_a4bc_da4bc, unique_ptr_01d6, unique_ptr_0581, unique_ptr_0752, unique_ptr_1713, unique_ptr_180b,
-    unique_ptr_2046, unique_ptr_3101, unique_ptr_33cd, unique_ptr_3e3f, unique_ptr_3fe1, unique_ptr_40e9,
-    unique_ptr_426e, unique_ptr_453f, unique_ptr_45b0, unique_ptr_4808, unique_ptr_7c03, unique_ptr_886b,
-    unique_ptr_9035, unique_ptr_9095, unique_ptr_9415, unique_ptr_9761, unique_ptr_999e, unique_ptr_9cbd,
-    unique_ptr_9fa7, unique_ptr_TypedDomainConcept_ArrayType, unique_ptr_TypedDomainConcept_EdgeSpec,
+    __Cr_default_delete_b7b17, __Cr_unique_ptr_1444_61444, __Cr_unique_ptr_25a5_c25a5, __Cr_unique_ptr_3dab3,
+    __Cr_unique_ptr_514d_e514d, __Cr_unique_ptr_9782_d9782, __Cr_unique_ptr_a4bc_da4bc, unique_ptr_01d6,
+    unique_ptr_0581, unique_ptr_0752, unique_ptr_1713, unique_ptr_180b, unique_ptr_2046, unique_ptr_3101,
+    unique_ptr_33cd, unique_ptr_3e3f, unique_ptr_3fe1, unique_ptr_40e9, unique_ptr_426e, unique_ptr_453f,
+    unique_ptr_45b0, unique_ptr_4808, unique_ptr_7c03, unique_ptr_886b, unique_ptr_9035, unique_ptr_9095,
+    unique_ptr_9415, unique_ptr_9761, unique_ptr_999e, unique_ptr_9cbd, unique_ptr_9fa7,
+    unique_ptr_TypedDomainConcept_ArrayType, unique_ptr_TypedDomainConcept_EdgeSpec,
     unique_ptr_TypedDomainConcept_FieldType, unique_ptr_TypedDomainConcept_Flags,
     unique_ptr_TypedDomainConcept_Float32, unique_ptr_TypedDomainConcept_FunctionType,
     unique_ptr_TypedDomainConcept_FuzzBinopOp, unique_ptr_TypedDomainConcept_Module,
@@ -53,32 +54,30 @@ use crate::lib::__optional::optional::{
     __optional_move_base_68d2, __optional_move_base_6a5a, __optional_move_base_6f27, __optional_move_base_6f69,
     __optional_move_base_7014, __optional_move_base_712c, __optional_move_base_8618, __optional_move_base_8706,
     __optional_move_base_97d7, __optional_move_base_ASTNode_0, __optional_move_base_CopyableAny_0,
-    __optional_move_base_a115, __optional_move_base_a606, __optional_move_base_a676, __optional_move_base_b5c6,
-    __optional_move_base_ba1d, __optional_move_base_c03d, __optional_move_base_c725, __optional_move_base_d603,
-    __optional_move_base_df00, __optional_move_base_df65, __optional_move_base_e052, __optional_move_base_e6bd,
-    __optional_move_base_e903, __optional_move_base_ea11, __optional_move_base_ef52,
+    __optional_move_base_a115, __optional_move_base_a606, __optional_move_base_a676, __optional_move_base_a7a2,
+    __optional_move_base_b5c6, __optional_move_base_ba1d, __optional_move_base_c03d, __optional_move_base_c725,
+    __optional_move_base_d603, __optional_move_base_df00, __optional_move_base_df65, __optional_move_base_e052,
+    __optional_move_base_e6bd, __optional_move_base_e903, __optional_move_base_ea11, __optional_move_base_ef52,
     __optional_move_base_list_CopyableAny_0, __optional_move_base_list_ElementOfImplCorpusType_0,
     __optional_move_base_list_i32_0, __optional_move_base_list_tuple_i8_0,
-    __optional_move_base_list_tuple_string_CopyableAny_0, __optional_move_base_string_0,
+    __optional_move_base_list_tuple_string_CopyableAny_0, __optional_move_base_tuple_CopyableAny_CopyableAny_0,
     __optional_move_base_tuple_array_i32_4_1, __optional_move_base_tuple_i32_i32_tuple_i32_1,
     __optional_move_base_tuple_i32_i32_vector_u8_0, __optional_move_base_tuple_i32_i32_vector_u8_bool_0,
     __optional_move_base_tuple_list_i32_list_i32_0, __optional_move_base_tuple_string_CopyableAny_0,
     __optional_move_base_tuple_string_string_0, __optional_move_base_tuple_vector_i32_i32_0,
     __optional_move_base_vector_Edge_0, __optional_move_base_vector_i32_0, __optional_move_base_vector_u16_0,
     __optional_move_base_vector_u8_0, optional_2a9b, optional_581d, optional_59f0, optional_720b, optional_a48c,
-    optional_a58a, optional_array_i32_4, optional_array_u8_16, optional_c6bf, optional_de5d, optional_f4fa,
-    optional_tuple_CopyableAny, optional_tuple_CopyableAny_CopyableAny, optional_tuple_ElementOfImplCorpusType,
-    optional_tuple_bool, optional_tuple_f64, optional_tuple_i32, optional_tuple_i8, optional_tuple_list_CopyableAny,
-    optional_tuple_string, optional_tuple_tuple_CopyableAny, optional_tuple_u32,
-    optional_tuple_u8_ElementOfImplCorpusType, optional_tuple_variant_Flag_Flag,
+    optional_array_i32_4, optional_array_u8_16, optional_c6bf, optional_de5d, optional_f4fa, optional_string,
+    optional_tuple_CopyableAny, optional_tuple_ElementOfImplCorpusType, optional_tuple_bool, optional_tuple_f64,
+    optional_tuple_i32, optional_tuple_i8, optional_tuple_list_CopyableAny, optional_tuple_string,
+    optional_tuple_tuple_CopyableAny, optional_tuple_u32, optional_tuple_variant_Flag_Flag,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::pair;
+use crate::lib::__utility::pair::pair_const_string_Value;
 use crate::lib::__vector::vector::{
     __Cr_vector_Edge_d92ad, __Cr_vector_Value_e452e, vector_BigO, vector_DriverActionSpec, vector_EdgeSpec,
-    vector_FieldType, vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree, vector_JsType, vector_Module,
-    vector_Nullability, vector_RecursionGroup, vector_SourceModuleSpec, vector_StmtSpec, vector_SubType,
-    vector_ValType, vector_ValueType, vector_i32, vector_i8, vector_u16, vector_vector_u16, vector_vector_u8,
+    vector_FieldType, vector_FuzzBinopOp, vector_JsType, vector_Module, vector_RecursionGroup, vector_SourceModuleSpec,
+    vector_StmtSpec, vector_SubType, vector_ValType, vector_i32, vector_u16,
 };
 use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::array::__Cr_array_b7f31;
@@ -90,27 +89,28 @@ use crate::lib::list::{
 };
 use crate::lib::map::map_string_Value;
 use crate::lib::set::set_i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::FunctionRef;
+use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_60d35;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_format::FormatRawSink;
 use crate::lib::tuple::{
-    __Cr_tuple_273e7, __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf,
-    tuple_5bd2, tuple_7018, tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny,
-    tuple_CopyableAny_7dda, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df,
+    __Cr_tuple_39ed7, tuple_1705, tuple_225c, tuple_292b, tuple_4b37, tuple_59c5, tuple_5abf, tuple_5bd2, tuple_7018,
+    tuple_7caf, tuple_8356, tuple_8723, tuple_ASTNode_CopyableAny_CopyableAny, tuple_CopyableAny_7dda,
+    tuple_CopyableAny_CopyableAny, tuple_CopyableAny_aefe, tuple_ElementOfImplCorpusType_u8, tuple_WasmOpcode_25df,
     tuple_WasmOpcode_7741, tuple_WasmOpcode_913c, tuple_WasmOpcode_Float32, tuple_WasmOpcode_Float32_Float32,
     tuple_WasmOpcode_ca5a, tuple_array_Simd128_4_a123, tuple_array_i32_4, tuple_b38f, tuple_c20e, tuple_cefd,
     tuple_d73d, tuple_f893, tuple_fff1, tuple_i32_i32_tuple_i32, tuple_i32_i32_vector_u8, tuple_i32_i32_vector_u8_bool,
     tuple_list_i32_list_i32, tuple_set_i32_set_i32, tuple_string_CopyableAny, tuple_string_Flags_vector_u16,
-    tuple_string_Flags_vector_u8, tuple_string_string, tuple_vector_i32_i32,
+    tuple_string_Flags_vector_u8, tuple_string_string, tuple_u8_ElementOfImplCorpusType, tuple_vector_i32_i32,
 };
 use crate::lib::variant::{
     variant_00fe, variant_37e9, variant_CopyableAny_dc04, variant_CopyableAny_f486,
-    variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT, variant_FunctionType_a37b, variant_GenericKind_u32,
-    variant_d3fa, variant_e1d0, variant_ede0, variant_i8_ElementOfImplCorpusType,
+    variant_ElementOfImplCorpusType_i32, variant_ElementOfImplCorpusType_u32, variant_ExitCodeT_SignalT,
+    variant_FunctionType_a37b, variant_GenericKind_u32, variant_d3fa, variant_e1d0, variant_ede0,
+    variant_i8_ElementOfImplCorpusType,
 };
 use crate::opaque::SharedFlagTag;
 use crate::src::base::flags::Flags;
@@ -204,7 +204,6 @@ use crate::test_::unittests::copies::lib::__utility::in_place::{
     in_place_type_vector_Value, in_place_type_vector_i32, in_place_type_vector_u16, in_place_type_vector_u8,
 };
 use crate::test_::unittests::copies::lib::list::list_24c3;
-use crate::test_::unittests::copies::lib::tuple::__tuple_impl_d752;
 use crate::test_::unittests::copies::lib::variant::{variant_09ab, variant_1f78, variant_NumType_RefType};
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::internal::statusor_internal::StatusOrData_u8;
 use crate::test_::unittests::copies::third_party::abseil_cpp::absl::status::statusor::StatusOr_068a;
@@ -218,32 +217,13 @@ use crate::test_::unittests::wasm::type_canonicalization_fuzztest::{
     ArrayType, FieldType, FunctionType, Module, NumType, RecursionGroup, RefType, StructType, SubType, ValType,
 };
 use crate::third_party::abseil_cpp::absl::status::internal::statusor_internal::{
-    OperatorBase, OperatorBase_4498, OperatorBase_array_i32_4, OperatorBase_array_u8_16, OperatorBase_f7c8,
-    OperatorBase_tuple_CopyableAny_CopyableAny, OperatorBase_tuple_tuple_CopyableAny,
-    OperatorBase_tuple_u8_ElementOfImplCorpusType,
+    OperatorBase, OperatorBase_array_i32_4, OperatorBase_array_u8_16, OperatorBase_f7c8, OperatorBase_tuple_string,
+    OperatorBase_tuple_tuple_CopyableAny,
 };
 use crate::third_party::abseil_cpp::absl::status::status::Status;
 use crate::third_party::abseil_cpp::absl::status::statusor::{
-    StatusOr, StatusOr_00e4, StatusOr_02d2, StatusOr_103a, StatusOr_149d, StatusOr_14a7, StatusOr_1a1c, StatusOr_2655,
-    StatusOr_3308, StatusOr_3c9e, StatusOr_3fb6, StatusOr_4693, StatusOr_47b1, StatusOr_4c5d, StatusOr_4d45,
-    StatusOr_4dbb, StatusOr_4eef, StatusOr_5ea9, StatusOr_5edc, StatusOr_5ffb, StatusOr_66a2, StatusOr_6a39,
-    StatusOr_6dbf, StatusOr_6f44, StatusOr_6ff8, StatusOr_7747, StatusOr_7880, StatusOr_81aa, StatusOr_84ae,
-    StatusOr_8702, StatusOr_99e3, StatusOr_ASTNode, StatusOr_CopyableAny, StatusOr_ElementOfImplCorpusType,
-    StatusOr_TimeBudgetType, StatusOr_abb4, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bae4, StatusOr_bba2,
-    StatusOr_bd8f, StatusOr_bec1, StatusOr_bool, StatusOr_c1d8, StatusOr_c69a, StatusOr_cd92, StatusOr_d821,
-    StatusOr_dac1, StatusOr_ddc9, StatusOr_e147, StatusOr_e301, StatusOr_e584, StatusOr_f401, StatusOr_f579,
-    StatusOr_f64, StatusOr_fbb2, StatusOr_feb7, StatusOr_i8, StatusOr_list_CopyableAny,
-    StatusOr_list_ElementOfImplCorpusType, StatusOr_list_i32, StatusOr_list_tuple_i8,
-    StatusOr_list_tuple_string_CopyableAny, StatusOr_string, StatusOr_tuple_CopyableAny,
-    StatusOr_tuple_CopyableAny_CopyableAny, StatusOr_tuple_ElementOfImplCorpusType,
-    StatusOr_tuple_ElementOfImplCorpusType_u8, StatusOr_tuple_array_i32_4, StatusOr_tuple_bool, StatusOr_tuple_f64,
-    StatusOr_tuple_i32, StatusOr_tuple_i32_i32_tuple_i32, StatusOr_tuple_i32_i32_vector_u8,
-    StatusOr_tuple_i32_i32_vector_u8_bool, StatusOr_tuple_i8, StatusOr_tuple_list_CopyableAny,
-    StatusOr_tuple_list_i32_list_i32, StatusOr_tuple_string, StatusOr_tuple_string_CopyableAny,
-    StatusOr_tuple_string_string, StatusOr_tuple_tuple_CopyableAny, StatusOr_tuple_u32,
-    StatusOr_tuple_u8_ElementOfImplCorpusType, StatusOr_tuple_variant_Flag_Flag, StatusOr_tuple_vector_i32_i32,
-    StatusOr_u16, StatusOr_u32, StatusOr_variant_Flag_Flag, StatusOr_vector_Edge, StatusOr_vector_i32,
-    StatusOr_vector_u16, StatusOr_vector_u8,
+    StatusOr, StatusOr_5edc, StatusOr_array_i32_4, StatusOr_array_u8_16, StatusOr_bool, StatusOr_i8,
+    StatusOr_tuple_bool, StatusOr_tuple_i8, StatusOr_tuple_string, StatusOr_tuple_tuple_CopyableAny,
 };
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     DomainBuilder_IndirectDomain_Value, DomainBuilder_OwningDomain_Value,
@@ -267,13 +247,13 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::arbitrary_im
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::bit_flag_combination_of_impl::BitFlagCombinationOfImpl_Flag;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::container_of_impl::{
-    AssociativeContainerOfImpl_map_string_Value_0029, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32,
-    ContainerOfImplBase_0466, ContainerOfImplBase_128c, ContainerOfImplBase_1892, ContainerOfImplBase_1da4,
-    ContainerOfImplBase_2a4c, ContainerOfImplBase_3040, ContainerOfImplBase_3ae1, ContainerOfImplBase_4c38,
-    ContainerOfImplBase_4c63, ContainerOfImplBase_69ee, ContainerOfImplBase_72c1, ContainerOfImplBase_7eda,
-    ContainerOfImplBase_7ef9, ContainerOfImplBase_806d, ContainerOfImplBase_80f1, ContainerOfImplBase_89a0,
-    ContainerOfImplBase_911b, ContainerOfImplBase_9389, ContainerOfImplBase_c3e7, ContainerOfImplBase_d0f4,
-    ContainerOfImplBase_d4a7, ContainerOfImplBase_db18, ContainerOfImplBase_eb73, SequenceContainerOfImplBase_03ff,
+    AssociativeContainerOfImpl, AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, ContainerOfImplBase_0466,
+    ContainerOfImplBase_128c, ContainerOfImplBase_1892, ContainerOfImplBase_1da4, ContainerOfImplBase_2a4c,
+    ContainerOfImplBase_3040, ContainerOfImplBase_3ae1, ContainerOfImplBase_4c38, ContainerOfImplBase_4c63,
+    ContainerOfImplBase_69ee, ContainerOfImplBase_72c1, ContainerOfImplBase_7eda, ContainerOfImplBase_7ef9,
+    ContainerOfImplBase_806d, ContainerOfImplBase_80f1, ContainerOfImplBase_89a0, ContainerOfImplBase_911b,
+    ContainerOfImplBase_9389, ContainerOfImplBase_c3e7, ContainerOfImplBase_d0f4, ContainerOfImplBase_d4a7,
+    ContainerOfImplBase_db18, ContainerOfImplBase_eb73, SequenceContainerOfImplBase_03ff,
     SequenceContainerOfImplBase_311b, SequenceContainerOfImplBase_3606, SequenceContainerOfImplBase_3e66,
     SequenceContainerOfImplBase_4045, SequenceContainerOfImplBase_4cf3, SequenceContainerOfImplBase_4f32,
     SequenceContainerOfImplBase_5552, SequenceContainerOfImplBase_727b, SequenceContainerOfImplBase_8242,
@@ -324,7 +304,7 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::domain_base:
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::{
     ElementOfImpl, ElementOfImpl_SharedFlag,
 };
-use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::{FilterImpl, FilterImpl_Flags};
+use crate::third_party::fuzztest::src::fuzztest::internal::domains::filter_impl::FilterImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_grammar_impl::{ASTNode, InGrammarImpl_PatternNode};
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_range_impl::InRangeImpl;
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::in_regexp_impl::InRegexpImpl;
@@ -343,16 +323,12 @@ use crate::third_party::fuzztest::src::fuzztest::internal::domains::one_of_impl:
     OneOfImpl_a0e3, OneOfImpl_bebd,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::traversal_context::{
-    InitTraversalContext, InitTraversalContext_45de, InitTraversalContext_5a64,
-    InitTraversalContext_ElementOfImpl_DefaultExportKind, InitTraversalContext_ElementOfImpl_DriverActionKind,
-    InitTraversalContext_ElementOfImpl_EdgeKind, InitTraversalContext_ElementOfImpl_GenericKind,
-    InitTraversalContext_ElementOfImpl_Nullability, InitTraversalContext_ElementOfImpl_OpKind,
-    InitTraversalContext_ElementOfImpl_ThenSettleKind, InitTraversalContext_ElementOfImpl_Value,
-    InitTraversalContext_ElementOfImpl_ValueType, InitTraversalContext_ElementOfImpl_WasmOpcode,
+    InitTraversalContext, InitTraversalContext_5a64, InitTraversalContext_ElementOfImpl_DefaultExportKind,
+    InitTraversalContext_ElementOfImpl_DriverActionKind, InitTraversalContext_ElementOfImpl_EdgeKind,
+    InitTraversalContext_ElementOfImpl_GenericKind, InitTraversalContext_ElementOfImpl_OpKind,
+    InitTraversalContext_ElementOfImpl_ThenSettleKind, InitTraversalContext_ElementOfImpl_WasmOpcode,
     InitTraversalContext_ElementOfImpl_WrapperKind, InitTraversalContext_ElementOfImpl_bool,
-    InitTraversalContext_ElementOfImpl_i32, InitTraversalContext_ElementOfImpl_i8,
-    InitTraversalContext_ElementOfImpl_u32, InitTraversalContext_ElementOfImpl_vector_u16,
-    InitTraversalContext_ElementOfImpl_vector_u8,
+    InitTraversalContext_ElementOfImpl_u32, InitTraversalContext_FilterImpl_Flags, InitTraversalContext_c7b9,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::variant_of_impl::{
     VariantOfImpl_53a7, VariantOfImpl_8c94, VariantOfImpl_fd79,
@@ -414,7 +390,7 @@ pub struct UntypedDomainConcept_vtable {
     pub UntypedClone: unsafe fn(*const UntypedDomainConcept) -> unique_ptr_UntypedDomainConcept,
     pub UntypedInit: unsafe fn(*mut CopyableAny, *mut UntypedDomainConcept, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut UntypedDomainConcept,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -448,7 +424,7 @@ pub struct UntypedDomainConcept_vtable {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
 }
 
@@ -509,13 +485,18 @@ pub struct TypedDomainConcept<ValueType> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TypedDomainConcept_vtable<ValueType, T, U, V> {
+pub struct TypedDomainConcept_vtable<
+    ValueType,
+    T = __Cr_unique_ptr_3dab3<TypedDomainConcept<ValueType>, __Cr_default_delete_b7b17<TypedDomainConcept<ValueType>>>,
+    U = unsafe fn(*mut TypedDomainConcept<ValueType>, BitGenRef) -> ValueType,
+    V = unsafe fn(*const TypedDomainConcept<ValueType>, *const CopyableAny) -> ValueType,
+> {
     pub destroy: unsafe fn(*mut TypedDomainConcept<ValueType>),
     pub delete: unsafe fn(*mut TypedDomainConcept<ValueType>),
     pub UntypedClone: unsafe fn(*const TypedDomainConcept<ValueType>) -> unique_ptr_UntypedDomainConcept,
     pub UntypedInit: unsafe fn(*mut CopyableAny, *mut TypedDomainConcept<ValueType>, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut TypedDomainConcept<ValueType>,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -551,7 +532,7 @@ pub struct TypedDomainConcept_vtable<ValueType, T, U, V> {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone: unsafe fn(*const TypedDomainConcept<ValueType>) -> T,
     pub TypedGetRandomValue: U,
@@ -645,18 +626,16 @@ impl TypedDomainConcept<Value> {
     }
 }
 
-pub type TypedDomainConcept_bool_vtable = TypedDomainConcept_vtable<
-    bool,
-    unique_ptr_TypedDomainConcept_bool,
-    unsafe fn(*mut TypedDomainConcept<bool>, BitGenRef) -> bool,
-    unsafe fn(*const TypedDomainConcept<bool>, *const CopyableAny) -> bool,
->;
-
-pub static TypedDomainConcept_bool_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_bool_vtable>,)> =
+pub static TypedDomainConcept_bool_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<bool>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_bool_vtable {
+        slots: TypedDomainConcept_vtable::<
+            bool,
+            unique_ptr_TypedDomainConcept_bool,
+            unsafe fn(*mut TypedDomainConcept<bool>, BitGenRef) -> bool,
+            unsafe fn(*const TypedDomainConcept<bool>, *const CopyableAny) -> bool,
+        > {
             destroy: TypedDomainConcept::<bool>::internal_dtor_1560d,
             delete: |p0| unsafe {
                 TypedDomainConcept::<bool>::internal_dtor_1560d(p0);
@@ -731,7 +710,7 @@ impl TypedDomainConcept<bool> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_896e7(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<bool>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_bool_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<bool>)).TypedClone)(this)).0,
         )
     }
 
@@ -753,7 +732,7 @@ impl TypedDomainConcept<bool> {
     ) {
         *ret = MoveOnlyAny::new_bool_bool(
             in_place_type_bool,
-            ((**(this as *const *const TypedDomainConcept_bool_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<bool>)).TypedGetValue)(this, v),
         );
     }
 
@@ -773,18 +752,16 @@ impl TypedDomainConcept<bool> {
     }
 }
 
-pub type TypedDomainConcept_i8_vtable = TypedDomainConcept_vtable<
-    i8,
-    unique_ptr_TypedDomainConcept_i8,
-    unsafe fn(*mut TypedDomainConcept<i8>, BitGenRef) -> i8,
-    unsafe fn(*const TypedDomainConcept<i8>, *const CopyableAny) -> i8,
->;
-
-pub static TypedDomainConcept_i8_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_i8_vtable>,)> =
+pub static TypedDomainConcept_i8_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<i8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_i8_vtable {
+        slots: TypedDomainConcept_vtable::<
+            i8,
+            unique_ptr_TypedDomainConcept_i8,
+            unsafe fn(*mut TypedDomainConcept<i8>, BitGenRef) -> i8,
+            unsafe fn(*const TypedDomainConcept<i8>, *const CopyableAny) -> i8,
+        > {
             destroy: TypedDomainConcept::<i8>::internal_dtor_c77c9,
             delete: |p0| unsafe {
                 TypedDomainConcept::<i8>::internal_dtor_c77c9(p0);
@@ -837,7 +814,7 @@ impl TypedDomainConcept<i8> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_4f627(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<i8>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_i8_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<i8>)).TypedClone)(this)).0,
         )
     }
 
@@ -849,23 +826,21 @@ impl TypedDomainConcept<i8> {
     ) {
         *ret = MoveOnlyAny::new_i8_i8(
             in_place_type_i8,
-            ((**(this as *const *const TypedDomainConcept_i8_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<i8>)).TypedGetValue)(this, v),
         );
     }
 }
 
-pub type TypedDomainConcept_f64_vtable = TypedDomainConcept_vtable<
-    f64,
-    unique_ptr_TypedDomainConcept_f64,
-    unsafe fn(*mut TypedDomainConcept<f64>, BitGenRef) -> f64,
-    unsafe fn(*const TypedDomainConcept<f64>, *const CopyableAny) -> f64,
->;
-
-pub static TypedDomainConcept_f64_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_f64_vtable>,)> =
+pub static TypedDomainConcept_f64_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<f64>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_f64_vtable {
+        slots: TypedDomainConcept_vtable::<
+            f64,
+            unique_ptr_TypedDomainConcept_f64,
+            unsafe fn(*mut TypedDomainConcept<f64>, BitGenRef) -> f64,
+            unsafe fn(*const TypedDomainConcept<f64>, *const CopyableAny) -> f64,
+        > {
             destroy: TypedDomainConcept::<f64>::internal_dtor_4822d,
             delete: |p0| unsafe {
                 TypedDomainConcept::<f64>::internal_dtor_4822d(p0);
@@ -941,18 +916,16 @@ impl TypedDomainConcept<f64> {
     }
 }
 
-pub type TypedDomainConcept_i32_vtable = TypedDomainConcept_vtable<
-    i32,
-    unique_ptr_TypedDomainConcept_i32,
-    unsafe fn(*mut TypedDomainConcept<i32>, BitGenRef) -> i32,
-    unsafe fn(*const TypedDomainConcept<i32>, *const CopyableAny) -> i32,
->;
-
-pub static TypedDomainConcept_i32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_i32_vtable>,)> =
+pub static TypedDomainConcept_i32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<i32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_i32_vtable {
+        slots: TypedDomainConcept_vtable::<
+            i32,
+            unique_ptr_TypedDomainConcept_i32,
+            unsafe fn(*mut TypedDomainConcept<i32>, BitGenRef) -> i32,
+            unsafe fn(*const TypedDomainConcept<i32>, *const CopyableAny) -> i32,
+        > {
             destroy: TypedDomainConcept::<i32>::internal_dtor_220d8,
             delete: |p0| unsafe {
                 TypedDomainConcept::<i32>::internal_dtor_220d8(p0);
@@ -1027,14 +1000,19 @@ impl TypedDomainConcept<i32> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_56e23(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<i32>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_i32_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<i32>)).TypedClone)(this)).0,
         )
     }
 
     #[inline]
     pub unsafe fn internal_UntypedClone_const_c3aba(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::new_444f(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_Flag_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<
+                Flag,
+                unique_ptr_TypedDomainConcept_Flag,
+            >))
+                .TypedClone)(this))
+            .0,
         )
     }
 
@@ -1046,7 +1024,7 @@ impl TypedDomainConcept<i32> {
     ) {
         *ret = MoveOnlyAny::new_i32_i32(
             in_place_type_i32,
-            ((**(this as *const *const TypedDomainConcept_i32_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<i32>)).TypedGetValue)(this, v),
         );
     }
 
@@ -1058,19 +1036,15 @@ impl TypedDomainConcept<i32> {
     ) {
         *ret = MoveOnlyAny::new_Flag_Flag(
             in_place_type_Flag,
-            ((**(this as *const *const TypedDomainConcept_Flag_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<Flag, unique_ptr_TypedDomainConcept_Flag>))
+                .TypedGetValue)(this, v),
         );
     }
 }
 
 pub type TypedDomainConcept_array_i32_4 = TypedDomainConcept<__Cr_array_b7f31<i32, 4>>;
 
-pub type TypedDomainConcept_array_i32_4_vtable = TypedDomainConcept_vtable<
-    __Cr_array_b7f31<i32, 4>,
-    unique_ptr_TypedDomainConcept_array_i32_4,
-    unsafe fn(*mut TypedDomainConcept_array_i32_4, BitGenRef) -> __Cr_array_b7f31<i32, 4>,
-    unsafe fn(*const TypedDomainConcept_array_i32_4, *const CopyableAny) -> __Cr_array_b7f31<i32, 4>,
->;
+pub type TypedDomainConcept_array_i32_4_vtable = TypedDomainConcept_vtable<__Cr_array_b7f31<i32, 4>>;
 
 pub static TypedDomainConcept_array_i32_4_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_array_i32_4_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -1148,12 +1122,7 @@ impl TypedDomainConcept_array_i32_4 {
 
 pub type TypedDomainConcept_array_u8_16 = TypedDomainConcept<__Cr_array_b7f31<u8, 16>>;
 
-pub type TypedDomainConcept_array_u8_16_vtable = TypedDomainConcept_vtable<
-    __Cr_array_b7f31<u8, 16>,
-    unique_ptr_TypedDomainConcept_array_u8_16,
-    unsafe fn(*mut TypedDomainConcept_array_u8_16, BitGenRef) -> __Cr_array_b7f31<u8, 16>,
-    unsafe fn(*const TypedDomainConcept_array_u8_16, *const CopyableAny) -> __Cr_array_b7f31<u8, 16>,
->;
+pub type TypedDomainConcept_array_u8_16_vtable = TypedDomainConcept_vtable<__Cr_array_b7f31<u8, 16>>;
 
 pub static TypedDomainConcept_array_u8_16_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_array_u8_16_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -1231,12 +1200,7 @@ impl TypedDomainConcept_array_u8_16 {
 
 pub type TypedDomainConcept_array_Simd128_2 = TypedDomainConcept<__Cr_array_b7f31<Simd128, 2>>;
 
-pub type TypedDomainConcept_array_Simd128_2_vtable = TypedDomainConcept_vtable<
-    __Cr_array_b7f31<Simd128, 2>,
-    unique_ptr_0752,
-    unsafe fn(*mut TypedDomainConcept_array_Simd128_2, BitGenRef) -> __Cr_array_b7f31<Simd128, 2>,
-    unsafe fn(*const TypedDomainConcept_array_Simd128_2, *const CopyableAny) -> __Cr_array_b7f31<Simd128, 2>,
->;
+pub type TypedDomainConcept_array_Simd128_2_vtable = TypedDomainConcept_vtable<__Cr_array_b7f31<Simd128, 2>>;
 
 pub static TypedDomainConcept_array_Simd128_2_VTABLE: rt::Const<(
     rt::VTable<TypedDomainConcept_array_Simd128_2_vtable>,
@@ -1318,12 +1282,7 @@ impl TypedDomainConcept_array_Simd128_2 {
 
 pub type TypedDomainConcept_array_Simd128_3 = TypedDomainConcept<__Cr_array_b7f31<Simd128, 3>>;
 
-pub type TypedDomainConcept_array_Simd128_3_vtable = TypedDomainConcept_vtable<
-    __Cr_array_b7f31<Simd128, 3>,
-    __Cr_unique_ptr_1444_61444,
-    unsafe fn(*mut TypedDomainConcept_array_Simd128_3, BitGenRef) -> __Cr_array_b7f31<Simd128, 3>,
-    unsafe fn(*const TypedDomainConcept_array_Simd128_3, *const CopyableAny) -> __Cr_array_b7f31<Simd128, 3>,
->;
+pub type TypedDomainConcept_array_Simd128_3_vtable = TypedDomainConcept_vtable<__Cr_array_b7f31<Simd128, 3>>;
 
 pub static TypedDomainConcept_array_Simd128_3_VTABLE: rt::Const<(
     rt::VTable<TypedDomainConcept_array_Simd128_3_vtable>,
@@ -1405,12 +1364,7 @@ impl TypedDomainConcept_array_Simd128_3 {
 
 pub type TypedDomainConcept_array_Simd128_4 = TypedDomainConcept<__Cr_array_b7f31<Simd128, 4>>;
 
-pub type TypedDomainConcept_array_Simd128_4_vtable = TypedDomainConcept_vtable<
-    __Cr_array_b7f31<Simd128, 4>,
-    unique_ptr_999e,
-    unsafe fn(*mut TypedDomainConcept_array_Simd128_4, BitGenRef) -> __Cr_array_b7f31<Simd128, 4>,
-    unsafe fn(*const TypedDomainConcept_array_Simd128_4, *const CopyableAny) -> __Cr_array_b7f31<Simd128, 4>,
->;
+pub type TypedDomainConcept_array_Simd128_4_vtable = TypedDomainConcept_vtable<__Cr_array_b7f31<Simd128, 4>>;
 
 pub static TypedDomainConcept_array_Simd128_4_VTABLE: rt::Const<(
     rt::VTable<TypedDomainConcept_array_Simd128_4_vtable>,
@@ -1554,7 +1508,9 @@ impl TypedDomainConcept<map_string_Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedClone_const_953a8(this: *const Self) -> unique_ptr_UntypedDomainConcept {
-        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<map_string_Value>>(&mut rt::scoped(DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_TypedClone_const_090b6(this as *const DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>)).0)
+        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<map_string_Value>>(
+            &mut rt::scoped(DomainModel_f511::internal_TypedClone_const_090b6(this as *const DomainModel_f511)).0,
+        )
     }
 
     #[inline]
@@ -1565,19 +1521,21 @@ impl TypedDomainConcept<map_string_Value> {
     ) {
         *ret = {
             rt::temp!(t_1, map_string_Value);
-            DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_TypedGetValue_CopyableAny_ref_const_0bafd(t_1.p(), this as *const DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>, v);
+            DomainModel_f511::internal_TypedGetValue_CopyableAny_ref_const_0bafd(
+                t_1.p(),
+                this as *const DomainModel_f511,
+                v,
+            );
             MoveOnlyAny::new_map_string_Value_a7d2(in_place_type_map_string_Value, t_1.live())
         };
     }
 }
 
-pub type TypedDomainConcept_pair_string_Value = TypedDomainConcept<pair<string, Value>>;
-
 pub type TypedDomainConcept_pair_string_Value_vtable = TypedDomainConcept_vtable<
-    pair<string, Value>,
+    pair_const_string_Value,
     unique_ptr_3fe1,
-    unsafe fn(*mut pair<string, Value>, *mut TypedDomainConcept_pair_string_Value, BitGenRef),
-    unsafe fn(*mut pair<string, Value>, *const TypedDomainConcept_pair_string_Value, *const CopyableAny),
+    unsafe fn(*mut pair_const_string_Value, *mut TypedDomainConcept<pair_const_string_Value>, BitGenRef),
+    unsafe fn(*mut pair_const_string_Value, *const TypedDomainConcept<pair_const_string_Value>, *const CopyableAny),
 >;
 
 pub static TypedDomainConcept_pair_string_Value_VTABLE: rt::Const<(
@@ -1586,12 +1544,12 @@ pub static TypedDomainConcept_pair_string_Value_VTABLE: rt::Const<(
     offset_to_top: 0,
     type_info: std::ptr::null(),
     slots: TypedDomainConcept_pair_string_Value_vtable {
-        destroy: TypedDomainConcept_pair_string_Value::internal_dtor_1c596,
+        destroy: TypedDomainConcept::<pair_const_string_Value>::internal_dtor_1c596,
         delete: |p0| unsafe {
-            TypedDomainConcept_pair_string_Value::internal_dtor_1c596(p0);
+            TypedDomainConcept::<pair_const_string_Value>::internal_dtor_1c596(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
-        UntypedClone: TypedDomainConcept_pair_string_Value::internal_UntypedClone_const_44b87,
+        UntypedClone: TypedDomainConcept::<pair_const_string_Value>::internal_UntypedClone_const_44b87,
         UntypedInit: |p0, p1, p2| rt::pure_virtual(),
         UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
         UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
@@ -1602,7 +1560,8 @@ pub static TypedDomainConcept_pair_string_Value_VTABLE: rt::Const<(
         UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
         UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
         UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-        UntypedGetValue: TypedDomainConcept_pair_string_Value::internal_UntypedGetValue_CopyableAny_ref_const_929fd,
+        UntypedGetValue:
+            TypedDomainConcept::<pair_const_string_Value>::internal_UntypedGetValue_CopyableAny_ref_const_929fd,
         UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
         UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
         TypedClone: |p0| rt::pure_virtual(),
@@ -1612,7 +1571,7 @@ pub static TypedDomainConcept_pair_string_Value_VTABLE: rt::Const<(
     },
 },));
 
-impl TypedDomainConcept_pair_string_Value {
+impl TypedDomainConcept<pair_const_string_Value> {
     #[inline]
     pub unsafe fn internal_new_5c832() -> Self {
         let mut this = Self { base: UntypedDomainConcept::new(), _of: std::marker::PhantomData };
@@ -1637,8 +1596,13 @@ impl TypedDomainConcept_pair_string_Value {
 
     #[inline]
     pub unsafe fn internal_UntypedClone_const_44b87(this: *const Self) -> unique_ptr_UntypedDomainConcept {
-        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<Self>(
-            &mut rt::scoped(DomainModel_0b4c::internal_TypedClone_const_f39d7(this as *const DomainModel_0b4c)).0,
+        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<pair_const_string_Value>>(
+            &mut rt::scoped(
+                DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_TypedClone_const_f39d7(
+                    this as *const DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>,
+                ),
+            )
+            .0,
         )
     }
 
@@ -1649,12 +1613,8 @@ impl TypedDomainConcept_pair_string_Value {
         v: *const CopyableAny,
     ) {
         *ret = {
-            rt::temp!(t_1, pair<string, Value>);
-            DomainModel_0b4c::internal_TypedGetValue_CopyableAny_ref_const_9b2d2(
-                t_1.p(),
-                this as *const DomainModel_0b4c,
-                v,
-            );
+            rt::temp!(t_1, pair_const_string_Value);
+            DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_TypedGetValue_CopyableAny_ref_const_9b2d2(t_1.p(), this as *const DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>, v);
             MoveOnlyAny::new_ac6f(in_place_type_pair_string_Value, t_1.live())
         };
     }
@@ -1741,10 +1701,10 @@ impl TypedDomainConcept<set_i32> {
 }
 
 pub type TypedDomainConcept_string_vtable = TypedDomainConcept_vtable<
-    string,
+    basic_string<i8>,
     unique_ptr_TypedDomainConcept_string,
-    unsafe fn(*mut string, *mut TypedDomainConcept<string>, BitGenRef),
-    unsafe fn(*mut string, *const TypedDomainConcept<string>, *const CopyableAny),
+    unsafe fn(*mut basic_string<i8>, *mut TypedDomainConcept<basic_string<i8>>, BitGenRef),
+    unsafe fn(*mut basic_string<i8>, *const TypedDomainConcept<basic_string<i8>>, *const CopyableAny),
 >;
 
 pub static TypedDomainConcept_string_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_string_vtable>,)> =
@@ -1752,12 +1712,12 @@ pub static TypedDomainConcept_string_VTABLE: rt::Const<(rt::VTable<TypedDomainCo
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: TypedDomainConcept_string_vtable {
-            destroy: TypedDomainConcept::<string>::internal_dtor_daec0,
+            destroy: TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0,
             delete: |p0| unsafe {
-                TypedDomainConcept::<string>::internal_dtor_daec0(p0);
+                TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            UntypedClone: TypedDomainConcept::<string>::internal_UntypedClone_const_32b36,
+            UntypedClone: TypedDomainConcept::<basic_string<i8>>::internal_UntypedClone_const_32b36,
             UntypedInit: |p0, p1, p2| rt::pure_virtual(),
             UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
             UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
@@ -1768,7 +1728,8 @@ pub static TypedDomainConcept_string_VTABLE: rt::Const<(rt::VTable<TypedDomainCo
             UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
             UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
             UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<string>::internal_UntypedGetValue_CopyableAny_ref_const_ad445,
+            UntypedGetValue:
+                TypedDomainConcept::<basic_string<i8>>::internal_UntypedGetValue_CopyableAny_ref_const_ad445,
             UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
             UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
             TypedClone: |p0| rt::pure_virtual(),
@@ -1778,7 +1739,7 @@ pub static TypedDomainConcept_string_VTABLE: rt::Const<(rt::VTable<TypedDomainCo
         },
     },));
 
-impl TypedDomainConcept<string> {
+impl TypedDomainConcept<basic_string<i8>> {
     #[inline]
     pub unsafe fn internal_new_a53df() -> Self {
         let mut this = Self { base: UntypedDomainConcept::new(), _of: std::marker::PhantomData };
@@ -1803,7 +1764,7 @@ impl TypedDomainConcept<string> {
 
     #[inline]
     pub unsafe fn internal_UntypedClone_const_32b36(this: *const Self) -> unique_ptr_UntypedDomainConcept {
-        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<string>>(
+        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<basic_string<i8>>>(
             &mut rt::scoped(((**(this as *const *const TypedDomainConcept_string_vtable)).TypedClone)(this)).0,
         )
     }
@@ -1815,7 +1776,7 @@ impl TypedDomainConcept<string> {
         v: *const CopyableAny,
     ) {
         *ret = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ((**(this as *const *const TypedDomainConcept_string_vtable)).TypedGetValue)(t_1.p(), this, v);
             MoveOnlyAny::new_string_string(in_place_type_string, t_1.live())
         };
@@ -2006,44 +1967,43 @@ impl TypedDomainConcept<tuple_i32_i32_vector_u8> {
     }
 }
 
-pub type TypedDomainConcept_tuple_i32_vtable = TypedDomainConcept_vtable<
-    __Cr_tuple_39ed7<i32>,
-    unique_ptr_TypedDomainConcept_tuple_i32,
-    unsafe fn(*mut TypedDomainConcept<__Cr_tuple_39ed7<i32>>, BitGenRef) -> __Cr_tuple_39ed7<i32>,
-    unsafe fn(*const TypedDomainConcept<__Cr_tuple_39ed7<i32>>, *const CopyableAny) -> __Cr_tuple_39ed7<i32>,
->;
-
-pub static TypedDomainConcept_tuple_i32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_tuple_i32_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_tuple_i32_vtable {
-            destroy: TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_dtor_6bf1e,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_dtor_6bf1e(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_UntypedClone_const_14891,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue:
-                TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_UntypedGetValue_CopyableAny_ref_const_af87f,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_tuple_i32_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<__Cr_tuple_39ed7<i32>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        __Cr_tuple_39ed7<i32>,
+        unique_ptr_TypedDomainConcept_tuple_i32,
+        unsafe fn(*mut TypedDomainConcept<__Cr_tuple_39ed7<i32>>, BitGenRef) -> __Cr_tuple_39ed7<i32>,
+        unsafe fn(*const TypedDomainConcept<__Cr_tuple_39ed7<i32>>, *const CopyableAny) -> __Cr_tuple_39ed7<i32>,
+    > {
+        destroy: TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_dtor_6bf1e,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_dtor_6bf1e(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_UntypedClone_const_14891,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue:
+            TypedDomainConcept::<__Cr_tuple_39ed7<i32>>::internal_UntypedGetValue_CopyableAny_ref_const_af87f,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
 impl TypedDomainConcept<__Cr_tuple_39ed7<i32>> {
     #[inline]
@@ -2088,44 +2048,46 @@ impl TypedDomainConcept<__Cr_tuple_39ed7<i32>> {
     }
 }
 
-pub type TypedDomainConcept_245a_vtable = TypedDomainConcept_vtable<
-    tuple_array_Simd128_4_a123,
-    unique_ptr_01d6,
-    unsafe fn(*mut TypedDomainConcept<tuple_array_Simd128_4_a123>, BitGenRef) -> tuple_array_Simd128_4_a123,
-    unsafe fn(*const TypedDomainConcept<tuple_array_Simd128_4_a123>, *const CopyableAny) -> tuple_array_Simd128_4_a123,
->;
-
-pub static TypedDomainConcept_245a_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_245a_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_245a_vtable {
-            destroy: TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_dtor_7b5d6,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_dtor_7b5d6(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_UntypedClone_const_f8f3d,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue:
-                TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_UntypedGetValue_CopyableAny_ref_const_3f09f,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_245a_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<tuple_array_Simd128_4_a123>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        tuple_array_Simd128_4_a123,
+        unique_ptr_01d6,
+        unsafe fn(*mut TypedDomainConcept<tuple_array_Simd128_4_a123>, BitGenRef) -> tuple_array_Simd128_4_a123,
+        unsafe fn(
+            *const TypedDomainConcept<tuple_array_Simd128_4_a123>,
+            *const CopyableAny,
+        ) -> tuple_array_Simd128_4_a123,
+    > {
+        destroy: TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_dtor_7b5d6,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_dtor_7b5d6(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_UntypedClone_const_f8f3d,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue:
+            TypedDomainConcept::<tuple_array_Simd128_4_a123>::internal_UntypedGetValue_CopyableAny_ref_const_3f09f,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
 impl TypedDomainConcept<tuple_array_Simd128_4_a123> {
     #[inline]
@@ -2538,11 +2500,13 @@ impl TypedDomainConcept<tuple_string_Flags_vector_u16> {
     }
 }
 
+pub type TypedDomainConcept_tuple_string = TypedDomainConcept<__Cr_tuple_39ed7<basic_string<i8>>>;
+
 pub type TypedDomainConcept_tuple_string_vtable = TypedDomainConcept_vtable<
-    __Cr_tuple_39ed7<string>,
+    __Cr_tuple_39ed7<basic_string<i8>>,
     unique_ptr_TypedDomainConcept_tuple_string,
-    unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>, BitGenRef),
-    unsafe fn(*mut __Cr_tuple_39ed7<string>, *const TypedDomainConcept<__Cr_tuple_39ed7<string>>, *const CopyableAny),
+    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut TypedDomainConcept_tuple_string, BitGenRef),
+    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *const TypedDomainConcept_tuple_string, *const CopyableAny),
 >;
 
 pub static TypedDomainConcept_tuple_string_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_tuple_string_vtable>,)> =
@@ -2550,12 +2514,12 @@ pub static TypedDomainConcept_tuple_string_VTABLE: rt::Const<(rt::VTable<TypedDo
         offset_to_top: 0,
         type_info: std::ptr::null(),
         slots: TypedDomainConcept_tuple_string_vtable {
-            destroy: TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_dtor_d5ff1,
+            destroy: TypedDomainConcept_tuple_string::internal_dtor_d5ff1,
             delete: |p0| unsafe {
-                TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_dtor_d5ff1(p0);
+                TypedDomainConcept_tuple_string::internal_dtor_d5ff1(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            UntypedClone: TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedClone_const_b8fd5,
+            UntypedClone: TypedDomainConcept_tuple_string::internal_UntypedClone_const_b8fd5,
             UntypedInit: |p0, p1, p2| rt::pure_virtual(),
             UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
             UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
@@ -2566,8 +2530,7 @@ pub static TypedDomainConcept_tuple_string_VTABLE: rt::Const<(rt::VTable<TypedDo
             UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
             UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
             UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue:
-                TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedGetValue_CopyableAny_ref_const_c4bf2,
+            UntypedGetValue: TypedDomainConcept_tuple_string::internal_UntypedGetValue_CopyableAny_ref_const_c4bf2,
             UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
             UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
             TypedClone: |p0| rt::pure_virtual(),
@@ -2577,7 +2540,7 @@ pub static TypedDomainConcept_tuple_string_VTABLE: rt::Const<(rt::VTable<TypedDo
         },
     },));
 
-impl TypedDomainConcept<__Cr_tuple_39ed7<string>> {
+impl TypedDomainConcept_tuple_string {
     #[inline]
     pub unsafe fn internal_new_802bc() -> Self {
         let mut this = Self { base: UntypedDomainConcept::new(), _of: std::marker::PhantomData };
@@ -2602,7 +2565,7 @@ impl TypedDomainConcept<__Cr_tuple_39ed7<string>> {
 
     #[inline]
     pub unsafe fn internal_UntypedClone_const_b8fd5(this: *const Self) -> unique_ptr_UntypedDomainConcept {
-        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<__Cr_tuple_39ed7<string>>>(
+        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<Self>(
             &mut rt::scoped(((**(this as *const *const TypedDomainConcept_tuple_string_vtable)).TypedClone)(this)).0,
         )
     }
@@ -2614,7 +2577,7 @@ impl TypedDomainConcept<__Cr_tuple_39ed7<string>> {
         v: *const CopyableAny,
     ) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
             ((**(this as *const *const TypedDomainConcept_tuple_string_vtable)).TypedGetValue)(t_1.p(), this, v);
             MoveOnlyAny::new_tuple_string_tuple_string(in_place_type_tuple_string, t_1.live())
         };
@@ -2876,18 +2839,16 @@ impl TypedDomainConcept<__Cr_tuple_39ed7<ModuleGraphSpec>> {
     }
 }
 
-pub type TypedDomainConcept_3c71_vtable = TypedDomainConcept_vtable<
-    tuple_WasmOpcode_7741,
-    unique_ptr_40e9,
-    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_7741>, BitGenRef) -> tuple_WasmOpcode_7741,
-    unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_7741>, *const CopyableAny) -> tuple_WasmOpcode_7741,
->;
-
-pub static TypedDomainConcept_3c71_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_3c71_vtable>,)> =
+pub static TypedDomainConcept_3c71_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<tuple_WasmOpcode_7741>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_3c71_vtable {
+        slots: TypedDomainConcept_vtable::<
+            tuple_WasmOpcode_7741,
+            unique_ptr_40e9,
+            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_7741>, BitGenRef) -> tuple_WasmOpcode_7741,
+            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_7741>, *const CopyableAny) -> tuple_WasmOpcode_7741,
+        > {
             destroy: TypedDomainConcept::<tuple_WasmOpcode_7741>::internal_dtor_2f558,
             delete: |p0| unsafe {
                 TypedDomainConcept::<tuple_WasmOpcode_7741>::internal_dtor_2f558(p0);
@@ -2960,22 +2921,23 @@ impl TypedDomainConcept<tuple_WasmOpcode_7741> {
     }
 }
 
-pub type TypedDomainConcept_tuple_WasmOpcode_Float32_Float32_vtable = TypedDomainConcept_vtable<
-    tuple_WasmOpcode_Float32_Float32,
-    unique_ptr_9cbd,
-    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>, BitGenRef) -> tuple_WasmOpcode_Float32_Float32,
-    unsafe fn(
-        *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
-        *const CopyableAny,
-    ) -> tuple_WasmOpcode_Float32_Float32,
->;
-
 pub static TypedDomainConcept_tuple_WasmOpcode_Float32_Float32_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_tuple_WasmOpcode_Float32_Float32_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<tuple_WasmOpcode_Float32_Float32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_tuple_WasmOpcode_Float32_Float32_vtable {
+    slots: TypedDomainConcept_vtable::<
+        tuple_WasmOpcode_Float32_Float32,
+        unique_ptr_9cbd,
+        unsafe fn(
+            *mut TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
+            BitGenRef,
+        ) -> tuple_WasmOpcode_Float32_Float32,
+        unsafe fn(
+            *const TypedDomainConcept<tuple_WasmOpcode_Float32_Float32>,
+            *const CopyableAny,
+        ) -> tuple_WasmOpcode_Float32_Float32,
+    > {
         destroy: TypedDomainConcept::<tuple_WasmOpcode_Float32_Float32>::internal_dtor_13396,
         delete: |p0| unsafe {
             TypedDomainConcept::<tuple_WasmOpcode_Float32_Float32>::internal_dtor_13396(p0);
@@ -3050,19 +3012,17 @@ impl TypedDomainConcept<tuple_WasmOpcode_Float32_Float32> {
     }
 }
 
-pub type TypedDomainConcept_tuple_WasmOpcode_Float32_vtable = TypedDomainConcept_vtable<
-    tuple_WasmOpcode_Float32,
-    __Cr_unique_ptr_9782_d9782,
-    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_Float32>, BitGenRef) -> tuple_WasmOpcode_Float32,
-    unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_Float32>, *const CopyableAny) -> tuple_WasmOpcode_Float32,
->;
-
 pub static TypedDomainConcept_tuple_WasmOpcode_Float32_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_tuple_WasmOpcode_Float32_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<tuple_WasmOpcode_Float32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_tuple_WasmOpcode_Float32_vtable {
+    slots: TypedDomainConcept_vtable::<
+        tuple_WasmOpcode_Float32,
+        __Cr_unique_ptr_9782_d9782,
+        unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_Float32>, BitGenRef) -> tuple_WasmOpcode_Float32,
+        unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_Float32>, *const CopyableAny) -> tuple_WasmOpcode_Float32,
+    > {
         destroy: TypedDomainConcept::<tuple_WasmOpcode_Float32>::internal_dtor_27b1b,
         delete: |p0| unsafe {
             TypedDomainConcept::<tuple_WasmOpcode_Float32>::internal_dtor_27b1b(p0);
@@ -3223,18 +3183,16 @@ impl TypedDomainConcept<tuple_WasmOpcode_ca5a> {
     }
 }
 
-pub type TypedDomainConcept_9cc5_vtable = TypedDomainConcept_vtable<
-    tuple_WasmOpcode_913c,
-    unique_ptr_fed5,
-    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_913c>, BitGenRef) -> tuple_WasmOpcode_913c,
-    unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_913c>, *const CopyableAny) -> tuple_WasmOpcode_913c,
->;
-
-pub static TypedDomainConcept_9cc5_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_9cc5_vtable>,)> =
+pub static TypedDomainConcept_9cc5_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<tuple_WasmOpcode_913c>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_9cc5_vtable {
+        slots: TypedDomainConcept_vtable::<
+            tuple_WasmOpcode_913c,
+            unique_ptr_fed5,
+            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_913c>, BitGenRef) -> tuple_WasmOpcode_913c,
+            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_913c>, *const CopyableAny) -> tuple_WasmOpcode_913c,
+        > {
             destroy: TypedDomainConcept::<tuple_WasmOpcode_913c>::internal_dtor_2fd15,
             delete: |p0| unsafe {
                 TypedDomainConcept::<tuple_WasmOpcode_913c>::internal_dtor_2fd15(p0);
@@ -3307,18 +3265,16 @@ impl TypedDomainConcept<tuple_WasmOpcode_913c> {
     }
 }
 
-pub type TypedDomainConcept_d2f3_vtable = TypedDomainConcept_vtable<
-    tuple_WasmOpcode_25df,
-    unique_ptr_d506,
-    unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_25df>, BitGenRef) -> tuple_WasmOpcode_25df,
-    unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_25df>, *const CopyableAny) -> tuple_WasmOpcode_25df,
->;
-
-pub static TypedDomainConcept_d2f3_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_d2f3_vtable>,)> =
+pub static TypedDomainConcept_d2f3_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<tuple_WasmOpcode_25df>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_d2f3_vtable {
+        slots: TypedDomainConcept_vtable::<
+            tuple_WasmOpcode_25df,
+            unique_ptr_d506,
+            unsafe fn(*mut TypedDomainConcept<tuple_WasmOpcode_25df>, BitGenRef) -> tuple_WasmOpcode_25df,
+            unsafe fn(*const TypedDomainConcept<tuple_WasmOpcode_25df>, *const CopyableAny) -> tuple_WasmOpcode_25df,
+        > {
             destroy: TypedDomainConcept::<tuple_WasmOpcode_25df>::internal_dtor_6e285,
             delete: |p0| unsafe {
                 TypedDomainConcept::<tuple_WasmOpcode_25df>::internal_dtor_6e285(p0);
@@ -3391,19 +3347,17 @@ impl TypedDomainConcept<tuple_WasmOpcode_25df> {
     }
 }
 
-pub type TypedDomainConcept_variant_GenericKind_u32_vtable = TypedDomainConcept_vtable<
-    variant_GenericKind_u32,
-    unique_ptr_0581,
-    unsafe fn(*mut TypedDomainConcept<variant_GenericKind_u32>, BitGenRef) -> variant_GenericKind_u32,
-    unsafe fn(*const TypedDomainConcept<variant_GenericKind_u32>, *const CopyableAny) -> variant_GenericKind_u32,
->;
-
 pub static TypedDomainConcept_variant_GenericKind_u32_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_variant_GenericKind_u32_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<variant_GenericKind_u32>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_variant_GenericKind_u32_vtable {
+    slots: TypedDomainConcept_vtable::<
+        variant_GenericKind_u32,
+        unique_ptr_0581,
+        unsafe fn(*mut TypedDomainConcept<variant_GenericKind_u32>, BitGenRef) -> variant_GenericKind_u32,
+        unsafe fn(*const TypedDomainConcept<variant_GenericKind_u32>, *const CopyableAny) -> variant_GenericKind_u32,
+    > {
         destroy: TypedDomainConcept::<variant_GenericKind_u32>::internal_dtor_e9934,
         delete: |p0| unsafe {
             TypedDomainConcept::<variant_GenericKind_u32>::internal_dtor_e9934(p0);
@@ -3564,19 +3518,17 @@ impl TypedDomainConcept<variant_FunctionType_a37b> {
     }
 }
 
-pub type TypedDomainConcept_variant_NumType_RefType_vtable = TypedDomainConcept_vtable<
-    variant_NumType_RefType,
-    unique_ptr_b994,
-    unsafe fn(*mut TypedDomainConcept<variant_NumType_RefType>, BitGenRef) -> variant_NumType_RefType,
-    unsafe fn(*const TypedDomainConcept<variant_NumType_RefType>, *const CopyableAny) -> variant_NumType_RefType,
->;
-
 pub static TypedDomainConcept_variant_NumType_RefType_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_variant_NumType_RefType_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<variant_NumType_RefType>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_variant_NumType_RefType_vtable {
+    slots: TypedDomainConcept_vtable::<
+        variant_NumType_RefType,
+        unique_ptr_b994,
+        unsafe fn(*mut TypedDomainConcept<variant_NumType_RefType>, BitGenRef) -> variant_NumType_RefType,
+        unsafe fn(*const TypedDomainConcept<variant_NumType_RefType>, *const CopyableAny) -> variant_NumType_RefType,
+    > {
         destroy: TypedDomainConcept::<variant_NumType_RefType>::internal_dtor_58a99,
         delete: |p0| unsafe {
             TypedDomainConcept::<variant_NumType_RefType>::internal_dtor_58a99(p0);
@@ -4891,18 +4843,16 @@ impl TypedDomainConcept<vector_ValType> {
     }
 }
 
-pub type TypedDomainConcept_u8_vtable = TypedDomainConcept_vtable<
-    u8,
-    unique_ptr_TypedDomainConcept_u8,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> u8,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> u8,
->;
-
-pub static TypedDomainConcept_u8_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_u8_vtable>,)> =
+pub static TypedDomainConcept_u8_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<u8>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_u8_vtable {
+        slots: TypedDomainConcept_vtable::<
+            u8,
+            unique_ptr_TypedDomainConcept_u8,
+            unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> u8,
+            unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> u8,
+        > {
             destroy: TypedDomainConcept::<u8>::internal_dtor_ab3cd,
             delete: |p0| unsafe {
                 TypedDomainConcept::<u8>::internal_dtor_ab3cd(p0);
@@ -5109,7 +5059,7 @@ impl TypedDomainConcept<u8> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_000c2(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<u8>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_u8_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<u8>)).TypedClone)(this)).0,
         )
     }
 
@@ -5188,7 +5138,7 @@ impl TypedDomainConcept<u8> {
     ) {
         *ret = MoveOnlyAny::new_u8_u8(
             in_place_type_u8,
-            ((**(this as *const *const TypedDomainConcept_u8_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<u8>)).TypedGetValue)(this, v),
         );
     }
 
@@ -5289,18 +5239,16 @@ impl TypedDomainConcept<u8> {
     }
 }
 
-pub type TypedDomainConcept_u32_vtable = TypedDomainConcept_vtable<
-    u32,
-    unique_ptr_TypedDomainConcept_u32,
-    unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> u32,
-    unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> u32,
->;
-
-pub static TypedDomainConcept_u32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_u32_vtable>,)> =
+pub static TypedDomainConcept_u32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<u32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_u32_vtable {
+        slots: TypedDomainConcept_vtable::<
+            u32,
+            unique_ptr_TypedDomainConcept_u32,
+            unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> u32,
+            unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> u32,
+        > {
             destroy: TypedDomainConcept::<u32>::internal_dtor_857f9,
             delete: |p0| unsafe {
                 TypedDomainConcept::<u32>::internal_dtor_857f9(p0);
@@ -5397,7 +5345,7 @@ impl TypedDomainConcept<u32> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_1bf47(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<u32>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_u32_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<u32>)).TypedClone)(this)).0,
         )
     }
 
@@ -5429,7 +5377,7 @@ impl TypedDomainConcept<u32> {
     ) {
         *ret = MoveOnlyAny::new_u32_u32(
             in_place_type_u32,
-            ((**(this as *const *const TypedDomainConcept_u32_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<u32>)).TypedGetValue)(this, v),
         );
     }
 
@@ -5461,18 +5409,16 @@ impl TypedDomainConcept<u32> {
     }
 }
 
-pub type TypedDomainConcept_u16_vtable = TypedDomainConcept_vtable<
-    u16,
-    unique_ptr_TypedDomainConcept_u16,
-    unsafe fn(*mut TypedDomainConcept<u16>, BitGenRef) -> u16,
-    unsafe fn(*const TypedDomainConcept<u16>, *const CopyableAny) -> u16,
->;
-
-pub static TypedDomainConcept_u16_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_u16_vtable>,)> =
+pub static TypedDomainConcept_u16_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<u16>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_u16_vtable {
+        slots: TypedDomainConcept_vtable::<
+            u16,
+            unique_ptr_TypedDomainConcept_u16,
+            unsafe fn(*mut TypedDomainConcept<u16>, BitGenRef) -> u16,
+            unsafe fn(*const TypedDomainConcept<u16>, *const CopyableAny) -> u16,
+        > {
             destroy: TypedDomainConcept::<u16>::internal_dtor_249d8,
             delete: |p0| unsafe {
                 TypedDomainConcept::<u16>::internal_dtor_249d8(p0);
@@ -5525,7 +5471,7 @@ impl TypedDomainConcept<u16> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_18307(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<u16>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_u16_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<u16>)).TypedClone)(this)).0,
         )
     }
 
@@ -5537,24 +5483,22 @@ impl TypedDomainConcept<u16> {
     ) {
         *ret = MoveOnlyAny::new_u16_u16(
             in_place_type_u16,
-            ((**(this as *const *const TypedDomainConcept_u16_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<u16>)).TypedGetValue)(this, v),
         );
     }
 }
 
-pub type TypedDomainConcept_DefaultExportKind_vtable = TypedDomainConcept_vtable<
-    DefaultExportKind,
-    unique_ptr_fec1,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> DefaultExportKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> DefaultExportKind,
->;
-
 pub static TypedDomainConcept_DefaultExportKind_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_DefaultExportKind_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<DefaultExportKind, unique_ptr_fec1>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_DefaultExportKind_vtable {
+    slots: TypedDomainConcept_vtable::<
+        DefaultExportKind,
+        unique_ptr_fec1,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> DefaultExportKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> DefaultExportKind,
+    > {
         destroy: TypedDomainConcept::<u8>::internal_dtor_7b39d,
         delete: |p0| unsafe {
             TypedDomainConcept::<u8>::internal_dtor_7b39d(p0);
@@ -5581,19 +5525,17 @@ pub static TypedDomainConcept_DefaultExportKind_VTABLE: rt::Const<(
     },
 },));
 
-pub type TypedDomainConcept_DriverActionKind_vtable = TypedDomainConcept_vtable<
-    DriverActionKind,
-    unique_ptr_84af,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> DriverActionKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> DriverActionKind,
->;
-
 pub static TypedDomainConcept_DriverActionKind_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_DriverActionKind_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<DriverActionKind, unique_ptr_84af>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_DriverActionKind_vtable {
+    slots: TypedDomainConcept_vtable::<
+        DriverActionKind,
+        unique_ptr_84af,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> DriverActionKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> DriverActionKind,
+    > {
         destroy: TypedDomainConcept::<u8>::internal_dtor_78835,
         delete: |p0| unsafe {
             TypedDomainConcept::<u8>::internal_dtor_78835(p0);
@@ -5620,19 +5562,17 @@ pub static TypedDomainConcept_DriverActionKind_VTABLE: rt::Const<(
     },
 },));
 
-pub type TypedDomainConcept_DriverActionSpec_vtable = TypedDomainConcept_vtable<
-    DriverActionSpec,
-    unique_ptr_886b,
-    unsafe fn(*mut TypedDomainConcept<DriverActionSpec>, BitGenRef) -> DriverActionSpec,
-    unsafe fn(*const TypedDomainConcept<DriverActionSpec>, *const CopyableAny) -> DriverActionSpec,
->;
-
 pub static TypedDomainConcept_DriverActionSpec_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_DriverActionSpec_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<DriverActionSpec>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_DriverActionSpec_vtable {
+    slots: TypedDomainConcept_vtable::<
+        DriverActionSpec,
+        unique_ptr_886b,
+        unsafe fn(*mut TypedDomainConcept<DriverActionSpec>, BitGenRef) -> DriverActionSpec,
+        unsafe fn(*const TypedDomainConcept<DriverActionSpec>, *const CopyableAny) -> DriverActionSpec,
+    > {
         destroy: TypedDomainConcept::<DriverActionSpec>::internal_dtor_6c00e,
         delete: |p0| unsafe {
             TypedDomainConcept::<DriverActionSpec>::internal_dtor_6c00e(p0);
@@ -5704,56 +5644,53 @@ impl TypedDomainConcept<DriverActionSpec> {
     }
 }
 
-pub type TypedDomainConcept_EdgeKind_vtable = TypedDomainConcept_vtable<
-    EdgeKind,
-    unique_ptr_TypedDomainConcept_EdgeKind,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> EdgeKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> EdgeKind,
->;
-
-pub static TypedDomainConcept_EdgeKind_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_EdgeKind_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_EdgeKind_vtable {
-            destroy: TypedDomainConcept::<u8>::internal_dtor_b70e7,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<u8>::internal_dtor_b70e7(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<u8>::internal_UntypedClone_const_33ac7,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<u8>::internal_UntypedGetValue_CopyableAny_ref_const_0ea94,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_EdgeKind_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<EdgeKind, unique_ptr_TypedDomainConcept_EdgeKind>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        EdgeKind,
+        unique_ptr_TypedDomainConcept_EdgeKind,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> EdgeKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> EdgeKind,
+    > {
+        destroy: TypedDomainConcept::<u8>::internal_dtor_b70e7,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<u8>::internal_dtor_b70e7(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<u8>::internal_UntypedClone_const_33ac7,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<u8>::internal_UntypedGetValue_CopyableAny_ref_const_0ea94,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-pub type TypedDomainConcept_EdgeSpec_vtable = TypedDomainConcept_vtable<
-    EdgeSpec,
-    unique_ptr_TypedDomainConcept_EdgeSpec,
-    unsafe fn(*mut TypedDomainConcept<EdgeSpec>, BitGenRef) -> EdgeSpec,
-    unsafe fn(*const TypedDomainConcept<EdgeSpec>, *const CopyableAny) -> EdgeSpec,
->;
-
-pub static TypedDomainConcept_EdgeSpec_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_EdgeSpec_vtable>,)> =
+pub static TypedDomainConcept_EdgeSpec_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<EdgeSpec>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_EdgeSpec_vtable {
+        slots: TypedDomainConcept_vtable::<
+            EdgeSpec,
+            unique_ptr_TypedDomainConcept_EdgeSpec,
+            unsafe fn(*mut TypedDomainConcept<EdgeSpec>, BitGenRef) -> EdgeSpec,
+            unsafe fn(*const TypedDomainConcept<EdgeSpec>, *const CopyableAny) -> EdgeSpec,
+        > {
             destroy: TypedDomainConcept::<EdgeSpec>::internal_dtor_f7049,
             delete: |p0| unsafe {
                 TypedDomainConcept::<EdgeSpec>::internal_dtor_f7049(p0);
@@ -5911,43 +5848,42 @@ impl TypedDomainConcept<ModuleGraphSpec> {
     }
 }
 
-pub type TypedDomainConcept_OpKind_vtable = TypedDomainConcept_vtable<
-    OpKind,
-    unique_ptr_TypedDomainConcept_OpKind,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> OpKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> OpKind,
->;
-
-pub static TypedDomainConcept_OpKind_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_OpKind_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_OpKind_vtable {
-            destroy: TypedDomainConcept::<u8>::internal_dtor_6f381,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<u8>::internal_dtor_6f381(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<u8>::internal_UntypedClone_const_620ee,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<u8>::internal_UntypedGetValue_CopyableAny_ref_const_3c166,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_OpKind_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<OpKind, unique_ptr_TypedDomainConcept_OpKind>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        OpKind,
+        unique_ptr_TypedDomainConcept_OpKind,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> OpKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> OpKind,
+    > {
+        destroy: TypedDomainConcept::<u8>::internal_dtor_6f381,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<u8>::internal_dtor_6f381(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<u8>::internal_UntypedClone_const_620ee,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<u8>::internal_UntypedGetValue_CopyableAny_ref_const_3c166,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
 pub type TypedDomainConcept_SourceModuleSpec_vtable = TypedDomainConcept_vtable<
     SourceModuleSpec,
@@ -6037,18 +5973,16 @@ impl TypedDomainConcept<SourceModuleSpec> {
     }
 }
 
-pub type TypedDomainConcept_StmtSpec_vtable = TypedDomainConcept_vtable<
-    StmtSpec,
-    unique_ptr_TypedDomainConcept_StmtSpec,
-    unsafe fn(*mut TypedDomainConcept<StmtSpec>, BitGenRef) -> StmtSpec,
-    unsafe fn(*const TypedDomainConcept<StmtSpec>, *const CopyableAny) -> StmtSpec,
->;
-
-pub static TypedDomainConcept_StmtSpec_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_StmtSpec_vtable>,)> =
+pub static TypedDomainConcept_StmtSpec_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<StmtSpec>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_StmtSpec_vtable {
+        slots: TypedDomainConcept_vtable::<
+            StmtSpec,
+            unique_ptr_TypedDomainConcept_StmtSpec,
+            unsafe fn(*mut TypedDomainConcept<StmtSpec>, BitGenRef) -> StmtSpec,
+            unsafe fn(*const TypedDomainConcept<StmtSpec>, *const CopyableAny) -> StmtSpec,
+        > {
             destroy: TypedDomainConcept::<StmtSpec>::internal_dtor_b4d83,
             delete: |p0| unsafe {
                 TypedDomainConcept::<StmtSpec>::internal_dtor_b4d83(p0);
@@ -6118,19 +6052,17 @@ impl TypedDomainConcept<StmtSpec> {
     }
 }
 
-pub type TypedDomainConcept_SyntheticModuleKind_vtable = TypedDomainConcept_vtable<
-    SyntheticModuleKind,
-    unique_ptr_46e4,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> SyntheticModuleKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> SyntheticModuleKind,
->;
-
 pub static TypedDomainConcept_SyntheticModuleKind_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_SyntheticModuleKind_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<SyntheticModuleKind, unique_ptr_46e4>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_SyntheticModuleKind_vtable {
+    slots: TypedDomainConcept_vtable::<
+        SyntheticModuleKind,
+        unique_ptr_46e4,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> SyntheticModuleKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> SyntheticModuleKind,
+    > {
         destroy: TypedDomainConcept::<u8>::internal_dtor_ed2a3,
         delete: |p0| unsafe {
             TypedDomainConcept::<u8>::internal_dtor_ed2a3(p0);
@@ -6157,19 +6089,17 @@ pub static TypedDomainConcept_SyntheticModuleKind_VTABLE: rt::Const<(
     },
 },));
 
-pub type TypedDomainConcept_ThenExportSpec_vtable = TypedDomainConcept_vtable<
-    ThenExportSpec,
-    __Cr_unique_ptr_25a5_c25a5,
-    unsafe fn(*mut TypedDomainConcept<ThenExportSpec>, BitGenRef) -> ThenExportSpec,
-    unsafe fn(*const TypedDomainConcept<ThenExportSpec>, *const CopyableAny) -> ThenExportSpec,
->;
-
-pub static TypedDomainConcept_ThenExportSpec_VTABLE: rt::Const<
-    (rt::VTable<TypedDomainConcept_ThenExportSpec_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static TypedDomainConcept_ThenExportSpec_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<ThenExportSpec>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_ThenExportSpec_vtable {
+    slots: TypedDomainConcept_vtable::<
+        ThenExportSpec,
+        __Cr_unique_ptr_25a5_c25a5,
+        unsafe fn(*mut TypedDomainConcept<ThenExportSpec>, BitGenRef) -> ThenExportSpec,
+        unsafe fn(*const TypedDomainConcept<ThenExportSpec>, *const CopyableAny) -> ThenExportSpec,
+    > {
         destroy: TypedDomainConcept::<ThenExportSpec>::internal_dtor_86ae7,
         delete: |p0| unsafe {
             TypedDomainConcept::<ThenExportSpec>::internal_dtor_86ae7(p0);
@@ -6241,19 +6171,17 @@ impl TypedDomainConcept<ThenExportSpec> {
     }
 }
 
-pub type TypedDomainConcept_ThenSettleKind_vtable = TypedDomainConcept_vtable<
-    ThenSettleKind,
-    unique_ptr_522e,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> ThenSettleKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> ThenSettleKind,
->;
-
-pub static TypedDomainConcept_ThenSettleKind_VTABLE: rt::Const<
-    (rt::VTable<TypedDomainConcept_ThenSettleKind_vtable>,),
-> = rt::Const::new((rt::VTable {
+pub static TypedDomainConcept_ThenSettleKind_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<ThenSettleKind, unique_ptr_522e>>,
+)> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_ThenSettleKind_vtable {
+    slots: TypedDomainConcept_vtable::<
+        ThenSettleKind,
+        unique_ptr_522e,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> ThenSettleKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> ThenSettleKind,
+    > {
         destroy: TypedDomainConcept::<u8>::internal_dtor_977fb,
         delete: |p0| unsafe {
             TypedDomainConcept::<u8>::internal_dtor_977fb(p0);
@@ -6280,24 +6208,59 @@ pub static TypedDomainConcept_ThenSettleKind_VTABLE: rt::Const<
     },
 },));
 
-pub type TypedDomainConcept_WrapperKind_vtable = TypedDomainConcept_vtable<
-    WrapperKind,
-    unique_ptr_TypedDomainConcept_WrapperKind,
-    unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> WrapperKind,
-    unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> WrapperKind,
->;
+pub static TypedDomainConcept_WrapperKind_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<WrapperKind, unique_ptr_TypedDomainConcept_WrapperKind>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        WrapperKind,
+        unique_ptr_TypedDomainConcept_WrapperKind,
+        unsafe fn(*mut TypedDomainConcept<u8>, BitGenRef) -> WrapperKind,
+        unsafe fn(*const TypedDomainConcept<u8>, *const CopyableAny) -> WrapperKind,
+    > {
+        destroy: TypedDomainConcept::<u8>::internal_dtor_9aefb,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<u8>::internal_dtor_9aefb(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
+        },
+        UntypedClone: TypedDomainConcept::<u8>::internal_UntypedClone_const_ee011,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<u8>::internal_UntypedGetValue_CopyableAny_ref_const_9da02,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-pub static TypedDomainConcept_WrapperKind_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_WrapperKind_vtable>,)> =
+pub static TypedDomainConcept_Flags_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<Flags<i32>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_WrapperKind_vtable {
-            destroy: TypedDomainConcept::<u8>::internal_dtor_9aefb,
+        slots: TypedDomainConcept_vtable::<
+            Flags<i32>,
+            unique_ptr_TypedDomainConcept_Flags,
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
+        > {
+            destroy: TypedDomainConcept::<Flags<i32>>::internal_dtor_e92b9,
             delete: |p0| unsafe {
-                TypedDomainConcept::<u8>::internal_dtor_9aefb(p0);
+                TypedDomainConcept::<Flags<i32>>::internal_dtor_e92b9(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            UntypedClone: TypedDomainConcept::<u8>::internal_UntypedClone_const_ee011,
+            UntypedClone: TypedDomainConcept::<Flags<i32>>::internal_UntypedClone_const_050fe,
             UntypedInit: |p0, p1, p2| rt::pure_virtual(),
             UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
             UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
@@ -6308,7 +6271,7 @@ pub static TypedDomainConcept_WrapperKind_VTABLE: rt::Const<(rt::VTable<TypedDom
             UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
             UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
             UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<u8>::internal_UntypedGetValue_CopyableAny_ref_const_9da02,
+            UntypedGetValue: TypedDomainConcept::<Flags<i32>>::internal_UntypedGetValue_CopyableAny_ref_const_c96df,
             UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
             UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
             TypedClone: |p0| rt::pure_virtual(),
@@ -6318,47 +6281,7 @@ pub static TypedDomainConcept_WrapperKind_VTABLE: rt::Const<(rt::VTable<TypedDom
         },
     },));
 
-pub type TypedDomainConcept_Flags = TypedDomainConcept<Flags<i32, i32>>;
-
-pub type TypedDomainConcept_Flags_vtable = TypedDomainConcept_vtable<
-    Flags<i32, i32>,
-    unique_ptr_TypedDomainConcept_Flags,
-    unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-    unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
->;
-
-pub static TypedDomainConcept_Flags_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_Flags_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_Flags_vtable {
-            destroy: TypedDomainConcept_Flags::internal_dtor_e92b9,
-            delete: |p0| unsafe {
-                TypedDomainConcept_Flags::internal_dtor_e92b9(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept_Flags::internal_UntypedClone_const_050fe,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept_Flags::internal_UntypedGetValue_CopyableAny_ref_const_c96df,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
-        },
-    },));
-
-impl TypedDomainConcept_Flags {
+impl TypedDomainConcept<Flags<i32>> {
     #[inline]
     pub unsafe fn internal_new_b6f89() -> Self {
         let mut this = Self { base: UntypedDomainConcept::new(), _of: std::marker::PhantomData };
@@ -6383,8 +6306,8 @@ impl TypedDomainConcept_Flags {
 
     #[inline]
     pub unsafe fn internal_UntypedClone_const_050fe(this: *const Self) -> unique_ptr_UntypedDomainConcept {
-        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<Self>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_Flags_vtable)).TypedClone)(this)).0,
+        unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<Flags<i32>>>(
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<Flags<i32>>)).TypedClone)(this)).0,
         )
     }
 
@@ -6396,19 +6319,14 @@ impl TypedDomainConcept_Flags {
     ) {
         *ret = MoveOnlyAny::new_Flags_Flags(
             in_place_type_Flags,
-            ((**(this as *const *const TypedDomainConcept_Flags_vtable)).TypedGetValue)(this, v),
+            ((**(this as *const *const TypedDomainConcept_vtable<Flags<i32>>)).TypedGetValue)(this, v),
         );
     }
 }
 
 pub type TypedDomainConcept_SharedFlag = TypedDomainConcept<StrongAlias<SharedFlagTag, bool>>;
 
-pub type TypedDomainConcept_SharedFlag_vtable = TypedDomainConcept_vtable<
-    StrongAlias<SharedFlagTag, bool>,
-    unique_ptr_TypedDomainConcept_SharedFlag,
-    unsafe fn(*mut TypedDomainConcept_SharedFlag, BitGenRef) -> StrongAlias<SharedFlagTag, bool>,
-    unsafe fn(*const TypedDomainConcept_SharedFlag, *const CopyableAny) -> StrongAlias<SharedFlagTag, bool>,
->;
+pub type TypedDomainConcept_SharedFlag_vtable = TypedDomainConcept_vtable<StrongAlias<SharedFlagTag, bool>>;
 
 pub static TypedDomainConcept_SharedFlag_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_SharedFlag_vtable>,)> =
     rt::Const::new((rt::VTable {
@@ -6490,18 +6408,16 @@ impl TypedDomainConcept_SharedFlag {
     }
 }
 
-pub type TypedDomainConcept_Float32_vtable = TypedDomainConcept_vtable<
-    Float32,
-    unique_ptr_TypedDomainConcept_Float32,
-    unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32,
-    unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32,
->;
-
-pub static TypedDomainConcept_Float32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_Float32_vtable>,)> =
+pub static TypedDomainConcept_Float32_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<Float32>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_Float32_vtable {
+        slots: TypedDomainConcept_vtable::<
+            Float32,
+            unique_ptr_TypedDomainConcept_Float32,
+            unsafe fn(*mut TypedDomainConcept<Float32>, BitGenRef) -> Float32,
+            unsafe fn(*const TypedDomainConcept<Float32>, *const CopyableAny) -> Float32,
+        > {
             destroy: TypedDomainConcept::<Float32>::internal_dtor_d83a6,
             delete: |p0| unsafe {
                 TypedDomainConcept::<Float32>::internal_dtor_d83a6(p0);
@@ -6566,18 +6482,16 @@ impl TypedDomainConcept<Float32> {
     }
 }
 
-pub type TypedDomainConcept_Simd128_vtable = TypedDomainConcept_vtable<
-    Simd128,
-    unique_ptr_TypedDomainConcept_Simd128,
-    unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128,
-    unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128,
->;
-
-pub static TypedDomainConcept_Simd128_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_Simd128_vtable>,)> =
+pub static TypedDomainConcept_Simd128_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<Simd128>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_Simd128_vtable {
+        slots: TypedDomainConcept_vtable::<
+            Simd128,
+            unique_ptr_TypedDomainConcept_Simd128,
+            unsafe fn(*mut TypedDomainConcept<Simd128>, BitGenRef) -> Simd128,
+            unsafe fn(*const TypedDomainConcept<Simd128>, *const CopyableAny) -> Simd128,
+        > {
             destroy: TypedDomainConcept::<Simd128>::internal_dtor_a12a6,
             delete: |p0| unsafe {
                 TypedDomainConcept::<Simd128>::internal_dtor_a12a6(p0);
@@ -6649,56 +6563,53 @@ impl TypedDomainConcept<Simd128> {
     }
 }
 
-pub type TypedDomainConcept_Flag_vtable = TypedDomainConcept_vtable<
-    Flag,
-    unique_ptr_TypedDomainConcept_Flag,
-    unsafe fn(*mut TypedDomainConcept<i32>, BitGenRef) -> Flag,
-    unsafe fn(*const TypedDomainConcept<i32>, *const CopyableAny) -> Flag,
->;
-
-pub static TypedDomainConcept_Flag_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_Flag_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_Flag_vtable {
-            destroy: TypedDomainConcept::<i32>::internal_dtor_12c5d,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<i32>::internal_dtor_12c5d(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<i32>::internal_UntypedClone_const_c3aba,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<i32>::internal_UntypedGetValue_CopyableAny_ref_const_8029f,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_Flag_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<Flag, unique_ptr_TypedDomainConcept_Flag>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        Flag,
+        unique_ptr_TypedDomainConcept_Flag,
+        unsafe fn(*mut TypedDomainConcept<i32>, BitGenRef) -> Flag,
+        unsafe fn(*const TypedDomainConcept<i32>, *const CopyableAny) -> Flag,
+    > {
+        destroy: TypedDomainConcept::<i32>::internal_dtor_12c5d,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<i32>::internal_dtor_12c5d(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<i32>::internal_UntypedClone_const_c3aba,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<i32>::internal_UntypedGetValue_CopyableAny_ref_const_8029f,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-pub type TypedDomainConcept_FuzzBinopOp_vtable = TypedDomainConcept_vtable<
-    FuzzBinopOp,
-    unique_ptr_TypedDomainConcept_FuzzBinopOp,
-    unsafe fn(*mut TypedDomainConcept<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp,
-    unsafe fn(*const TypedDomainConcept<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp,
->;
-
-pub static TypedDomainConcept_FuzzBinopOp_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_FuzzBinopOp_vtable>,)> =
+pub static TypedDomainConcept_FuzzBinopOp_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<FuzzBinopOp>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_FuzzBinopOp_vtable {
+        slots: TypedDomainConcept_vtable::<
+            FuzzBinopOp,
+            unique_ptr_TypedDomainConcept_FuzzBinopOp,
+            unsafe fn(*mut TypedDomainConcept<FuzzBinopOp>, BitGenRef) -> FuzzBinopOp,
+            unsafe fn(*const TypedDomainConcept<FuzzBinopOp>, *const CopyableAny) -> FuzzBinopOp,
+        > {
             destroy: TypedDomainConcept::<FuzzBinopOp>::internal_dtor_b90cd,
             delete: |p0| unsafe {
                 TypedDomainConcept::<FuzzBinopOp>::internal_dtor_b90cd(p0);
@@ -6774,19 +6685,17 @@ impl TypedDomainConcept<FuzzBinopOp> {
     }
 }
 
-pub type TypedDomainConcept_FuzzExtMulPairwiseTree_vtable = TypedDomainConcept_vtable<
-    FuzzExtMulPairwiseTree,
-    unique_ptr_180b,
-    unsafe fn(*mut TypedDomainConcept<FuzzExtMulPairwiseTree>, BitGenRef) -> FuzzExtMulPairwiseTree,
-    unsafe fn(*const TypedDomainConcept<FuzzExtMulPairwiseTree>, *const CopyableAny) -> FuzzExtMulPairwiseTree,
->;
-
 pub static TypedDomainConcept_FuzzExtMulPairwiseTree_VTABLE: rt::Const<(
-    rt::VTable<TypedDomainConcept_FuzzExtMulPairwiseTree_vtable>,
+    rt::VTable<TypedDomainConcept_vtable<FuzzExtMulPairwiseTree>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: TypedDomainConcept_FuzzExtMulPairwiseTree_vtable {
+    slots: TypedDomainConcept_vtable::<
+        FuzzExtMulPairwiseTree,
+        unique_ptr_180b,
+        unsafe fn(*mut TypedDomainConcept<FuzzExtMulPairwiseTree>, BitGenRef) -> FuzzExtMulPairwiseTree,
+        unsafe fn(*const TypedDomainConcept<FuzzExtMulPairwiseTree>, *const CopyableAny) -> FuzzExtMulPairwiseTree,
+    > {
         destroy: TypedDomainConcept::<FuzzExtMulPairwiseTree>::internal_dtor_97891,
         delete: |p0| unsafe {
             TypedDomainConcept::<FuzzExtMulPairwiseTree>::internal_dtor_97891(p0);
@@ -6840,9 +6749,9 @@ impl TypedDomainConcept<FuzzExtMulPairwiseTree> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_14b03(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<FuzzExtMulPairwiseTree>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_FuzzExtMulPairwiseTree_vtable)).TypedClone)(
-                this,
-            ))
+            &mut rt::scoped(
+                ((**(this as *const *const TypedDomainConcept_vtable<FuzzExtMulPairwiseTree>)).TypedClone)(this),
+            )
             .0,
         )
     }
@@ -6855,99 +6764,95 @@ impl TypedDomainConcept<FuzzExtMulPairwiseTree> {
     ) {
         *ret = MoveOnlyAny::new_9637(
             in_place_type_FuzzExtMulPairwiseTree,
-            &mut ((**(this as *const *const TypedDomainConcept_FuzzExtMulPairwiseTree_vtable)).TypedGetValue)(this, v),
+            &mut ((**(this as *const *const TypedDomainConcept_vtable<FuzzExtMulPairwiseTree>)).TypedGetValue)(this, v),
         );
     }
 }
 
-pub type TypedDomainConcept_GenericKind_vtable = TypedDomainConcept_vtable<
-    GenericKind,
-    unique_ptr_TypedDomainConcept_GenericKind,
-    unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> GenericKind,
-    unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> GenericKind,
->;
-
-pub static TypedDomainConcept_GenericKind_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_GenericKind_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_GenericKind_vtable {
-            destroy: TypedDomainConcept::<u32>::internal_dtor_b5e08,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<u32>::internal_dtor_b5e08(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<u32>::internal_UntypedClone_const_acfb7,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<u32>::internal_UntypedGetValue_CopyableAny_ref_const_2de38,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_GenericKind_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<GenericKind, unique_ptr_TypedDomainConcept_GenericKind>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        GenericKind,
+        unique_ptr_TypedDomainConcept_GenericKind,
+        unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> GenericKind,
+        unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> GenericKind,
+    > {
+        destroy: TypedDomainConcept::<u32>::internal_dtor_b5e08,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<u32>::internal_dtor_b5e08(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<u32>::internal_UntypedClone_const_acfb7,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<u32>::internal_UntypedGetValue_CopyableAny_ref_const_2de38,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-pub type TypedDomainConcept_Nullability_vtable = TypedDomainConcept_vtable<
-    Nullability,
-    unique_ptr_TypedDomainConcept_Nullability,
-    unsafe fn(*mut TypedDomainConcept<bool>, BitGenRef) -> Nullability,
-    unsafe fn(*const TypedDomainConcept<bool>, *const CopyableAny) -> Nullability,
->;
-
-pub static TypedDomainConcept_Nullability_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_Nullability_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_Nullability_vtable {
-            destroy: TypedDomainConcept::<bool>::internal_dtor_837a3,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<bool>::internal_dtor_837a3(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<bool>::internal_UntypedClone_const_383a2,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<bool>::internal_UntypedGetValue_CopyableAny_ref_const_3ca80,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_Nullability_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<Nullability, unique_ptr_TypedDomainConcept_Nullability>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        Nullability,
+        unique_ptr_TypedDomainConcept_Nullability,
+        unsafe fn(*mut TypedDomainConcept<bool>, BitGenRef) -> Nullability,
+        unsafe fn(*const TypedDomainConcept<bool>, *const CopyableAny) -> Nullability,
+    > {
+        destroy: TypedDomainConcept::<bool>::internal_dtor_837a3,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<bool>::internal_dtor_837a3(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<bool>::internal_UntypedClone_const_383a2,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<bool>::internal_UntypedGetValue_CopyableAny_ref_const_3ca80,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-pub type TypedDomainConcept_ValueType_vtable = TypedDomainConcept_vtable<
-    ValueType,
-    unique_ptr_TypedDomainConcept_ValueType,
-    unsafe fn(*mut TypedDomainConcept<ValueType>, BitGenRef) -> ValueType,
-    unsafe fn(*const TypedDomainConcept<ValueType>, *const CopyableAny) -> ValueType,
->;
-
-pub static TypedDomainConcept_ValueType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_ValueType_vtable>,)> =
+pub static TypedDomainConcept_ValueType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<ValueType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_ValueType_vtable {
+        slots: TypedDomainConcept_vtable::<
+            ValueType,
+            unique_ptr_TypedDomainConcept_ValueType,
+            unsafe fn(*mut TypedDomainConcept<ValueType>, BitGenRef) -> ValueType,
+            unsafe fn(*const TypedDomainConcept<ValueType>, *const CopyableAny) -> ValueType,
+        > {
             destroy: TypedDomainConcept::<ValueType>::internal_dtor_7583b,
             delete: |p0| unsafe {
                 TypedDomainConcept::<ValueType>::internal_dtor_7583b(p0);
@@ -7023,56 +6928,53 @@ impl TypedDomainConcept<ValueType> {
     }
 }
 
-pub type TypedDomainConcept_WasmOpcode_vtable = TypedDomainConcept_vtable<
-    WasmOpcode,
-    unique_ptr_TypedDomainConcept_WasmOpcode,
-    unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> WasmOpcode,
-    unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> WasmOpcode,
->;
-
-pub static TypedDomainConcept_WasmOpcode_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_WasmOpcode_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: TypedDomainConcept_WasmOpcode_vtable {
-            destroy: TypedDomainConcept::<u32>::internal_dtor_fd34a,
-            delete: |p0| unsafe {
-                TypedDomainConcept::<u32>::internal_dtor_fd34a(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            UntypedClone: TypedDomainConcept::<u32>::internal_UntypedClone_const_bd98f,
-            UntypedInit: |p0, p1, p2| rt::pure_virtual(),
-            UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
-            UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
-            UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
-            UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
-            UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
-            UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
-            UntypedGetValue: TypedDomainConcept::<u32>::internal_UntypedGetValue_CopyableAny_ref_const_fc297,
-            UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
-            UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
-            TypedClone: |p0| rt::pure_virtual(),
-            TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
-            TypedGetValue: |p0, p1| rt::pure_virtual(),
-            TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+pub static TypedDomainConcept_WasmOpcode_VTABLE: rt::Const<(
+    rt::VTable<TypedDomainConcept_vtable<WasmOpcode, unique_ptr_TypedDomainConcept_WasmOpcode>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: TypedDomainConcept_vtable::<
+        WasmOpcode,
+        unique_ptr_TypedDomainConcept_WasmOpcode,
+        unsafe fn(*mut TypedDomainConcept<u32>, BitGenRef) -> WasmOpcode,
+        unsafe fn(*const TypedDomainConcept<u32>, *const CopyableAny) -> WasmOpcode,
+    > {
+        destroy: TypedDomainConcept::<u32>::internal_dtor_fd34a,
+        delete: |p0| unsafe {
+            TypedDomainConcept::<u32>::internal_dtor_fd34a(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        UntypedClone: TypedDomainConcept::<u32>::internal_UntypedClone_const_bd98f,
+        UntypedInit: |p0, p1, p2| rt::pure_virtual(),
+        UntypedInitWithTraversalCtx: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedMutate: |p0, p1, p2, p3, p4| rt::pure_virtual(),
+        UntypedUpdateMemoryDictionary: |p0, p1, p2| rt::pure_virtual(),
+        UntypedParseCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedValidateCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedSerializeCorpus: |p0, p1, p2| rt::pure_virtual(),
+        UntypedCountNumberOfFields: |p0, p1| rt::pure_virtual(),
+        UntypedMutateSelectedField: |p0, p1, p2, p3, p4, p5| rt::pure_virtual(),
+        UntypedGetRandomCorpusValue: |p0, p1, p2| rt::pure_virtual(),
+        UntypedGetValue: TypedDomainConcept::<u32>::internal_UntypedGetValue_CopyableAny_ref_const_fc297,
+        UntypedPrintCorpusValue: |p0, p1, p2, p3| rt::pure_virtual(),
+        UntypedPrintFormattedAggregateValue: |p0, p1, p2, p3, p4, p5, p6| rt::pure_virtual(),
+        TypedClone: |p0| rt::pure_virtual(),
+        TypedGetRandomValue: |p0, p1| rt::pure_virtual(),
+        TypedGetValue: |p0, p1| rt::pure_virtual(),
+        TypedFromValue: |p0, p1, p2| rt::pure_virtual(),
+    },
+},));
 
-pub type TypedDomainConcept_ArrayType_vtable = TypedDomainConcept_vtable<
-    ArrayType,
-    unique_ptr_TypedDomainConcept_ArrayType,
-    unsafe fn(*mut TypedDomainConcept<ArrayType>, BitGenRef) -> ArrayType,
-    unsafe fn(*const TypedDomainConcept<ArrayType>, *const CopyableAny) -> ArrayType,
->;
-
-pub static TypedDomainConcept_ArrayType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_ArrayType_vtable>,)> =
+pub static TypedDomainConcept_ArrayType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<ArrayType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_ArrayType_vtable {
+        slots: TypedDomainConcept_vtable::<
+            ArrayType,
+            unique_ptr_TypedDomainConcept_ArrayType,
+            unsafe fn(*mut TypedDomainConcept<ArrayType>, BitGenRef) -> ArrayType,
+            unsafe fn(*const TypedDomainConcept<ArrayType>, *const CopyableAny) -> ArrayType,
+        > {
             destroy: TypedDomainConcept::<ArrayType>::internal_dtor_4d6ef,
             delete: |p0| unsafe {
                 TypedDomainConcept::<ArrayType>::internal_dtor_4d6ef(p0);
@@ -7144,18 +7046,16 @@ impl TypedDomainConcept<ArrayType> {
     }
 }
 
-pub type TypedDomainConcept_FieldType_vtable = TypedDomainConcept_vtable<
-    FieldType,
-    unique_ptr_TypedDomainConcept_FieldType,
-    unsafe fn(*mut TypedDomainConcept<FieldType>, BitGenRef) -> FieldType,
-    unsafe fn(*const TypedDomainConcept<FieldType>, *const CopyableAny) -> FieldType,
->;
-
-pub static TypedDomainConcept_FieldType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_FieldType_vtable>,)> =
+pub static TypedDomainConcept_FieldType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<FieldType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_FieldType_vtable {
+        slots: TypedDomainConcept_vtable::<
+            FieldType,
+            unique_ptr_TypedDomainConcept_FieldType,
+            unsafe fn(*mut TypedDomainConcept<FieldType>, BitGenRef) -> FieldType,
+            unsafe fn(*const TypedDomainConcept<FieldType>, *const CopyableAny) -> FieldType,
+        > {
             destroy: TypedDomainConcept::<FieldType>::internal_dtor_85fa9,
             delete: |p0| unsafe {
                 TypedDomainConcept::<FieldType>::internal_dtor_85fa9(p0);
@@ -7403,18 +7303,16 @@ impl TypedDomainConcept<Module> {
     }
 }
 
-pub type TypedDomainConcept_NumType_vtable = TypedDomainConcept_vtable<
-    NumType,
-    unique_ptr_TypedDomainConcept_NumType,
-    unsafe fn(*mut TypedDomainConcept<NumType>, BitGenRef) -> NumType,
-    unsafe fn(*const TypedDomainConcept<NumType>, *const CopyableAny) -> NumType,
->;
-
-pub static TypedDomainConcept_NumType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_NumType_vtable>,)> =
+pub static TypedDomainConcept_NumType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<NumType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_NumType_vtable {
+        slots: TypedDomainConcept_vtable::<
+            NumType,
+            unique_ptr_TypedDomainConcept_NumType,
+            unsafe fn(*mut TypedDomainConcept<NumType>, BitGenRef) -> NumType,
+            unsafe fn(*const TypedDomainConcept<NumType>, *const CopyableAny) -> NumType,
+        > {
             destroy: TypedDomainConcept::<NumType>::internal_dtor_c616e,
             delete: |p0| unsafe {
                 TypedDomainConcept::<NumType>::internal_dtor_c616e(p0);
@@ -7573,18 +7471,16 @@ impl TypedDomainConcept<RecursionGroup> {
     }
 }
 
-pub type TypedDomainConcept_RefType_vtable = TypedDomainConcept_vtable<
-    RefType,
-    unique_ptr_TypedDomainConcept_RefType,
-    unsafe fn(*mut TypedDomainConcept<RefType>, BitGenRef) -> RefType,
-    unsafe fn(*const TypedDomainConcept<RefType>, *const CopyableAny) -> RefType,
->;
-
-pub static TypedDomainConcept_RefType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_RefType_vtable>,)> =
+pub static TypedDomainConcept_RefType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<RefType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_RefType_vtable {
+        slots: TypedDomainConcept_vtable::<
+            RefType,
+            unique_ptr_TypedDomainConcept_RefType,
+            unsafe fn(*mut TypedDomainConcept<RefType>, BitGenRef) -> RefType,
+            unsafe fn(*const TypedDomainConcept<RefType>, *const CopyableAny) -> RefType,
+        > {
             destroy: TypedDomainConcept::<RefType>::internal_dtor_357fd,
             delete: |p0| unsafe {
                 TypedDomainConcept::<RefType>::internal_dtor_357fd(p0);
@@ -7836,18 +7732,16 @@ impl TypedDomainConcept<SubType> {
     }
 }
 
-pub type TypedDomainConcept_ValType_vtable = TypedDomainConcept_vtable<
-    ValType,
-    unique_ptr_TypedDomainConcept_ValType,
-    unsafe fn(*mut TypedDomainConcept<ValType>, BitGenRef) -> ValType,
-    unsafe fn(*const TypedDomainConcept<ValType>, *const CopyableAny) -> ValType,
->;
-
-pub static TypedDomainConcept_ValType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_ValType_vtable>,)> =
+pub static TypedDomainConcept_ValType_VTABLE: rt::Const<(rt::VTable<TypedDomainConcept_vtable<ValType>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: TypedDomainConcept_ValType_vtable {
+        slots: TypedDomainConcept_vtable::<
+            ValType,
+            unique_ptr_TypedDomainConcept_ValType,
+            unsafe fn(*mut TypedDomainConcept<ValType>, BitGenRef) -> ValType,
+            unsafe fn(*const TypedDomainConcept<ValType>, *const CopyableAny) -> ValType,
+        > {
             destroy: TypedDomainConcept::<ValType>::internal_dtor_ec17c,
             delete: |p0| unsafe {
                 TypedDomainConcept::<ValType>::internal_dtor_ec17c(p0);
@@ -7900,7 +7794,7 @@ impl TypedDomainConcept<ValType> {
     #[inline]
     pub unsafe fn internal_UntypedClone_const_f4ced(this: *const Self) -> unique_ptr_UntypedDomainConcept {
         unique_ptr_UntypedDomainConcept::__Cr_new_T_192_5224d::<TypedDomainConcept<ValType>>(
-            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_ValType_vtable)).TypedClone)(this)).0,
+            &mut rt::scoped(((**(this as *const *const TypedDomainConcept_vtable<ValType>)).TypedClone)(this)).0,
         )
     }
 
@@ -7912,7 +7806,7 @@ impl TypedDomainConcept<ValType> {
     ) {
         *ret = MoveOnlyAny::new_ValType_ValType(
             in_place_type_ValType,
-            &mut ((**(this as *const *const TypedDomainConcept_ValType_vtable)).TypedGetValue)(this, v),
+            &mut ((**(this as *const *const TypedDomainConcept_vtable<ValType>)).TypedGetValue)(this, v),
         );
     }
 }
@@ -7937,7 +7831,7 @@ pub struct DomainModel_vtable<D, T, U, V, W, X> {
     pub UntypedClone: unsafe fn(*const T) -> unique_ptr_UntypedDomainConcept,
     pub UntypedInit: unsafe fn(*mut CopyableAny, *mut T, BitGenRef),
     pub UntypedInitWithTraversalCtx:
-        unsafe fn(*mut StatusOr_CopyableAny, *mut T, BitGenRef, *mut InitTraversalContext<UntypedDomainConcept>),
+        unsafe fn(*mut StatusOr<CopyableAny>, *mut T, BitGenRef, *mut InitTraversalContext<UntypedDomainConcept>),
     pub UntypedMutate: unsafe fn(*mut T, *mut CopyableAny, BitGenRef, *const MutationMetadata, bool),
     pub UntypedUpdateMemoryDictionary: unsafe fn(*mut T, *const CopyableAny, *const TablesOfRecentCompares),
     pub UntypedParseCorpus:
@@ -7957,7 +7851,7 @@ pub struct DomainModel_vtable<D, T, U, V, W, X> {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone: unsafe fn(*const T) -> U,
     pub TypedGetRandomValue: V,
@@ -8041,12 +7935,12 @@ impl DomainModel<DomainBuilder_IndirectDomain_Value, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_62f2c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<DomainBuilder_IndirectDomain_Value>);
             InitTraversalContext::<DomainBuilder_IndirectDomain_Value>::Passthrough::<UntypedDomainConcept>(
@@ -8061,11 +7955,11 @@ impl DomainModel<DomainBuilder_IndirectDomain_Value, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -8075,7 +7969,7 @@ impl DomainModel<DomainBuilder_IndirectDomain_Value, Value> {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_CopyableAny_CopyableAny(in_place_type_CopyableAny, &raw mut res)).0,
         );
@@ -8289,7 +8183,7 @@ impl DomainModel<DomainBuilder_IndirectDomain_Value, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = DomainBuilder_IndirectDomain_Value::GetPrinter(&raw const (*this).domain_);
         GenericPrinter::PrintFormattedAggregateValue(
@@ -8383,12 +8277,12 @@ impl DomainModel<DomainBuilder_OwningDomain_Value, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_05b1c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<DomainBuilder_OwningDomain_Value>);
             InitTraversalContext::<DomainBuilder_OwningDomain_Value>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -8400,11 +8294,11 @@ impl DomainModel<DomainBuilder_OwningDomain_Value, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -8414,7 +8308,7 @@ impl DomainModel<DomainBuilder_OwningDomain_Value, Value> {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_CopyableAny_CopyableAny(in_place_type_CopyableAny, &raw mut res)).0,
         );
@@ -8628,7 +8522,7 @@ impl DomainModel<DomainBuilder_OwningDomain_Value, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = DomainBuilder_OwningDomain_Value::GetPrinter(&raw const (*this).domain_);
         GenericPrinter::PrintFormattedAggregateValue(
@@ -8716,7 +8610,7 @@ impl DomainModel_c559 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_983a4(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -8740,14 +8634,14 @@ impl DomainModel_c559 {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_array_i32_4::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase_array_i32_4::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase_array_i32_4,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_array_i32_4_array_i32_4(in_place_type_array_i32_4, res)).0,
         );
@@ -8945,7 +8839,7 @@ impl DomainModel_c559 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_array_i32_4_0_8b08::internal_GetPrinter_const_4612f(&raw const (*this).domain_);
         AggregatePrinter_166f::PrintFormattedAggregateValue_array_i32_4_ref(
@@ -9033,7 +8927,7 @@ impl DomainModel_48b4 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ec1f0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -9057,13 +8951,13 @@ impl DomainModel_48b4 {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_array_u8_16::absl_status_97f4b(t_2.p(), value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase_array_u8_16::internal_statusor_value_171c7(value_or_157 as *mut OperatorBase_array_u8_16);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_array_u8_16_array_u8_16(in_place_type_array_u8_16, res)).0,
         );
@@ -9258,7 +9152,7 @@ impl DomainModel_48b4 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_array_u8_16_0_89f1::GetPrinter(&raw const (*this).domain_);
         AggregatePrinter_fd57::PrintFormattedAggregateValue(
@@ -9337,7 +9231,7 @@ impl DomainModel_590e {
     #[inline]
     pub unsafe fn internal_UntypedInit_BitGenRef_8929f(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>);
+            rt::temp!(t_1, tuple_CopyableAny_CopyableAny);
             AggregateOfImpl_array_Simd128_2_fa4c::internal_Init_BitGenRef_6d349(
                 t_1.p(),
                 &raw mut (*this).domain_,
@@ -9349,12 +9243,12 @@ impl DomainModel_590e {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ff2cf(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_CopyableAny_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_CopyableAny_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_array_Simd128_2_fa4c>);
             InitTraversalContext::<AggregateOfImpl_array_Simd128_2_fa4c>::Passthrough::<UntypedDomainConcept>(
@@ -9369,17 +9263,21 @@ impl DomainModel_590e {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_CopyableAny_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_CopyableAny_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_CopyableAny_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_CopyableAny_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        let mut res = __Cr_tuple_273e7::<CopyableAny, CopyableAny, __tuple_impl_d752>::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(OperatorBase_tuple_CopyableAny_CopyableAny::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase_tuple_CopyableAny_CopyableAny));
+        let mut res = tuple_CopyableAny_CopyableAny::__Cr_new_tuple_CopyableAny_CopyableAny_ref_93e4a(
+            OperatorBase::<tuple_CopyableAny_CopyableAny>::internal_statusor_value_171c7(
+                &raw mut value_or_157 as *mut OperatorBase<tuple_CopyableAny_CopyableAny>,
+            ),
+        );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d189(in_place_type_tuple_CopyableAny_CopyableAny, &raw mut res)).0,
         );
@@ -9443,23 +9341,13 @@ impl DomainModel_590e {
         this: *const Self,
         v: *const __Cr_array_b7f31<Simd128, 2>,
     ) {
-        let mut c = rt::room!(optional_tuple_CopyableAny_CopyableAny);
+        let mut c = rt::room!(__Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>);
         AggregateOfImpl_array_Simd128_2_fa4c::FromValue_array_Simd128_2_ref(&raw mut c, &raw const (*this).domain_, v);
         let _c = rt::guard(&raw mut c);
-        if optional_tuple_CopyableAny_CopyableAny::__Cr_to_bool_const_a5a8d(&raw const c) {
-            *ret = {
-                __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
-                    &mut rt::scoped(CopyableAny::new_d189(
-                        in_place_type_tuple_CopyableAny_CopyableAny,
-                        optional_tuple_CopyableAny_CopyableAny::__Cr_op_deref_a3bed(&raw mut c),
-                    ))
-                    .0,
-                )
-            };
+        if __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const c) {
+            *ret = { __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(&mut rt::scoped(CopyableAny::new_d189(in_place_type_tuple_CopyableAny_CopyableAny, __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut c))).0) };
         } else {
-            *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(
-                nullopt,
-            );
+            *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
         }
     }
 
@@ -9470,7 +9358,7 @@ impl DomainModel_590e {
         prng: BitGenRef,
     ) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_273e7<CopyableAny, CopyableAny, __tuple_impl_d752>);
+            rt::temp!(t_1, tuple_CopyableAny_CopyableAny);
             DomainBase_8546::domain_implementor_GetRandomCorpusValue_BitGenRef_52d8f(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut DomainBase_8546,
@@ -9486,27 +9374,17 @@ impl DomainModel_590e {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = rt::room!(optional_tuple_CopyableAny_CopyableAny);
+        let mut res = rt::room!(__Cr_optional_695cf<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>);
         AggregateOfImpl_array_Simd128_2_fa4c::internal_ParseCorpus_IRObject_ref_const_0b920(
             &raw mut res,
             &raw const (*this).domain_,
             obj,
         );
         let _res = rt::guard(&raw mut res);
-        if optional_tuple_CopyableAny_CopyableAny::__Cr_to_bool_const_a5a8d(&raw const res) {
-            *ret = {
-                __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
-                    &mut rt::scoped(CopyableAny::new_d189(
-                        in_place_type_tuple_CopyableAny_CopyableAny,
-                        optional_tuple_CopyableAny_CopyableAny::__Cr_op_deref_a3bed(&raw mut res),
-                    ))
-                    .0,
-                )
-            };
+        if __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_to_bool_const_a5a8d(&raw const res) {
+            *ret = { __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(&mut rt::scoped(CopyableAny::new_d189(in_place_type_tuple_CopyableAny_CopyableAny, __Cr_optional_695cf::<tuple_CopyableAny_CopyableAny, __optional_move_base_tuple_CopyableAny_CopyableAny_0>::__Cr_op_deref_a3bed(&raw mut res))).0) };
         } else {
-            *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(
-                nullopt,
-            );
+            *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(nullopt);
         }
     }
 
@@ -9589,7 +9467,7 @@ impl DomainModel_590e {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_array_Simd128_2_fa4c::internal_GetPrinter_const_69064(&raw const (*this).domain_);
         AggregatePrinter_22ca::PrintFormattedAggregateValue_tuple_CopyableAny_CopyableAny_ref(
@@ -9680,12 +9558,12 @@ impl DomainModel_7b95 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_d3c16(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_4dbb);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_CopyableAny_aefe>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_array_Simd128_3_fe02>);
             InitTraversalContext::<AggregateOfImpl_array_Simd128_3_fe02>::Passthrough::<UntypedDomainConcept>(
@@ -9700,11 +9578,11 @@ impl DomainModel_7b95 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_4dbb::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_CopyableAny_aefe>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_4dbb::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_CopyableAny_aefe>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -9714,7 +9592,7 @@ impl DomainModel_7b95 {
             &raw mut value_or_157 as *mut OperatorBase<tuple_CopyableAny_aefe>,
         ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_9b16(in_place_type_c9b2, &raw mut res)).0,
         );
@@ -9927,7 +9805,7 @@ impl DomainModel_7b95 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_array_Simd128_3_fe02::internal_GetPrinter_const_7e938(&raw const (*this).domain_);
         AggregatePrinter_a05a::PrintFormattedAggregateValue_tuple_CopyableAny_aefe_ref(
@@ -10018,12 +9896,12 @@ impl DomainModel_6656 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_4f593(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_2655);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_CopyableAny_7dda>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_array_Simd128_4_f915>);
             InitTraversalContext::<AggregateOfImpl_array_Simd128_4_f915>::Passthrough::<UntypedDomainConcept>(
@@ -10038,11 +9916,11 @@ impl DomainModel_6656 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_2655::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_CopyableAny_7dda>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_2655::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_CopyableAny_7dda>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -10052,7 +9930,7 @@ impl DomainModel_6656 {
             &raw mut value_or_157 as *mut OperatorBase<tuple_CopyableAny_7dda>,
         ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d3a6(in_place_type_7b90, &raw mut res)).0,
         );
@@ -10265,7 +10143,7 @@ impl DomainModel_6656 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_array_Simd128_4_f915::internal_GetPrinter_const_bbd98(&raw const (*this).domain_);
         AggregatePrinter_da80::PrintFormattedAggregateValue_tuple_CopyableAny_7dda_ref(
@@ -10280,35 +10158,39 @@ impl DomainModel_6656 {
     }
 }
 
-pub type DomainModel_0b4c = DomainModel<AggregateOfImpl_22b7, pair<string, Value>>;
-
 pub type DomainModel_0b4c_vtable = DomainModel_vtable<
     AggregateOfImpl_22b7,
-    DomainModel_0b4c,
+    DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>,
     unique_ptr_3fe1,
-    unsafe fn(*mut pair<string, Value>, *mut DomainModel_0b4c, BitGenRef),
-    unsafe fn(*mut pair<string, Value>, *const DomainModel_0b4c, *const CopyableAny),
-    pair<string, Value>,
+    unsafe fn(*mut pair_const_string_Value, *mut DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>, BitGenRef),
+    unsafe fn(
+        *mut pair_const_string_Value,
+        *const DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>,
+        *const CopyableAny,
+    ),
+    pair_const_string_Value,
 >;
 
-impl rt::Destroy for DomainModel_0b4c {
+impl rt::Destroy for DomainModel<AggregateOfImpl_22b7, pair_const_string_Value> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel_0b4c) { DomainModel_0b4c::internal_dtor_a5f84(this) }
+    unsafe fn destroy(this: *mut DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>) {
+        DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_dtor_a5f84(this)
+    }
 }
 
 pub static DomainModel_0b4c_VTABLE: rt::Const<(rt::VTable<DomainModel_0b4c_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_0b4c_vtable { destroy: DomainModel_0b4c::internal_dtor_a5f84, delete: |p0| unsafe {
-        DomainModel_0b4c::internal_dtor_a5f84(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_0b4c_vtable { destroy: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_dtor_a5f84, delete: |p0| unsafe {
+        DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_dtor_a5f84(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept_pair_string_Value::internal_UntypedClone_const_44b87(p0 as *const TypedDomainConcept_pair_string_Value) }, UntypedInit: DomainModel_0b4c::internal_UntypedInit_BitGenRef_622e4, UntypedInitWithTraversalCtx: DomainModel_0b4c::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_8800c, UntypedMutate: DomainModel_0b4c::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__2460d, UntypedUpdateMemoryDictionary: DomainModel_0b4c::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_5bbb2, UntypedParseCorpus: DomainModel_0b4c::internal_UntypedParseCorpus_IRObject_ref_const_f9d6d, UntypedValidateCorpusValue: DomainModel_0b4c::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_62bab, UntypedSerializeCorpus: DomainModel_0b4c::internal_UntypedSerializeCorpus_CopyableAny_ref_const_9307c, UntypedCountNumberOfFields: DomainModel_0b4c::internal_UntypedCountNumberOfFields_CopyableAny_ref_72751, UntypedMutateSelectedField: DomainModel_0b4c::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__1faa3, UntypedGetRandomCorpusValue: DomainModel_0b4c::internal_UntypedGetRandomCorpusValue_BitGenRef_ca467, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept_pair_string_Value::internal_UntypedGetValue_CopyableAny_ref_const_929fd(p0, p1 as *const TypedDomainConcept_pair_string_Value, p2) }, UntypedPrintCorpusValue: DomainModel_0b4c::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_5fae4, UntypedPrintFormattedAggregateValue: DomainModel_0b4c::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__7781f, TypedClone: DomainModel_0b4c::internal_TypedClone_const_f39d7, TypedGetRandomValue: DomainModel_0b4c::internal_TypedGetRandomValue_BitGenRef_b5a4d, TypedGetValue: DomainModel_0b4c::internal_TypedGetValue_CopyableAny_ref_const_9b2d2, TypedFromValue: DomainModel_0b4c::TypedFromValue_pair_string_Value_ref, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<pair_const_string_Value>::internal_UntypedClone_const_44b87(p0 as *const TypedDomainConcept<pair_const_string_Value>) }, UntypedInit: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedInit_BitGenRef_622e4, UntypedInitWithTraversalCtx: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_8800c, UntypedMutate: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__2460d, UntypedUpdateMemoryDictionary: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_5bbb2, UntypedParseCorpus: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedParseCorpus_IRObject_ref_const_f9d6d, UntypedValidateCorpusValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_62bab, UntypedSerializeCorpus: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_9307c, UntypedCountNumberOfFields: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedCountNumberOfFields_CopyableAny_ref_72751, UntypedMutateSelectedField: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__1faa3, UntypedGetRandomCorpusValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedGetRandomCorpusValue_BitGenRef_ca467, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<pair_const_string_Value>::internal_UntypedGetValue_CopyableAny_ref_const_929fd(p0, p1 as *const TypedDomainConcept<pair_const_string_Value>, p2) }, UntypedPrintCorpusValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_5fae4, UntypedPrintFormattedAggregateValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__7781f, TypedClone: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_TypedClone_const_f39d7, TypedGetRandomValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_TypedGetRandomValue_BitGenRef_b5a4d, TypedGetValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::internal_TypedGetValue_CopyableAny_ref_const_9b2d2, TypedFromValue: DomainModel::<AggregateOfImpl_22b7, pair_const_string_Value>::TypedFromValue_pair_string_Value_ref, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel_0b4c {
+impl DomainModel<AggregateOfImpl_22b7, pair_const_string_Value> {
     #[inline]
     pub unsafe fn ctor_DomainModel_0b4c_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept_pair_string_Value) =
-            TypedDomainConcept_pair_string_Value::new_TypedDomainConcept_pair_string_Value_ref(
-                p1 as *const TypedDomainConcept_pair_string_Value,
+        *(this as *mut TypedDomainConcept<pair_const_string_Value>) =
+            TypedDomainConcept::<pair_const_string_Value>::new_TypedDomainConcept_pair_string_Value_ref(
+                p1 as *const TypedDomainConcept<pair_const_string_Value>,
             );
         (*this).base.base.vptr = &raw const DomainModel_0b4c_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_22b7::internal_ctor_AggregateOfImpl_22b7_ref_df30e(
@@ -10320,20 +10202,24 @@ impl DomainModel_0b4c {
     #[inline]
     pub unsafe fn internal_dtor_a5f84(this: *mut Self) {
         AggregateOfImpl_22b7::internal_dtor_20631(&raw mut (*this).domain_);
-        TypedDomainConcept_pair_string_Value::internal_dtor_1c596(this as *mut TypedDomainConcept_pair_string_Value);
+        TypedDomainConcept::<pair_const_string_Value>::internal_dtor_1c596(
+            this as *mut TypedDomainConcept<pair_const_string_Value>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor_AggregateOfImpl_22b7_ref(this: *mut Self, domain: *const AggregateOfImpl_22b7) {
-        *(this as *mut TypedDomainConcept_pair_string_Value) =
-            TypedDomainConcept_pair_string_Value::internal_new_5c832();
+        *(this as *mut TypedDomainConcept<pair_const_string_Value>) =
+            TypedDomainConcept::<pair_const_string_Value>::internal_new_5c832();
         (*this).base.base.vptr = &raw const DomainModel_0b4c_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_22b7::internal_ctor_AggregateOfImpl_22b7_ref_df30e(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_f39d7(this: *const Self) -> unique_ptr_3fe1 {
-        unique_ptr_3fe1::__Cr_new_T_192_5224d::<Self>(&mut rt::scoped(make_unique_0fd3(this)).0)
+        unique_ptr_3fe1::__Cr_new_T_192_5224d::<DomainModel<AggregateOfImpl_22b7, pair_const_string_Value>>(
+            &mut rt::scoped(make_unique_0fd3(this)).0,
+        )
     }
 
     #[inline]
@@ -10347,12 +10233,12 @@ impl DomainModel_0b4c {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_8800c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_string_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_string_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_22b7>);
             InitTraversalContext::<AggregateOfImpl_22b7>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -10364,11 +10250,11 @@ impl DomainModel_0b4c {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_string_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_string_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_string_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_string_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -10380,7 +10266,7 @@ impl DomainModel_0b4c {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_8304(in_place_type_tuple_string_CopyableAny, res)).0,
         );
@@ -10418,7 +10304,7 @@ impl DomainModel_0b4c {
 
     #[inline]
     pub unsafe fn internal_TypedGetRandomValue_BitGenRef_b5a4d(
-        ret: *mut pair<string, Value>,
+        ret: *mut pair_const_string_Value,
         this: *mut Self,
         prng: BitGenRef,
     ) {
@@ -10431,7 +10317,7 @@ impl DomainModel_0b4c {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_9b2d2(
-        ret: *mut pair<string, Value>,
+        ret: *mut pair_const_string_Value,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -10446,7 +10332,7 @@ impl DomainModel_0b4c {
     pub unsafe fn TypedFromValue_pair_string_Value_ref(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const pair<string, Value>,
+        v: *const pair_const_string_Value,
     ) {
         let mut c =
             rt::room!(__Cr_optional_695cf<tuple_string_CopyableAny, __optional_move_base_tuple_string_CopyableAny_0>);
@@ -10576,7 +10462,7 @@ impl DomainModel_0b4c {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_22b7::internal_GetPrinter_const_d6a1d(&raw const (*this).domain_);
         AggregatePrinter_5e45::PrintFormattedAggregateValue_tuple_string_CopyableAny_ref(
@@ -10678,12 +10564,12 @@ impl DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_6d598(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_i32_i32_vector_u8_bool);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_i32_i32_vector_u8_bool>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_a415>);
             InitTraversalContext::<AggregateOfImpl_a415>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -10695,11 +10581,11 @@ impl DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_i32_i32_vector_u8_bool::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_i32_i32_vector_u8_bool>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_i32_i32_vector_u8_bool::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_i32_i32_vector_u8_bool>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -10709,7 +10595,7 @@ impl DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool> {
             &raw mut value_or_157 as *mut OperatorBase<tuple_i32_i32_vector_u8_bool>,
         ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_7a8a(in_place_type_tuple_i32_i32_vector_u8_bool, &raw mut res)).0,
         );
@@ -10903,7 +10789,7 @@ impl DomainModel<AggregateOfImpl_a415, tuple_i32_i32_vector_u8_bool> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_a415::internal_GetPrinter_const_e39fd(&raw const (*this).domain_);
         AggregatePrinter_14a4::PrintFormattedAggregateValue_tuple_i32_i32_vector_u8_bool_ref(
@@ -11001,12 +10887,12 @@ impl DomainModel<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_a6bd0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_i32_i32_vector_u8);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_i32_i32_vector_u8>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_daa3>);
             InitTraversalContext::<AggregateOfImpl_daa3>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -11018,11 +10904,11 @@ impl DomainModel<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_i32_i32_vector_u8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_i32_i32_vector_u8>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_i32_i32_vector_u8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_i32_i32_vector_u8>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -11032,7 +10918,7 @@ impl DomainModel<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8> {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_b806(in_place_type_tuple_i32_i32_vector_u8, &raw mut res)).0,
         );
@@ -11228,7 +11114,7 @@ impl DomainModel<AggregateOfImpl_daa3, tuple_i32_i32_vector_u8> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_daa3::internal_GetPrinter_const_a88b7(&raw const (*this).domain_);
         AggregatePrinter_0f92::PrintFormattedAggregateValue_tuple_i32_i32_vector_u8_ref(
@@ -11322,12 +11208,12 @@ impl DomainModel_f683 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_265f2(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_i32);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<i32>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>);
             InitTraversalContext::<AggregateOfImpl_tuple_i32_0_InRangeImpl_i32>::Passthrough::<UntypedDomainConcept>(
@@ -11342,18 +11228,18 @@ impl DomainModel_f683 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<i32>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<i32>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<i32>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<i32>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_i32_tuple_i32(in_place_type_tuple_i32, res)).0,
         );
@@ -11552,7 +11438,7 @@ impl DomainModel_f683 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer =
             AggregateOfImpl_tuple_i32_0_InRangeImpl_i32::internal_GetPrinter_const_75c7b(&raw const (*this).domain_);
@@ -11653,12 +11539,12 @@ impl DomainModel<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_157d2(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_6dbf);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_8356>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_0eec>);
             InitTraversalContext::<AggregateOfImpl_0eec>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -11670,11 +11556,11 @@ impl DomainModel<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_6dbf::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_8356>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_6dbf::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_8356>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -11683,7 +11569,7 @@ impl DomainModel<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123> {
                 &raw mut value_or_157 as *mut OperatorBase<tuple_8356>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_0370(in_place_type_e386, &raw mut res)).0,
         );
@@ -11888,7 +11774,7 @@ impl DomainModel<AggregateOfImpl_0eec, tuple_array_Simd128_4_a123> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_0eec::internal_GetPrinter_const_718b2(&raw const (*this).domain_);
         AggregatePrinter_4fe4::PrintFormattedAggregateValue_tuple_8356_ref(
@@ -11986,12 +11872,12 @@ impl DomainModel<AggregateOfImpl_0700, tuple_set_i32_set_i32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_7a332(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_list_i32_list_i32);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_list_i32_list_i32>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_0700>);
             InitTraversalContext::<AggregateOfImpl_0700>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -12003,11 +11889,11 @@ impl DomainModel<AggregateOfImpl_0700, tuple_set_i32_set_i32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_list_i32_list_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_list_i32_list_i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_list_i32_list_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_list_i32_list_i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -12019,7 +11905,7 @@ impl DomainModel<AggregateOfImpl_0700, tuple_set_i32_set_i32> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_b1e3(in_place_type_tuple_list_i32_list_i32, res)).0,
         );
@@ -12215,7 +12101,7 @@ impl DomainModel<AggregateOfImpl_0700, tuple_set_i32_set_i32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_0700::internal_GetPrinter_const_92099(&raw const (*this).domain_);
         AggregatePrinter_4957::PrintFormattedAggregateValue_tuple_list_i32_list_i32_ref(
@@ -12313,12 +12199,12 @@ impl DomainModel<AggregateOfImpl_ef16, tuple_string_string> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_070fb(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_string_string);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_string_string>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_ef16>);
             InitTraversalContext::<AggregateOfImpl_ef16>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -12330,11 +12216,11 @@ impl DomainModel<AggregateOfImpl_ef16, tuple_string_string> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_string_string::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_string_string>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_string_string::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_string_string>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -12346,7 +12232,7 @@ impl DomainModel<AggregateOfImpl_ef16, tuple_string_string> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_47fe(in_place_type_tuple_string_string, res)).0,
         );
@@ -12540,7 +12426,7 @@ impl DomainModel<AggregateOfImpl_ef16, tuple_string_string> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_ef16::internal_GetPrinter_const_6a194(&raw const (*this).domain_);
         AggregatePrinter_69c2::PrintFormattedAggregateValue_tuple_string_string_ref(
@@ -12642,12 +12528,12 @@ impl DomainModel<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_18b95(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_84ae);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_fd18>);
             InitTraversalContext::<AggregateOfImpl_fd18>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -12659,11 +12545,11 @@ impl DomainModel<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_84ae::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_84ae::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -12675,7 +12561,7 @@ impl DomainModel<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_2514(in_place_type_3d91, res)).0,
         );
@@ -12864,7 +12750,7 @@ impl DomainModel<AggregateOfImpl_fd18, tuple_string_Flags_vector_u8> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_fd18::internal_GetPrinter_const_3f0ff(&raw const (*this).domain_);
         AggregatePrinter_2f23::internal_PrintFormattedAggregateValue_tuple_ASTNode_CopyableAny_CopyableAny_ref_Forma_efaf6(&raw const printer, AnyBase::GetAs_2a63(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
@@ -12955,12 +12841,12 @@ impl DomainModel<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_39f24(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_84ae);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_6a30>);
             InitTraversalContext::<AggregateOfImpl_6a30>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -12972,11 +12858,11 @@ impl DomainModel<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_84ae::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_84ae::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_ASTNode_CopyableAny_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -12988,7 +12874,7 @@ impl DomainModel<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_2514(in_place_type_3d91, res)).0,
         );
@@ -13177,22 +13063,22 @@ impl DomainModel<AggregateOfImpl_6a30, tuple_string_Flags_vector_u16> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_6a30::internal_GetPrinter_const_ba939(&raw const (*this).domain_);
         AggregatePrinter_3236::internal_PrintFormattedAggregateValue_tuple_ASTNode_CopyableAny_CopyableAny_ref_Forma_260d0(&raw const printer, AnyBase::GetAs_2a63(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
     }
 }
 
-pub type DomainModel_b4be = DomainModel<AggregateOfImpl_tuple_string_0_cf4a, __Cr_tuple_39ed7<string>>;
+pub type DomainModel_b4be = DomainModel<AggregateOfImpl_tuple_string_0_cf4a, __Cr_tuple_39ed7<basic_string<i8>>>;
 
 pub type DomainModel_b4be_vtable = DomainModel_vtable<
     AggregateOfImpl_tuple_string_0_cf4a,
     DomainModel_b4be,
     unique_ptr_TypedDomainConcept_tuple_string,
-    unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut DomainModel_b4be, BitGenRef),
-    unsafe fn(*mut __Cr_tuple_39ed7<string>, *const DomainModel_b4be, *const CopyableAny),
-    __Cr_tuple_39ed7<string>,
+    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut DomainModel_b4be, BitGenRef),
+    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *const DomainModel_b4be, *const CopyableAny),
+    __Cr_tuple_39ed7<basic_string<i8>>,
 >;
 
 impl rt::Destroy for DomainModel_b4be {
@@ -13204,15 +13090,15 @@ pub static DomainModel_b4be_VTABLE: rt::Const<(rt::VTable<DomainModel_b4be_vtabl
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_b4be_vtable { destroy: DomainModel_b4be::internal_dtor_bd855, delete: |p0| unsafe {
         DomainModel_b4be::internal_dtor_bd855(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedClone_const_b8fd5(p0 as *const TypedDomainConcept<__Cr_tuple_39ed7<string>>) }, UntypedInit: DomainModel_b4be::internal_UntypedInit_BitGenRef_d631e, UntypedInitWithTraversalCtx: DomainModel_b4be::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_15bd1, UntypedMutate: DomainModel_b4be::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__ff573, UntypedUpdateMemoryDictionary: DomainModel_b4be::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_4bab4, UntypedParseCorpus: DomainModel_b4be::internal_UntypedParseCorpus_IRObject_ref_const_cb8d1, UntypedValidateCorpusValue: DomainModel_b4be::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_b13dc, UntypedSerializeCorpus: DomainModel_b4be::internal_UntypedSerializeCorpus_CopyableAny_ref_const_dde92, UntypedCountNumberOfFields: DomainModel_b4be::internal_UntypedCountNumberOfFields_CopyableAny_ref_dedfa, UntypedMutateSelectedField: DomainModel_b4be::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__55696, UntypedGetRandomCorpusValue: DomainModel_b4be::internal_UntypedGetRandomCorpusValue_BitGenRef_eaaf2, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedGetValue_CopyableAny_ref_const_c4bf2(p0, p1 as *const TypedDomainConcept<__Cr_tuple_39ed7<string>>, p2) }, UntypedPrintCorpusValue: DomainModel_b4be::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_ee90f, UntypedPrintFormattedAggregateValue: DomainModel_b4be::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__c69d8, TypedClone: DomainModel_b4be::internal_TypedClone_const_9bd9e, TypedGetRandomValue: DomainModel_b4be::internal_TypedGetRandomValue_BitGenRef_f216e, TypedGetValue: DomainModel_b4be::internal_TypedGetValue_CopyableAny_ref_const_1cc17, TypedFromValue: DomainModel_b4be::internal_TypedFromValue_tuple_string_ref_const_6e5cd, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept_tuple_string::internal_UntypedClone_const_b8fd5(p0 as *const TypedDomainConcept_tuple_string) }, UntypedInit: DomainModel_b4be::internal_UntypedInit_BitGenRef_d631e, UntypedInitWithTraversalCtx: DomainModel_b4be::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_15bd1, UntypedMutate: DomainModel_b4be::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__ff573, UntypedUpdateMemoryDictionary: DomainModel_b4be::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_4bab4, UntypedParseCorpus: DomainModel_b4be::internal_UntypedParseCorpus_IRObject_ref_const_cb8d1, UntypedValidateCorpusValue: DomainModel_b4be::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_b13dc, UntypedSerializeCorpus: DomainModel_b4be::internal_UntypedSerializeCorpus_CopyableAny_ref_const_dde92, UntypedCountNumberOfFields: DomainModel_b4be::internal_UntypedCountNumberOfFields_CopyableAny_ref_dedfa, UntypedMutateSelectedField: DomainModel_b4be::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__55696, UntypedGetRandomCorpusValue: DomainModel_b4be::internal_UntypedGetRandomCorpusValue_BitGenRef_eaaf2, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept_tuple_string::internal_UntypedGetValue_CopyableAny_ref_const_c4bf2(p0, p1 as *const TypedDomainConcept_tuple_string, p2) }, UntypedPrintCorpusValue: DomainModel_b4be::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_ee90f, UntypedPrintFormattedAggregateValue: DomainModel_b4be::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__c69d8, TypedClone: DomainModel_b4be::internal_TypedClone_const_9bd9e, TypedGetRandomValue: DomainModel_b4be::internal_TypedGetRandomValue_BitGenRef_f216e, TypedGetValue: DomainModel_b4be::internal_TypedGetValue_CopyableAny_ref_const_1cc17, TypedFromValue: DomainModel_b4be::internal_TypedFromValue_tuple_string_ref_const_6e5cd, _of: std::marker::PhantomData } },
 ));
 
 impl DomainModel_b4be {
     #[inline]
     pub unsafe fn ctor_DomainModel_b4be_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>) =
-            TypedDomainConcept::<__Cr_tuple_39ed7<string>>::new_TypedDomainConcept_tuple_string_ref(
-                p1 as *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+        *(this as *mut TypedDomainConcept_tuple_string) =
+            TypedDomainConcept_tuple_string::new_TypedDomainConcept_tuple_string_ref(
+                p1 as *const TypedDomainConcept_tuple_string,
             );
         (*this).base.base.vptr = &raw const DomainModel_b4be_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_tuple_string_0_cf4a::internal_ctor_AggregateOfImpl_tuple_string_0_cf4a_ref_d7a04(
@@ -13224,9 +13110,7 @@ impl DomainModel_b4be {
     #[inline]
     pub unsafe fn internal_dtor_bd855(this: *mut Self) {
         AggregateOfImpl_tuple_string_0_cf4a::internal_dtor_b1d89(&raw mut (*this).domain_);
-        TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_dtor_d5ff1(
-            this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>,
-        );
+        TypedDomainConcept_tuple_string::internal_dtor_d5ff1(this as *mut TypedDomainConcept_tuple_string);
     }
 
     #[inline]
@@ -13234,8 +13118,7 @@ impl DomainModel_b4be {
         this: *mut Self,
         domain: *const AggregateOfImpl_tuple_string_0_cf4a,
     ) {
-        *(this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>) =
-            TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_new_802bc();
+        *(this as *mut TypedDomainConcept_tuple_string) = TypedDomainConcept_tuple_string::internal_new_802bc();
         (*this).base.base.vptr = &raw const DomainModel_b4be_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_tuple_string_0_cf4a::internal_ctor_AggregateOfImpl_tuple_string_0_cf4a_ref_d7a04(
             &raw mut (*this).domain_,
@@ -13248,8 +13131,7 @@ impl DomainModel_b4be {
         this: *mut Self,
         domain: *mut AggregateOfImpl_tuple_string_0_cf4a,
     ) {
-        *(this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>) =
-            TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_new_802bc();
+        *(this as *mut TypedDomainConcept_tuple_string) = TypedDomainConcept_tuple_string::internal_new_802bc();
         (*this).base.base.vptr = &raw const DomainModel_b4be_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_tuple_string_0_cf4a::internal_ctor_AggregateOfImpl_tuple_string_0_cf4a_ref_8bd03(
             &raw mut (*this).domain_,
@@ -13267,7 +13149,7 @@ impl DomainModel_b4be {
     #[inline]
     pub unsafe fn internal_UntypedInit_BitGenRef_d631e(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
             AggregateOfImpl_tuple_string_0_cf4a::internal_Init_BitGenRef_a4e5d(t_1.p(), &raw mut (*this).domain_, prng);
             CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, t_1.live())
         };
@@ -13275,7 +13157,7 @@ impl DomainModel_b4be {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_15bd1(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -13299,19 +13181,19 @@ impl DomainModel_b4be {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_tuple_string::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        rt::local!(res, __Cr_tuple_39ed7<string>);
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_0aaaf(
+        rt::local!(res, __Cr_tuple_39ed7<basic_string<i8>>);
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_0aaaf(
             res,
-            OperatorBase::<__Cr_tuple_39ed7<string>>::internal_statusor_value_171c7(
-                &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<string>>,
+            OperatorBase_tuple_string::internal_statusor_value_171c7(
+                &raw mut value_or_157 as *mut OperatorBase_tuple_string,
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, res)).0,
         );
@@ -13349,7 +13231,7 @@ impl DomainModel_b4be {
 
     #[inline]
     pub unsafe fn internal_TypedGetRandomValue_BitGenRef_f216e(
-        ret: *mut __Cr_tuple_39ed7<string>,
+        ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
         this: *mut Self,
         prng: BitGenRef,
     ) {
@@ -13362,7 +13244,7 @@ impl DomainModel_b4be {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_1cc17(
-        ret: *mut __Cr_tuple_39ed7<string>,
+        ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -13377,7 +13259,7 @@ impl DomainModel_b4be {
     pub unsafe fn internal_TypedFromValue_tuple_string_ref_const_6e5cd(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const __Cr_tuple_39ed7<string>,
+        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         let mut c = rt::room!(optional_tuple_string);
         AggregateOfImpl_tuple_string_0_cf4a::internal_FromValue_tuple_string_ref_const_ad7a5(
@@ -13410,7 +13292,7 @@ impl DomainModel_b4be {
         prng: BitGenRef,
     ) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
             DomainBase_7be0::domain_implementor_GetRandomCorpusValue_BitGenRef_9de29(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut DomainBase_7be0,
@@ -13529,22 +13411,22 @@ impl DomainModel_b4be {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_tuple_string_0_cf4a::internal_GetPrinter_const_6f4a7(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<AggregateOfImpl_tuple_string_0_cf4a, ArbitraryImpl_string>::PrintFormattedAggregateValue_tuple_string_ref(&raw const printer, AnyBase::GetAs_tuple_string_const(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
     }
 }
 
-pub type DomainModel_898a = DomainModel<AggregateOfImpl_tuple_string_0_4be0, __Cr_tuple_39ed7<string>>;
+pub type DomainModel_898a = DomainModel<AggregateOfImpl_tuple_string_0_4be0, __Cr_tuple_39ed7<basic_string<i8>>>;
 
 pub type DomainModel_898a_vtable = DomainModel_vtable<
     AggregateOfImpl_tuple_string_0_4be0,
     DomainModel_898a,
     unique_ptr_TypedDomainConcept_tuple_string,
-    unsafe fn(*mut __Cr_tuple_39ed7<string>, *mut DomainModel_898a, BitGenRef),
-    unsafe fn(*mut __Cr_tuple_39ed7<string>, *const DomainModel_898a, *const CopyableAny),
-    __Cr_tuple_39ed7<string>,
+    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *mut DomainModel_898a, BitGenRef),
+    unsafe fn(*mut __Cr_tuple_39ed7<basic_string<i8>>, *const DomainModel_898a, *const CopyableAny),
+    __Cr_tuple_39ed7<basic_string<i8>>,
 >;
 
 impl rt::Destroy for DomainModel_898a {
@@ -13556,15 +13438,15 @@ pub static DomainModel_898a_VTABLE: rt::Const<(rt::VTable<DomainModel_898a_vtabl
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_898a_vtable { destroy: DomainModel_898a::internal_dtor_0736f, delete: |p0| unsafe {
         DomainModel_898a::internal_dtor_0736f(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedClone_const_b8fd5(p0 as *const TypedDomainConcept<__Cr_tuple_39ed7<string>>) }, UntypedInit: DomainModel_898a::internal_UntypedInit_BitGenRef_c3e65, UntypedInitWithTraversalCtx: DomainModel_898a::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ab936, UntypedMutate: DomainModel_898a::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__83a8e, UntypedUpdateMemoryDictionary: DomainModel_898a::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_79f66, UntypedParseCorpus: DomainModel_898a::internal_UntypedParseCorpus_IRObject_ref_const_95a09, UntypedValidateCorpusValue: DomainModel_898a::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_f66fd, UntypedSerializeCorpus: DomainModel_898a::internal_UntypedSerializeCorpus_CopyableAny_ref_const_86143, UntypedCountNumberOfFields: DomainModel_898a::internal_UntypedCountNumberOfFields_CopyableAny_ref_3a199, UntypedMutateSelectedField: DomainModel_898a::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__0fc67, UntypedGetRandomCorpusValue: DomainModel_898a::internal_UntypedGetRandomCorpusValue_BitGenRef_79625, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_UntypedGetValue_CopyableAny_ref_const_c4bf2(p0, p1 as *const TypedDomainConcept<__Cr_tuple_39ed7<string>>, p2) }, UntypedPrintCorpusValue: DomainModel_898a::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_c5383, UntypedPrintFormattedAggregateValue: DomainModel_898a::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__3b27d, TypedClone: DomainModel_898a::internal_TypedClone_const_dafe5, TypedGetRandomValue: DomainModel_898a::internal_TypedGetRandomValue_BitGenRef_ad2ea, TypedGetValue: DomainModel_898a::internal_TypedGetValue_CopyableAny_ref_const_4ae40, TypedFromValue: DomainModel_898a::internal_TypedFromValue_tuple_string_ref_const_ee28d, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept_tuple_string::internal_UntypedClone_const_b8fd5(p0 as *const TypedDomainConcept_tuple_string) }, UntypedInit: DomainModel_898a::internal_UntypedInit_BitGenRef_c3e65, UntypedInitWithTraversalCtx: DomainModel_898a::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ab936, UntypedMutate: DomainModel_898a::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__83a8e, UntypedUpdateMemoryDictionary: DomainModel_898a::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_79f66, UntypedParseCorpus: DomainModel_898a::internal_UntypedParseCorpus_IRObject_ref_const_95a09, UntypedValidateCorpusValue: DomainModel_898a::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_f66fd, UntypedSerializeCorpus: DomainModel_898a::internal_UntypedSerializeCorpus_CopyableAny_ref_const_86143, UntypedCountNumberOfFields: DomainModel_898a::internal_UntypedCountNumberOfFields_CopyableAny_ref_3a199, UntypedMutateSelectedField: DomainModel_898a::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__0fc67, UntypedGetRandomCorpusValue: DomainModel_898a::internal_UntypedGetRandomCorpusValue_BitGenRef_79625, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept_tuple_string::internal_UntypedGetValue_CopyableAny_ref_const_c4bf2(p0, p1 as *const TypedDomainConcept_tuple_string, p2) }, UntypedPrintCorpusValue: DomainModel_898a::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_c5383, UntypedPrintFormattedAggregateValue: DomainModel_898a::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__3b27d, TypedClone: DomainModel_898a::internal_TypedClone_const_dafe5, TypedGetRandomValue: DomainModel_898a::internal_TypedGetRandomValue_BitGenRef_ad2ea, TypedGetValue: DomainModel_898a::internal_TypedGetValue_CopyableAny_ref_const_4ae40, TypedFromValue: DomainModel_898a::internal_TypedFromValue_tuple_string_ref_const_ee28d, _of: std::marker::PhantomData } },
 ));
 
 impl DomainModel_898a {
     #[inline]
     pub unsafe fn ctor_DomainModel_898a_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>) =
-            TypedDomainConcept::<__Cr_tuple_39ed7<string>>::new_TypedDomainConcept_tuple_string_ref(
-                p1 as *const TypedDomainConcept<__Cr_tuple_39ed7<string>>,
+        *(this as *mut TypedDomainConcept_tuple_string) =
+            TypedDomainConcept_tuple_string::new_TypedDomainConcept_tuple_string_ref(
+                p1 as *const TypedDomainConcept_tuple_string,
             );
         (*this).base.base.vptr = &raw const DomainModel_898a_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_tuple_string_0_4be0::internal_ctor_AggregateOfImpl_tuple_string_0_4be0_ref_c68b9(
@@ -13576,9 +13458,7 @@ impl DomainModel_898a {
     #[inline]
     pub unsafe fn internal_dtor_0736f(this: *mut Self) {
         AggregateOfImpl_tuple_string_0_4be0::internal_dtor_a137c(&raw mut (*this).domain_);
-        TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_dtor_d5ff1(
-            this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>,
-        );
+        TypedDomainConcept_tuple_string::internal_dtor_d5ff1(this as *mut TypedDomainConcept_tuple_string);
     }
 
     #[inline]
@@ -13586,8 +13466,7 @@ impl DomainModel_898a {
         this: *mut Self,
         domain: *const AggregateOfImpl_tuple_string_0_4be0,
     ) {
-        *(this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>) =
-            TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_new_802bc();
+        *(this as *mut TypedDomainConcept_tuple_string) = TypedDomainConcept_tuple_string::internal_new_802bc();
         (*this).base.base.vptr = &raw const DomainModel_898a_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_tuple_string_0_4be0::internal_ctor_AggregateOfImpl_tuple_string_0_4be0_ref_c68b9(
             &raw mut (*this).domain_,
@@ -13600,8 +13479,7 @@ impl DomainModel_898a {
         this: *mut Self,
         domain: *mut AggregateOfImpl_tuple_string_0_4be0,
     ) {
-        *(this as *mut TypedDomainConcept<__Cr_tuple_39ed7<string>>) =
-            TypedDomainConcept::<__Cr_tuple_39ed7<string>>::internal_new_802bc();
+        *(this as *mut TypedDomainConcept_tuple_string) = TypedDomainConcept_tuple_string::internal_new_802bc();
         (*this).base.base.vptr = &raw const DomainModel_898a_VTABLE.0.0.slots as *const rt::Table;
         AggregateOfImpl_tuple_string_0_4be0::internal_ctor_AggregateOfImpl_tuple_string_0_4be0_ref_a5a71(
             &raw mut (*this).domain_,
@@ -13627,7 +13505,7 @@ impl DomainModel_898a {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ab936(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -13651,7 +13529,7 @@ impl DomainModel_898a {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_tuple_tuple_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -13661,7 +13539,7 @@ impl DomainModel_898a {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_ed47(in_place_type_tuple_tuple_CopyableAny, &raw mut res)).0,
         );
@@ -13699,7 +13577,7 @@ impl DomainModel_898a {
 
     #[inline]
     pub unsafe fn internal_TypedGetRandomValue_BitGenRef_ad2ea(
-        ret: *mut __Cr_tuple_39ed7<string>,
+        ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
         this: *mut Self,
         prng: BitGenRef,
     ) {
@@ -13712,7 +13590,7 @@ impl DomainModel_898a {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_4ae40(
-        ret: *mut __Cr_tuple_39ed7<string>,
+        ret: *mut __Cr_tuple_39ed7<basic_string<i8>>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -13727,7 +13605,7 @@ impl DomainModel_898a {
     pub unsafe fn internal_TypedFromValue_tuple_string_ref_const_ee28d(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const __Cr_tuple_39ed7<string>,
+        v: *const __Cr_tuple_39ed7<basic_string<i8>>,
     ) {
         let mut c = rt::room!(optional_tuple_tuple_CopyableAny);
         AggregateOfImpl_tuple_string_0_4be0::internal_FromValue_tuple_string_ref_const_f2c52(
@@ -13879,7 +13757,7 @@ impl DomainModel_898a {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_tuple_string_0_4be0::internal_GetPrinter_const_6f4a7(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<AggregateOfImpl_tuple_string_0_4be0, MapImpl_fn_Domain_Value>::PrintFormattedAggregateValue_tuple_tuple_CopyableAny_ref(&raw const printer, AnyBase::GetAs_tuple_tuple_CopyableAny_const(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
@@ -13969,12 +13847,12 @@ impl DomainModel<AggregateOfImpl_85b5, tuple_vector_i32_i32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_28353(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_vector_i32_i32);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_vector_i32_i32>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_85b5>);
             InitTraversalContext::<AggregateOfImpl_85b5>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -13986,11 +13864,11 @@ impl DomainModel<AggregateOfImpl_85b5, tuple_vector_i32_i32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_vector_i32_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_vector_i32_i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_vector_i32_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_vector_i32_i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -14000,7 +13878,7 @@ impl DomainModel<AggregateOfImpl_85b5, tuple_vector_i32_i32> {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_3dc3(in_place_type_tuple_vector_i32_i32, &raw mut res)).0,
         );
@@ -14194,7 +14072,7 @@ impl DomainModel<AggregateOfImpl_85b5, tuple_vector_i32_i32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_85b5::internal_GetPrinter_const_22b94(&raw const (*this).domain_);
         AggregatePrinter_70d8::PrintFormattedAggregateValue_tuple_vector_i32_i32_ref(
@@ -14286,12 +14164,12 @@ impl DomainModel_6ad8 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c0c22(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_list_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_0512>);
             InitTraversalContext::<AggregateOfImpl_0512>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -14303,11 +14181,11 @@ impl DomainModel_6ad8 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_list_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_list_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -14319,7 +14197,7 @@ impl DomainModel_6ad8 {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d596(in_place_type_tuple_list_CopyableAny, res)).0,
         );
@@ -14533,7 +14411,7 @@ impl DomainModel_6ad8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_0512::internal_GetPrinter_const_d1023(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<AggregateOfImpl_0512, SequenceContainerOfImpl_vector_Module_Domain_Module>::PrintFormattedAggregateValue_tuple_list_CopyableAny_ref(&raw const printer, AnyBase::GetAs_tuple_list_CopyableAny_const(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
@@ -14550,7 +14428,7 @@ pub struct DomainModel_007d_vtable {
     pub UntypedClone: unsafe fn(*const DomainModel_007d) -> unique_ptr_UntypedDomainConcept,
     pub UntypedInit: unsafe fn(*mut CopyableAny, *mut DomainModel_007d, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut DomainModel_007d,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -14578,7 +14456,7 @@ pub struct DomainModel_007d_vtable {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone: unsafe fn(*const DomainModel_007d) -> unique_ptr_453f,
     pub TypedGetRandomValue: unsafe fn(*mut __Cr_tuple_39ed7<ModuleGraphSpec>, *mut DomainModel_007d, BitGenRef),
@@ -14656,12 +14534,12 @@ impl DomainModel_007d {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_fc88b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_4693);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<tuple_fff1>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_c116>);
             InitTraversalContext::<AggregateOfImpl_c116>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -14673,11 +14551,11 @@ impl DomainModel_007d {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_4693::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<tuple_fff1>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_4693::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<tuple_fff1>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -14689,7 +14567,7 @@ impl DomainModel_007d {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_0fa1(in_place_type_8e0e, res)).0,
         );
@@ -14898,7 +14776,7 @@ impl DomainModel_007d {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_c116::internal_GetPrinter_const_ca407(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<AggregateOfImpl_c116, AggregateOfImpl_ModuleGraphSpec_b23a>::PrintFormattedAggregateValue_tuple_59d1_ref(&raw const printer, AnyBase::GetAs_95d6(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
@@ -14987,12 +14865,12 @@ impl DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_6d6ed(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_e584);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_292b>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_a0e1>);
             InitTraversalContext::<AggregateOfImpl_a0e1>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -15004,11 +14882,11 @@ impl DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_e584::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_292b>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_e584::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_292b>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -15017,7 +14895,7 @@ impl DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741> {
                 &raw mut value_or_157 as *mut OperatorBase<tuple_292b>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_e508(in_place_type_79ab, &raw mut res)).0,
         );
@@ -15219,7 +15097,7 @@ impl DomainModel<AggregateOfImpl_a0e1, tuple_WasmOpcode_7741> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_a0e1::internal_GetPrinter_const_eccd8(&raw const (*this).domain_);
         AggregatePrinter_d1b5::PrintFormattedAggregateValue(
@@ -15316,12 +15194,12 @@ impl DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9545e(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_e147);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_b38f>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_fdc7>);
             InitTraversalContext::<AggregateOfImpl_fdc7>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -15333,11 +15211,11 @@ impl DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_e147::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_b38f>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_e147::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_b38f>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -15346,7 +15224,7 @@ impl DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32> {
                 &raw mut value_or_157 as *mut OperatorBase<tuple_b38f>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_cb67(in_place_type_559d, &raw mut res)).0,
         );
@@ -15551,7 +15429,7 @@ impl DomainModel<AggregateOfImpl_fdc7, tuple_WasmOpcode_Float32_Float32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_fdc7::internal_GetPrinter_const_75b47(&raw const (*this).domain_);
         AggregatePrinter_59c2::PrintFormattedAggregateValue_tuple_b38f_ref(
@@ -15648,12 +15526,12 @@ impl DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_36fc0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_103a);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_1705>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_501d>);
             InitTraversalContext::<AggregateOfImpl_501d>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -15665,11 +15543,11 @@ impl DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_103a::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_1705>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_103a::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_1705>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -15678,7 +15556,7 @@ impl DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32> {
                 &raw mut value_or_157 as *mut OperatorBase<tuple_1705>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_18ee(in_place_type_998f, &raw mut res)).0,
         );
@@ -15880,7 +15758,7 @@ impl DomainModel<AggregateOfImpl_501d, tuple_WasmOpcode_Float32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_501d::internal_GetPrinter_const_3883c(&raw const (*this).domain_);
         AggregatePrinter_0c9f::PrintFormattedAggregateValue(
@@ -15978,12 +15856,12 @@ impl DomainModel<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_683f9(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_3fb6);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_c20e>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_860a>);
             InitTraversalContext::<AggregateOfImpl_860a>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -15995,11 +15873,11 @@ impl DomainModel<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_3fb6::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_c20e>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_3fb6::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_c20e>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -16008,7 +15886,7 @@ impl DomainModel<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a> {
                 &raw mut value_or_157 as *mut OperatorBase<tuple_c20e>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_2f5e(in_place_type_3f23, &raw mut res)).0,
         );
@@ -16217,7 +16095,7 @@ impl DomainModel<AggregateOfImpl_860a, tuple_WasmOpcode_ca5a> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_860a::internal_GetPrinter_const_f9ec1(&raw const (*this).domain_);
         AggregatePrinter_9136::PrintFormattedAggregateValue_tuple_c20e_ref(
@@ -16314,23 +16192,23 @@ impl DomainModel<AggregateOfImpl_aa58, tuple_WasmOpcode_913c> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_651eb(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        rt::local!(value_or_157, StatusOr_8702);
+        rt::local!(value_or_157, StatusOr<tuple_8723>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_aa58>);
             InitTraversalContext::<AggregateOfImpl_aa58>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             AggregateOfImpl_aa58::InitWithTraversalCtx(value_or_157, &raw mut (*this).domain_, prng, t_1.live());
         }
         let _value_or_157 = rt::guard(value_or_157);
-        if !StatusOr_8702::absl_ok_const_2a577(value_or_157) {
+        if !<StatusOr<tuple_8723>>::absl_ok_const_2a577(value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_8702::absl_status_97f4b(t_2.p(), value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_8723>>::absl_status_97f4b(t_2.p(), value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -16340,7 +16218,7 @@ impl DomainModel<AggregateOfImpl_aa58, tuple_WasmOpcode_913c> {
             OperatorBase::<tuple_8723>::internal_statusor_value_171c7(value_or_157 as *mut OperatorBase<tuple_8723>),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_e181(in_place_type_6778, res)).0,
         );
@@ -16538,7 +16416,7 @@ impl DomainModel<AggregateOfImpl_aa58, tuple_WasmOpcode_913c> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_aa58::GetPrinter(&raw const (*this).domain_);
         AggregatePrinter_4064::PrintFormattedAggregateValue(
@@ -16635,12 +16513,12 @@ impl DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0f581(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_6ff8);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_5abf>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_0be6>);
             InitTraversalContext::<AggregateOfImpl_0be6>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -16652,11 +16530,11 @@ impl DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_6ff8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_5abf>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_6ff8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_5abf>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -16665,7 +16543,7 @@ impl DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df> {
                 &raw mut value_or_157 as *mut OperatorBase<tuple_5abf>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_449c(in_place_type_ffa4, &raw mut res)).0,
         );
@@ -16863,7 +16741,7 @@ impl DomainModel<AggregateOfImpl_0be6, tuple_WasmOpcode_25df> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_0be6::GetPrinter(&raw const (*this).domain_);
         AggregatePrinter_9d32::PrintFormattedAggregateValue(
@@ -16955,12 +16833,12 @@ impl DomainModel<AggregateOfImpl_DriverActionSpec_3f17, DriverActionSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ca226(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_ElementOfImplCorpusType_u8);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_ElementOfImplCorpusType_u8>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_DriverActionSpec_3f17>);
             InitTraversalContext::<AggregateOfImpl_DriverActionSpec_3f17>::Passthrough::<UntypedDomainConcept>(
@@ -16975,18 +16853,18 @@ impl DomainModel<AggregateOfImpl_DriverActionSpec_3f17, DriverActionSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_ElementOfImplCorpusType_u8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_ElementOfImplCorpusType_u8>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_ElementOfImplCorpusType_u8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_ElementOfImplCorpusType_u8>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<tuple_ElementOfImplCorpusType_u8>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_ElementOfImplCorpusType_u8>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_e5d2(in_place_type_tuple_ElementOfImplCorpusType_u8, res)).0,
         );
@@ -17179,7 +17057,7 @@ impl DomainModel<AggregateOfImpl_DriverActionSpec_3f17, DriverActionSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer =
             AggregateOfImpl_DriverActionSpec_3f17::internal_GetPrinter_const_ee8c1(&raw const (*this).domain_);
@@ -17268,12 +17146,12 @@ impl DomainModel<AggregateOfImpl_EdgeSpec_1_4dbe, EdgeSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_e92a5(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_u8_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_u8_ElementOfImplCorpusType>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_EdgeSpec_1_4dbe>);
             InitTraversalContext::<AggregateOfImpl_EdgeSpec_1_4dbe>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -17285,18 +17163,18 @@ impl DomainModel<AggregateOfImpl_EdgeSpec_1_4dbe, EdgeSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_u8_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_u8_ElementOfImplCorpusType>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_u8_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_u8_ElementOfImplCorpusType>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        let res = *OperatorBase_tuple_u8_ElementOfImplCorpusType::internal_statusor_value_171c7(
-            &raw mut value_or_157 as *mut OperatorBase_tuple_u8_ElementOfImplCorpusType,
+        let res = *OperatorBase::<tuple_u8_ElementOfImplCorpusType>::internal_statusor_value_171c7(
+            &raw mut value_or_157 as *mut OperatorBase<tuple_u8_ElementOfImplCorpusType>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_2eb0(in_place_type_tuple_u8_ElementOfImplCorpusType, res)).0,
         );
@@ -17358,15 +17236,11 @@ impl DomainModel<AggregateOfImpl_EdgeSpec_1_4dbe, EdgeSpec> {
         v: *const EdgeSpec,
     ) {
         let mut c = AggregateOfImpl_EdgeSpec_1_4dbe::FromValue(&raw const (*this).domain_, v);
-        if optional_tuple_u8_ElementOfImplCorpusType::__Cr_to_bool_const_f2ef7(&raw const c) {
+        if __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_to_bool_const_f2ef7(
+            &raw const c,
+        ) {
             *ret = {
-                __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
-                    &mut rt::scoped(CopyableAny::new_2eb0(
-                        in_place_type_tuple_u8_ElementOfImplCorpusType,
-                        *optional_tuple_u8_ElementOfImplCorpusType::__Cr_op_deref_b3fa7(&raw mut c),
-                    ))
-                    .0,
-                )
+                __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(&mut rt::scoped(CopyableAny::new_2eb0(in_place_type_tuple_u8_ElementOfImplCorpusType, *__Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_op_deref_b3fa7(&raw mut c))).0)
             };
         } else {
             *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(
@@ -17400,15 +17274,11 @@ impl DomainModel<AggregateOfImpl_EdgeSpec_1_4dbe, EdgeSpec> {
             &raw const (*this).domain_,
             obj,
         );
-        if optional_tuple_u8_ElementOfImplCorpusType::__Cr_to_bool_const_f2ef7(&raw const res) {
+        if __Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_to_bool_const_f2ef7(
+            &raw const res,
+        ) {
             *ret = {
-                __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
-                    &mut rt::scoped(CopyableAny::new_2eb0(
-                        in_place_type_tuple_u8_ElementOfImplCorpusType,
-                        *optional_tuple_u8_ElementOfImplCorpusType::__Cr_op_deref_b3fa7(&raw mut res),
-                    ))
-                    .0,
-                )
+                __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(&mut rt::scoped(CopyableAny::new_2eb0(in_place_type_tuple_u8_ElementOfImplCorpusType, *__Cr_optional_695cf::<tuple_u8_ElementOfImplCorpusType, __optional_move_base_a7a2>::__Cr_op_deref_b3fa7(&raw mut res))).0)
             };
         } else {
             *ret = __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_new_nullopt_t_77985(
@@ -17496,7 +17366,7 @@ impl DomainModel<AggregateOfImpl_EdgeSpec_1_4dbe, EdgeSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_EdgeSpec_1_4dbe::internal_GetPrinter_const_abbc0(&raw const (*this).domain_);
         AggregatePrinter_fe15::PrintFormattedAggregateValue_tuple_u8_ElementOfImplCorpusType_ref(
@@ -17522,7 +17392,7 @@ pub struct DomainModel_472d_vtable {
     pub UntypedInit:
         unsafe fn(*mut CopyableAny, *mut DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec>, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec>,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -17584,7 +17454,7 @@ pub struct DomainModel_472d_vtable {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone:
         unsafe fn(*const DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec>) -> unique_ptr_45b0,
@@ -17675,12 +17545,12 @@ impl DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_b963e(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_7747);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_fff1>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_ModuleGraphSpec_b23a>);
             InitTraversalContext::<AggregateOfImpl_ModuleGraphSpec_b23a>::Passthrough::<UntypedDomainConcept>(
@@ -17695,11 +17565,11 @@ impl DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_7747::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_fff1>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_7747::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_fff1>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -17711,7 +17581,7 @@ impl DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_237e(in_place_type_1139, res)).0,
         );
@@ -17920,7 +17790,7 @@ impl DomainModel<AggregateOfImpl_ModuleGraphSpec_b23a, ModuleGraphSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_ModuleGraphSpec_b23a::internal_GetPrinter_const_3923a(&raw const (*this).domain_);
         AggregatePrinter_9fb8::PrintFormattedAggregateValue_tuple_fff1_ref(
@@ -18018,12 +17888,12 @@ impl DomainModel<AggregateOfImpl_SourceModuleSpec_d111, SourceModuleSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_373d8(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_bae4);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_5bd2>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_SourceModuleSpec_d111>);
             InitTraversalContext::<AggregateOfImpl_SourceModuleSpec_d111>::Passthrough::<UntypedDomainConcept>(
@@ -18038,11 +17908,11 @@ impl DomainModel<AggregateOfImpl_SourceModuleSpec_d111, SourceModuleSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_bae4::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_5bd2>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_bae4::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_5bd2>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -18054,7 +17924,7 @@ impl DomainModel<AggregateOfImpl_SourceModuleSpec_d111, SourceModuleSpec> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_5ae3(in_place_type_7c9d, res)).0,
         );
@@ -18259,7 +18129,7 @@ impl DomainModel<AggregateOfImpl_SourceModuleSpec_d111, SourceModuleSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_SourceModuleSpec_d111::GetPrinter(&raw const (*this).domain_);
         AggregatePrinter_f425::PrintFormattedAggregateValue(
@@ -18347,12 +18217,12 @@ impl DomainModel<AggregateOfImpl_StmtSpec_1_041e, StmtSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_7f649(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_cd92);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_59c5>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_StmtSpec_1_041e>);
             InitTraversalContext::<AggregateOfImpl_StmtSpec_1_041e>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -18364,18 +18234,18 @@ impl DomainModel<AggregateOfImpl_StmtSpec_1_041e, StmtSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_cd92::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_59c5>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_cd92::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_59c5>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<tuple_59c5>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_59c5>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_fcc4(in_place_type_b9e9, &raw mut res)).0,
         );
@@ -18570,7 +18440,7 @@ impl DomainModel<AggregateOfImpl_StmtSpec_1_041e, StmtSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_StmtSpec_1_041e::internal_GetPrinter_const_ebbe2(&raw const (*this).domain_);
         AggregatePrinter_4cc5::PrintFormattedAggregateValue_tuple_59c5_ref(
@@ -18661,12 +18531,12 @@ impl DomainModel<AggregateOfImpl_ThenExportSpec_1_e32b, ThenExportSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_07381(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_6f44);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_225c>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_ThenExportSpec_1_e32b>);
             InitTraversalContext::<AggregateOfImpl_ThenExportSpec_1_e32b>::Passthrough::<UntypedDomainConcept>(
@@ -18681,18 +18551,18 @@ impl DomainModel<AggregateOfImpl_ThenExportSpec_1_e32b, ThenExportSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_6f44::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_225c>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_6f44::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_225c>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<tuple_225c>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_225c>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_bf70(in_place_type_9e58, &raw mut res)).0,
         );
@@ -18887,7 +18757,7 @@ impl DomainModel<AggregateOfImpl_ThenExportSpec_1_e32b, ThenExportSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer =
             AggregateOfImpl_ThenExportSpec_1_e32b::internal_GetPrinter_const_6fbcf(&raw const (*this).domain_);
@@ -18976,12 +18846,12 @@ impl DomainModel<AggregateOfImpl_ArrayType_1_e6c3, ArrayType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_63912(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_14a7);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<tuple_f893>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_ArrayType_1_e6c3>);
             InitTraversalContext::<AggregateOfImpl_ArrayType_1_e6c3>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -18993,18 +18863,18 @@ impl DomainModel<AggregateOfImpl_ArrayType_1_e6c3, ArrayType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_14a7::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<tuple_f893>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_14a7::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<tuple_f893>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<__Cr_tuple_39ed7<tuple_f893>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<tuple_f893>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_a900(in_place_type_bd7b, &raw mut res)).0,
         );
@@ -19199,7 +19069,7 @@ impl DomainModel<AggregateOfImpl_ArrayType_1_e6c3, ArrayType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_ArrayType_1_e6c3::internal_GetPrinter_const_73c5c(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<AggregateOfImpl_ArrayType_1_e6c3, AggregateOfImpl_FieldType_1_661c>::PrintFormattedAggregateValue_tuple_07ea_ref(&raw const printer, AnyBase::GetAs_cbd5(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
@@ -19279,12 +19149,12 @@ impl DomainModel<AggregateOfImpl_FieldType_1_661c, FieldType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ed611(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_02d2);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_f893>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_FieldType_1_661c>);
             InitTraversalContext::<AggregateOfImpl_FieldType_1_661c>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -19296,18 +19166,18 @@ impl DomainModel<AggregateOfImpl_FieldType_1_661c, FieldType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_02d2::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_f893>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_02d2::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_f893>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<tuple_f893>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_f893>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_fd8a(in_place_type_25dc, &raw mut res)).0,
         );
@@ -19502,7 +19372,7 @@ impl DomainModel<AggregateOfImpl_FieldType_1_661c, FieldType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_FieldType_1_661c::internal_GetPrinter_const_df2a3(&raw const (*this).domain_);
         AggregatePrinter_2943::PrintFormattedAggregateValue_tuple_f893_ref(
@@ -19528,7 +19398,7 @@ pub struct DomainModel_0d81_vtable {
     pub UntypedInit:
         unsafe fn(*mut CopyableAny, *mut DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType>, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType>,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -19590,7 +19460,7 @@ pub struct DomainModel_0d81_vtable {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone: unsafe fn(
         *const DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType>,
@@ -19674,12 +19544,12 @@ impl DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_b0096(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_f579);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_4b37>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_FunctionType_1_8b68>);
             InitTraversalContext::<AggregateOfImpl_FunctionType_1_8b68>::Passthrough::<UntypedDomainConcept>(
@@ -19694,11 +19564,11 @@ impl DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_f579::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_4b37>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_f579::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_4b37>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -19710,7 +19580,7 @@ impl DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_413a(in_place_type_e896, res)).0,
         );
@@ -19919,7 +19789,7 @@ impl DomainModel<AggregateOfImpl_FunctionType_1_8b68, FunctionType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_FunctionType_1_8b68::internal_GetPrinter_const_133d1(&raw const (*this).domain_);
         AggregatePrinter_6002::PrintFormattedAggregateValue_tuple_4b37_ref(
@@ -20019,12 +19889,12 @@ impl DomainModel<AggregateOfImpl_Module_1_7774, Module> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_723c6(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_6a39);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<list_24c3>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_Module_1_7774>);
             InitTraversalContext::<AggregateOfImpl_Module_1_7774>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -20036,11 +19906,11 @@ impl DomainModel<AggregateOfImpl_Module_1_7774, Module> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_6a39::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<list_24c3>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_6a39::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<list_24c3>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -20052,7 +19922,7 @@ impl DomainModel<AggregateOfImpl_Module_1_7774, Module> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_65d1(in_place_type_5bb1, res)).0,
         );
@@ -20257,7 +20127,7 @@ impl DomainModel<AggregateOfImpl_Module_1_7774, Module> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_Module_1_7774::internal_GetPrinter_const_d852d(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<AggregateOfImpl_Module_1_7774, SequenceContainerOfImpl_6df2>::PrintFormattedAggregateValue_tuple_44cc_ref(&raw const printer, AnyBase::GetAs_5cbc(val as *const AnyBase), out, mode, prefix, suffix, element_formatter);
@@ -20335,12 +20205,12 @@ impl DomainModel<AggregateOfImpl_NumType_1_7ad2, NumType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_bf5c1(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<usize>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_NumType_1_7ad2>);
             InitTraversalContext::<AggregateOfImpl_NumType_1_7ad2>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -20352,18 +20222,18 @@ impl DomainModel<AggregateOfImpl_NumType_1_7ad2, NumType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<usize>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<usize>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<usize>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<usize>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_1faa(in_place_type_tuple_ElementOfImplCorpusType, res)).0,
         );
@@ -20563,7 +20433,7 @@ impl DomainModel<AggregateOfImpl_NumType_1_7ad2, NumType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_NumType_1_7ad2::internal_GetPrinter_const_acfe4(&raw const (*this).domain_);
         AggregatePrinter_8164::PrintFormattedAggregateValue_tuple_ElementOfImplCorpusType_ref(
@@ -20589,7 +20459,7 @@ pub struct DomainModel_f7be_vtable {
     pub UntypedInit:
         unsafe fn(*mut CopyableAny, *mut DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup>, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup>,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -20651,7 +20521,7 @@ pub struct DomainModel_f7be_vtable {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone:
         unsafe fn(*const DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup>) -> unique_ptr_fb21,
@@ -20741,12 +20611,12 @@ impl DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_eebef(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ddc9);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_7018>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_RecursionGroup_1_5817>);
             InitTraversalContext::<AggregateOfImpl_RecursionGroup_1_5817>::Passthrough::<UntypedDomainConcept>(
@@ -20761,11 +20631,11 @@ impl DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ddc9::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_7018>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ddc9::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_7018>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -20777,7 +20647,7 @@ impl DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_bbc9(in_place_type_f7b2, res)).0,
         );
@@ -20986,7 +20856,7 @@ impl DomainModel<AggregateOfImpl_RecursionGroup_1_5817, RecursionGroup> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer =
             AggregateOfImpl_RecursionGroup_1_5817::internal_GetPrinter_const_9b627(&raw const (*this).domain_);
@@ -21012,7 +20882,7 @@ pub struct DomainModel_527d_vtable {
     pub UntypedInit:
         unsafe fn(*mut CopyableAny, *mut DomainModel<AggregateOfImpl_StructType_1_323a, StructType>, BitGenRef),
     pub UntypedInitWithTraversalCtx: unsafe fn(
-        *mut StatusOr_CopyableAny,
+        *mut StatusOr<CopyableAny>,
         *mut DomainModel<AggregateOfImpl_StructType_1_323a, StructType>,
         BitGenRef,
         *mut InitTraversalContext<UntypedDomainConcept>,
@@ -21068,7 +20938,7 @@ pub struct DomainModel_527d_vtable {
         PrintMode,
         basic_string_view<i8, char_traits_i8>,
         basic_string_view<i8, char_traits_i8>,
-        FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        absl_FunctionRef_fn_60d35,
     ),
     pub TypedClone: unsafe fn(
         *const DomainModel<AggregateOfImpl_StructType_1_323a, StructType>,
@@ -21152,12 +21022,12 @@ impl DomainModel<AggregateOfImpl_StructType_1_323a, StructType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_08734(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_d821);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<list_c801>>);
         {
             rt::temp!(t_1, InitTraversalContext<AggregateOfImpl_StructType_1_323a>);
             InitTraversalContext::<AggregateOfImpl_StructType_1_323a>::Passthrough::<UntypedDomainConcept>(
@@ -21172,11 +21042,11 @@ impl DomainModel<AggregateOfImpl_StructType_1_323a, StructType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_d821::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<list_c801>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_d821::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<list_c801>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -21188,7 +21058,7 @@ impl DomainModel<AggregateOfImpl_StructType_1_323a, StructType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4bd9(in_place_type_3cdb, res)).0,
         );
@@ -21393,7 +21263,7 @@ impl DomainModel<AggregateOfImpl_StructType_1_323a, StructType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = AggregateOfImpl_StructType_1_323a::internal_GetPrinter_const_c2fd3(&raw const (*this).domain_);
         internal_AggregatePrinter_93c9b::<
@@ -21470,7 +21340,7 @@ impl DomainModel<ArbitraryImpl_bool, bool> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_500c3(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -21491,13 +21361,13 @@ impl DomainModel<ArbitraryImpl_bool, bool> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_bool::absl_status_667df(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<bool>::internal_statusor_value_a9903(&raw mut value_or_157 as *mut OperatorBase<bool>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_bool_bool(in_place_type_bool, res)).0,
         );
@@ -21694,7 +21564,7 @@ impl DomainModel<ArbitraryImpl_bool, bool> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -21775,7 +21645,7 @@ impl DomainModel_ArbitraryImpl_i8 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_113f6(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -21796,12 +21666,15 @@ impl DomainModel_ArbitraryImpl_i8 {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_i8::absl_status_667df(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<i8>::internal_statusor_value_a9903(&raw mut value_or_157 as *mut OperatorBase<i8>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(ret, &mut rt::scoped(CopyableAny::new_i8_i8(in_place_type_i8, res)).0);
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
+            ret,
+            &mut rt::scoped(CopyableAny::new_i8_i8(in_place_type_i8, res)).0,
+        );
     }
 
     #[inline]
@@ -21995,7 +21868,7 @@ impl DomainModel_ArbitraryImpl_i8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -22071,12 +21944,12 @@ impl DomainModel<ArbitraryImpl_f64, f64> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_8c61d(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_f64);
+        let mut value_or_157 = rt::room!(StatusOr<f64>);
         {
             rt::temp!(t_1, InitTraversalContext<ArbitraryImpl_f64>);
             InitTraversalContext::<ArbitraryImpl_f64>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -22088,16 +21961,16 @@ impl DomainModel<ArbitraryImpl_f64, f64> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_f64::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<f64>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_f64::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<f64>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<f64>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<f64>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_f64_f64(in_place_type_f64, res)).0,
         );
@@ -22297,7 +22170,7 @@ impl DomainModel<ArbitraryImpl_f64, f64> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -22378,12 +22251,12 @@ impl DomainModel_ArbitraryImpl_i32 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_a1e0a(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_TimeBudgetType);
+        let mut value_or_157 = rt::room!(StatusOr<i32>);
         {
             rt::temp!(t_1, InitTraversalContext<ArbitraryImpl<i32>>);
             InitTraversalContext::<ArbitraryImpl<i32>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -22395,16 +22268,16 @@ impl DomainModel_ArbitraryImpl_i32 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_TimeBudgetType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_TimeBudgetType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<i32>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<i32>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_i32_i32(in_place_type_i32, res)).0,
         );
@@ -22601,7 +22474,7 @@ impl DomainModel_ArbitraryImpl_i32 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -22682,7 +22555,7 @@ impl DomainModel_ArbitraryImpl_u8 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_6fc4c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -22703,12 +22576,15 @@ impl DomainModel_ArbitraryImpl_u8 {
             {
                 rt::temp!(t_2, Status);
                 StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<u8>::internal_statusor_value_6b8cb(&raw mut value_or_157 as *mut OperatorBase<u8>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(ret, &mut rt::scoped(CopyableAny::new_u8_u8(in_place_type_u8, res)).0);
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
+            ret,
+            &mut rt::scoped(CopyableAny::new_u8_u8(in_place_type_u8, res)).0,
+        );
     }
 
     #[inline]
@@ -22902,7 +22778,7 @@ impl DomainModel_ArbitraryImpl_u8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -22983,12 +22859,12 @@ impl DomainModel_ArbitraryImpl_u32 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_1113d(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_u32);
+        let mut value_or_157 = rt::room!(StatusOr<u32>);
         {
             rt::temp!(t_1, InitTraversalContext<ArbitraryImpl<u32>>);
             InitTraversalContext::<ArbitraryImpl<u32>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -23000,16 +22876,16 @@ impl DomainModel_ArbitraryImpl_u32 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_u32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<u32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_u32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<u32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<u32>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<u32>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_u32_u32(in_place_type_u32, res)).0,
         );
@@ -23206,7 +23082,7 @@ impl DomainModel_ArbitraryImpl_u32 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -23287,12 +23163,12 @@ impl DomainModel_ArbitraryImpl_u16 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c6045(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_u16);
+        let mut value_or_157 = rt::room!(StatusOr<u16>);
         {
             rt::temp!(t_1, InitTraversalContext<ArbitraryImpl<u16>>);
             InitTraversalContext::<ArbitraryImpl<u16>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -23304,16 +23180,16 @@ impl DomainModel_ArbitraryImpl_u16 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_u16::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<u16>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_u16::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<u16>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<u16>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<u16>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_u16_u16(in_place_type_u16, res)).0,
         );
@@ -23510,7 +23386,7 @@ impl DomainModel_ArbitraryImpl_u16 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -23527,38 +23403,31 @@ impl DomainModel_ArbitraryImpl_u16 {
     }
 }
 
+pub type DomainModel_f511 =
+    DomainModel<AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>, map_string_Value>;
+
 pub type DomainModel_f511_vtable = DomainModel_vtable<
-    AssociativeContainerOfImpl_map_string_Value_0029,
-    DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>,
+    AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
+    DomainModel_f511,
     unique_ptr_3101,
-    unsafe fn(
-        *mut map_string_Value,
-        *mut DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>,
-        BitGenRef,
-    ),
-    unsafe fn(
-        *mut map_string_Value,
-        *const DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>,
-        *const CopyableAny,
-    ),
+    unsafe fn(*mut map_string_Value, *mut DomainModel_f511, BitGenRef),
+    unsafe fn(*mut map_string_Value, *const DomainModel_f511, *const CopyableAny),
     map_string_Value,
 >;
 
-impl rt::Destroy for DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value> {
+impl rt::Destroy for DomainModel_f511 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>) {
-        DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_dtor_65909(this)
-    }
+    unsafe fn destroy(this: *mut DomainModel_f511) { DomainModel_f511::internal_dtor_65909(this) }
 }
 
 pub static DomainModel_f511_VTABLE: rt::Const<(rt::VTable<DomainModel_f511_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_f511_vtable { destroy: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_dtor_65909, delete: |p0| unsafe {
-        DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_dtor_65909(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_f511_vtable { destroy: DomainModel_f511::internal_dtor_65909, delete: |p0| unsafe {
+        DomainModel_f511::internal_dtor_65909(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<map_string_Value>::internal_UntypedClone_const_953a8(p0 as *const TypedDomainConcept<map_string_Value>) }, UntypedInit: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedInit_BitGenRef_afd84, UntypedInitWithTraversalCtx: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_65172, UntypedMutate: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__f6651, UntypedUpdateMemoryDictionary: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_4fe9e, UntypedParseCorpus: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedParseCorpus_IRObject_ref_const_c2eb4, UntypedValidateCorpusValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_690dd, UntypedSerializeCorpus: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_2aa50, UntypedCountNumberOfFields: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedCountNumberOfFields_CopyableAny_ref_976dd, UntypedMutateSelectedField: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__b0510, UntypedGetRandomCorpusValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedGetRandomCorpusValue_BitGenRef_f7d65, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<map_string_Value>::internal_UntypedGetValue_CopyableAny_ref_const_745a1(p0, p1 as *const TypedDomainConcept<map_string_Value>, p2) }, UntypedPrintCorpusValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_88007, UntypedPrintFormattedAggregateValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__3dda9, TypedClone: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_TypedClone_const_090b6, TypedGetRandomValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_TypedGetRandomValue_BitGenRef_745a3, TypedGetValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::internal_TypedGetValue_CopyableAny_ref_const_0bafd, TypedFromValue: DomainModel::<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>::TypedFromValue_map_string_Value_ref, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<map_string_Value>::internal_UntypedClone_const_953a8(p0 as *const TypedDomainConcept<map_string_Value>) }, UntypedInit: DomainModel_f511::internal_UntypedInit_BitGenRef_afd84, UntypedInitWithTraversalCtx: DomainModel_f511::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_65172, UntypedMutate: DomainModel_f511::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__f6651, UntypedUpdateMemoryDictionary: DomainModel_f511::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_4fe9e, UntypedParseCorpus: DomainModel_f511::internal_UntypedParseCorpus_IRObject_ref_const_c2eb4, UntypedValidateCorpusValue: DomainModel_f511::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_690dd, UntypedSerializeCorpus: DomainModel_f511::internal_UntypedSerializeCorpus_CopyableAny_ref_const_2aa50, UntypedCountNumberOfFields: DomainModel_f511::internal_UntypedCountNumberOfFields_CopyableAny_ref_976dd, UntypedMutateSelectedField: DomainModel_f511::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__b0510, UntypedGetRandomCorpusValue: DomainModel_f511::internal_UntypedGetRandomCorpusValue_BitGenRef_f7d65, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<map_string_Value>::internal_UntypedGetValue_CopyableAny_ref_const_745a1(p0, p1 as *const TypedDomainConcept<map_string_Value>, p2) }, UntypedPrintCorpusValue: DomainModel_f511::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_88007, UntypedPrintFormattedAggregateValue: DomainModel_f511::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__3dda9, TypedClone: DomainModel_f511::internal_TypedClone_const_090b6, TypedGetRandomValue: DomainModel_f511::internal_TypedGetRandomValue_BitGenRef_745a3, TypedGetValue: DomainModel_f511::internal_TypedGetValue_CopyableAny_ref_const_0bafd, TypedFromValue: DomainModel_f511::TypedFromValue_map_string_Value_ref, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value> {
+impl DomainModel_f511 {
     #[inline]
     pub unsafe fn ctor_DomainModel_f511_ref(this: *mut Self, p1: *const Self) {
         *(this as *mut TypedDomainConcept<map_string_Value>) =
@@ -23566,38 +23435,38 @@ impl DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Va
                 p1 as *const TypedDomainConcept<map_string_Value>,
             );
         (*this).base.base.vptr = &raw const DomainModel_f511_VTABLE.0.0.slots as *const rt::Table;
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(&raw mut (*this).domain_, &raw const (*p1).domain_);
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
 
     #[inline]
     pub unsafe fn internal_dtor_65909(this: *mut Self) {
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_dtor_b419c(&raw mut (*this).domain_);
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_dtor_b419c(
+            &raw mut (*this).domain_,
+        );
         TypedDomainConcept::<map_string_Value>::internal_dtor_2b894(this as *mut TypedDomainConcept<map_string_Value>);
     }
 
     #[inline]
     pub unsafe fn ctor_AssociativeContainerOfImpl_map_string_Value_0029_ref(
         this: *mut Self,
-        domain: *const AssociativeContainerOfImpl_map_string_Value_0029,
+        domain: *const AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>,
     ) {
         *(this as *mut TypedDomainConcept<map_string_Value>) =
             TypedDomainConcept::<map_string_Value>::internal_new_59fb9();
         (*this).base.base.vptr = &raw const DomainModel_f511_VTABLE.0.0.slots as *const rt::Table;
-        AssociativeContainerOfImpl_map_string_Value_0029::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(&raw mut (*this).domain_, domain);
+        <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_ctor_AssociativeContainerOfImpl_map_string_Value_002_27ecd(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_090b6(this: *const Self) -> unique_ptr_3101 {
-        unique_ptr_3101::__Cr_new_T_192_5224d::<
-            DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Value>,
-        >(&mut rt::scoped(make_unique_711c(this)).0)
+        unique_ptr_3101::__Cr_new_T_192_5224d::<Self>(&mut rt::scoped(make_unique_711c(this)).0)
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInit_BitGenRef_afd84(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
             rt::temp!(t_1, list_tuple_string_CopyableAny);
-            AssociativeContainerOfImpl_map_string_Value_0029::internal_Init_BitGenRef_4dc15(
+            <AssociativeContainerOfImpl<map_string_Value, AggregateOfImpl_22b7>>::internal_Init_BitGenRef_4dc15(
                 t_1.p(),
                 &raw mut (*this).domain_,
                 prng,
@@ -23608,18 +23477,15 @@ impl DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Va
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_65172(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_tuple_string_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<list_tuple_string_CopyableAny>);
         {
-            rt::temp!(t_1, InitTraversalContext<AssociativeContainerOfImpl_map_string_Value_0029>);
-            InitTraversalContext::<AssociativeContainerOfImpl_map_string_Value_0029>::Passthrough::<UntypedDomainConcept>(
-                t_1.p(),
-                ctx,
-            );
+            rt::temp!(t_1, InitTraversalContext_c7b9);
+            InitTraversalContext_c7b9::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_83d0::InitWithTraversalCtx_InitTraversalContext_c7b9(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_83d0,
@@ -23628,11 +23494,11 @@ impl DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Va
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_tuple_string_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_tuple_string_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_tuple_string_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_tuple_string_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -23644,7 +23510,7 @@ impl DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Va
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_1127(in_place_type_list_tuple_string_CopyableAny, res)).0,
         );
@@ -23842,7 +23708,7 @@ impl DomainModel<AssociativeContainerOfImpl_map_string_Value_0029, map_string_Va
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -23933,12 +23799,12 @@ impl DomainModel<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_af166(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_i32);
+        let mut value_or_157 = rt::room!(StatusOr<list_i32>);
         {
             rt::temp!(t_1, InitTraversalContext<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>);
             InitTraversalContext::<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32>::Passthrough::<
@@ -23952,11 +23818,11 @@ impl DomainModel<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -23968,7 +23834,7 @@ impl DomainModel<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_list_i32_list_i32(in_place_type_list_i32, res)).0,
         );
@@ -24181,7 +24047,7 @@ impl DomainModel<AssociativeContainerOfImpl_set_i32_InRangeImpl_i32, set_i32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -24268,12 +24134,12 @@ impl DomainModel<BitFlagCombinationOfImpl_Flag, Flag> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_b91e2(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_TimeBudgetType);
+        let mut value_or_157 = rt::room!(StatusOr<i32>);
         {
             rt::temp!(t_1, InitTraversalContext<BitFlagCombinationOfImpl_Flag>);
             InitTraversalContext::<BitFlagCombinationOfImpl_Flag>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -24285,16 +24151,16 @@ impl DomainModel<BitFlagCombinationOfImpl_Flag, Flag> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_TimeBudgetType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_TimeBudgetType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<i32>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<i32>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_Flag_Flag(in_place_type_Flag, res)).0,
         );
@@ -24491,7 +24357,7 @@ impl DomainModel<BitFlagCombinationOfImpl_Flag, Flag> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -24508,10 +24374,10 @@ impl DomainModel<BitFlagCombinationOfImpl_Flag, Flag> {
     }
 }
 
-pub type DomainModel_ElementOfImpl_Value = DomainModel<ElementOfImpl<Value, __Cr_vector_Value_e452e>, Value>;
+pub type DomainModel_ElementOfImpl_Value = DomainModel<ElementOfImpl<Value>, Value>;
 
 pub type DomainModel_ElementOfImpl_Value_vtable = DomainModel_vtable<
-    ElementOfImpl<Value, __Cr_vector_Value_e452e>,
+    ElementOfImpl<Value>,
     DomainModel_ElementOfImpl_Value,
     unique_ptr_TypedDomainConcept_Value,
     unsafe fn(*mut Value, *mut DomainModel_ElementOfImpl_Value, BitGenRef),
@@ -24539,33 +24405,27 @@ impl DomainModel_ElementOfImpl_Value {
         *(this as *mut TypedDomainConcept<Value>) =
             TypedDomainConcept::<Value>::new_TypedDomainConcept_Value_ref(p1 as *const TypedDomainConcept<Value>);
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_Value_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::ctor_ElementOfImpl_Value_ref(
-            &raw mut (*this).domain_,
-            &raw const (*p1).domain_,
-        );
+        <ElementOfImpl<Value>>::ctor_ElementOfImpl_Value_ref(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
 
     #[inline]
     pub unsafe fn internal_dtor_ab89d(this: *mut Self) {
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_dtor_33eda(&raw mut (*this).domain_);
+        <ElementOfImpl<Value>>::internal_dtor_33eda(&raw mut (*this).domain_);
         TypedDomainConcept::<Value>::internal_dtor_e5944(this as *mut TypedDomainConcept<Value>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_Value_ref(
-        this: *mut Self,
-        domain: *const ElementOfImpl<Value, __Cr_vector_Value_e452e>,
-    ) {
+    pub unsafe fn ctor_ElementOfImpl_Value_ref(this: *mut Self, domain: *const ElementOfImpl<Value>) {
         *(this as *mut TypedDomainConcept<Value>) = TypedDomainConcept::<Value>::internal_new_1bf8e();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_Value_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::ctor_ElementOfImpl_Value_ref(&raw mut (*this).domain_, domain);
+        <ElementOfImpl<Value>>::ctor_ElementOfImpl_Value_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
-    pub unsafe fn new(domain: *mut ElementOfImpl<Value, __Cr_vector_Value_e452e>) -> Self {
+    pub unsafe fn new(domain: *mut ElementOfImpl<Value>) -> Self {
         let mut this = Self {
             base: TypedDomainConcept::<Value>::internal_new_1bf8e(),
-            domain_: ElementOfImpl::<Value, __Cr_vector_Value_e452e>::new_ElementOfImpl_Value_ref(domain),
+            domain_: <ElementOfImpl<Value>>::new_ElementOfImpl_Value_ref(domain),
             _of: std::marker::PhantomData,
         };
         this.base.base.vptr = &raw const DomainModel_ElementOfImpl_Value_VTABLE.0.0.slots as *const rt::Table;
@@ -24581,24 +24441,21 @@ impl DomainModel_ElementOfImpl_Value {
     pub unsafe fn internal_UntypedInit_BitGenRef_d4222(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_Init_BitGenRef_e3ccf(
-                &raw mut (*this).domain_,
-                prng,
-            ),
+            <ElementOfImpl<Value>>::internal_Init_BitGenRef_e3ccf(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_14bfa(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_Value);
-            InitTraversalContext_ElementOfImpl_Value::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<Value>>);
+            InitTraversalContext::<ElementOfImpl<Value>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_d061::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_Value(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_d061,
@@ -24607,17 +24464,17 @@ impl DomainModel_ElementOfImpl_Value {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -24631,7 +24488,13 @@ impl DomainModel_ElementOfImpl_Value {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(&raw mut (*this).domain_, AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase), prng, metadata, only_shrink);
+        <ElementOfImpl<Value>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            &raw mut (*this).domain_,
+            AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -24662,7 +24525,7 @@ impl DomainModel_ElementOfImpl_Value {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_GetValue_ElementOfImplCorpusType_const_8e0af(
+        <ElementOfImpl<Value>>::internal_GetValue_ElementOfImplCorpusType_const_8e0af(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -24675,10 +24538,7 @@ impl DomainModel_ElementOfImpl_Value {
         this: *const Self,
         v: *const Value,
     ) {
-        let mut c = ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_FromValue_T_const_a3af7(
-            &raw const (*this).domain_,
-            v,
-        );
+        let mut c = <ElementOfImpl<Value>>::internal_FromValue_T_const_a3af7(&raw const (*this).domain_, v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -24717,7 +24577,7 @@ impl DomainModel_ElementOfImpl_Value {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<Value, __Cr_vector_Value_e452e>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<Value>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -24741,7 +24601,7 @@ impl DomainModel_ElementOfImpl_Value {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::SerializeCorpus(
+        <ElementOfImpl<Value>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -24754,7 +24614,11 @@ impl DomainModel_ElementOfImpl_Value {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<Value, __Cr_vector_Value_e452e>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(ret, &raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase));
+        <ElementOfImpl<Value>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            ret,
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
+        );
     }
 
     #[inline]
@@ -24810,7 +24674,7 @@ impl DomainModel_ElementOfImpl_Value {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -24894,12 +24758,12 @@ impl DomainModel_ElementOfImpl_bool {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0735d(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_bool);
             InitTraversalContext_ElementOfImpl_bool::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -24911,17 +24775,17 @@ impl DomainModel_ElementOfImpl_bool {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -25115,7 +24979,7 @@ impl DomainModel_ElementOfImpl_bool {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -25132,10 +24996,10 @@ impl DomainModel_ElementOfImpl_bool {
     }
 }
 
-pub type DomainModel_ElementOfImpl_i8 = DomainModel<ElementOfImpl<i8, vector_i8>, i8>;
+pub type DomainModel_ElementOfImpl_i8 = DomainModel<ElementOfImpl<i8>, i8>;
 
 pub type DomainModel_ElementOfImpl_i8_vtable = DomainModel_vtable<
-    ElementOfImpl<i8, vector_i8>,
+    ElementOfImpl<i8>,
     DomainModel_ElementOfImpl_i8,
     unique_ptr_TypedDomainConcept_i8,
     unsafe fn(*mut DomainModel_ElementOfImpl_i8, BitGenRef) -> i8,
@@ -25163,20 +25027,20 @@ impl DomainModel_ElementOfImpl_i8 {
         *(this as *mut TypedDomainConcept<i8>) =
             TypedDomainConcept::<i8>::new_TypedDomainConcept_i8_ref(p1 as *const TypedDomainConcept<i8>);
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_i8_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<i8, vector_i8>::ctor_ElementOfImpl_i8_ref(&raw mut (*this).domain_, &raw const (*p1).domain_);
+        <ElementOfImpl<i8>>::ctor_ElementOfImpl_i8_ref(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
 
     #[inline]
     pub unsafe fn internal_dtor_d8594(this: *mut Self) {
-        ElementOfImpl::<i8, vector_i8>::internal_dtor_96ed9(&raw mut (*this).domain_);
+        <ElementOfImpl<i8>>::internal_dtor_96ed9(&raw mut (*this).domain_);
         TypedDomainConcept::<i8>::internal_dtor_c77c9(this as *mut TypedDomainConcept<i8>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_i8_ref(this: *mut Self, domain: *const ElementOfImpl<i8, vector_i8>) {
+    pub unsafe fn ctor_ElementOfImpl_i8_ref(this: *mut Self, domain: *const ElementOfImpl<i8>) {
         *(this as *mut TypedDomainConcept<i8>) = TypedDomainConcept::<i8>::internal_new_b0fa5();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_i8_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<i8, vector_i8>::ctor_ElementOfImpl_i8_ref(&raw mut (*this).domain_, domain);
+        <ElementOfImpl<i8>>::ctor_ElementOfImpl_i8_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -25190,21 +25054,21 @@ impl DomainModel_ElementOfImpl_i8 {
     pub unsafe fn internal_UntypedInit_BitGenRef_5a3aa(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<i8, vector_i8>::internal_Init_BitGenRef_76fee(&raw mut (*this).domain_, prng),
+            <ElementOfImpl<i8>>::internal_Init_BitGenRef_76fee(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_e5f06(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_i8);
-            InitTraversalContext_ElementOfImpl_i8::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<i8>>);
+            InitTraversalContext::<ElementOfImpl<i8>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_ElementOfImpl_i8_7875::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_i8(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_ElementOfImpl_i8_7875,
@@ -25213,17 +25077,17 @@ impl DomainModel_ElementOfImpl_i8 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -25237,7 +25101,7 @@ impl DomainModel_ElementOfImpl_i8 {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<i8, vector_i8>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+        <ElementOfImpl<i8>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
             &raw mut (*this).domain_,
             AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
             prng,
@@ -25269,7 +25133,7 @@ impl DomainModel_ElementOfImpl_i8 {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_f5d0e(this: *const Self, v: *const CopyableAny) -> i8 {
-        ElementOfImpl::<i8, vector_i8>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+        <ElementOfImpl<i8>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
         )
@@ -25281,7 +25145,7 @@ impl DomainModel_ElementOfImpl_i8 {
         this: *const Self,
         v: *const i8,
     ) {
-        let mut c = ElementOfImpl::<i8, vector_i8>::FromValue_i8_ref(&raw const (*this).domain_, *v);
+        let mut c = <ElementOfImpl<i8>>::FromValue_i8_ref(&raw const (*this).domain_, *v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -25320,7 +25184,7 @@ impl DomainModel_ElementOfImpl_i8 {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<i8, vector_i8>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<i8>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -25344,7 +25208,7 @@ impl DomainModel_ElementOfImpl_i8 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<i8, vector_i8>::SerializeCorpus(
+        <ElementOfImpl<i8>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -25357,7 +25221,7 @@ impl DomainModel_ElementOfImpl_i8 {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<i8, vector_i8>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+        <ElementOfImpl<i8>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
@@ -25417,7 +25281,7 @@ impl DomainModel_ElementOfImpl_i8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -25434,10 +25298,10 @@ impl DomainModel_ElementOfImpl_i8 {
     }
 }
 
-pub type DomainModel_ElementOfImpl_i32 = DomainModel<ElementOfImpl<i32, vector_i32>, i32>;
+pub type DomainModel_ElementOfImpl_i32 = DomainModel<ElementOfImpl<i32>, i32>;
 
 pub type DomainModel_ElementOfImpl_i32_vtable = DomainModel_vtable<
-    ElementOfImpl<i32, vector_i32>,
+    ElementOfImpl<i32>,
     DomainModel_ElementOfImpl_i32,
     unique_ptr_TypedDomainConcept_i32,
     unsafe fn(*mut DomainModel_ElementOfImpl_i32, BitGenRef) -> i32,
@@ -25465,23 +25329,20 @@ impl DomainModel_ElementOfImpl_i32 {
         *(this as *mut TypedDomainConcept<i32>) =
             TypedDomainConcept::<i32>::new_TypedDomainConcept_i32_ref(p1 as *const TypedDomainConcept<i32>);
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_i32_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<i32, vector_i32>::ctor_ElementOfImpl_i32_ref(
-            &raw mut (*this).domain_,
-            &raw const (*p1).domain_,
-        );
+        <ElementOfImpl<i32>>::ctor_ElementOfImpl_i32_ref(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
 
     #[inline]
     pub unsafe fn internal_dtor_30134(this: *mut Self) {
-        ElementOfImpl::<i32, vector_i32>::internal_dtor_1602c(&raw mut (*this).domain_);
+        <ElementOfImpl<i32>>::internal_dtor_1602c(&raw mut (*this).domain_);
         TypedDomainConcept::<i32>::internal_dtor_220d8(this as *mut TypedDomainConcept<i32>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_i32_ref(this: *mut Self, domain: *const ElementOfImpl<i32, vector_i32>) {
+    pub unsafe fn ctor_ElementOfImpl_i32_ref(this: *mut Self, domain: *const ElementOfImpl<i32>) {
         *(this as *mut TypedDomainConcept<i32>) = TypedDomainConcept::<i32>::internal_new_93323();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_i32_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<i32, vector_i32>::ctor_ElementOfImpl_i32_ref(&raw mut (*this).domain_, domain);
+        <ElementOfImpl<i32>>::ctor_ElementOfImpl_i32_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -25495,21 +25356,21 @@ impl DomainModel_ElementOfImpl_i32 {
     pub unsafe fn internal_UntypedInit_BitGenRef_8e3c0(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<i32, vector_i32>::internal_Init_BitGenRef_9e4e4(&raw mut (*this).domain_, prng),
+            <ElementOfImpl<i32>>::internal_Init_BitGenRef_9e4e4(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9413c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_i32);
-            InitTraversalContext_ElementOfImpl_i32::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<i32>>);
+            InitTraversalContext::<ElementOfImpl<i32>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_529d::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_i32(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_529d,
@@ -25518,17 +25379,17 @@ impl DomainModel_ElementOfImpl_i32 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -25542,7 +25403,7 @@ impl DomainModel_ElementOfImpl_i32 {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<i32, vector_i32>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+        <ElementOfImpl<i32>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
             &raw mut (*this).domain_,
             AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
             prng,
@@ -25574,7 +25435,7 @@ impl DomainModel_ElementOfImpl_i32 {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_92dcf(this: *const Self, v: *const CopyableAny) -> i32 {
-        ElementOfImpl::<i32, vector_i32>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+        <ElementOfImpl<i32>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
         )
@@ -25586,7 +25447,7 @@ impl DomainModel_ElementOfImpl_i32 {
         this: *const Self,
         v: *const i32,
     ) {
-        let mut c = ElementOfImpl::<i32, vector_i32>::FromValue_i32_ref(&raw const (*this).domain_, *v);
+        let mut c = <ElementOfImpl<i32>>::FromValue_i32_ref(&raw const (*this).domain_, *v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -25625,7 +25486,7 @@ impl DomainModel_ElementOfImpl_i32 {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<i32, vector_i32>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<i32>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -25649,7 +25510,7 @@ impl DomainModel_ElementOfImpl_i32 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<i32, vector_i32>::SerializeCorpus(
+        <ElementOfImpl<i32>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -25662,7 +25523,7 @@ impl DomainModel_ElementOfImpl_i32 {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<i32, vector_i32>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+        <ElementOfImpl<i32>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
@@ -25722,7 +25583,7 @@ impl DomainModel_ElementOfImpl_i32 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -25739,11 +25600,10 @@ impl DomainModel_ElementOfImpl_i32 {
     }
 }
 
-pub type DomainModel_ElementOfImpl_vector_u8 =
-    DomainModel<ElementOfImpl<vector_JsType, vector_vector_u8>, vector_JsType>;
+pub type DomainModel_ElementOfImpl_vector_u8 = DomainModel<ElementOfImpl<vector_JsType>, vector_JsType>;
 
 pub type DomainModel_ElementOfImpl_vector_u8_vtable = DomainModel_vtable<
-    ElementOfImpl<vector_JsType, vector_vector_u8>,
+    ElementOfImpl<vector_JsType>,
     DomainModel_ElementOfImpl_vector_u8,
     unique_ptr_TypedDomainConcept_vector_u8,
     unsafe fn(*mut vector_JsType, *mut DomainModel_ElementOfImpl_vector_u8, BitGenRef),
@@ -25773,7 +25633,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
                 p1 as *const TypedDomainConcept<vector_JsType>,
             );
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_vector_u8_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::ctor_ElementOfImpl_vector_u8_ref(
+        <ElementOfImpl<vector_JsType>>::ctor_ElementOfImpl_vector_u8_ref(
             &raw mut (*this).domain_,
             &raw const (*p1).domain_,
         );
@@ -25781,21 +25641,15 @@ impl DomainModel_ElementOfImpl_vector_u8 {
 
     #[inline]
     pub unsafe fn internal_dtor_375fe(this: *mut Self) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_dtor_9ff57(&raw mut (*this).domain_);
+        <ElementOfImpl<vector_JsType>>::internal_dtor_9ff57(&raw mut (*this).domain_);
         TypedDomainConcept::<vector_JsType>::internal_dtor_d24f4(this as *mut TypedDomainConcept<vector_JsType>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_vector_u8_ref(
-        this: *mut Self,
-        domain: *const ElementOfImpl<vector_JsType, vector_vector_u8>,
-    ) {
+    pub unsafe fn ctor_ElementOfImpl_vector_u8_ref(this: *mut Self, domain: *const ElementOfImpl<vector_JsType>) {
         *(this as *mut TypedDomainConcept<vector_JsType>) = TypedDomainConcept::<vector_JsType>::internal_new_ead0b();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_vector_u8_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::ctor_ElementOfImpl_vector_u8_ref(
-            &raw mut (*this).domain_,
-            domain,
-        );
+        <ElementOfImpl<vector_JsType>>::ctor_ElementOfImpl_vector_u8_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -25807,24 +25661,21 @@ impl DomainModel_ElementOfImpl_vector_u8 {
     pub unsafe fn internal_UntypedInit_BitGenRef_ce9b9(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Init_BitGenRef_d2264(
-                &raw mut (*this).domain_,
-                prng,
-            ),
+            <ElementOfImpl<vector_JsType>>::internal_Init_BitGenRef_d2264(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c10e2(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_vector_u8);
-            InitTraversalContext_ElementOfImpl_vector_u8::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<vector_JsType>>);
+            InitTraversalContext::<ElementOfImpl<vector_JsType>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_f526::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_vector_u8(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_f526,
@@ -25833,17 +25684,17 @@ impl DomainModel_ElementOfImpl_vector_u8 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -25857,7 +25708,13 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(&raw mut (*this).domain_, AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase), prng, metadata, only_shrink);
+        <ElementOfImpl<vector_JsType>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            &raw mut (*this).domain_,
+            AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -25892,7 +25749,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_JsType>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -25905,10 +25762,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         this: *const Self,
         v: *const vector_JsType,
     ) {
-        let mut c = ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_FromValue_T_const_a3af7(
-            &raw const (*this).domain_,
-            v,
-        );
+        let mut c = <ElementOfImpl<vector_JsType>>::internal_FromValue_T_const_a3af7(&raw const (*this).domain_, v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -25947,7 +25801,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<vector_JsType, vector_vector_u8>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<vector_JsType>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -25971,7 +25825,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::SerializeCorpus(
+        <ElementOfImpl<vector_JsType>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -25984,7 +25838,11 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<vector_JsType, vector_vector_u8>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(ret, &raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase));
+        <ElementOfImpl<vector_JsType>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            ret,
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
+        );
     }
 
     #[inline]
@@ -26040,7 +25898,7 @@ impl DomainModel_ElementOfImpl_vector_u8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -26057,10 +25915,10 @@ impl DomainModel_ElementOfImpl_vector_u8 {
     }
 }
 
-pub type DomainModel_ElementOfImpl_vector_u16 = DomainModel<ElementOfImpl<vector_u16, vector_vector_u16>, vector_u16>;
+pub type DomainModel_ElementOfImpl_vector_u16 = DomainModel<ElementOfImpl<vector_u16>, vector_u16>;
 
 pub type DomainModel_ElementOfImpl_vector_u16_vtable = DomainModel_vtable<
-    ElementOfImpl<vector_u16, vector_vector_u16>,
+    ElementOfImpl<vector_u16>,
     DomainModel_ElementOfImpl_vector_u16,
     unique_ptr_TypedDomainConcept_vector_u16,
     unsafe fn(*mut vector_u16, *mut DomainModel_ElementOfImpl_vector_u16, BitGenRef),
@@ -26090,7 +25948,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
                 p1 as *const TypedDomainConcept<vector_u16>,
             );
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_vector_u16_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<vector_u16, vector_vector_u16>::ctor_ElementOfImpl_vector_u16_ref(
+        <ElementOfImpl<vector_u16>>::ctor_ElementOfImpl_vector_u16_ref(
             &raw mut (*this).domain_,
             &raw const (*p1).domain_,
         );
@@ -26098,21 +25956,15 @@ impl DomainModel_ElementOfImpl_vector_u16 {
 
     #[inline]
     pub unsafe fn internal_dtor_07108(this: *mut Self) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_dtor_b1154(&raw mut (*this).domain_);
+        <ElementOfImpl<vector_u16>>::internal_dtor_b1154(&raw mut (*this).domain_);
         TypedDomainConcept::<vector_u16>::internal_dtor_fdd37(this as *mut TypedDomainConcept<vector_u16>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_vector_u16_ref(
-        this: *mut Self,
-        domain: *const ElementOfImpl<vector_u16, vector_vector_u16>,
-    ) {
+    pub unsafe fn ctor_ElementOfImpl_vector_u16_ref(this: *mut Self, domain: *const ElementOfImpl<vector_u16>) {
         *(this as *mut TypedDomainConcept<vector_u16>) = TypedDomainConcept::<vector_u16>::internal_new_e3f5c();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_vector_u16_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<vector_u16, vector_vector_u16>::ctor_ElementOfImpl_vector_u16_ref(
-            &raw mut (*this).domain_,
-            domain,
-        );
+        <ElementOfImpl<vector_u16>>::ctor_ElementOfImpl_vector_u16_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -26126,24 +25978,21 @@ impl DomainModel_ElementOfImpl_vector_u16 {
     pub unsafe fn internal_UntypedInit_BitGenRef_88a59(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Init_BitGenRef_59f67(
-                &raw mut (*this).domain_,
-                prng,
-            ),
+            <ElementOfImpl<vector_u16>>::internal_Init_BitGenRef_59f67(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_89cbc(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_vector_u16);
-            InitTraversalContext_ElementOfImpl_vector_u16::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<vector_u16>>);
+            InitTraversalContext::<ElementOfImpl<vector_u16>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_0517::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_vector_u16(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_0517,
@@ -26152,17 +26001,17 @@ impl DomainModel_ElementOfImpl_vector_u16 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -26176,7 +26025,13 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(&raw mut (*this).domain_, AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase), prng, metadata, only_shrink);
+        <ElementOfImpl<vector_u16>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            &raw mut (*this).domain_,
+            AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -26207,7 +26062,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
+        <ElementOfImpl<vector_u16>>::internal_GetValue_ElementOfImplCorpusType_const_2afcb(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -26220,10 +26075,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         this: *const Self,
         v: *const vector_u16,
     ) {
-        let mut c = ElementOfImpl::<vector_u16, vector_vector_u16>::internal_FromValue_T_const_a3af7(
-            &raw const (*this).domain_,
-            v,
-        );
+        let mut c = <ElementOfImpl<vector_u16>>::internal_FromValue_T_const_a3af7(&raw const (*this).domain_, v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -26262,7 +26114,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<vector_u16, vector_vector_u16>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<vector_u16>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -26286,7 +26138,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::SerializeCorpus(
+        <ElementOfImpl<vector_u16>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -26299,7 +26151,11 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<vector_u16, vector_vector_u16>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(ret, &raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase));
+        <ElementOfImpl<vector_u16>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            ret,
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
+        );
     }
 
     #[inline]
@@ -26355,7 +26211,7 @@ impl DomainModel_ElementOfImpl_vector_u16 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -26439,12 +26295,12 @@ impl DomainModel_ElementOfImpl_u32 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_3ead3(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_u32);
             InitTraversalContext_ElementOfImpl_u32::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -26456,17 +26312,17 @@ impl DomainModel_ElementOfImpl_u32 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -26660,7 +26516,7 @@ impl DomainModel_ElementOfImpl_u32 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -26754,12 +26610,12 @@ impl DomainModel_ElementOfImpl_DefaultExportKind {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_df146(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_DefaultExportKind);
             InitTraversalContext_ElementOfImpl_DefaultExportKind::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -26771,17 +26627,17 @@ impl DomainModel_ElementOfImpl_DefaultExportKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -26971,7 +26827,7 @@ impl DomainModel_ElementOfImpl_DefaultExportKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -27095,12 +26951,12 @@ impl DomainModel_ElementOfImpl_DriverActionKind {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_DriverActionKind);
             InitTraversalContext_ElementOfImpl_DriverActionKind::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -27112,17 +26968,17 @@ impl DomainModel_ElementOfImpl_DriverActionKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -27301,7 +27157,7 @@ impl DomainModel_ElementOfImpl_DriverActionKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -27417,12 +27273,12 @@ impl DomainModel_ElementOfImpl_EdgeKind {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_EdgeKind);
             InitTraversalContext_ElementOfImpl_EdgeKind::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -27434,17 +27290,17 @@ impl DomainModel_ElementOfImpl_EdgeKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -27623,7 +27479,7 @@ impl DomainModel_ElementOfImpl_EdgeKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -27738,12 +27594,12 @@ impl DomainModel_ElementOfImpl_OpKind {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_OpKind);
             InitTraversalContext_ElementOfImpl_OpKind::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -27755,17 +27611,17 @@ impl DomainModel_ElementOfImpl_OpKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -27944,7 +27800,7 @@ impl DomainModel_ElementOfImpl_OpKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -28066,12 +27922,12 @@ impl DomainModel_40b4 {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_5a64);
             InitTraversalContext_5a64::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -28083,17 +27939,17 @@ impl DomainModel_40b4 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -28272,7 +28128,7 @@ impl DomainModel_40b4 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -28396,12 +28252,12 @@ impl DomainModel_ElementOfImpl_ThenSettleKind {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_ThenSettleKind);
             InitTraversalContext_ElementOfImpl_ThenSettleKind::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -28413,17 +28269,17 @@ impl DomainModel_ElementOfImpl_ThenSettleKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -28602,7 +28458,7 @@ impl DomainModel_ElementOfImpl_ThenSettleKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -28723,12 +28579,12 @@ impl DomainModel_ElementOfImpl_WrapperKind {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_WrapperKind);
             InitTraversalContext_ElementOfImpl_WrapperKind::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -28740,17 +28596,17 @@ impl DomainModel_ElementOfImpl_WrapperKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -28929,7 +28785,7 @@ impl DomainModel_ElementOfImpl_WrapperKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -29012,12 +28868,12 @@ impl DomainModel_ElementOfImpl_SharedFlag {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c21b6(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext<ElementOfImpl_SharedFlag>);
             InitTraversalContext::<ElementOfImpl_SharedFlag>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -29029,17 +28885,17 @@ impl DomainModel_ElementOfImpl_SharedFlag {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -29239,7 +29095,7 @@ impl DomainModel_ElementOfImpl_SharedFlag {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -29256,11 +29112,10 @@ impl DomainModel_ElementOfImpl_SharedFlag {
     }
 }
 
-pub type DomainModel_7451 =
-    DomainModel<ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>, FuzzExtMulPairwiseTree>;
+pub type DomainModel_7451 = DomainModel<ElementOfImpl<FuzzExtMulPairwiseTree>, FuzzExtMulPairwiseTree>;
 
 pub type DomainModel_7451_vtable = DomainModel_vtable<
-    ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+    ElementOfImpl<FuzzExtMulPairwiseTree>,
     DomainModel_7451,
     unique_ptr_180b,
     unsafe fn(*mut DomainModel_7451, BitGenRef) -> FuzzExtMulPairwiseTree,
@@ -29288,14 +29143,15 @@ impl DomainModel_7451 {
                 p1 as *const TypedDomainConcept<FuzzExtMulPairwiseTree>,
             );
         (*this).base.base.vptr = &raw const DomainModel_7451_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(&raw mut (*this).domain_, &raw const (*p1).domain_);
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(
+            &raw mut (*this).domain_,
+            &raw const (*p1).domain_,
+        );
     }
 
     #[inline]
     pub unsafe fn internal_dtor_e550f(this: *mut Self) {
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_dtor_0e97a(
-            &raw mut (*this).domain_,
-        );
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_dtor_0e97a(&raw mut (*this).domain_);
         TypedDomainConcept::<FuzzExtMulPairwiseTree>::internal_dtor_97891(
             this as *mut TypedDomainConcept<FuzzExtMulPairwiseTree>,
         );
@@ -29304,12 +29160,15 @@ impl DomainModel_7451 {
     #[inline]
     pub unsafe fn ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(
         this: *mut Self,
-        domain: *const ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>,
+        domain: *const ElementOfImpl<FuzzExtMulPairwiseTree>,
     ) {
         *(this as *mut TypedDomainConcept<FuzzExtMulPairwiseTree>) =
             TypedDomainConcept::<FuzzExtMulPairwiseTree>::internal_new_a1bf7();
         (*this).base.base.vptr = &raw const DomainModel_7451_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(&raw mut (*this).domain_, domain);
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::ctor_ElementOfImpl_FuzzExtMulPairwiseTree_ref(
+            &raw mut (*this).domain_,
+            domain,
+        );
     }
 
     #[inline]
@@ -29321,24 +29180,24 @@ impl DomainModel_7451 {
     pub unsafe fn internal_UntypedInit_BitGenRef_6ebd9(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Init_BitGenRef_8d201(
-                &raw mut (*this).domain_,
-                prng,
-            ),
+            <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Init_BitGenRef_8d201(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_10730(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_45de);
-            InitTraversalContext_45de::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<FuzzExtMulPairwiseTree>>);
+            InitTraversalContext::<ElementOfImpl<FuzzExtMulPairwiseTree>>::Passthrough::<UntypedDomainConcept>(
+                t_1.p(),
+                ctx,
+            );
             DomainBase_89a5::InitWithTraversalCtx_InitTraversalContext_45de(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_89a5,
@@ -29347,17 +29206,17 @@ impl DomainModel_7451 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -29371,7 +29230,13 @@ impl DomainModel_7451 {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(&raw mut (*this).domain_, AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase), prng, metadata, only_shrink);
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            &raw mut (*this).domain_,
+            AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -29403,7 +29268,10 @@ impl DomainModel_7451 {
         this: *const Self,
         v: *const CopyableAny,
     ) -> FuzzExtMulPairwiseTree {
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_GetValue_ElementOfImplCorpusType_const_b261d(&raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase))
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
+        )
     }
 
     #[inline]
@@ -29413,10 +29281,7 @@ impl DomainModel_7451 {
         v: *const FuzzExtMulPairwiseTree,
     ) {
         let mut c =
-            ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_FromValue_T_const_a3af7(
-                &raw const (*this).domain_,
-                v,
-            );
+            <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_FromValue_T_const_a3af7(&raw const (*this).domain_, v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -29455,10 +29320,7 @@ impl DomainModel_7451 {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::ParseCorpus(
-            &raw const (*this).domain_,
-            obj,
-        );
+        let mut res = <ElementOfImpl<FuzzExtMulPairwiseTree>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -29482,7 +29344,7 @@ impl DomainModel_7451 {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::SerializeCorpus(
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -29495,7 +29357,11 @@ impl DomainModel_7451 {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(ret, &raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase));
+        <ElementOfImpl<FuzzExtMulPairwiseTree>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            ret,
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
+        );
     }
 
     #[inline]
@@ -29551,7 +29417,7 @@ impl DomainModel_7451 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -29672,12 +29538,12 @@ impl DomainModel_ElementOfImpl_GenericKind {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_GenericKind);
             InitTraversalContext_ElementOfImpl_GenericKind::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -29689,17 +29555,17 @@ impl DomainModel_ElementOfImpl_GenericKind {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -29878,7 +29744,7 @@ impl DomainModel_ElementOfImpl_GenericKind {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -29895,11 +29761,10 @@ impl DomainModel_ElementOfImpl_GenericKind {
     }
 }
 
-pub type DomainModel_ElementOfImpl_Nullability =
-    DomainModel<ElementOfImpl<Nullability, vector_Nullability>, Nullability>;
+pub type DomainModel_ElementOfImpl_Nullability = DomainModel<ElementOfImpl<Nullability>, Nullability>;
 
 pub type DomainModel_ElementOfImpl_Nullability_vtable = DomainModel_vtable<
-    ElementOfImpl<Nullability, vector_Nullability>,
+    ElementOfImpl<Nullability>,
     DomainModel_ElementOfImpl_Nullability,
     unique_ptr_TypedDomainConcept_Nullability,
     unsafe fn(*mut DomainModel_ElementOfImpl_Nullability, BitGenRef) -> Nullability,
@@ -29927,7 +29792,7 @@ impl DomainModel_ElementOfImpl_Nullability {
         *(this as *mut TypedDomainConcept<bool>) =
             TypedDomainConcept::<bool>::new_TypedDomainConcept_Nullability_ref(p1 as *const TypedDomainConcept<bool>);
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_Nullability_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<Nullability, vector_Nullability>::ctor_ElementOfImpl_Nullability_ref(
+        <ElementOfImpl<Nullability>>::ctor_ElementOfImpl_Nullability_ref(
             &raw mut (*this).domain_,
             &raw const (*p1).domain_,
         );
@@ -29935,21 +29800,15 @@ impl DomainModel_ElementOfImpl_Nullability {
 
     #[inline]
     pub unsafe fn internal_dtor_61345(this: *mut Self) {
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_dtor_fe97c(&raw mut (*this).domain_);
+        <ElementOfImpl<Nullability>>::internal_dtor_fe97c(&raw mut (*this).domain_);
         TypedDomainConcept::<bool>::internal_dtor_837a3(this as *mut TypedDomainConcept<bool>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_Nullability_ref(
-        this: *mut Self,
-        domain: *const ElementOfImpl<Nullability, vector_Nullability>,
-    ) {
+    pub unsafe fn ctor_ElementOfImpl_Nullability_ref(this: *mut Self, domain: *const ElementOfImpl<Nullability>) {
         *(this as *mut TypedDomainConcept<bool>) = TypedDomainConcept::<bool>::internal_new_66e3e();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_Nullability_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<Nullability, vector_Nullability>::ctor_ElementOfImpl_Nullability_ref(
-            &raw mut (*this).domain_,
-            domain,
-        );
+        <ElementOfImpl<Nullability>>::ctor_ElementOfImpl_Nullability_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -29961,24 +29820,21 @@ impl DomainModel_ElementOfImpl_Nullability {
     pub unsafe fn internal_UntypedInit_BitGenRef_ab9f6(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<Nullability, vector_Nullability>::internal_Init_BitGenRef_25e38(
-                &raw mut (*this).domain_,
-                prng,
-            ),
+            <ElementOfImpl<Nullability>>::internal_Init_BitGenRef_25e38(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_3a2b1(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_Nullability);
-            InitTraversalContext_ElementOfImpl_Nullability::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<Nullability>>);
+            InitTraversalContext::<ElementOfImpl<Nullability>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_86e0::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_Nullability(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_86e0,
@@ -29987,17 +29843,17 @@ impl DomainModel_ElementOfImpl_Nullability {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -30011,7 +29867,13 @@ impl DomainModel_ElementOfImpl_Nullability {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(&raw mut (*this).domain_, AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase), prng, metadata, only_shrink);
+        <ElementOfImpl<Nullability>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            &raw mut (*this).domain_,
+            AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -30040,7 +29902,7 @@ impl DomainModel_ElementOfImpl_Nullability {
         this: *const Self,
         v: *const CopyableAny,
     ) -> Nullability {
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+        <ElementOfImpl<Nullability>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
         )
@@ -30052,10 +29914,7 @@ impl DomainModel_ElementOfImpl_Nullability {
         this: *const Self,
         v: *const Nullability,
     ) {
-        let mut c = ElementOfImpl::<Nullability, vector_Nullability>::internal_FromValue_T_const_b36cf(
-            &raw const (*this).domain_,
-            *v,
-        );
+        let mut c = <ElementOfImpl<Nullability>>::internal_FromValue_T_const_b36cf(&raw const (*this).domain_, *v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -30094,7 +29953,7 @@ impl DomainModel_ElementOfImpl_Nullability {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<Nullability, vector_Nullability>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<Nullability>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -30118,7 +29977,7 @@ impl DomainModel_ElementOfImpl_Nullability {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<Nullability, vector_Nullability>::SerializeCorpus(
+        <ElementOfImpl<Nullability>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -30131,7 +29990,11 @@ impl DomainModel_ElementOfImpl_Nullability {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<Nullability, vector_Nullability>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(ret, &raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase));
+        <ElementOfImpl<Nullability>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            ret,
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
+        );
     }
 
     #[inline]
@@ -30187,7 +30050,7 @@ impl DomainModel_ElementOfImpl_Nullability {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -30204,10 +30067,10 @@ impl DomainModel_ElementOfImpl_Nullability {
     }
 }
 
-pub type DomainModel_ElementOfImpl_ValueType = DomainModel<ElementOfImpl<ValueType, vector_ValueType>, ValueType>;
+pub type DomainModel_ElementOfImpl_ValueType = DomainModel<ElementOfImpl<ValueType>, ValueType>;
 
 pub type DomainModel_ElementOfImpl_ValueType_vtable = DomainModel_vtable<
-    ElementOfImpl<ValueType, vector_ValueType>,
+    ElementOfImpl<ValueType>,
     DomainModel_ElementOfImpl_ValueType,
     unique_ptr_TypedDomainConcept_ValueType,
     unsafe fn(*mut DomainModel_ElementOfImpl_ValueType, BitGenRef) -> ValueType,
@@ -30237,7 +30100,7 @@ impl DomainModel_ElementOfImpl_ValueType {
                 p1 as *const TypedDomainConcept<ValueType>,
             );
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_ValueType_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<ValueType, vector_ValueType>::ctor_ElementOfImpl_ValueType_ref(
+        <ElementOfImpl<ValueType>>::ctor_ElementOfImpl_ValueType_ref(
             &raw mut (*this).domain_,
             &raw const (*p1).domain_,
         );
@@ -30245,21 +30108,15 @@ impl DomainModel_ElementOfImpl_ValueType {
 
     #[inline]
     pub unsafe fn internal_dtor_123f0(this: *mut Self) {
-        ElementOfImpl::<ValueType, vector_ValueType>::internal_dtor_43919(&raw mut (*this).domain_);
+        <ElementOfImpl<ValueType>>::internal_dtor_43919(&raw mut (*this).domain_);
         TypedDomainConcept::<ValueType>::internal_dtor_7583b(this as *mut TypedDomainConcept<ValueType>);
     }
 
     #[inline]
-    pub unsafe fn ctor_ElementOfImpl_ValueType_ref(
-        this: *mut Self,
-        domain: *const ElementOfImpl<ValueType, vector_ValueType>,
-    ) {
+    pub unsafe fn ctor_ElementOfImpl_ValueType_ref(this: *mut Self, domain: *const ElementOfImpl<ValueType>) {
         *(this as *mut TypedDomainConcept<ValueType>) = TypedDomainConcept::<ValueType>::internal_new_0ad90();
         (*this).base.base.vptr = &raw const DomainModel_ElementOfImpl_ValueType_VTABLE.0.0.slots as *const rt::Table;
-        ElementOfImpl::<ValueType, vector_ValueType>::ctor_ElementOfImpl_ValueType_ref(
-            &raw mut (*this).domain_,
-            domain,
-        );
+        <ElementOfImpl<ValueType>>::ctor_ElementOfImpl_ValueType_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -30271,21 +30128,21 @@ impl DomainModel_ElementOfImpl_ValueType {
     pub unsafe fn internal_UntypedInit_BitGenRef_3f986(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = CopyableAny::new_4da4(
             in_place_type_ElementOfImplCorpusType,
-            ElementOfImpl::<ValueType, vector_ValueType>::internal_Init_BitGenRef_54d32(&raw mut (*this).domain_, prng),
+            <ElementOfImpl<ValueType>>::internal_Init_BitGenRef_54d32(&raw mut (*this).domain_, prng),
         );
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_1adef(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
-            rt::temp!(t_1, InitTraversalContext_ElementOfImpl_ValueType);
-            InitTraversalContext_ElementOfImpl_ValueType::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            rt::temp!(t_1, InitTraversalContext<ElementOfImpl<ValueType>>);
+            InitTraversalContext::<ElementOfImpl<ValueType>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
             DomainBase_34b5::InitWithTraversalCtx_InitTraversalContext_ElementOfImpl_ValueType(
                 &raw mut value_or_157,
                 &raw mut (*this).domain_ as *mut DomainBase_34b5,
@@ -30294,17 +30151,17 @@ impl DomainModel_ElementOfImpl_ValueType {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -30318,7 +30175,13 @@ impl DomainModel_ElementOfImpl_ValueType {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        ElementOfImpl::<ValueType, vector_ValueType>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(&raw mut (*this).domain_, AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase), prng, metadata, only_shrink);
+        <ElementOfImpl<ValueType>>::internal_Mutate_ElementOfImplCorpusType_ref_BitGenRef_MutationM_29a1b(
+            &raw mut (*this).domain_,
+            AnyBase::GetAs_ElementOfImplCorpusType(val as *mut AnyBase),
+            prng,
+            metadata,
+            only_shrink,
+        );
     }
 
     #[inline]
@@ -30347,7 +30210,7 @@ impl DomainModel_ElementOfImpl_ValueType {
         this: *const Self,
         v: *const CopyableAny,
     ) -> ValueType {
-        ElementOfImpl::<ValueType, vector_ValueType>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
+        <ElementOfImpl<ValueType>>::internal_GetValue_ElementOfImplCorpusType_const_b261d(
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
         )
@@ -30359,10 +30222,7 @@ impl DomainModel_ElementOfImpl_ValueType {
         this: *const Self,
         v: *const ValueType,
     ) {
-        let mut c = ElementOfImpl::<ValueType, vector_ValueType>::internal_FromValue_T_const_a3af7(
-            &raw const (*this).domain_,
-            v,
-        );
+        let mut c = <ElementOfImpl<ValueType>>::internal_FromValue_T_const_a3af7(&raw const (*this).domain_, v);
         if c.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -30401,7 +30261,7 @@ impl DomainModel_ElementOfImpl_ValueType {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = ElementOfImpl::<ValueType, vector_ValueType>::ParseCorpus(&raw const (*this).domain_, obj);
+        let mut res = <ElementOfImpl<ValueType>>::ParseCorpus(&raw const (*this).domain_, obj);
         if res.__Cr_to_bool_const_b2e93() {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
@@ -30425,7 +30285,7 @@ impl DomainModel_ElementOfImpl_ValueType {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        ElementOfImpl::<ValueType, vector_ValueType>::SerializeCorpus(
+        <ElementOfImpl<ValueType>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             *AnyBase::GetAs_ElementOfImplCorpusType_const(v as *const AnyBase),
@@ -30438,7 +30298,11 @@ impl DomainModel_ElementOfImpl_ValueType {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        ElementOfImpl::<ValueType, vector_ValueType>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(ret, &raw const (*this).domain_, *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase));
+        <ElementOfImpl<ValueType>>::internal_ValidateCorpusValue_ElementOfImplCorpusType_ref_const_29653(
+            ret,
+            &raw const (*this).domain_,
+            *AnyBase::GetAs_ElementOfImplCorpusType_const(corpus_value as *const AnyBase),
+        );
     }
 
     #[inline]
@@ -30494,7 +30358,7 @@ impl DomainModel_ElementOfImpl_ValueType {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -30612,12 +30476,12 @@ impl DomainModel_ElementOfImpl_WasmOpcode {
 
     #[inline]
     pub unsafe fn UntypedInitWithTraversalCtx(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<usize>);
         {
             rt::temp!(t_1, InitTraversalContext_ElementOfImpl_WasmOpcode);
             InitTraversalContext_ElementOfImpl_WasmOpcode::Passthrough_UntypedDomainConcept(t_1.p(), ctx);
@@ -30629,17 +30493,17 @@ impl DomainModel_ElementOfImpl_WasmOpcode {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<usize>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<usize>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res =
             *OperatorBase::<usize>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<usize>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4da4(in_place_type_ElementOfImplCorpusType, res)).0,
         );
@@ -30818,7 +30682,7 @@ impl DomainModel_ElementOfImpl_WasmOpcode {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -30914,12 +30778,12 @@ impl DomainModel_FilterImpl_vector_FuzzBinopOp {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_952e1(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<FilterImpl<vector_FuzzBinopOp>>);
             InitTraversalContext::<FilterImpl<vector_FuzzBinopOp>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -30931,11 +30795,11 @@ impl DomainModel_FilterImpl_vector_FuzzBinopOp {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -30945,7 +30809,7 @@ impl DomainModel_FilterImpl_vector_FuzzBinopOp {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_CopyableAny_CopyableAny(in_place_type_CopyableAny, &raw mut res)).0,
         );
@@ -31166,7 +31030,7 @@ impl DomainModel_FilterImpl_vector_FuzzBinopOp {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         let printer = FilterImpl::<vector_FuzzBinopOp>::GetPrinter(&raw const (*this).domain_);
         GenericPrinter::PrintFormattedAggregateValue(
@@ -31181,15 +31045,15 @@ impl DomainModel_FilterImpl_vector_FuzzBinopOp {
     }
 }
 
-pub type DomainModel_FilterImpl_Flags = DomainModel<FilterImpl_Flags, Flags<i32, i32>>;
+pub type DomainModel_FilterImpl_Flags = DomainModel<FilterImpl<Flags<i32>>, Flags<i32>>;
 
 pub type DomainModel_FilterImpl_Flags_vtable = DomainModel_vtable<
-    FilterImpl_Flags,
+    FilterImpl<Flags<i32>>,
     DomainModel_FilterImpl_Flags,
     unique_ptr_TypedDomainConcept_Flags,
-    unsafe fn(*mut DomainModel_FilterImpl_Flags, BitGenRef) -> Flags<i32, i32>,
-    unsafe fn(*const DomainModel_FilterImpl_Flags, *const CopyableAny) -> Flags<i32, i32>,
-    Flags<i32, i32>,
+    unsafe fn(*mut DomainModel_FilterImpl_Flags, BitGenRef) -> Flags<i32>,
+    unsafe fn(*const DomainModel_FilterImpl_Flags, *const CopyableAny) -> Flags<i32>,
+    Flags<i32>,
 >;
 
 impl rt::Destroy for DomainModel_FilterImpl_Flags {
@@ -31203,36 +31067,41 @@ pub static DomainModel_FilterImpl_Flags_VTABLE: rt::Const<(rt::VTable<DomainMode
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_FilterImpl_Flags_vtable { destroy: DomainModel_FilterImpl_Flags::internal_dtor_d62cc, delete: |p0| unsafe {
         DomainModel_FilterImpl_Flags::internal_dtor_d62cc(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept_Flags::internal_UntypedClone_const_050fe(p0 as *const TypedDomainConcept_Flags) }, UntypedInit: DomainModel_FilterImpl_Flags::internal_UntypedInit_BitGenRef_6657b, UntypedInitWithTraversalCtx: DomainModel_FilterImpl_Flags::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9f382, UntypedMutate: DomainModel_FilterImpl_Flags::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__f28d6, UntypedUpdateMemoryDictionary: DomainModel_FilterImpl_Flags::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_43cfc, UntypedParseCorpus: DomainModel_FilterImpl_Flags::internal_UntypedParseCorpus_IRObject_ref_const_fa4e2, UntypedValidateCorpusValue: DomainModel_FilterImpl_Flags::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_467b4, UntypedSerializeCorpus: DomainModel_FilterImpl_Flags::internal_UntypedSerializeCorpus_CopyableAny_ref_const_eddfa, UntypedCountNumberOfFields: DomainModel_FilterImpl_Flags::internal_UntypedCountNumberOfFields_CopyableAny_ref_fe2db, UntypedMutateSelectedField: DomainModel_FilterImpl_Flags::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__84fb5, UntypedGetRandomCorpusValue: DomainModel_FilterImpl_Flags::internal_UntypedGetRandomCorpusValue_BitGenRef_b8f57, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept_Flags::internal_UntypedGetValue_CopyableAny_ref_const_c96df(p0, p1 as *const TypedDomainConcept_Flags, p2) }, UntypedPrintCorpusValue: DomainModel_FilterImpl_Flags::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_9db99, UntypedPrintFormattedAggregateValue: DomainModel_FilterImpl_Flags::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__1e5db, TypedClone: DomainModel_FilterImpl_Flags::internal_TypedClone_const_44d5c, TypedGetRandomValue: DomainModel_FilterImpl_Flags::internal_TypedGetRandomValue_BitGenRef_f403c, TypedGetValue: DomainModel_FilterImpl_Flags::internal_TypedGetValue_CopyableAny_ref_const_f45bf, TypedFromValue: DomainModel_FilterImpl_Flags::internal_TypedFromValue_Flags_ref_const_db9c0, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<Flags<i32>>::internal_UntypedClone_const_050fe(p0 as *const TypedDomainConcept<Flags<i32>>) }, UntypedInit: DomainModel_FilterImpl_Flags::internal_UntypedInit_BitGenRef_6657b, UntypedInitWithTraversalCtx: DomainModel_FilterImpl_Flags::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9f382, UntypedMutate: DomainModel_FilterImpl_Flags::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__f28d6, UntypedUpdateMemoryDictionary: DomainModel_FilterImpl_Flags::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_43cfc, UntypedParseCorpus: DomainModel_FilterImpl_Flags::internal_UntypedParseCorpus_IRObject_ref_const_fa4e2, UntypedValidateCorpusValue: DomainModel_FilterImpl_Flags::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_467b4, UntypedSerializeCorpus: DomainModel_FilterImpl_Flags::internal_UntypedSerializeCorpus_CopyableAny_ref_const_eddfa, UntypedCountNumberOfFields: DomainModel_FilterImpl_Flags::internal_UntypedCountNumberOfFields_CopyableAny_ref_fe2db, UntypedMutateSelectedField: DomainModel_FilterImpl_Flags::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__84fb5, UntypedGetRandomCorpusValue: DomainModel_FilterImpl_Flags::internal_UntypedGetRandomCorpusValue_BitGenRef_b8f57, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<Flags<i32>>::internal_UntypedGetValue_CopyableAny_ref_const_c96df(p0, p1 as *const TypedDomainConcept<Flags<i32>>, p2) }, UntypedPrintCorpusValue: DomainModel_FilterImpl_Flags::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_9db99, UntypedPrintFormattedAggregateValue: DomainModel_FilterImpl_Flags::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__1e5db, TypedClone: DomainModel_FilterImpl_Flags::internal_TypedClone_const_44d5c, TypedGetRandomValue: DomainModel_FilterImpl_Flags::internal_TypedGetRandomValue_BitGenRef_f403c, TypedGetValue: DomainModel_FilterImpl_Flags::internal_TypedGetValue_CopyableAny_ref_const_f45bf, TypedFromValue: DomainModel_FilterImpl_Flags::internal_TypedFromValue_Flags_ref_const_db9c0, _of: std::marker::PhantomData } },
 ));
 
 impl DomainModel_FilterImpl_Flags {
     #[inline]
     pub unsafe fn ctor_DomainModel_FilterImpl_Flags_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept_Flags) =
-            TypedDomainConcept_Flags::new_TypedDomainConcept_Flags_ref(p1 as *const TypedDomainConcept_Flags);
+        *(this as *mut TypedDomainConcept<Flags<i32>>) =
+            TypedDomainConcept::<Flags<i32>>::new_TypedDomainConcept_Flags_ref(
+                p1 as *const TypedDomainConcept<Flags<i32>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_FilterImpl_Flags_VTABLE.0.0.slots as *const rt::Table;
-        FilterImpl_Flags::internal_ctor_FilterImpl_Flags_ref_46337(&raw mut (*this).domain_, &raw const (*p1).domain_);
+        FilterImpl::<Flags<i32>>::internal_ctor_FilterImpl_Flags_ref_46337(
+            &raw mut (*this).domain_,
+            &raw const (*p1).domain_,
+        );
     }
 
     #[inline]
     pub unsafe fn internal_dtor_d62cc(this: *mut Self) {
-        FilterImpl_Flags::internal_dtor_5a6b1(&raw mut (*this).domain_);
-        TypedDomainConcept_Flags::internal_dtor_e92b9(this as *mut TypedDomainConcept_Flags);
+        FilterImpl::<Flags<i32>>::internal_dtor_5a6b1(&raw mut (*this).domain_);
+        TypedDomainConcept::<Flags<i32>>::internal_dtor_e92b9(this as *mut TypedDomainConcept<Flags<i32>>);
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_FilterImpl_Flags_ref_6c633(this: *mut Self, domain: *const FilterImpl_Flags) {
-        *(this as *mut TypedDomainConcept_Flags) = TypedDomainConcept_Flags::internal_new_b6f89();
+    pub unsafe fn internal_ctor_FilterImpl_Flags_ref_6c633(this: *mut Self, domain: *const FilterImpl<Flags<i32>>) {
+        *(this as *mut TypedDomainConcept<Flags<i32>>) = TypedDomainConcept::<Flags<i32>>::internal_new_b6f89();
         (*this).base.base.vptr = &raw const DomainModel_FilterImpl_Flags_VTABLE.0.0.slots as *const rt::Table;
-        FilterImpl_Flags::internal_ctor_FilterImpl_Flags_ref_46337(&raw mut (*this).domain_, domain);
+        FilterImpl::<Flags<i32>>::internal_ctor_FilterImpl_Flags_ref_46337(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
-    pub unsafe fn internal_ctor_FilterImpl_Flags_ref_15243(this: *mut Self, domain: *mut FilterImpl_Flags) {
-        *(this as *mut TypedDomainConcept_Flags) = TypedDomainConcept_Flags::internal_new_b6f89();
+    pub unsafe fn internal_ctor_FilterImpl_Flags_ref_15243(this: *mut Self, domain: *mut FilterImpl<Flags<i32>>) {
+        *(this as *mut TypedDomainConcept<Flags<i32>>) = TypedDomainConcept::<Flags<i32>>::internal_new_b6f89();
         (*this).base.base.vptr = &raw const DomainModel_FilterImpl_Flags_VTABLE.0.0.slots as *const rt::Table;
-        FilterImpl_Flags::internal_ctor_FilterImpl_Flags_ref_afa03(&raw mut (*this).domain_, domain);
+        FilterImpl::<Flags<i32>>::internal_ctor_FilterImpl_Flags_ref_afa03(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
@@ -31246,30 +31115,35 @@ impl DomainModel_FilterImpl_Flags {
     pub unsafe fn internal_UntypedInit_BitGenRef_6657b(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
             rt::temp!(t_1, CopyableAny);
-            FilterImpl_Flags::internal_Init_BitGenRef_f295d(t_1.p(), &raw mut (*this).domain_, prng);
+            FilterImpl::<Flags<i32>>::internal_Init_BitGenRef_f295d(t_1.p(), &raw mut (*this).domain_, prng);
             CopyableAny::new_CopyableAny_CopyableAny(in_place_type_CopyableAny, t_1.live())
         };
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9f382(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<CopyableAny>);
         {
-            rt::temp!(t_1, InitTraversalContext<FilterImpl_Flags>);
-            InitTraversalContext::<FilterImpl_Flags>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
-            FilterImpl_Flags::InitWithTraversalCtx(&raw mut value_or_157, &raw mut (*this).domain_, prng, t_1.live());
+            rt::temp!(t_1, InitTraversalContext_FilterImpl_Flags);
+            InitTraversalContext_FilterImpl_Flags::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
+            FilterImpl::<Flags<i32>>::InitWithTraversalCtx(
+                &raw mut value_or_157,
+                &raw mut (*this).domain_,
+                prng,
+                t_1.live(),
+            );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -31279,7 +31153,7 @@ impl DomainModel_FilterImpl_Flags {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_CopyableAny_CopyableAny(in_place_type_CopyableAny, &raw mut res)).0,
         );
@@ -31293,7 +31167,7 @@ impl DomainModel_FilterImpl_Flags {
         metadata: *const MutationMetadata,
         only_shrink: bool,
     ) {
-        FilterImpl_Flags::internal_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__1d91b(
+        FilterImpl::<Flags<i32>>::internal_Mutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__1d91b(
             &raw mut (*this).domain_,
             AnyBase::GetAs_CopyableAny(val as *mut AnyBase),
             prng,
@@ -31316,7 +31190,7 @@ impl DomainModel_FilterImpl_Flags {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_f403c(this: *mut Self, prng: BitGenRef) -> Flags<i32, i32> {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_f403c(this: *mut Self, prng: BitGenRef) -> Flags<i32> {
         DomainBase_FilterImpl_Flags_f0f9::domain_implementor_GetRandomValue_BitGenRef_301a1(
             &raw mut (*this).domain_ as *mut DomainBase_FilterImpl_Flags_f0f9,
             prng,
@@ -31327,8 +31201,8 @@ impl DomainModel_FilterImpl_Flags {
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_f45bf(
         this: *const Self,
         v: *const CopyableAny,
-    ) -> Flags<i32, i32> {
-        FilterImpl_Flags::internal_GetValue_CopyableAny_ref_const_98e20(
+    ) -> Flags<i32> {
+        FilterImpl::<Flags<i32>>::internal_GetValue_CopyableAny_ref_const_98e20(
             &raw const (*this).domain_,
             AnyBase::GetAs_CopyableAny_const(v as *const AnyBase),
         )
@@ -31338,12 +31212,12 @@ impl DomainModel_FilterImpl_Flags {
     pub unsafe fn internal_TypedFromValue_Flags_ref_const_db9c0(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const Flags<i32, i32>,
+        v: *const Flags<i32>,
     ) {
         let mut c = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
-        FilterImpl_Flags::FromValue::<
-            unsafe fn(*mut TypedDomainConcept_Flags, BitGenRef) -> Flags<i32, i32>,
-            unsafe fn(*const TypedDomainConcept_Flags, *const CopyableAny) -> Flags<i32, i32>,
+        FilterImpl::<Flags<i32>>::FromValue::<
+            unsafe fn(*mut TypedDomainConcept<Flags<i32>>, BitGenRef) -> Flags<i32>,
+            unsafe fn(*const TypedDomainConcept<Flags<i32>>, *const CopyableAny) -> Flags<i32>,
         >(&raw mut c, &raw const (*this).domain_, v);
         let _c = rt::guard(&raw mut c);
         if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
@@ -31391,7 +31265,7 @@ impl DomainModel_FilterImpl_Flags {
         obj: *const IRObject,
     ) {
         let mut res = rt::room!(__Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>);
-        FilterImpl_Flags::ParseCorpus(&raw mut res, &raw const (*this).domain_, obj);
+        FilterImpl::<Flags<i32>>::ParseCorpus(&raw mut res, &raw const (*this).domain_, obj);
         let _res = rt::guard(&raw mut res);
         if __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::__Cr_to_bool_const_a5a8d(
             &raw const res,
@@ -31420,7 +31294,7 @@ impl DomainModel_FilterImpl_Flags {
         this: *const Self,
         v: *const CopyableAny,
     ) {
-        FilterImpl_Flags::SerializeCorpus(
+        FilterImpl::<Flags<i32>>::SerializeCorpus(
             ret,
             &raw const (*this).domain_,
             AnyBase::GetAs_CopyableAny_const(v as *const AnyBase),
@@ -31433,7 +31307,7 @@ impl DomainModel_FilterImpl_Flags {
         this: *const Self,
         corpus_value: *const CopyableAny,
     ) {
-        FilterImpl_Flags::internal_ValidateCorpusValue_CopyableAny_ref_const_5a7cf(
+        FilterImpl::<Flags<i32>>::internal_ValidateCorpusValue_CopyableAny_ref_const_5a7cf(
             ret,
             &raw const (*this).domain_,
             AnyBase::GetAs_CopyableAny_const(corpus_value as *const AnyBase),
@@ -31477,7 +31351,7 @@ impl DomainModel_FilterImpl_Flags {
         out: FormatRawSink,
         mode: PrintMode,
     ) {
-        domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_4b0bf::<Flags<i32, i32>>(
+        domain_implementor_PrintValue_T_CopyableAny_ref_FormatRawSink_PrintMode_45_4b0bf::<Flags<i32>>(
             &raw const (*this).domain_,
             AnyBase::GetAs_CopyableAny_const(val as *const AnyBase),
             out,
@@ -31493,9 +31367,9 @@ impl DomainModel_FilterImpl_Flags {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
-        let printer = FilterImpl_Flags::GetPrinter(&raw const (*this).domain_);
+        let printer = FilterImpl::<Flags<i32>>::GetPrinter(&raw const (*this).domain_);
         GenericPrinter::PrintFormattedAggregateValue(
             &raw const printer,
             AnyBase::GetAs_CopyableAny_const(val as *const AnyBase),
@@ -31570,7 +31444,7 @@ impl DomainModel_InRangeImpl_i8 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_a21aa(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -31591,12 +31465,15 @@ impl DomainModel_InRangeImpl_i8 {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_i8::absl_status_667df(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<i8>::internal_statusor_value_a9903(&raw mut value_or_157 as *mut OperatorBase<i8>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(ret, &mut rt::scoped(CopyableAny::new_i8_i8(in_place_type_i8, res)).0);
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
+            ret,
+            &mut rt::scoped(CopyableAny::new_i8_i8(in_place_type_i8, res)).0,
+        );
     }
 
     #[inline]
@@ -31790,7 +31667,7 @@ impl DomainModel_InRangeImpl_i8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -31869,12 +31746,12 @@ impl DomainModel_InRangeImpl_i32 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0c66b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_TimeBudgetType);
+        let mut value_or_157 = rt::room!(StatusOr<i32>);
         {
             rt::temp!(t_1, InitTraversalContext<InRangeImpl<i32>>);
             InitTraversalContext::<InRangeImpl<i32>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -31886,16 +31763,16 @@ impl DomainModel_InRangeImpl_i32 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_TimeBudgetType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_TimeBudgetType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<i32>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<i32>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_i32_i32(in_place_type_i32, res)).0,
         );
@@ -32092,7 +31969,7 @@ impl DomainModel_InRangeImpl_i32 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -32171,7 +32048,7 @@ impl DomainModel_InRangeImpl_u8 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_80c71(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -32192,12 +32069,15 @@ impl DomainModel_InRangeImpl_u8 {
             {
                 rt::temp!(t_2, Status);
                 StatusOr::<u8, StatusOrData_u8>::absl_status_526c4(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<u8>::internal_statusor_value_6b8cb(&raw mut value_or_157 as *mut OperatorBase<u8>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(ret, &mut rt::scoped(CopyableAny::new_u8_u8(in_place_type_u8, res)).0);
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
+            ret,
+            &mut rt::scoped(CopyableAny::new_u8_u8(in_place_type_u8, res)).0,
+        );
     }
 
     #[inline]
@@ -32391,7 +32271,7 @@ impl DomainModel_InRangeImpl_u8 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -32470,12 +32350,12 @@ impl DomainModel_InRangeImpl_u32 {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_d81e4(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_u32);
+        let mut value_or_157 = rt::room!(StatusOr<u32>);
         {
             rt::temp!(t_1, InitTraversalContext<InRangeImpl<u32>>);
             InitTraversalContext::<InRangeImpl<u32>>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -32487,16 +32367,16 @@ impl DomainModel_InRangeImpl_u32 {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_u32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<u32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_u32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<u32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<u32>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<u32>);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_u32_u32(in_place_type_u32, res)).0,
         );
@@ -32693,7 +32573,7 @@ impl DomainModel_InRangeImpl_u32 {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -32710,34 +32590,36 @@ impl DomainModel_InRangeImpl_u32 {
     }
 }
 
+pub type DomainModel_InRegexpImpl = DomainModel<InRegexpImpl, basic_string<i8>>;
+
 pub type DomainModel_InRegexpImpl_vtable = DomainModel_vtable<
     InRegexpImpl,
-    DomainModel<InRegexpImpl, string>,
+    DomainModel_InRegexpImpl,
     unique_ptr_TypedDomainConcept_string,
-    unsafe fn(*mut string, *mut DomainModel<InRegexpImpl, string>, BitGenRef),
-    unsafe fn(*mut string, *const DomainModel<InRegexpImpl, string>, *const CopyableAny),
-    string,
+    unsafe fn(*mut basic_string<i8>, *mut DomainModel_InRegexpImpl, BitGenRef),
+    unsafe fn(*mut basic_string<i8>, *const DomainModel_InRegexpImpl, *const CopyableAny),
+    basic_string<i8>,
 >;
 
-impl rt::Destroy for DomainModel<InRegexpImpl, string> {
+impl rt::Destroy for DomainModel_InRegexpImpl {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel<InRegexpImpl, string>) {
-        DomainModel::<InRegexpImpl, string>::internal_dtor_4ad5f(this)
-    }
+    unsafe fn destroy(this: *mut DomainModel_InRegexpImpl) { DomainModel_InRegexpImpl::internal_dtor_4ad5f(this) }
 }
 
 pub static DomainModel_InRegexpImpl_VTABLE: rt::Const<(rt::VTable<DomainModel_InRegexpImpl_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_InRegexpImpl_vtable { destroy: DomainModel::<InRegexpImpl, string>::internal_dtor_4ad5f, delete: |p0| unsafe {
-        DomainModel::<InRegexpImpl, string>::internal_dtor_4ad5f(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_InRegexpImpl_vtable { destroy: DomainModel_InRegexpImpl::internal_dtor_4ad5f, delete: |p0| unsafe {
+        DomainModel_InRegexpImpl::internal_dtor_4ad5f(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<string>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<string>) }, UntypedInit: DomainModel::<InRegexpImpl, string>::internal_UntypedInit_BitGenRef_528e1, UntypedInitWithTraversalCtx: DomainModel::<InRegexpImpl, string>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_60f38, UntypedMutate: DomainModel::<InRegexpImpl, string>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__1811b, UntypedUpdateMemoryDictionary: DomainModel::<InRegexpImpl, string>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_c26e9, UntypedParseCorpus: DomainModel::<InRegexpImpl, string>::internal_UntypedParseCorpus_IRObject_ref_const_6c5c5, UntypedValidateCorpusValue: DomainModel::<InRegexpImpl, string>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_4bd1e, UntypedSerializeCorpus: DomainModel::<InRegexpImpl, string>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_2b677, UntypedCountNumberOfFields: DomainModel::<InRegexpImpl, string>::internal_UntypedCountNumberOfFields_CopyableAny_ref_0176f, UntypedMutateSelectedField: DomainModel::<InRegexpImpl, string>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__eadee, UntypedGetRandomCorpusValue: DomainModel::<InRegexpImpl, string>::internal_UntypedGetRandomCorpusValue_BitGenRef_39ded, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<string>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<string>, p2) }, UntypedPrintCorpusValue: DomainModel::<InRegexpImpl, string>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_e0df9, UntypedPrintFormattedAggregateValue: DomainModel::<InRegexpImpl, string>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__acc7b, TypedClone: DomainModel::<InRegexpImpl, string>::internal_TypedClone_const_567af, TypedGetRandomValue: DomainModel::<InRegexpImpl, string>::internal_TypedGetRandomValue_BitGenRef_b4d31, TypedGetValue: DomainModel::<InRegexpImpl, string>::internal_TypedGetValue_CopyableAny_ref_const_da4d7, TypedFromValue: DomainModel::<InRegexpImpl, string>::internal_TypedFromValue_string_ref_const_11e5a, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<basic_string<i8>>) }, UntypedInit: DomainModel_InRegexpImpl::internal_UntypedInit_BitGenRef_528e1, UntypedInitWithTraversalCtx: DomainModel_InRegexpImpl::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_60f38, UntypedMutate: DomainModel_InRegexpImpl::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__1811b, UntypedUpdateMemoryDictionary: DomainModel_InRegexpImpl::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_c26e9, UntypedParseCorpus: DomainModel_InRegexpImpl::internal_UntypedParseCorpus_IRObject_ref_const_6c5c5, UntypedValidateCorpusValue: DomainModel_InRegexpImpl::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_4bd1e, UntypedSerializeCorpus: DomainModel_InRegexpImpl::internal_UntypedSerializeCorpus_CopyableAny_ref_const_2b677, UntypedCountNumberOfFields: DomainModel_InRegexpImpl::internal_UntypedCountNumberOfFields_CopyableAny_ref_0176f, UntypedMutateSelectedField: DomainModel_InRegexpImpl::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__eadee, UntypedGetRandomCorpusValue: DomainModel_InRegexpImpl::internal_UntypedGetRandomCorpusValue_BitGenRef_39ded, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<basic_string<i8>>, p2) }, UntypedPrintCorpusValue: DomainModel_InRegexpImpl::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_e0df9, UntypedPrintFormattedAggregateValue: DomainModel_InRegexpImpl::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__acc7b, TypedClone: DomainModel_InRegexpImpl::internal_TypedClone_const_567af, TypedGetRandomValue: DomainModel_InRegexpImpl::internal_TypedGetRandomValue_BitGenRef_b4d31, TypedGetValue: DomainModel_InRegexpImpl::internal_TypedGetValue_CopyableAny_ref_const_da4d7, TypedFromValue: DomainModel_InRegexpImpl::internal_TypedFromValue_string_ref_const_11e5a, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel<InRegexpImpl, string> {
+impl DomainModel_InRegexpImpl {
     #[inline]
     pub unsafe fn ctor_DomainModel_InRegexpImpl_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<string>) =
-            TypedDomainConcept::<string>::new_TypedDomainConcept_string_ref(p1 as *const TypedDomainConcept<string>);
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::new_TypedDomainConcept_string_ref(
+                p1 as *const TypedDomainConcept<basic_string<i8>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_InRegexpImpl_VTABLE.0.0.slots as *const rt::Table;
         InRegexpImpl::ctor_InRegexpImpl_ref(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
@@ -32745,19 +32627,20 @@ impl DomainModel<InRegexpImpl, string> {
     #[inline]
     pub unsafe fn internal_dtor_4ad5f(this: *mut Self) {
         InRegexpImpl::dtor(&raw mut (*this).domain_);
-        TypedDomainConcept::<string>::internal_dtor_daec0(this as *mut TypedDomainConcept<string>);
+        TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0(this as *mut TypedDomainConcept<basic_string<i8>>);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, domain: *const InRegexpImpl) {
-        *(this as *mut TypedDomainConcept<string>) = TypedDomainConcept::<string>::internal_new_a53df();
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::internal_new_a53df();
         (*this).base.base.vptr = &raw const DomainModel_InRegexpImpl_VTABLE.0.0.slots as *const rt::Table;
         InRegexpImpl::ctor_InRegexpImpl_ref(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_567af(this: *const Self) -> unique_ptr_TypedDomainConcept_string {
-        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<DomainModel<InRegexpImpl, string>>(
+        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<Self>(
             &mut rt::scoped(make_unique_DomainModel_InRegexpImpl_0(this)).0,
         )
     }
@@ -32773,12 +32656,12 @@ impl DomainModel<InRegexpImpl, string> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_60f38(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_vector_Edge);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_vector_Edge_d92ad>);
         {
             rt::temp!(t_1, InitTraversalContext<InRegexpImpl>);
             InitTraversalContext::<InRegexpImpl>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -32790,11 +32673,11 @@ impl DomainModel<InRegexpImpl, string> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_vector_Edge::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_vector_Edge_d92ad>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_vector_Edge::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_vector_Edge_d92ad>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -32804,7 +32687,7 @@ impl DomainModel<InRegexpImpl, string> {
             ),
         );
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_vector_Edge_vector_Edge(in_place_type_vector_Edge, &raw mut res)).0,
         );
@@ -32841,7 +32724,11 @@ impl DomainModel<InRegexpImpl, string> {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_b4d31(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_b4d31(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         DomainBase_InRegexpImpl_string_vector_Edge::domain_implementor_GetRandomValue_BitGenRef_eed83(
             ret,
             &raw mut (*this).domain_ as *mut DomainBase_InRegexpImpl_string_vector_Edge,
@@ -32851,7 +32738,7 @@ impl DomainModel<InRegexpImpl, string> {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_da4d7(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -32862,7 +32749,7 @@ impl DomainModel<InRegexpImpl, string> {
     pub unsafe fn internal_TypedFromValue_string_ref_const_11e5a(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const string,
+        v: *const basic_string<i8>,
     ) {
         rt::local!(c, __Cr_optional_695cf<__Cr_vector_Edge_d92ad, __optional_move_base_vector_Edge_0>);
         InRegexpImpl::FromValue(c, &raw const (*this).domain_, v);
@@ -32998,7 +32885,7 @@ impl DomainModel<InRegexpImpl, string> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -33099,7 +32986,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_e733d(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -33123,14 +33010,14 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_tuple_bool::absl_status_667df(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<bool>>::internal_statusor_value_a9903(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<bool>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_bool_tuple_bool(in_place_type_tuple_bool, res)).0,
         );
@@ -33328,7 +33215,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_bool, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -33432,12 +33319,12 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_56e74(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_f64);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<f64>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_ArbitraryImpl_f64>);
             InitTraversalContext::<MapImpl_Lambda_ArbitraryImpl_f64>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -33449,18 +33336,18 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_f64::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<f64>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_f64::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<f64>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<f64>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<f64>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_f64_tuple_f64(in_place_type_tuple_f64, res)).0,
         );
@@ -33663,7 +33550,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_f64, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -33757,7 +33644,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
     #[inline]
     pub unsafe fn internal_UntypedInit_BitGenRef_c7212(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
             MapImpl_Lambda_ArbitraryImpl_string::internal_Init_BitGenRef_203d3(t_1.p(), &raw mut (*this).domain_, prng);
             CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, t_1.live())
         };
@@ -33765,7 +33652,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_5f7a6(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -33789,19 +33676,19 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_tuple_string::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        rt::local!(res, __Cr_tuple_39ed7<string>);
-        __Cr_tuple_39ed7::<string>::__Cr_ctor_tuple_string_ref_0aaaf(
+        rt::local!(res, __Cr_tuple_39ed7<basic_string<i8>>);
+        __Cr_tuple_39ed7::<basic_string<i8>>::__Cr_ctor_tuple_string_ref_0aaaf(
             res,
-            OperatorBase::<__Cr_tuple_39ed7<string>>::internal_statusor_value_171c7(
-                &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<string>>,
+            OperatorBase_tuple_string::internal_statusor_value_171c7(
+                &raw mut value_or_157 as *mut OperatorBase_tuple_string,
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_string_tuple_string(in_place_type_tuple_string, res)).0,
         );
@@ -33896,7 +33783,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
         prng: BitGenRef,
     ) {
         *ret = {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
             DomainBase_1879::domain_implementor_GetRandomCorpusValue_BitGenRef_cb196(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut DomainBase_1879,
@@ -34015,7 +33902,7 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -34032,15 +33919,15 @@ impl DomainModel<MapImpl_Lambda_ArbitraryImpl_string, Value> {
     }
 }
 
-pub type DomainModel_114c = DomainModel<MapImpl_Lambda_1679, Flags<i32, i32>>;
+pub type DomainModel_114c = DomainModel<MapImpl_Lambda_1679, Flags<i32>>;
 
 pub type DomainModel_114c_vtable = DomainModel_vtable<
     MapImpl_Lambda_1679,
     DomainModel_114c,
     unique_ptr_TypedDomainConcept_Flags,
-    unsafe fn(*mut DomainModel_114c, BitGenRef) -> Flags<i32, i32>,
-    unsafe fn(*const DomainModel_114c, *const CopyableAny) -> Flags<i32, i32>,
-    Flags<i32, i32>,
+    unsafe fn(*mut DomainModel_114c, BitGenRef) -> Flags<i32>,
+    unsafe fn(*const DomainModel_114c, *const CopyableAny) -> Flags<i32>,
+    Flags<i32>,
 >;
 
 impl rt::Destroy for DomainModel_114c {
@@ -34052,14 +33939,16 @@ pub static DomainModel_114c_VTABLE: rt::Const<(rt::VTable<DomainModel_114c_vtabl
     rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_114c_vtable { destroy: DomainModel_114c::internal_dtor_6a496, delete: |p0| unsafe {
         DomainModel_114c::internal_dtor_6a496(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept_Flags::internal_UntypedClone_const_050fe(p0 as *const TypedDomainConcept_Flags) }, UntypedInit: DomainModel_114c::internal_UntypedInit_BitGenRef_64ffb, UntypedInitWithTraversalCtx: DomainModel_114c::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c07d0, UntypedMutate: DomainModel_114c::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__575c8, UntypedUpdateMemoryDictionary: DomainModel_114c::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_8f136, UntypedParseCorpus: DomainModel_114c::internal_UntypedParseCorpus_IRObject_ref_const_232a5, UntypedValidateCorpusValue: DomainModel_114c::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_9f903, UntypedSerializeCorpus: DomainModel_114c::internal_UntypedSerializeCorpus_CopyableAny_ref_const_22b2e, UntypedCountNumberOfFields: DomainModel_114c::internal_UntypedCountNumberOfFields_CopyableAny_ref_dfd6c, UntypedMutateSelectedField: DomainModel_114c::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__63d80, UntypedGetRandomCorpusValue: DomainModel_114c::internal_UntypedGetRandomCorpusValue_BitGenRef_6e5e1, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept_Flags::internal_UntypedGetValue_CopyableAny_ref_const_c96df(p0, p1 as *const TypedDomainConcept_Flags, p2) }, UntypedPrintCorpusValue: DomainModel_114c::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_db83a, UntypedPrintFormattedAggregateValue: DomainModel_114c::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__0abab, TypedClone: DomainModel_114c::internal_TypedClone_const_c7b70, TypedGetRandomValue: DomainModel_114c::internal_TypedGetRandomValue_BitGenRef_b197c, TypedGetValue: DomainModel_114c::internal_TypedGetValue_CopyableAny_ref_const_41106, TypedFromValue: DomainModel_114c::internal_TypedFromValue_Flags_ref_const_254b1, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<Flags<i32>>::internal_UntypedClone_const_050fe(p0 as *const TypedDomainConcept<Flags<i32>>) }, UntypedInit: DomainModel_114c::internal_UntypedInit_BitGenRef_64ffb, UntypedInitWithTraversalCtx: DomainModel_114c::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c07d0, UntypedMutate: DomainModel_114c::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__575c8, UntypedUpdateMemoryDictionary: DomainModel_114c::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_8f136, UntypedParseCorpus: DomainModel_114c::internal_UntypedParseCorpus_IRObject_ref_const_232a5, UntypedValidateCorpusValue: DomainModel_114c::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_9f903, UntypedSerializeCorpus: DomainModel_114c::internal_UntypedSerializeCorpus_CopyableAny_ref_const_22b2e, UntypedCountNumberOfFields: DomainModel_114c::internal_UntypedCountNumberOfFields_CopyableAny_ref_dfd6c, UntypedMutateSelectedField: DomainModel_114c::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__63d80, UntypedGetRandomCorpusValue: DomainModel_114c::internal_UntypedGetRandomCorpusValue_BitGenRef_6e5e1, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<Flags<i32>>::internal_UntypedGetValue_CopyableAny_ref_const_c96df(p0, p1 as *const TypedDomainConcept<Flags<i32>>, p2) }, UntypedPrintCorpusValue: DomainModel_114c::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_db83a, UntypedPrintFormattedAggregateValue: DomainModel_114c::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__0abab, TypedClone: DomainModel_114c::internal_TypedClone_const_c7b70, TypedGetRandomValue: DomainModel_114c::internal_TypedGetRandomValue_BitGenRef_b197c, TypedGetValue: DomainModel_114c::internal_TypedGetValue_CopyableAny_ref_const_41106, TypedFromValue: DomainModel_114c::internal_TypedFromValue_Flags_ref_const_254b1, _of: std::marker::PhantomData } },
 ));
 
 impl DomainModel_114c {
     #[inline]
     pub unsafe fn ctor_DomainModel_114c_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept_Flags) =
-            TypedDomainConcept_Flags::new_TypedDomainConcept_Flags_ref(p1 as *const TypedDomainConcept_Flags);
+        *(this as *mut TypedDomainConcept<Flags<i32>>) =
+            TypedDomainConcept::<Flags<i32>>::new_TypedDomainConcept_Flags_ref(
+                p1 as *const TypedDomainConcept<Flags<i32>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_114c_VTABLE.0.0.slots as *const rt::Table;
         MapImpl_Lambda_1679::internal_ctor_MapImpl_Lambda_1679_ref_fb030(
             &raw mut (*this).domain_,
@@ -34070,19 +33959,19 @@ impl DomainModel_114c {
     #[inline]
     pub unsafe fn internal_dtor_6a496(this: *mut Self) {
         MapImpl_Lambda_1679::internal_dtor_c3f61(&raw mut (*this).domain_);
-        TypedDomainConcept_Flags::internal_dtor_e92b9(this as *mut TypedDomainConcept_Flags);
+        TypedDomainConcept::<Flags<i32>>::internal_dtor_e92b9(this as *mut TypedDomainConcept<Flags<i32>>);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_1679_ref_7896f(this: *mut Self, domain: *const MapImpl_Lambda_1679) {
-        *(this as *mut TypedDomainConcept_Flags) = TypedDomainConcept_Flags::internal_new_b6f89();
+        *(this as *mut TypedDomainConcept<Flags<i32>>) = TypedDomainConcept::<Flags<i32>>::internal_new_b6f89();
         (*this).base.base.vptr = &raw const DomainModel_114c_VTABLE.0.0.slots as *const rt::Table;
         MapImpl_Lambda_1679::internal_ctor_MapImpl_Lambda_1679_ref_fb030(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_MapImpl_Lambda_1679_ref_62336(this: *mut Self, domain: *mut MapImpl_Lambda_1679) {
-        *(this as *mut TypedDomainConcept_Flags) = TypedDomainConcept_Flags::internal_new_b6f89();
+        *(this as *mut TypedDomainConcept<Flags<i32>>) = TypedDomainConcept::<Flags<i32>>::internal_new_b6f89();
         (*this).base.base.vptr = &raw const DomainModel_114c_VTABLE.0.0.slots as *const rt::Table;
         MapImpl_Lambda_1679::internal_ctor_MapImpl_Lambda_1679_ref_e77ab(&raw mut (*this).domain_, domain);
     }
@@ -34102,12 +33991,12 @@ impl DomainModel_114c {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c07d0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_variant_Flag_Flag);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_1679>);
             InitTraversalContext::<MapImpl_Lambda_1679>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -34119,18 +34008,21 @@ impl DomainModel_114c {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_variant_Flag_Flag::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_variant_Flag_Flag::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>>::absl_status_97f4b(
+                    t_2.p(),
+                    &raw mut value_or_157,
+                );
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<variant_ExitCodeT_SignalT>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_f5c1(in_place_type_tuple_variant_Flag_Flag, res)).0,
         );
@@ -34167,7 +34059,7 @@ impl DomainModel_114c {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_b197c(this: *mut Self, prng: BitGenRef) -> Flags<i32, i32> {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_b197c(this: *mut Self, prng: BitGenRef) -> Flags<i32> {
         DomainBase_8c57::domain_implementor_GetRandomValue_BitGenRef_0f23d(
             &raw mut (*this).domain_ as *mut DomainBase_8c57,
             prng,
@@ -34178,7 +34070,7 @@ impl DomainModel_114c {
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_41106(
         this: *const Self,
         v: *const CopyableAny,
-    ) -> Flags<i32, i32> {
+    ) -> Flags<i32> {
         MapImpl_Lambda_1679::GetValue_tuple_variant_Flag_Flag_ref(
             &raw const (*this).domain_,
             AnyBase::GetAs_tuple_variant_Flag_Flag_const(v as *const AnyBase),
@@ -34189,7 +34081,7 @@ impl DomainModel_114c {
     pub unsafe fn internal_TypedFromValue_Flags_ref_const_254b1(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const Flags<i32, i32>,
+        v: *const Flags<i32>,
     ) {
         let mut c = MapImpl_Lambda_1679::internal_FromValue_T_const_3b5e9(&raw const (*this).domain_, v);
         if c.__Cr_to_bool_const_d0cc5() {
@@ -34328,7 +34220,7 @@ impl DomainModel_114c {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -34441,7 +34333,7 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_3cc9b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -34460,14 +34352,14 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_tuple_i8::absl_status_667df(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<i8>>::internal_statusor_value_a9903(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<i8>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_i8_tuple_i8(in_place_type_tuple_i8, res)).0,
         );
@@ -34662,7 +34554,7 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_69b67, u8> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -34729,7 +34621,7 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_1d5a3(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -34748,14 +34640,14 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_tuple_i8::absl_status_667df(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<i8>>::internal_statusor_value_a9903(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<i8>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_i8_tuple_i8(in_place_type_tuple_i8, res)).0,
         );
@@ -34950,7 +34842,7 @@ impl DomainModel<internal_MapImpl_Lambda_InRangeImpl_i8_ff510, u16> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -35055,12 +34947,12 @@ impl DomainModel<MapImpl_Lambda_3ac6, u16> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_23a01(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_feb7);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_3ac6>);
             InitTraversalContext::<MapImpl_Lambda_3ac6>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -35072,18 +34964,23 @@ impl DomainModel<MapImpl_Lambda_3ac6, u16> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_feb7::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ok_const_2a577(
+            &raw const value_or_157,
+        ) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_feb7::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_status_97f4b(
+                    t_2.p(),
+                    &raw mut value_or_157,
+                );
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_3206(in_place_type_e946, res)).0,
         );
@@ -35273,7 +35170,7 @@ impl DomainModel<MapImpl_Lambda_3ac6, u16> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -35332,12 +35229,12 @@ impl DomainModel<MapImpl_Lambda_06ff, u8> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_42141(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_feb7);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_06ff>);
             InitTraversalContext::<MapImpl_Lambda_06ff>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -35349,18 +35246,23 @@ impl DomainModel<MapImpl_Lambda_06ff, u8> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_feb7::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_ok_const_2a577(
+            &raw const value_or_157,
+        ) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_feb7::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>>::absl_status_97f4b(
+                    t_2.p(),
+                    &raw mut value_or_157,
+                );
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<variant_i8_ElementOfImplCorpusType>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_3206(in_place_type_e946, res)).0,
         );
@@ -35550,7 +35452,7 @@ impl DomainModel<MapImpl_Lambda_06ff, u8> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -35640,12 +35542,12 @@ impl DomainModel<MapImpl_Lambda_InRangeImpl_i32, bool> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_1702b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_i32);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<i32>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_InRangeImpl_i32>);
             InitTraversalContext::<MapImpl_Lambda_InRangeImpl_i32>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -35657,18 +35559,18 @@ impl DomainModel<MapImpl_Lambda_InRangeImpl_i32, bool> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<i32>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<i32>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<i32>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<i32>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_i32_tuple_i32(in_place_type_tuple_i32, res)).0,
         );
@@ -35865,7 +35767,7 @@ impl DomainModel<MapImpl_Lambda_InRangeImpl_i32, bool> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -35953,12 +35855,12 @@ impl DomainModel<MapImpl_Lambda_e246, FuzzExtMulPairwiseTree> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ca6c0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_f401);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_cefd>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_e246>);
             InitTraversalContext::<MapImpl_Lambda_e246>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -35970,18 +35872,18 @@ impl DomainModel<MapImpl_Lambda_e246, FuzzExtMulPairwiseTree> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_f401::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_cefd>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_f401::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_cefd>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<tuple_cefd>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_cefd>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d402(in_place_type_3706, &raw mut res)).0,
         );
@@ -36169,7 +36071,7 @@ impl DomainModel<MapImpl_Lambda_e246, FuzzExtMulPairwiseTree> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -36251,7 +36153,7 @@ impl DomainModel<MapImpl_Lambda_e38c, ValType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_b7d8c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -36272,12 +36174,12 @@ impl DomainModel<MapImpl_Lambda_e38c, ValType> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_5edc::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase_f7c8::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase_f7c8);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_e9e6(in_place_type_dbc8, res)).0,
         );
@@ -36470,7 +36372,7 @@ impl DomainModel<MapImpl_Lambda_e38c, ValType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -36561,12 +36463,12 @@ impl DomainModel<MapImpl_Lambda_8872, FuzzBinopOp> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_25f5b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_i32_i32_tuple_i32);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_i32_i32_tuple_i32>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_8872>);
             InitTraversalContext::<MapImpl_Lambda_8872>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -36578,18 +36480,18 @@ impl DomainModel<MapImpl_Lambda_8872, FuzzBinopOp> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_i32_i32_tuple_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_i32_i32_tuple_i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_i32_i32_tuple_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_i32_i32_tuple_i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<tuple_i32_i32_tuple_i32>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_i32_i32_tuple_i32>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d463(in_place_type_tuple_i32_i32_tuple_i32, res)).0,
         );
@@ -36795,7 +36697,7 @@ impl DomainModel<MapImpl_Lambda_8872, FuzzBinopOp> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -36877,12 +36779,12 @@ impl DomainModel<MapImpl_Lambda_3383, RefType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_90423(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_4d45);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_7caf>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_3383>);
             InitTraversalContext::<MapImpl_Lambda_3383>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -36894,18 +36796,18 @@ impl DomainModel<MapImpl_Lambda_3383, RefType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_4d45::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_7caf>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_4d45::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_7caf>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<tuple_7caf>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_7caf>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_fc73(in_place_type_6946, &raw mut res)).0,
         );
@@ -37091,7 +36993,7 @@ impl DomainModel<MapImpl_Lambda_3383, RefType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -37174,12 +37076,12 @@ impl DomainModel<MapImpl_Lambda_4042, SubType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_4540d(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        rt::local!(value_or_157, StatusOr_e301);
+        rt::local!(value_or_157, StatusOr<tuple_d73d>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_4042>);
             InitTraversalContext::<MapImpl_Lambda_4042>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -37191,11 +37093,11 @@ impl DomainModel<MapImpl_Lambda_4042, SubType> {
             );
         }
         let _value_or_157 = rt::guard(value_or_157);
-        if !StatusOr_e301::absl_ok_const_2a577(value_or_157) {
+        if !<StatusOr<tuple_d73d>>::absl_ok_const_2a577(value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_e301::absl_status_97f4b(t_2.p(), value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_d73d>>::absl_status_97f4b(t_2.p(), value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -37205,7 +37107,7 @@ impl DomainModel<MapImpl_Lambda_4042, SubType> {
             OperatorBase::<tuple_d73d>::internal_statusor_value_171c7(value_or_157 as *mut OperatorBase<tuple_d73d>),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_1600(in_place_type_dcff, res)).0,
         );
@@ -37406,7 +37308,7 @@ impl DomainModel<MapImpl_Lambda_4042, SubType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -37488,12 +37390,12 @@ impl DomainModel<MapImpl_Lambda_5faa, ValType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_a5259(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_00e4);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<variant_09ab>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_Lambda_5faa>);
             InitTraversalContext::<MapImpl_Lambda_5faa>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -37505,18 +37407,18 @@ impl DomainModel<MapImpl_Lambda_5faa, ValType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_00e4::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<variant_09ab>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_00e4::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<variant_09ab>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<__Cr_tuple_39ed7<variant_09ab>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<variant_09ab>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_9287(in_place_type_a044, &raw mut res)).0,
         );
@@ -37709,7 +37611,7 @@ impl DomainModel<MapImpl_Lambda_5faa, ValType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -37789,12 +37691,12 @@ impl DomainModel<MapImpl_fn_9d1d, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0d86a(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_1a1c);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_fn_9d1d>);
             InitTraversalContext::<MapImpl_fn_9d1d>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -37806,11 +37708,14 @@ impl DomainModel<MapImpl_fn_9d1d, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_1a1c::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_1a1c::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<list_tuple_string_CopyableAny>>>::absl_status_97f4b(
+                    t_2.p(),
+                    &raw mut value_or_157,
+                );
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -37822,7 +37727,7 @@ impl DomainModel<MapImpl_fn_9d1d, Value> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d25c(in_place_type_9997, res)).0,
         );
@@ -38023,7 +37928,7 @@ impl DomainModel<MapImpl_fn_9d1d, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -38103,12 +38008,12 @@ impl DomainModel<MapImpl_fn_fb3d, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_6dea3(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_list_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_fn_fb3d>);
             InitTraversalContext::<MapImpl_fn_fb3d>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -38120,11 +38025,11 @@ impl DomainModel<MapImpl_fn_fb3d, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_list_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_list_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<list_CopyableAny>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -38136,7 +38041,7 @@ impl DomainModel<MapImpl_fn_fb3d, Value> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d596(in_place_type_tuple_list_CopyableAny, res)).0,
         );
@@ -38342,7 +38247,7 @@ impl DomainModel<MapImpl_fn_fb3d, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -38359,34 +38264,38 @@ impl DomainModel<MapImpl_fn_fb3d, Value> {
     }
 }
 
+pub type DomainModel_MapImpl_fn_Domain_Value = DomainModel<MapImpl_fn_Domain_Value, basic_string<i8>>;
+
 pub type DomainModel_MapImpl_fn_Domain_Value_vtable = DomainModel_vtable<
     MapImpl_fn_Domain_Value,
-    DomainModel<MapImpl_fn_Domain_Value, string>,
+    DomainModel_MapImpl_fn_Domain_Value,
     unique_ptr_TypedDomainConcept_string,
-    unsafe fn(*mut string, *mut DomainModel<MapImpl_fn_Domain_Value, string>, BitGenRef),
-    unsafe fn(*mut string, *const DomainModel<MapImpl_fn_Domain_Value, string>, *const CopyableAny),
-    string,
+    unsafe fn(*mut basic_string<i8>, *mut DomainModel_MapImpl_fn_Domain_Value, BitGenRef),
+    unsafe fn(*mut basic_string<i8>, *const DomainModel_MapImpl_fn_Domain_Value, *const CopyableAny),
+    basic_string<i8>,
 >;
 
-impl rt::Destroy for DomainModel<MapImpl_fn_Domain_Value, string> {
+impl rt::Destroy for DomainModel_MapImpl_fn_Domain_Value {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel<MapImpl_fn_Domain_Value, string>) {
-        DomainModel::<MapImpl_fn_Domain_Value, string>::internal_dtor_6e49d(this)
+    unsafe fn destroy(this: *mut DomainModel_MapImpl_fn_Domain_Value) {
+        DomainModel_MapImpl_fn_Domain_Value::internal_dtor_6e49d(this)
     }
 }
 
 pub static DomainModel_MapImpl_fn_Domain_Value_VTABLE: rt::Const<(rt::VTable<DomainModel_MapImpl_fn_Domain_Value_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_MapImpl_fn_Domain_Value_vtable { destroy: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_dtor_6e49d, delete: |p0| unsafe {
-        DomainModel::<MapImpl_fn_Domain_Value, string>::internal_dtor_6e49d(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_MapImpl_fn_Domain_Value_vtable { destroy: DomainModel_MapImpl_fn_Domain_Value::internal_dtor_6e49d, delete: |p0| unsafe {
+        DomainModel_MapImpl_fn_Domain_Value::internal_dtor_6e49d(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<string>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<string>) }, UntypedInit: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedInit_BitGenRef_47ead, UntypedInitWithTraversalCtx: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0dadd, UntypedMutate: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__0a0ac, UntypedUpdateMemoryDictionary: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_44b7f, UntypedParseCorpus: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedParseCorpus_IRObject_ref_const_6be05, UntypedValidateCorpusValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_bf751, UntypedSerializeCorpus: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_38530, UntypedCountNumberOfFields: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedCountNumberOfFields_CopyableAny_ref_834f1, UntypedMutateSelectedField: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__58a0c, UntypedGetRandomCorpusValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedGetRandomCorpusValue_BitGenRef_344d4, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<string>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<string>, p2) }, UntypedPrintCorpusValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_40b6f, UntypedPrintFormattedAggregateValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__f687d, TypedClone: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_TypedClone_const_af40a, TypedGetRandomValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_TypedGetRandomValue_BitGenRef_3edfe, TypedGetValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_TypedGetValue_CopyableAny_ref_const_a5600, TypedFromValue: DomainModel::<MapImpl_fn_Domain_Value, string>::internal_TypedFromValue_string_ref_const_421b9, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<basic_string<i8>>) }, UntypedInit: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedInit_BitGenRef_47ead, UntypedInitWithTraversalCtx: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0dadd, UntypedMutate: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__0a0ac, UntypedUpdateMemoryDictionary: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_44b7f, UntypedParseCorpus: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedParseCorpus_IRObject_ref_const_6be05, UntypedValidateCorpusValue: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_bf751, UntypedSerializeCorpus: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedSerializeCorpus_CopyableAny_ref_const_38530, UntypedCountNumberOfFields: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedCountNumberOfFields_CopyableAny_ref_834f1, UntypedMutateSelectedField: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__58a0c, UntypedGetRandomCorpusValue: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedGetRandomCorpusValue_BitGenRef_344d4, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<basic_string<i8>>, p2) }, UntypedPrintCorpusValue: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_40b6f, UntypedPrintFormattedAggregateValue: DomainModel_MapImpl_fn_Domain_Value::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__f687d, TypedClone: DomainModel_MapImpl_fn_Domain_Value::internal_TypedClone_const_af40a, TypedGetRandomValue: DomainModel_MapImpl_fn_Domain_Value::internal_TypedGetRandomValue_BitGenRef_3edfe, TypedGetValue: DomainModel_MapImpl_fn_Domain_Value::internal_TypedGetValue_CopyableAny_ref_const_a5600, TypedFromValue: DomainModel_MapImpl_fn_Domain_Value::internal_TypedFromValue_string_ref_const_421b9, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel<MapImpl_fn_Domain_Value, string> {
+impl DomainModel_MapImpl_fn_Domain_Value {
     #[inline]
     pub unsafe fn ctor_DomainModel_MapImpl_fn_Domain_Value_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<string>) =
-            TypedDomainConcept::<string>::new_TypedDomainConcept_string_ref(p1 as *const TypedDomainConcept<string>);
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::new_TypedDomainConcept_string_ref(
+                p1 as *const TypedDomainConcept<basic_string<i8>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_MapImpl_fn_Domain_Value_VTABLE.0.0.slots as *const rt::Table;
         MapImpl_fn_Domain_Value::internal_ctor_MapImpl_fn_Domain_Value_ref_f8ae6(
             &raw mut (*this).domain_,
@@ -38397,21 +38306,20 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
     #[inline]
     pub unsafe fn internal_dtor_6e49d(this: *mut Self) {
         MapImpl_fn_Domain_Value::internal_dtor_ed073(&raw mut (*this).domain_);
-        TypedDomainConcept::<string>::internal_dtor_daec0(this as *mut TypedDomainConcept<string>);
+        TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0(this as *mut TypedDomainConcept<basic_string<i8>>);
     }
 
     #[inline]
     pub unsafe fn ctor_MapImpl_fn_Domain_Value_ref(this: *mut Self, domain: *const MapImpl_fn_Domain_Value) {
-        *(this as *mut TypedDomainConcept<string>) = TypedDomainConcept::<string>::internal_new_a53df();
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::internal_new_a53df();
         (*this).base.base.vptr = &raw const DomainModel_MapImpl_fn_Domain_Value_VTABLE.0.0.slots as *const rt::Table;
         MapImpl_fn_Domain_Value::internal_ctor_MapImpl_fn_Domain_Value_ref_f8ae6(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_af40a(this: *const Self) -> unique_ptr_TypedDomainConcept_string {
-        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<DomainModel<MapImpl_fn_Domain_Value, string>>(
-            &mut rt::scoped(make_unique_6d11(this)).0,
-        )
+        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<Self>(&mut rt::scoped(make_unique_6d11(this)).0)
     }
 
     #[inline]
@@ -38425,12 +38333,12 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0dadd(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<CopyableAny>>);
         {
             rt::temp!(t_1, InitTraversalContext<MapImpl_fn_Domain_Value>);
             InitTraversalContext::<MapImpl_fn_Domain_Value>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -38442,11 +38350,11 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<CopyableAny>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<CopyableAny>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -38457,7 +38365,7 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
                 &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<CopyableAny>>,
             ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_429b(in_place_type_tuple_CopyableAny, &raw mut res)).0,
         );
@@ -38494,7 +38402,11 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_3edfe(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_3edfe(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         DomainBase_b413::domain_implementor_GetRandomValue_BitGenRef_ab403(
             ret,
             &raw mut (*this).domain_ as *mut DomainBase_b413,
@@ -38504,7 +38416,7 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_a5600(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -38519,7 +38431,7 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
     pub unsafe fn internal_TypedFromValue_string_ref_const_421b9(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const string,
+        v: *const basic_string<i8>,
     ) {
         let mut c = rt::room!(optional_tuple_CopyableAny);
         MapImpl_fn_Domain_Value::internal_FromValue_T_const_d48f3(&raw mut c, &raw const (*this).domain_, v);
@@ -38667,7 +38579,7 @@ impl DomainModel<MapImpl_fn_Domain_Value, string> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -38769,12 +38681,12 @@ impl DomainModel<OneOfImpl_Domain_Value_566e, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0329a(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_dac1);
+        let mut value_or_157 = rt::room!(StatusOr<variant_CopyableAny_dc04>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_Domain_Value_566e>);
             InitTraversalContext::<OneOfImpl_Domain_Value_566e>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -38786,11 +38698,11 @@ impl DomainModel<OneOfImpl_Domain_Value_566e, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_dac1::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_CopyableAny_dc04>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_dac1::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_CopyableAny_dc04>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -38802,7 +38714,7 @@ impl DomainModel<OneOfImpl_Domain_Value_566e, Value> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_b962(in_place_type_a8c9, res)).0,
         );
@@ -39011,7 +38923,7 @@ impl DomainModel<OneOfImpl_Domain_Value_566e, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -39113,12 +39025,12 @@ impl DomainModel<OneOfImpl_Domain_Value_48b3, Value> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_14065(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_7880);
+        let mut value_or_157 = rt::room!(StatusOr<variant_CopyableAny_f486>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_Domain_Value_48b3>);
             InitTraversalContext::<OneOfImpl_Domain_Value_48b3>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -39130,11 +39042,11 @@ impl DomainModel<OneOfImpl_Domain_Value_48b3, Value> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_7880::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_CopyableAny_f486>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_7880::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_CopyableAny_f486>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -39146,7 +39058,7 @@ impl DomainModel<OneOfImpl_Domain_Value_48b3, Value> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_ff68(in_place_type_392f, res)).0,
         );
@@ -39359,7 +39271,7 @@ impl DomainModel<OneOfImpl_Domain_Value_48b3, Value> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -39441,7 +39353,7 @@ impl DomainModel<OneOfImpl_8399, RecursionGroup> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_d61b6(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
@@ -39462,7 +39374,7 @@ impl DomainModel<OneOfImpl_8399, RecursionGroup> {
             {
                 rt::temp!(t_2, Status);
                 StatusOr_068a::status(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -39474,7 +39386,7 @@ impl DomainModel<OneOfImpl_8399, RecursionGroup> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_a3d8(in_place_type_157c, res)).0,
         );
@@ -39673,7 +39585,7 @@ impl DomainModel<OneOfImpl_8399, RecursionGroup> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -39750,12 +39662,12 @@ impl DomainModel<OneOfImpl_9ab7, Flag> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_1c54c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_variant_Flag_Flag);
+        let mut value_or_157 = rt::room!(StatusOr<variant_ExitCodeT_SignalT>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_9ab7>);
             InitTraversalContext::<OneOfImpl_9ab7>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -39767,18 +39679,18 @@ impl DomainModel<OneOfImpl_9ab7, Flag> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_variant_Flag_Flag::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_ExitCodeT_SignalT>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_variant_Flag_Flag::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_ExitCodeT_SignalT>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<variant_ExitCodeT_SignalT>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_ExitCodeT_SignalT>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_b9ce(in_place_type_variant_Flag_Flag, res)).0,
         );
@@ -39972,7 +39884,7 @@ impl DomainModel<OneOfImpl_9ab7, Flag> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -40051,12 +39963,12 @@ impl DomainModel<OneOfImpl_2538, i32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_14046(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_4eef);
+        let mut value_or_157 = rt::room!(StatusOr<variant_ElementOfImplCorpusType_i32>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_2538>);
             InitTraversalContext::<OneOfImpl_2538>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -40068,16 +39980,18 @@ impl DomainModel<OneOfImpl_2538, i32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_4eef::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_ElementOfImplCorpusType_i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_4eef::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_ElementOfImplCorpusType_i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        let res = *OperatorBase_4498::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase_4498);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        let res = *OperatorBase::<variant_ElementOfImplCorpusType_i32>::internal_statusor_value_171c7(
+            &raw mut value_or_157 as *mut OperatorBase<variant_ElementOfImplCorpusType_i32>,
+        );
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_7184(in_place_type_28c6, res)).0,
         );
@@ -40136,12 +40050,12 @@ impl DomainModel<OneOfImpl_2538, i32> {
         v: *const i32,
     ) {
         let mut c = OneOfImpl_2538::FromValue_i32_ref(&raw const (*this).domain_, v);
-        if optional_a58a::__Cr_to_bool_const_7821f(&raw const c) {
+        if __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_to_bool_const_7821f(&raw const c) {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_7184(
                         in_place_type_28c6,
-                        *optional_a58a::__Cr_op_deref_de791(&raw mut c),
+                        *__Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_op_deref_de791(&raw mut c),
                     ))
                     .0,
                 )
@@ -40175,12 +40089,12 @@ impl DomainModel<OneOfImpl_2538, i32> {
         obj: *const IRObject,
     ) {
         let mut res = OneOfImpl_2538::internal_ParseCorpus_IRObject_ref_const_77229(&raw const (*this).domain_, obj);
-        if optional_a58a::__Cr_to_bool_const_7821f(&raw const res) {
+        if __Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_to_bool_const_7821f(&raw const res) {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_7184(
                         in_place_type_28c6,
-                        *optional_a58a::__Cr_op_deref_de791(&raw mut res),
+                        *__Cr_optional_15d95::<variant_ElementOfImplCorpusType_i32>::__Cr_op_deref_de791(&raw mut res),
                     ))
                     .0,
                 )
@@ -40266,7 +40180,7 @@ impl DomainModel<OneOfImpl_2538, i32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -40355,12 +40269,12 @@ impl DomainModel<OneOfImpl_9a48, vector_JsType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9e929(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_fbb2);
+        let mut value_or_157 = rt::room!(StatusOr<variant_d3fa>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_9a48>);
             InitTraversalContext::<OneOfImpl_9a48>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -40372,11 +40286,11 @@ impl DomainModel<OneOfImpl_9a48, vector_JsType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_fbb2::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_d3fa>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_fbb2::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_d3fa>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -40388,7 +40302,7 @@ impl DomainModel<OneOfImpl_9a48, vector_JsType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_e3f1(in_place_type_1757, res)).0,
         );
@@ -40579,7 +40493,7 @@ impl DomainModel<OneOfImpl_9a48, vector_JsType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -40668,12 +40582,12 @@ impl DomainModel<OneOfImpl_2674, vector_u16> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_7dbda(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_5ea9);
+        let mut value_or_157 = rt::room!(StatusOr<variant_e1d0>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_2674>);
             InitTraversalContext::<OneOfImpl_2674>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -40685,11 +40599,11 @@ impl DomainModel<OneOfImpl_2674, vector_u16> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_5ea9::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_e1d0>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_5ea9::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_e1d0>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -40701,7 +40615,7 @@ impl DomainModel<OneOfImpl_2674, vector_u16> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_8542(in_place_type_0ba5, res)).0,
         );
@@ -40888,7 +40802,7 @@ impl DomainModel<OneOfImpl_2674, vector_u16> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -40967,12 +40881,12 @@ impl DomainModel<OneOfImpl_bebd, u32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_896b3(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_99e3);
+        let mut value_or_157 = rt::room!(StatusOr<variant_ElementOfImplCorpusType_u32>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_bebd>);
             InitTraversalContext::<OneOfImpl_bebd>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -40984,18 +40898,18 @@ impl DomainModel<OneOfImpl_bebd, u32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_99e3::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_ElementOfImplCorpusType_u32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_99e3::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_ElementOfImplCorpusType_u32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<variant_ElementOfImplCorpusType_u32>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_ElementOfImplCorpusType_u32>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_0698(in_place_type_a56a, res)).0,
         );
@@ -41184,7 +41098,7 @@ impl DomainModel<OneOfImpl_bebd, u32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -41276,12 +41190,12 @@ impl DomainModel<OneOfImpl_9f26, FuzzExtMulPairwiseTree> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_b2c00(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_c1d8);
+        let mut value_or_157 = rt::room!(StatusOr<variant_ede0>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_9f26>);
             InitTraversalContext::<OneOfImpl_9f26>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -41293,18 +41207,18 @@ impl DomainModel<OneOfImpl_9f26, FuzzExtMulPairwiseTree> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_c1d8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_ede0>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_c1d8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_ede0>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<variant_ede0>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_ede0>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_3a97(in_place_type_600c, &raw mut res)).0,
         );
@@ -41494,7 +41408,7 @@ impl DomainModel<OneOfImpl_9f26, FuzzExtMulPairwiseTree> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -41582,12 +41496,12 @@ impl DomainModel<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8, i8> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_76aaf(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_c69a);
+        let mut value_or_157 = rt::room!(StatusOr<variant_i8_ElementOfImplCorpusType>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>);
             InitTraversalContext::<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8>::Passthrough::<UntypedDomainConcept>(
@@ -41602,18 +41516,18 @@ impl DomainModel<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8, i8> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_c69a::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_i8_ElementOfImplCorpusType>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_c69a::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_i8_ElementOfImplCorpusType>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<variant_i8_ElementOfImplCorpusType>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_i8_ElementOfImplCorpusType>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_00f6(in_place_type_b9bc, res)).0,
         );
@@ -41805,7 +41719,7 @@ impl DomainModel<OneOfImpl_InRangeImpl_i8_ElementOfImpl_i8, i8> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -41884,12 +41798,12 @@ impl DomainModel<OneOfImpl_a0e3, ValType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_fb186(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_149d);
+        let mut value_or_157 = rt::room!(StatusOr<variant_1f78>);
         {
             rt::temp!(t_1, InitTraversalContext<OneOfImpl_a0e3>);
             InitTraversalContext::<OneOfImpl_a0e3>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -41901,18 +41815,18 @@ impl DomainModel<OneOfImpl_a0e3, ValType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_149d::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_1f78>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_149d::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_1f78>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<variant_1f78>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_1f78>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_a695(in_place_type_c718, &raw mut res)).0,
         );
@@ -42099,7 +42013,7 @@ impl DomainModel<OneOfImpl_a0e3, ValType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -42197,12 +42111,12 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_c17e9(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_u32);
+        let mut value_or_157 = rt::room!(StatusOr<__Cr_tuple_39ed7<u32>>);
         {
             rt::temp!(t_1, InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>);
             InitTraversalContext::<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32>::Passthrough::<
@@ -42216,18 +42130,18 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_u32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<__Cr_tuple_39ed7<u32>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_u32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<__Cr_tuple_39ed7<u32>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<__Cr_tuple_39ed7<u32>>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<__Cr_tuple_39ed7<u32>>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_tuple_u32_tuple_u32(in_place_type_tuple_u32, res)).0,
         );
@@ -42422,7 +42336,7 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_ArbitraryImpl_u32, Float32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -42523,12 +42437,12 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9e8b2(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_tuple_array_i32_4);
+        let mut value_or_157 = rt::room!(StatusOr<tuple_array_i32_4>);
         {
             rt::temp!(t_1, InitTraversalContext<ReversibleMapImpl_Lambda_Lambda_6b8c>);
             InitTraversalContext::<ReversibleMapImpl_Lambda_Lambda_6b8c>::Passthrough::<UntypedDomainConcept>(
@@ -42543,18 +42457,18 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_tuple_array_i32_4::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<tuple_array_i32_4>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_tuple_array_i32_4::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<tuple_array_i32_4>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<tuple_array_i32_4>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<tuple_array_i32_4>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_7e75(in_place_type_tuple_array_i32_4, res)).0,
         );
@@ -42746,7 +42660,7 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -42763,38 +42677,36 @@ impl DomainModel<ReversibleMapImpl_Lambda_Lambda_6b8c, Simd128> {
     }
 }
 
+pub type DomainModel_c2e2 = DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, basic_string<i8>>;
+
 pub type DomainModel_c2e2_vtable = DomainModel_vtable<
     SequenceContainerOfImpl_string_ArbitraryImpl_i8,
-    DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>,
+    DomainModel_c2e2,
     unique_ptr_TypedDomainConcept_string,
-    unsafe fn(*mut string, *mut DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>, BitGenRef),
-    unsafe fn(
-        *mut string,
-        *const DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>,
-        *const CopyableAny,
-    ),
-    string,
+    unsafe fn(*mut basic_string<i8>, *mut DomainModel_c2e2, BitGenRef),
+    unsafe fn(*mut basic_string<i8>, *const DomainModel_c2e2, *const CopyableAny),
+    basic_string<i8>,
 >;
 
-impl rt::Destroy for DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
+impl rt::Destroy for DomainModel_c2e2 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>) {
-        DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_dtor_22c09(this)
-    }
+    unsafe fn destroy(this: *mut DomainModel_c2e2) { DomainModel_c2e2::internal_dtor_22c09(this) }
 }
 
 pub static DomainModel_c2e2_VTABLE: rt::Const<(rt::VTable<DomainModel_c2e2_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_c2e2_vtable { destroy: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_dtor_22c09, delete: |p0| unsafe {
-        DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_dtor_22c09(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_c2e2_vtable { destroy: DomainModel_c2e2::internal_dtor_22c09, delete: |p0| unsafe {
+        DomainModel_c2e2::internal_dtor_22c09(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<string>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<string>) }, UntypedInit: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedInit_BitGenRef_5deb8, UntypedInitWithTraversalCtx: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_f574c, UntypedMutate: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__3ca1f, UntypedUpdateMemoryDictionary: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_29a87, UntypedParseCorpus: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedParseCorpus_IRObject_ref_const_2106a, UntypedValidateCorpusValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_6c74d, UntypedSerializeCorpus: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_9f0b1, UntypedCountNumberOfFields: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedCountNumberOfFields_CopyableAny_ref_4db65, UntypedMutateSelectedField: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__4a869, UntypedGetRandomCorpusValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedGetRandomCorpusValue_BitGenRef_bd3fa, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<string>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<string>, p2) }, UntypedPrintCorpusValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_ac457, UntypedPrintFormattedAggregateValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__ecf39, TypedClone: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_TypedClone_const_b074c, TypedGetRandomValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_TypedGetRandomValue_BitGenRef_077b7, TypedGetValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_TypedGetValue_CopyableAny_ref_const_47482, TypedFromValue: DomainModel::<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>::internal_TypedFromValue_string_ref_const_472ec, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<basic_string<i8>>) }, UntypedInit: DomainModel_c2e2::internal_UntypedInit_BitGenRef_5deb8, UntypedInitWithTraversalCtx: DomainModel_c2e2::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_f574c, UntypedMutate: DomainModel_c2e2::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__3ca1f, UntypedUpdateMemoryDictionary: DomainModel_c2e2::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_29a87, UntypedParseCorpus: DomainModel_c2e2::internal_UntypedParseCorpus_IRObject_ref_const_2106a, UntypedValidateCorpusValue: DomainModel_c2e2::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_6c74d, UntypedSerializeCorpus: DomainModel_c2e2::internal_UntypedSerializeCorpus_CopyableAny_ref_const_9f0b1, UntypedCountNumberOfFields: DomainModel_c2e2::internal_UntypedCountNumberOfFields_CopyableAny_ref_4db65, UntypedMutateSelectedField: DomainModel_c2e2::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__4a869, UntypedGetRandomCorpusValue: DomainModel_c2e2::internal_UntypedGetRandomCorpusValue_BitGenRef_bd3fa, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<basic_string<i8>>, p2) }, UntypedPrintCorpusValue: DomainModel_c2e2::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_ac457, UntypedPrintFormattedAggregateValue: DomainModel_c2e2::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__ecf39, TypedClone: DomainModel_c2e2::internal_TypedClone_const_b074c, TypedGetRandomValue: DomainModel_c2e2::internal_TypedGetRandomValue_BitGenRef_077b7, TypedGetValue: DomainModel_c2e2::internal_TypedGetValue_CopyableAny_ref_const_47482, TypedFromValue: DomainModel_c2e2::internal_TypedFromValue_string_ref_const_472ec, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
+impl DomainModel_c2e2 {
     #[inline]
     pub unsafe fn ctor_DomainModel_c2e2_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<string>) =
-            TypedDomainConcept::<string>::new_TypedDomainConcept_string_ref(p1 as *const TypedDomainConcept<string>);
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::new_TypedDomainConcept_string_ref(
+                p1 as *const TypedDomainConcept<basic_string<i8>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_c2e2_VTABLE.0.0.slots as *const rt::Table;
         SequenceContainerOfImpl_string_ArbitraryImpl_i8::internal_ctor_SequenceContainerOfImpl_string_ArbitraryImpl_i8_a79db(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
@@ -42802,7 +42714,7 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
     #[inline]
     pub unsafe fn internal_dtor_22c09(this: *mut Self) {
         SequenceContainerOfImpl_string_ArbitraryImpl_i8::internal_dtor_4dff9(&raw mut (*this).domain_);
-        TypedDomainConcept::<string>::internal_dtor_daec0(this as *mut TypedDomainConcept<string>);
+        TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0(this as *mut TypedDomainConcept<basic_string<i8>>);
     }
 
     #[inline]
@@ -42810,22 +42722,21 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
         this: *mut Self,
         domain: *const SequenceContainerOfImpl_string_ArbitraryImpl_i8,
     ) {
-        *(this as *mut TypedDomainConcept<string>) = TypedDomainConcept::<string>::internal_new_a53df();
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::internal_new_a53df();
         (*this).base.base.vptr = &raw const DomainModel_c2e2_VTABLE.0.0.slots as *const rt::Table;
         SequenceContainerOfImpl_string_ArbitraryImpl_i8::internal_ctor_SequenceContainerOfImpl_string_ArbitraryImpl_i8_a79db(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_b074c(this: *const Self) -> unique_ptr_TypedDomainConcept_string {
-        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<
-            DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string>,
-        >(&mut rt::scoped(make_unique_78d2(this)).0)
+        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<Self>(&mut rt::scoped(make_unique_78d2(this)).0)
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInit_BitGenRef_5deb8(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SequenceContainerOfImplBase_727b::internal_Init_BitGenRef_1d092(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut SequenceContainerOfImplBase_727b,
@@ -42837,12 +42748,12 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_f574c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_string);
+        let mut value_or_157 = rt::room!(StatusOr<basic_string<i8>>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_string_ArbitraryImpl_i8>);
             InitTraversalContext::<SequenceContainerOfImpl_string_ArbitraryImpl_i8>::Passthrough::<UntypedDomainConcept>(
@@ -42857,21 +42768,23 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_string::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_string::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        rt::local!(res, string);
-        string::__Cr_ctor_string_ref_c350e(
+        rt::local!(res, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
             res,
-            OperatorBase::<string>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<string>),
+            OperatorBase::<basic_string<i8>>::internal_statusor_value_171c7(
+                &raw mut value_or_157 as *mut OperatorBase<basic_string<i8>>,
+            ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_string_string(in_place_type_string, res)).0,
         );
@@ -42908,7 +42821,11 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_077b7(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_077b7(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         DomainBase_9fdc::domain_implementor_GetRandomValue_BitGenRef_9f043(
             ret,
             &raw mut (*this).domain_ as *mut DomainBase_9fdc,
@@ -42918,7 +42835,7 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_47482(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -42933,21 +42850,21 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
     pub unsafe fn internal_TypedFromValue_string_ref_const_472ec(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const string,
+        v: *const basic_string<i8>,
     ) {
-        let mut c = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let mut c = rt::room!(optional_string);
         ContainerOfImplBase_80f1::FromValue_string_ref(
             &raw mut c,
             &raw const (*this).domain_ as *const ContainerOfImplBase_80f1,
             v,
         );
         let _c = rt::guard(&raw mut c);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const c) {
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const c) {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_string_string(
                         in_place_type_string,
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut c),
+                        optional_string::__Cr_op_deref_a3bed(&raw mut c),
                     ))
                     .0,
                 )
@@ -42966,7 +42883,7 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
         prng: BitGenRef,
     ) {
         *ret = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             DomainBase_9fdc::domain_implementor_GetRandomCorpusValue_BitGenRef_eed35(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut DomainBase_9fdc,
@@ -42982,19 +42899,19 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let mut res = rt::room!(optional_string);
         ContainerOfImplBase_80f1::internal_ParseCorpus_IRObject_ref_const_ba2f3(
             &raw mut res,
             &raw const (*this).domain_ as *const ContainerOfImplBase_80f1,
             obj,
         );
         let _res = rt::guard(&raw mut res);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const res) {
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const res) {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_string_string(
                         in_place_type_string,
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut res),
+                        optional_string::__Cr_op_deref_a3bed(&raw mut res),
                     ))
                     .0,
                 )
@@ -43085,7 +43002,7 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -43102,38 +43019,36 @@ impl DomainModel<SequenceContainerOfImpl_string_ArbitraryImpl_i8, string> {
     }
 }
 
+pub type DomainModel_10b8 = DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, basic_string<i8>>;
+
 pub type DomainModel_10b8_vtable = DomainModel_vtable<
     SequenceContainerOfImpl_string_InRangeImpl_i8,
-    DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>,
+    DomainModel_10b8,
     unique_ptr_TypedDomainConcept_string,
-    unsafe fn(*mut string, *mut DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>, BitGenRef),
-    unsafe fn(
-        *mut string,
-        *const DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>,
-        *const CopyableAny,
-    ),
-    string,
+    unsafe fn(*mut basic_string<i8>, *mut DomainModel_10b8, BitGenRef),
+    unsafe fn(*mut basic_string<i8>, *const DomainModel_10b8, *const CopyableAny),
+    basic_string<i8>,
 >;
 
-impl rt::Destroy for DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
+impl rt::Destroy for DomainModel_10b8 {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>) {
-        DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_dtor_0464f(this)
-    }
+    unsafe fn destroy(this: *mut DomainModel_10b8) { DomainModel_10b8::internal_dtor_0464f(this) }
 }
 
 pub static DomainModel_10b8_VTABLE: rt::Const<(rt::VTable<DomainModel_10b8_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_10b8_vtable { destroy: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_dtor_0464f, delete: |p0| unsafe {
-        DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_dtor_0464f(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_10b8_vtable { destroy: DomainModel_10b8::internal_dtor_0464f, delete: |p0| unsafe {
+        DomainModel_10b8::internal_dtor_0464f(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<string>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<string>) }, UntypedInit: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedInit_BitGenRef_99172, UntypedInitWithTraversalCtx: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_fa0bc, UntypedMutate: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__53c7a, UntypedUpdateMemoryDictionary: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_3b586, UntypedParseCorpus: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedParseCorpus_IRObject_ref_const_8de6b, UntypedValidateCorpusValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_4cdfe, UntypedSerializeCorpus: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_64266, UntypedCountNumberOfFields: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedCountNumberOfFields_CopyableAny_ref_26a23, UntypedMutateSelectedField: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__7ea6d, UntypedGetRandomCorpusValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedGetRandomCorpusValue_BitGenRef_2b151, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<string>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<string>, p2) }, UntypedPrintCorpusValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_d6c51, UntypedPrintFormattedAggregateValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__ca65c, TypedClone: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_TypedClone_const_e14e1, TypedGetRandomValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_TypedGetRandomValue_BitGenRef_1e36e, TypedGetValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_TypedGetValue_CopyableAny_ref_const_dbb50, TypedFromValue: DomainModel::<SequenceContainerOfImpl_string_InRangeImpl_i8, string>::internal_TypedFromValue_string_ref_const_efc09, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<basic_string<i8>>) }, UntypedInit: DomainModel_10b8::internal_UntypedInit_BitGenRef_99172, UntypedInitWithTraversalCtx: DomainModel_10b8::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_fa0bc, UntypedMutate: DomainModel_10b8::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__53c7a, UntypedUpdateMemoryDictionary: DomainModel_10b8::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_3b586, UntypedParseCorpus: DomainModel_10b8::internal_UntypedParseCorpus_IRObject_ref_const_8de6b, UntypedValidateCorpusValue: DomainModel_10b8::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_4cdfe, UntypedSerializeCorpus: DomainModel_10b8::internal_UntypedSerializeCorpus_CopyableAny_ref_const_64266, UntypedCountNumberOfFields: DomainModel_10b8::internal_UntypedCountNumberOfFields_CopyableAny_ref_26a23, UntypedMutateSelectedField: DomainModel_10b8::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__7ea6d, UntypedGetRandomCorpusValue: DomainModel_10b8::internal_UntypedGetRandomCorpusValue_BitGenRef_2b151, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<basic_string<i8>>, p2) }, UntypedPrintCorpusValue: DomainModel_10b8::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_d6c51, UntypedPrintFormattedAggregateValue: DomainModel_10b8::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__ca65c, TypedClone: DomainModel_10b8::internal_TypedClone_const_e14e1, TypedGetRandomValue: DomainModel_10b8::internal_TypedGetRandomValue_BitGenRef_1e36e, TypedGetValue: DomainModel_10b8::internal_TypedGetValue_CopyableAny_ref_const_dbb50, TypedFromValue: DomainModel_10b8::internal_TypedFromValue_string_ref_const_efc09, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
+impl DomainModel_10b8 {
     #[inline]
     pub unsafe fn ctor_DomainModel_10b8_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<string>) =
-            TypedDomainConcept::<string>::new_TypedDomainConcept_string_ref(p1 as *const TypedDomainConcept<string>);
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::new_TypedDomainConcept_string_ref(
+                p1 as *const TypedDomainConcept<basic_string<i8>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_10b8_VTABLE.0.0.slots as *const rt::Table;
         SequenceContainerOfImpl_string_InRangeImpl_i8::internal_ctor_SequenceContainerOfImpl_string_InRangeImpl_i8_r_50df9(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
@@ -43141,7 +43056,7 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
     #[inline]
     pub unsafe fn internal_dtor_0464f(this: *mut Self) {
         SequenceContainerOfImpl_string_InRangeImpl_i8::internal_dtor_b7ad8(&raw mut (*this).domain_);
-        TypedDomainConcept::<string>::internal_dtor_daec0(this as *mut TypedDomainConcept<string>);
+        TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0(this as *mut TypedDomainConcept<basic_string<i8>>);
     }
 
     #[inline]
@@ -43149,22 +43064,21 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
         this: *mut Self,
         domain: *const SequenceContainerOfImpl_string_InRangeImpl_i8,
     ) {
-        *(this as *mut TypedDomainConcept<string>) = TypedDomainConcept::<string>::internal_new_a53df();
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::internal_new_a53df();
         (*this).base.base.vptr = &raw const DomainModel_10b8_VTABLE.0.0.slots as *const rt::Table;
         SequenceContainerOfImpl_string_InRangeImpl_i8::internal_ctor_SequenceContainerOfImpl_string_InRangeImpl_i8_r_50df9(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_e14e1(this: *const Self) -> unique_ptr_TypedDomainConcept_string {
-        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<
-            DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string>,
-        >(&mut rt::scoped(make_unique_e997(this)).0)
+        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<Self>(&mut rt::scoped(make_unique_e997(this)).0)
     }
 
     #[inline]
     pub unsafe fn internal_UntypedInit_BitGenRef_99172(ret: *mut CopyableAny, this: *mut Self, prng: BitGenRef) {
         *ret = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             SequenceContainerOfImplBase_3606::internal_Init_BitGenRef_ebaa0(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut SequenceContainerOfImplBase_3606,
@@ -43176,12 +43090,12 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_fa0bc(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_string);
+        let mut value_or_157 = rt::room!(StatusOr<basic_string<i8>>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_string_InRangeImpl_i8>);
             InitTraversalContext::<SequenceContainerOfImpl_string_InRangeImpl_i8>::Passthrough::<UntypedDomainConcept>(
@@ -43196,21 +43110,23 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_string::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<basic_string<i8>>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_string::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<basic_string<i8>>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
-        rt::local!(res, string);
-        string::__Cr_ctor_string_ref_c350e(
+        rt::local!(res, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
             res,
-            OperatorBase::<string>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<string>),
+            OperatorBase::<basic_string<i8>>::internal_statusor_value_171c7(
+                &raw mut value_or_157 as *mut OperatorBase<basic_string<i8>>,
+            ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_string_string(in_place_type_string, res)).0,
         );
@@ -43247,7 +43163,11 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_1e36e(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_1e36e(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         DomainBase_1034::domain_implementor_GetRandomValue_BitGenRef_bb580(
             ret,
             &raw mut (*this).domain_ as *mut DomainBase_1034,
@@ -43257,7 +43177,7 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_dbb50(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -43272,21 +43192,21 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
     pub unsafe fn internal_TypedFromValue_string_ref_const_efc09(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const string,
+        v: *const basic_string<i8>,
     ) {
-        let mut c = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let mut c = rt::room!(optional_string);
         ContainerOfImplBase_1892::FromValue_string_ref(
             &raw mut c,
             &raw const (*this).domain_ as *const ContainerOfImplBase_1892,
             v,
         );
         let _c = rt::guard(&raw mut c);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const c) {
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const c) {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_string_string(
                         in_place_type_string,
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut c),
+                        optional_string::__Cr_op_deref_a3bed(&raw mut c),
                     ))
                     .0,
                 )
@@ -43305,7 +43225,7 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
         prng: BitGenRef,
     ) {
         *ret = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             DomainBase_1034::domain_implementor_GetRandomCorpusValue_BitGenRef_b15f8(
                 t_1.p(),
                 &raw mut (*this).domain_ as *mut DomainBase_1034,
@@ -43321,19 +43241,19 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
         this: *const Self,
         obj: *const IRObject,
     ) {
-        let mut res = rt::room!(__Cr_optional_695cf<string, __optional_move_base_string_0>);
+        let mut res = rt::room!(optional_string);
         ContainerOfImplBase_1892::internal_ParseCorpus_IRObject_ref_const_ba2f3(
             &raw mut res,
             &raw const (*this).domain_ as *const ContainerOfImplBase_1892,
             obj,
         );
         let _res = rt::guard(&raw mut res);
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(&raw const res) {
+        if optional_string::__Cr_to_bool_const_a5a8d(&raw const res) {
             *ret = {
                 __Cr_optional_695cf::<CopyableAny, __optional_move_base_CopyableAny_0>::new_CopyableAny_0(
                     &mut rt::scoped(CopyableAny::new_string_string(
                         in_place_type_string,
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(&raw mut res),
+                        optional_string::__Cr_op_deref_a3bed(&raw mut res),
                     ))
                     .0,
                 )
@@ -43424,7 +43344,7 @@ impl DomainModel<SequenceContainerOfImpl_string_InRangeImpl_i8, string> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -43528,12 +43448,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_Value_Domain_Value, __Cr_vector_
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_1defa(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<list_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_Value_Domain_Value>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_Value_Domain_Value>::Passthrough::<
@@ -43547,11 +43467,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_Value_Domain_Value, __Cr_vector_
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -43563,7 +43483,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_Value_Domain_Value, __Cr_vector_
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, res)).0,
         );
@@ -43766,7 +43686,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_Value_Domain_Value, __Cr_vector_
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -43863,12 +43783,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, vector_i32>
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_6ccf6(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_vector_i32);
+        let mut value_or_157 = rt::room!(StatusOr<vector_i32>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32>::Passthrough::<
@@ -43882,11 +43802,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, vector_i32>
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_vector_i32::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<vector_i32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_vector_i32::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<vector_i32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -43894,7 +43814,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, vector_i32>
             &raw mut value_or_157 as *mut OperatorBase<vector_i32>,
         ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_vector_i32_vector_i32(in_place_type_vector_i32, &raw mut res)).0,
         );
@@ -44110,7 +44030,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_i32_InRangeImpl_i32, vector_i32>
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -44207,12 +44127,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_bf85d(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_vector_u8);
+        let mut value_or_157 = rt::room!(StatusOr<vector_JsType>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8>::Passthrough::<
@@ -44226,11 +44146,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_vector_u8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<vector_JsType>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_vector_u8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<vector_JsType>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -44238,7 +44158,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
             &raw mut value_or_157 as *mut OperatorBase<vector_JsType>,
         ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_vector_u8_vector_u8(in_place_type_vector_u8, &raw mut res)).0,
         );
@@ -44459,7 +44379,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_ArbitraryImpl_u8, vector_JsTy
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -44558,12 +44478,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_7bbb, vector_JsType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_674c9(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_tuple_i8);
+        let mut value_or_157 = rt::room!(StatusOr<list_tuple_i8>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_u8_7bbb>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_u8_7bbb>::Passthrough::<UntypedDomainConcept>(
@@ -44578,11 +44498,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_7bbb, vector_JsType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_tuple_i8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_tuple_i8>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_tuple_i8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_tuple_i8>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -44594,7 +44514,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_7bbb, vector_JsType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_list_tuple_i8_list_tuple_i8(in_place_type_list_tuple_i8, res)).0,
         );
@@ -44820,7 +44740,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_7bbb, vector_JsType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -44919,12 +44839,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_8317, vector_JsType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_43565(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_abb4);
+        let mut value_or_157 = rt::room!(StatusOr<list_ff33>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_u8_8317>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_u8_8317>::Passthrough::<UntypedDomainConcept>(
@@ -44939,11 +44859,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_8317, vector_JsType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_abb4::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_ff33>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_abb4::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_ff33>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -44955,7 +44875,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_8317, vector_JsType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_32b7(in_place_type_edb8, res)).0,
         );
@@ -45168,7 +45088,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u8_8317, vector_JsType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -45265,12 +45185,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, vector_u1
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ffa63(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_vector_u16);
+        let mut value_or_157 = rt::room!(StatusOr<vector_u16>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16>::Passthrough::<
@@ -45284,11 +45204,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, vector_u1
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_vector_u16::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<vector_u16>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_vector_u16::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<vector_u16>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -45296,7 +45216,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, vector_u1
             &raw mut value_or_157 as *mut OperatorBase<vector_u16>,
         ));
         let _res = rt::guard(&raw mut res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_vector_u16_vector_u16(in_place_type_vector_u16, &raw mut res)).0,
         );
@@ -45512,7 +45432,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_ArbitraryImpl_u16, vector_u1
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -45611,12 +45531,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fd77, vector_u16> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_0b190(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_tuple_i8);
+        let mut value_or_157 = rt::room!(StatusOr<list_tuple_i8>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_u16_fd77>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_u16_fd77>::Passthrough::<UntypedDomainConcept>(
@@ -45631,11 +45551,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fd77, vector_u16> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_tuple_i8::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_tuple_i8>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_tuple_i8::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_tuple_i8>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -45647,7 +45567,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fd77, vector_u16> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_list_tuple_i8_list_tuple_i8(in_place_type_list_tuple_i8, res)).0,
         );
@@ -45869,7 +45789,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fd77, vector_u16> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -45968,12 +45888,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fa3a, vector_u16> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9d111(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_abb4);
+        let mut value_or_157 = rt::room!(StatusOr<list_ff33>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_u16_fa3a>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_u16_fa3a>::Passthrough::<UntypedDomainConcept>(
@@ -45988,11 +45908,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fa3a, vector_u16> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_abb4::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_ff33>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_abb4::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_ff33>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -46004,7 +45924,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fa3a, vector_u16> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_32b7(in_place_type_edb8, res)).0,
         );
@@ -46213,7 +46133,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_u16_fa3a, vector_u16> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -46316,12 +46236,12 @@ impl DomainModel<SequenceContainerOfImpl_cccd, vector_DriverActionSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_7bc70(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_4c5d);
+        let mut value_or_157 = rt::room!(StatusOr<list_tuple_ElementOfImplCorpusType_u8>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_cccd>);
             InitTraversalContext::<SequenceContainerOfImpl_cccd>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -46333,11 +46253,11 @@ impl DomainModel<SequenceContainerOfImpl_cccd, vector_DriverActionSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_4c5d::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_4c5d::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_tuple_ElementOfImplCorpusType_u8>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -46349,7 +46269,7 @@ impl DomainModel<SequenceContainerOfImpl_cccd, vector_DriverActionSpec> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_4595(in_place_type_ea30, res)).0,
         );
@@ -46542,7 +46462,7 @@ impl DomainModel<SequenceContainerOfImpl_cccd, vector_DriverActionSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -46640,12 +46560,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_EdgeSpec_0b25, vector_EdgeSpec> 
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_3f90b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_bec1);
+        let mut value_or_157 = rt::room!(StatusOr<list_tuple_u8_ElementOfImplCorpusType>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_EdgeSpec_0b25>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_EdgeSpec_0b25>::Passthrough::<UntypedDomainConcept>(
@@ -46660,11 +46580,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_EdgeSpec_0b25, vector_EdgeSpec> 
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_bec1::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_bec1::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_tuple_u8_ElementOfImplCorpusType>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -46676,7 +46596,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_EdgeSpec_0b25, vector_EdgeSpec> 
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_0ec3(in_place_type_1ea2, res)).0,
         );
@@ -46869,7 +46789,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_EdgeSpec_0b25, vector_EdgeSpec> 
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -46972,12 +46892,12 @@ impl DomainModel<SequenceContainerOfImpl_4edc, vector_SourceModuleSpec> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_e69e0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_3c9e);
+        let mut value_or_157 = rt::room!(StatusOr<list_6dd3>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_4edc>);
             InitTraversalContext::<SequenceContainerOfImpl_4edc>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -46989,11 +46909,11 @@ impl DomainModel<SequenceContainerOfImpl_4edc, vector_SourceModuleSpec> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_3c9e::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_6dd3>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_3c9e::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_6dd3>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -47005,7 +46925,7 @@ impl DomainModel<SequenceContainerOfImpl_4edc, vector_SourceModuleSpec> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_8cb2(in_place_type_8b3d, res)).0,
         );
@@ -47218,7 +47138,7 @@ impl DomainModel<SequenceContainerOfImpl_4edc, vector_SourceModuleSpec> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -47316,12 +47236,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_StmtSpec_3667, vector_StmtSpec> 
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_ad276(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_47b1);
+        let mut value_or_157 = rt::room!(StatusOr<list_db77>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_StmtSpec_3667>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_StmtSpec_3667>::Passthrough::<UntypedDomainConcept>(
@@ -47336,11 +47256,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_StmtSpec_3667, vector_StmtSpec> 
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_47b1::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_db77>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_47b1::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_db77>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -47352,7 +47272,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_StmtSpec_3667, vector_StmtSpec> 
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_26f5(in_place_type_12fd, res)).0,
         );
@@ -47565,7 +47485,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_StmtSpec_3667, vector_StmtSpec> 
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -47657,12 +47577,12 @@ impl DomainModel<SequenceContainerOfImpl_0fef, vector_JsType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_119e0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_ElementOfImplCorpusType);
+        let mut value_or_157 = rt::room!(StatusOr<list_ElementOfImplCorpusType>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_0fef>);
             InitTraversalContext::<SequenceContainerOfImpl_0fef>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -47674,11 +47594,11 @@ impl DomainModel<SequenceContainerOfImpl_0fef, vector_JsType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_ElementOfImplCorpusType::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_ElementOfImplCorpusType>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_ElementOfImplCorpusType::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_ElementOfImplCorpusType>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -47690,7 +47610,7 @@ impl DomainModel<SequenceContainerOfImpl_0fef, vector_JsType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_b311(in_place_type_list_ElementOfImplCorpusType, res)).0,
         );
@@ -47888,7 +47808,7 @@ impl DomainModel<SequenceContainerOfImpl_0fef, vector_JsType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -48004,12 +47924,12 @@ impl DomainModel<SequenceContainerOfImpl_a678, vector_FuzzBinopOp> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_3acbf(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<list_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_a678>);
             InitTraversalContext::<SequenceContainerOfImpl_a678>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -48021,11 +47941,11 @@ impl DomainModel<SequenceContainerOfImpl_a678, vector_FuzzBinopOp> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -48037,7 +47957,7 @@ impl DomainModel<SequenceContainerOfImpl_a678, vector_FuzzBinopOp> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, res)).0,
         );
@@ -48240,7 +48160,7 @@ impl DomainModel<SequenceContainerOfImpl_a678, vector_FuzzBinopOp> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -48338,12 +48258,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_FieldType_ad7d, vector_FieldType
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_b9caf(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_bd8f);
+        let mut value_or_157 = rt::room!(StatusOr<list_c801>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_FieldType_ad7d>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_FieldType_ad7d>::Passthrough::<UntypedDomainConcept>(
@@ -48358,11 +48278,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_FieldType_ad7d, vector_FieldType
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_bd8f::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_c801>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_bd8f::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_c801>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -48374,7 +48294,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_FieldType_ad7d, vector_FieldType
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_d80e(in_place_type_a93f, res)).0,
         );
@@ -48587,7 +48507,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_FieldType_ad7d, vector_FieldType
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -48684,12 +48604,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_Module_Domain_Module, vector_Mod
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_2469c(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_list_CopyableAny);
+        let mut value_or_157 = rt::room!(StatusOr<list_CopyableAny>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_Module_Domain_Module>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_Module_Domain_Module>::Passthrough::<
@@ -48703,11 +48623,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_Module_Domain_Module, vector_Mod
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_list_CopyableAny::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_CopyableAny>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_list_CopyableAny::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_CopyableAny>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -48719,7 +48639,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_Module_Domain_Module, vector_Mod
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_list_CopyableAny_da32(in_place_type_list_CopyableAny, res)).0,
         );
@@ -48922,7 +48842,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_Module_Domain_Module, vector_Mod
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -49025,12 +48945,12 @@ impl DomainModel<SequenceContainerOfImpl_6df2, vector_RecursionGroup> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_455d9(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_81aa);
+        let mut value_or_157 = rt::room!(StatusOr<list_24c3>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_6df2>);
             InitTraversalContext::<SequenceContainerOfImpl_6df2>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -49042,11 +48962,11 @@ impl DomainModel<SequenceContainerOfImpl_6df2, vector_RecursionGroup> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_81aa::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_24c3>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_81aa::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_24c3>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -49058,7 +48978,7 @@ impl DomainModel<SequenceContainerOfImpl_6df2, vector_RecursionGroup> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_9c28(in_place_type_5c3d, res)).0,
         );
@@ -49271,7 +49191,7 @@ impl DomainModel<SequenceContainerOfImpl_6df2, vector_RecursionGroup> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -49368,12 +49288,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_SubType_db79, vector_SubType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_9237b(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_66a2);
+        let mut value_or_157 = rt::room!(StatusOr<list_c7b7>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_SubType_db79>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_SubType_db79>::Passthrough::<UntypedDomainConcept>(
@@ -49388,11 +49308,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_SubType_db79, vector_SubType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_66a2::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_c7b7>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_66a2::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_c7b7>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -49404,7 +49324,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_SubType_db79, vector_SubType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_b29d(in_place_type_fcc6, res)).0,
         );
@@ -49617,7 +49537,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_SubType_db79, vector_SubType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -49714,12 +49634,12 @@ impl DomainModel<SequenceContainerOfImpl_vector_ValType_dc8a, vector_ValType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_e31e1(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_bba2);
+        let mut value_or_157 = rt::room!(StatusOr<list_98dd>);
         {
             rt::temp!(t_1, InitTraversalContext<SequenceContainerOfImpl_vector_ValType_dc8a>);
             InitTraversalContext::<SequenceContainerOfImpl_vector_ValType_dc8a>::Passthrough::<UntypedDomainConcept>(
@@ -49734,11 +49654,11 @@ impl DomainModel<SequenceContainerOfImpl_vector_ValType_dc8a, vector_ValType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_bba2::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<list_98dd>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_bba2::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<list_98dd>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -49750,7 +49670,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_ValType_dc8a, vector_ValType> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_295e(in_place_type_0132, res)).0,
         );
@@ -49963,7 +49883,7 @@ impl DomainModel<SequenceContainerOfImpl_vector_ValType_dc8a, vector_ValType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -50053,12 +49973,12 @@ impl DomainModel<VariantOfImpl_53a7, variant_GenericKind_u32> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_481cc(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_99e3);
+        let mut value_or_157 = rt::room!(StatusOr<variant_ElementOfImplCorpusType_u32>);
         {
             rt::temp!(t_1, InitTraversalContext<VariantOfImpl_53a7>);
             InitTraversalContext::<VariantOfImpl_53a7>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -50070,18 +49990,18 @@ impl DomainModel<VariantOfImpl_53a7, variant_GenericKind_u32> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_99e3::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_ElementOfImplCorpusType_u32>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_99e3::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_ElementOfImplCorpusType_u32>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let res = *OperatorBase::<variant_ElementOfImplCorpusType_u32>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_ElementOfImplCorpusType_u32>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_0698(in_place_type_a56a, res)).0,
         );
@@ -50277,7 +50197,7 @@ impl DomainModel<VariantOfImpl_53a7, variant_GenericKind_u32> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -50373,12 +50293,12 @@ impl DomainModel<VariantOfImpl_fd79, variant_FunctionType_a37b> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_99cd0(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        rt::local!(value_or_157, StatusOr_3308);
+        rt::local!(value_or_157, StatusOr<variant_00fe>);
         {
             rt::temp!(t_1, InitTraversalContext<VariantOfImpl_fd79>);
             InitTraversalContext::<VariantOfImpl_fd79>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -50390,11 +50310,11 @@ impl DomainModel<VariantOfImpl_fd79, variant_FunctionType_a37b> {
             );
         }
         let _value_or_157 = rt::guard(value_or_157);
-        if !StatusOr_3308::absl_ok_const_2a577(value_or_157) {
+        if !<StatusOr<variant_00fe>>::absl_ok_const_2a577(value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_3308::absl_status_97f4b(t_2.p(), value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_00fe>>::absl_status_97f4b(t_2.p(), value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -50406,7 +50326,7 @@ impl DomainModel<VariantOfImpl_fd79, variant_FunctionType_a37b> {
             ),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_c35d(in_place_type_708f, res)).0,
         );
@@ -50603,7 +50523,7 @@ impl DomainModel<VariantOfImpl_fd79, variant_FunctionType_a37b> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -50693,12 +50613,12 @@ impl DomainModel<VariantOfImpl_8c94, variant_NumType_RefType> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_05646(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_5ffb);
+        let mut value_or_157 = rt::room!(StatusOr<variant_09ab>);
         {
             rt::temp!(t_1, InitTraversalContext<VariantOfImpl_8c94>);
             InitTraversalContext::<VariantOfImpl_8c94>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -50710,18 +50630,18 @@ impl DomainModel<VariantOfImpl_8c94, variant_NumType_RefType> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_5ffb::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<variant_09ab>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_5ffb::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<variant_09ab>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
         let mut res = *OperatorBase::<variant_09ab>::internal_statusor_value_171c7(
             &raw mut value_or_157 as *mut OperatorBase<variant_09ab>,
         );
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_31b6(in_place_type_343c, &raw mut res)).0,
         );
@@ -50912,7 +50832,7 @@ impl DomainModel<VariantOfImpl_8c94, variant_NumType_RefType> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);
@@ -50929,34 +50849,38 @@ impl DomainModel<VariantOfImpl_8c94, variant_NumType_RefType> {
     }
 }
 
+pub type DomainModel_InGrammarImpl_PatternNode = DomainModel<InGrammarImpl_PatternNode, basic_string<i8>>;
+
 pub type DomainModel_InGrammarImpl_PatternNode_vtable = DomainModel_vtable<
     InGrammarImpl_PatternNode,
-    DomainModel<InGrammarImpl_PatternNode, string>,
+    DomainModel_InGrammarImpl_PatternNode,
     unique_ptr_TypedDomainConcept_string,
-    unsafe fn(*mut string, *mut DomainModel<InGrammarImpl_PatternNode, string>, BitGenRef),
-    unsafe fn(*mut string, *const DomainModel<InGrammarImpl_PatternNode, string>, *const CopyableAny),
-    string,
+    unsafe fn(*mut basic_string<i8>, *mut DomainModel_InGrammarImpl_PatternNode, BitGenRef),
+    unsafe fn(*mut basic_string<i8>, *const DomainModel_InGrammarImpl_PatternNode, *const CopyableAny),
+    basic_string<i8>,
 >;
 
-impl rt::Destroy for DomainModel<InGrammarImpl_PatternNode, string> {
+impl rt::Destroy for DomainModel_InGrammarImpl_PatternNode {
     #[inline(always)]
-    unsafe fn destroy(this: *mut DomainModel<InGrammarImpl_PatternNode, string>) {
-        DomainModel::<InGrammarImpl_PatternNode, string>::internal_dtor_6254f(this)
+    unsafe fn destroy(this: *mut DomainModel_InGrammarImpl_PatternNode) {
+        DomainModel_InGrammarImpl_PatternNode::internal_dtor_6254f(this)
     }
 }
 
 pub static DomainModel_InGrammarImpl_PatternNode_VTABLE: rt::Const<(rt::VTable<DomainModel_InGrammarImpl_PatternNode_vtable>, )> = rt::Const::new((
-    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_InGrammarImpl_PatternNode_vtable { destroy: DomainModel::<InGrammarImpl_PatternNode, string>::internal_dtor_6254f, delete: |p0| unsafe {
-        DomainModel::<InGrammarImpl_PatternNode, string>::internal_dtor_6254f(p0);
+    rt::VTable { offset_to_top: 0, type_info: std::ptr::null(), slots: DomainModel_InGrammarImpl_PatternNode_vtable { destroy: DomainModel_InGrammarImpl_PatternNode::internal_dtor_6254f, delete: |p0| unsafe {
+        DomainModel_InGrammarImpl_PatternNode::internal_dtor_6254f(p0);
         rt::operator_delete(p0 as *mut rt::c_void);
-    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<string>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<string>) }, UntypedInit: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedInit_BitGenRef_cdec2, UntypedInitWithTraversalCtx: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_767d2, UntypedMutate: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__d76a4, UntypedUpdateMemoryDictionary: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_e4271, UntypedParseCorpus: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedParseCorpus_IRObject_ref_const_c469b, UntypedValidateCorpusValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_b6c38, UntypedSerializeCorpus: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedSerializeCorpus_CopyableAny_ref_const_c2866, UntypedCountNumberOfFields: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedCountNumberOfFields_CopyableAny_ref_cc743, UntypedMutateSelectedField: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__cab21, UntypedGetRandomCorpusValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedGetRandomCorpusValue_BitGenRef_a5a6d, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<string>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<string>, p2) }, UntypedPrintCorpusValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_6353b, UntypedPrintFormattedAggregateValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__7a944, TypedClone: DomainModel::<InGrammarImpl_PatternNode, string>::internal_TypedClone_const_06c4c, TypedGetRandomValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_TypedGetRandomValue_BitGenRef_5d5ae, TypedGetValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_TypedGetValue_CopyableAny_ref_const_dba55, TypedFromValue: DomainModel::<InGrammarImpl_PatternNode, string>::internal_TypedFromValue_string_ref_const_ea9be, _of: std::marker::PhantomData } },
+    }, UntypedClone: |p0| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedClone_const_32b36(p0 as *const TypedDomainConcept<basic_string<i8>>) }, UntypedInit: DomainModel_InGrammarImpl_PatternNode::internal_UntypedInit_BitGenRef_cdec2, UntypedInitWithTraversalCtx: DomainModel_InGrammarImpl_PatternNode::internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_767d2, UntypedMutate: DomainModel_InGrammarImpl_PatternNode::internal_UntypedMutate_CopyableAny_ref_BitGenRef_MutationMetadata_ref__d76a4, UntypedUpdateMemoryDictionary: DomainModel_InGrammarImpl_PatternNode::internal_UntypedUpdateMemoryDictionary_CopyableAny_ref_TablesOfRecentCompares_ptr_e4271, UntypedParseCorpus: DomainModel_InGrammarImpl_PatternNode::internal_UntypedParseCorpus_IRObject_ref_const_c469b, UntypedValidateCorpusValue: DomainModel_InGrammarImpl_PatternNode::internal_UntypedValidateCorpusValue_CopyableAny_ref_const_b6c38, UntypedSerializeCorpus: DomainModel_InGrammarImpl_PatternNode::internal_UntypedSerializeCorpus_CopyableAny_ref_const_c2866, UntypedCountNumberOfFields: DomainModel_InGrammarImpl_PatternNode::internal_UntypedCountNumberOfFields_CopyableAny_ref_cc743, UntypedMutateSelectedField: DomainModel_InGrammarImpl_PatternNode::internal_UntypedMutateSelectedField_CopyableAny_ref_BitGenRef_MutationMetadata_ref__cab21, UntypedGetRandomCorpusValue: DomainModel_InGrammarImpl_PatternNode::internal_UntypedGetRandomCorpusValue_BitGenRef_a5a6d, UntypedGetValue: |p0, p1, p2| unsafe { TypedDomainConcept::<basic_string<i8>>::internal_UntypedGetValue_CopyableAny_ref_const_ad445(p0, p1 as *const TypedDomainConcept<basic_string<i8>>, p2) }, UntypedPrintCorpusValue: DomainModel_InGrammarImpl_PatternNode::internal_UntypedPrintCorpusValue_CopyableAny_ref_FormatRawSink_PrintMode_const_6353b, UntypedPrintFormattedAggregateValue: DomainModel_InGrammarImpl_PatternNode::internal_UntypedPrintFormattedAggregateValue_CopyableAny_ref_FormatRawSink_PrintMode_string__7a944, TypedClone: DomainModel_InGrammarImpl_PatternNode::internal_TypedClone_const_06c4c, TypedGetRandomValue: DomainModel_InGrammarImpl_PatternNode::internal_TypedGetRandomValue_BitGenRef_5d5ae, TypedGetValue: DomainModel_InGrammarImpl_PatternNode::internal_TypedGetValue_CopyableAny_ref_const_dba55, TypedFromValue: DomainModel_InGrammarImpl_PatternNode::internal_TypedFromValue_string_ref_const_ea9be, _of: std::marker::PhantomData } },
 ));
 
-impl DomainModel<InGrammarImpl_PatternNode, string> {
+impl DomainModel_InGrammarImpl_PatternNode {
     #[inline]
     pub unsafe fn ctor_DomainModel_InGrammarImpl_PatternNode_ref(this: *mut Self, p1: *const Self) {
-        *(this as *mut TypedDomainConcept<string>) =
-            TypedDomainConcept::<string>::new_TypedDomainConcept_string_ref(p1 as *const TypedDomainConcept<string>);
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::new_TypedDomainConcept_string_ref(
+                p1 as *const TypedDomainConcept<basic_string<i8>>,
+            );
         (*this).base.base.vptr = &raw const DomainModel_InGrammarImpl_PatternNode_VTABLE.0.0.slots as *const rt::Table;
         InGrammarImpl_PatternNode::ctor(&raw mut (*this).domain_, &raw const (*p1).domain_);
     }
@@ -50964,21 +50888,20 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
     #[inline]
     pub unsafe fn internal_dtor_6254f(this: *mut Self) {
         InGrammarImpl_PatternNode::dtor(&raw mut (*this).domain_);
-        TypedDomainConcept::<string>::internal_dtor_daec0(this as *mut TypedDomainConcept<string>);
+        TypedDomainConcept::<basic_string<i8>>::internal_dtor_daec0(this as *mut TypedDomainConcept<basic_string<i8>>);
     }
 
     #[inline]
     pub unsafe fn ctor_InGrammarImpl_PatternNode_ref(this: *mut Self, domain: *const InGrammarImpl_PatternNode) {
-        *(this as *mut TypedDomainConcept<string>) = TypedDomainConcept::<string>::internal_new_a53df();
+        *(this as *mut TypedDomainConcept<basic_string<i8>>) =
+            TypedDomainConcept::<basic_string<i8>>::internal_new_a53df();
         (*this).base.base.vptr = &raw const DomainModel_InGrammarImpl_PatternNode_VTABLE.0.0.slots as *const rt::Table;
         InGrammarImpl_PatternNode::ctor(&raw mut (*this).domain_, domain);
     }
 
     #[inline]
     pub unsafe fn internal_TypedClone_const_06c4c(this: *const Self) -> unique_ptr_TypedDomainConcept_string {
-        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<DomainModel<InGrammarImpl_PatternNode, string>>(
-            &mut rt::scoped(make_unique_0774(this)).0,
-        )
+        unique_ptr_TypedDomainConcept_string::__Cr_new_T_192_5224d::<Self>(&mut rt::scoped(make_unique_0774(this)).0)
     }
 
     #[inline]
@@ -50992,12 +50915,12 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
 
     #[inline]
     pub unsafe fn internal_UntypedInitWithTraversalCtx_BitGenRef_InitTraversalContext_UntypedDomainCon_767d2(
-        ret: *mut StatusOr_CopyableAny,
+        ret: *mut StatusOr<CopyableAny>,
         this: *mut Self,
         prng: BitGenRef,
         ctx: *mut InitTraversalContext<UntypedDomainConcept>,
     ) {
-        let mut value_or_157 = rt::room!(StatusOr_ASTNode);
+        let mut value_or_157 = rt::room!(StatusOr<ASTNode>);
         {
             rt::temp!(t_1, InitTraversalContext<InGrammarImpl_PatternNode>);
             InitTraversalContext::<InGrammarImpl_PatternNode>::Passthrough::<UntypedDomainConcept>(t_1.p(), ctx);
@@ -51009,11 +50932,11 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
             );
         }
         let _value_or_157 = rt::guard(&raw mut value_or_157);
-        if !StatusOr_ASTNode::absl_ok_const_2a577(&raw const value_or_157) {
+        if !<StatusOr<ASTNode>>::absl_ok_const_2a577(&raw const value_or_157) {
             {
                 rt::temp!(t_2, Status);
-                StatusOr_ASTNode::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
-                StatusOr_CopyableAny::absl_ctor_Status_ref_374_99855(ret, t_2.live());
+                <StatusOr<ASTNode>>::absl_status_97f4b(t_2.p(), &raw mut value_or_157);
+                <StatusOr<CopyableAny>>::absl_ctor_Status_ref_374_99855(ret, t_2.live());
             }
             return;
         }
@@ -51023,7 +50946,7 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
             OperatorBase::<ASTNode>::internal_statusor_value_171c7(&raw mut value_or_157 as *mut OperatorBase<ASTNode>),
         );
         let _res = rt::guard(res);
-        StatusOr_CopyableAny::ctor_CopyableAny_0(
+        <StatusOr<CopyableAny>>::ctor_CopyableAny_0(
             ret,
             &mut rt::scoped(CopyableAny::new_ASTNode_ASTNode(in_place_type_ASTNode, res)).0,
         );
@@ -51060,7 +50983,11 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
     }
 
     #[inline]
-    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_5d5ae(ret: *mut string, this: *mut Self, prng: BitGenRef) {
+    pub unsafe fn internal_TypedGetRandomValue_BitGenRef_5d5ae(
+        ret: *mut basic_string<i8>,
+        this: *mut Self,
+        prng: BitGenRef,
+    ) {
         DomainBase_21bd::domain_implementor_GetRandomValue_BitGenRef_b91a3(
             ret,
             &raw mut (*this).domain_ as *mut DomainBase_21bd,
@@ -51070,7 +50997,7 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
 
     #[inline]
     pub unsafe fn internal_TypedGetValue_CopyableAny_ref_const_dba55(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         this: *const Self,
         v: *const CopyableAny,
     ) {
@@ -51085,7 +51012,7 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
     pub unsafe fn internal_TypedFromValue_string_ref_const_ea9be(
         ret: *mut __Cr_optional_695cf<CopyableAny, __optional_move_base_CopyableAny_0>,
         this: *const Self,
-        v: *const string,
+        v: *const basic_string<i8>,
     ) {
         let mut c = rt::room!(__Cr_optional_695cf<ASTNode, __optional_move_base_ASTNode_0>);
         InGrammarImpl_PatternNode::FromValue(&raw mut c, &raw const (*this).domain_, v);
@@ -51231,7 +51158,7 @@ impl DomainModel<InGrammarImpl_PatternNode, string> {
         mode: PrintMode,
         prefix: basic_string_view<i8, char_traits_i8>,
         suffix: basic_string_view<i8, char_traits_i8>,
-        element_formatter: FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)>,
+        element_formatter: absl_FunctionRef_fn_60d35,
     ) {
         {
             rt::temp!(t_1, LogMessageFatal);

@@ -14,7 +14,7 @@ use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_bd
 use crate::lib::__algorithm::iterator_operations::_IterOps__ClassicAlgPolicy;
 use crate::lib::__algorithm::move_backward::__move_backward_impl__ClassicAlgPolicy;
 use crate::lib::json::value::Value;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::unittests::base::small_vector_unittest::NonTrivial_i32;
 use crate::test_::unittests::copies::lib::__algorithm::copy_move_common::{
     __copy_move_unwrap_iters_2ac9, __copy_move_unwrap_iters_5267, __copy_move_unwrap_iters_5b69,
@@ -65,17 +65,19 @@ impl __move_backward_impl__ClassicAlgPolicy {
     #[inline]
     pub unsafe fn call_ef37(
         self,
-        __first: *mut DictionaryEntry<string>,
-        __last: *mut DictionaryEntry<string>,
-        mut __result: *mut DictionaryEntry<string>,
+        __first: *mut DictionaryEntry<basic_string<i8>>,
+        __last: *mut DictionaryEntry<basic_string<i8>>,
+        mut __result: *mut DictionaryEntry<basic_string<i8>>,
     ) -> __in_out_result_bd83 {
-        let mut last_iter = _IterOps__ClassicAlgPolicy::next::<*mut DictionaryEntry<string>>(__first, __last);
+        let mut last_iter = _IterOps__ClassicAlgPolicy::next::<*mut DictionaryEntry<basic_string<i8>>>(__first, __last);
         let original_last_iter = last_iter;
         while __first != last_iter {
             last_iter = last_iter.sub(1);
-            let a_1 = _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<DictionaryEntry<string>>(last_iter);
+            let a_1 = _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<DictionaryEntry<basic_string<i8>>>(
+                last_iter,
+            );
             __result = __result.sub(1);
-            DictionaryEntry::<string>::internal_op_assign_DictionaryEntry_string_ref_ce695(__result, a_1);
+            DictionaryEntry::<basic_string<i8>>::internal_op_assign_DictionaryEntry_string_ref_ce695(__result, a_1);
         }
         __in_out_result_bd83 { __in_: original_last_iter, __out_: __result }
     }
@@ -191,9 +193,9 @@ pub unsafe fn __move_backward_0d16(
 
 #[inline]
 pub unsafe fn __move_backward_583e(
-    __first: *mut DictionaryEntry<string>,
-    __last: *mut DictionaryEntry<string>,
-    __result: *mut DictionaryEntry<string>,
+    __first: *mut DictionaryEntry<basic_string<i8>>,
+    __last: *mut DictionaryEntry<basic_string<i8>>,
+    __result: *mut DictionaryEntry<basic_string<i8>>,
 ) -> __in_out_result_bd83 {
     __copy_move_unwrap_iters_5b69(__first, __last, __result)
 }
@@ -263,10 +265,10 @@ pub unsafe fn move_backward_CopyableAny_ptr_CopyableAny_ptr(
 
 #[inline]
 pub unsafe fn move_backward_4efd(
-    __first: *mut DictionaryEntry<string>,
-    __last: *mut DictionaryEntry<string>,
-    __result: *mut DictionaryEntry<string>,
-) -> *mut DictionaryEntry<string> {
+    __first: *mut DictionaryEntry<basic_string<i8>>,
+    __last: *mut DictionaryEntry<basic_string<i8>>,
+    __result: *mut DictionaryEntry<basic_string<i8>>,
+) -> *mut DictionaryEntry<basic_string<i8>> {
     __move_backward_583e(__first, __last, __result).__out_
 }
 

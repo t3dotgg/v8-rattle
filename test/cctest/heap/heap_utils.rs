@@ -305,7 +305,7 @@ pub struct FillPageInPagedSpace_Lambda_call_Lambda_130 {
 
 impl FillPageInPagedSpace_Lambda_call_Lambda_130 {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace>) {
         let node_size = FreeSpace::Size(node.op_arrow());
         if node_size >= kMaxRegularHeapObjectSize {
             vector_i32::__Cr_push_back_T_7444b((*this).available_sizes, node_size);
@@ -342,7 +342,7 @@ pub struct FillPageInPagedSpace_Lambda_call_Lambda_162 {
 
 impl FillPageInPagedSpace_Lambda_call_Lambda_162 {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace>) {
         let node_size = FreeSpace::Size(node.op_arrow());
         vector_i32::__Cr_push_back_T_7444b((*this).sizes_in_category, node_size);
     }
@@ -430,7 +430,7 @@ pub unsafe fn SimulateIncrementalMarking(heap: *mut Heap, force_completion: bool
     if IncrementalMarking::IsStopped(marking) {
         Heap::StartIncrementalMarking(
             heap,
-            Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+            <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
             garbage_collection_reason::kTesting,
             kNoGCCallbackFlags,
             garbage_collector::MARK_COMPACTOR,
@@ -519,7 +519,7 @@ pub unsafe fn InvokeMajorGC(heap: *mut Heap) {
 pub unsafe fn InvokeMajorGC_GCFlag(heap: *mut Heap, gc_flag: GCFlag) {
     Heap::CollectAllGarbage(
         heap,
-        Flags::<u8, u8>::base_new_T_a7beb(gc_flag),
+        <Flags<u8>>::base_new_T_a7beb(gc_flag),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
         StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -540,7 +540,7 @@ pub unsafe fn InvokeMinorGC(heap: *mut Heap) {
 pub unsafe fn InvokeAtomicMajorGC(heap: *mut Heap) {
     Heap::PreciseCollectAllGarbage(
         heap,
-        Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+        <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
     );
@@ -757,10 +757,9 @@ impl MockPlatform {
     pub unsafe fn ctor(this: *mut Self) {
         *(this as *mut TestPlatform) = TestPlatform::new();
         (*this).base.base.vptr = &raw const MockPlatform_VTABLE.0.0.slots as *const rt::Table;
-        (*this).taskrunner_ =
-            shared_ptr::<MockTaskRunner, *mut MockTaskRunner>::__Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_9d622(
-                rt::new_at(rt::operator_new(size_of::<MockTaskRunner>()) as *mut MockTaskRunner, MockTaskRunner::new()),
-            );
+        (*this).taskrunner_ = <shared_ptr<MockTaskRunner>>::__Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_9d622(
+            rt::new_at(rt::operator_new(size_of::<MockTaskRunner>()) as *mut MockTaskRunner, MockTaskRunner::new()),
+        );
         (*this).worker_tasks_ = vector_unique_ptr_Task::new();
     }
 
@@ -768,8 +767,8 @@ impl MockPlatform {
         this: *mut Self,
         isolate: *mut crate::include::v8_isolate::Isolate,
         p2: TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner> {
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_407_d4e4d::<MockTaskRunner>((*this).taskrunner_)
+    ) -> shared_ptr<TaskRunner> {
+        <shared_ptr<TaskRunner>>::__Cr_new_T_407_d4e4d::<MockTaskRunner>((*this).taskrunner_)
     }
 
     pub unsafe fn PendingTask(this: *mut Self) -> bool { MockTaskRunner::PendingTask((*this).taskrunner_.op_arrow()) }
@@ -882,7 +881,7 @@ impl ManualEvacuationCandidatesSelectionScope {
 #[derive(Clone, Copy)]
 pub struct MockPlatform {
     pub base: TestPlatform,
-    pub taskrunner_: shared_ptr<MockTaskRunner, *mut MockTaskRunner>,
+    pub taskrunner_: shared_ptr<MockTaskRunner>,
     pub worker_tasks_: vector_unique_ptr_Task,
 }
 
@@ -896,11 +895,8 @@ pub struct MockPlatform_vtable {
     pub GetZeroSegmentSize: unsafe fn(*mut MockPlatform) -> usize,
     pub OnCriticalMemoryPressure: unsafe fn(*mut MockPlatform),
     pub NumberOfWorkerThreads: unsafe fn(*mut MockPlatform) -> i32,
-    pub GetForegroundTaskRunner: unsafe fn(
-        *mut MockPlatform,
-        *mut crate::include::v8_isolate::Isolate,
-        TaskPriority,
-    ) -> shared_ptr<TaskRunner, *mut TaskRunner>,
+    pub GetForegroundTaskRunner:
+        unsafe fn(*mut MockPlatform, *mut crate::include::v8_isolate::Isolate, TaskPriority) -> shared_ptr<TaskRunner>,
     pub IdleTasksEnabled: unsafe fn(*mut MockPlatform, *mut crate::include::v8_isolate::Isolate) -> bool,
     pub CreateBoostablePriorityScope: unsafe fn(*mut MockPlatform) -> unique_ptr_ScopedBoostablePriority,
     pub CreateBlockingScope: unsafe fn(*mut MockPlatform, BlockingType) -> unique_ptr_ScopedBlockingCall,
@@ -977,7 +973,7 @@ impl MockPlatform {
         }
         vector_unique_ptr_Task::__Cr_clear_b990c(&raw mut (*this).worker_tasks_);
         vector_unique_ptr_Task::__Cr_dtor_e2099(&raw mut (*this).worker_tasks_);
-        shared_ptr::<MockTaskRunner, *mut MockTaskRunner>::dtor(&raw mut (*this).taskrunner_);
+        <shared_ptr<MockTaskRunner>>::dtor(&raw mut (*this).taskrunner_);
         TestPlatform::dtor(this as *mut TestPlatform);
     }
 

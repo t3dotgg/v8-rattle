@@ -66,12 +66,12 @@ impl TrustedForeign {
     /// [foreign_address]: field containing the address of a C object.
     #[inline]
     pub unsafe fn foreign_address(this: *const Self) -> usize {
-        UnalignedValueMember::<usize, 8>::internal_value_const_7f954(&raw const (*this).foreign_address_)
+        <UnalignedValueMember<usize>>::internal_value_const_7f954(&raw const (*this).foreign_address_)
     }
 
     #[inline]
     pub unsafe fn set_foreign_address(this: *mut Self, value: usize) {
-        UnalignedValueMember::<usize, 8>::set_value(&raw mut (*this).foreign_address_, value);
+        <UnalignedValueMember<usize>>::set_value(&raw mut (*this).foreign_address_, value);
     }
 }
 
@@ -86,5 +86,5 @@ pub struct Foreign {
 #[derive(Clone, Copy)]
 pub struct TrustedForeign {
     pub base: TrustedObject,
-    pub foreign_address_: UnalignedValueMember<usize, 8>,
+    pub foreign_address_: UnalignedValueMember<usize>,
 }

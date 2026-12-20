@@ -11,12 +11,13 @@
 
 use crate::imports::__get_deleter;
 use crate::include::cppgc::platform::Platform;
+use crate::include::v8_isolate::Isolate;
 use crate::include::v8_maybe::Maybe;
 use crate::include::v8_platform::TaskRunner;
 use crate::lib::__atomic::atomic::atomic_i32;
 use crate::lib::__filesystem::path::path;
 use crate::lib::__functional::function::{
-    __Cr_function_7c2b3, __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194,
+    __Cr_function_7c2b3, __Cr_function_8eaa9, __Cr_function_fn_1027a, __Cr_function_fn_3eedd, __Cr_function_fn_96194,
     __Cr_function_fn_ccfbc, __Cr_function_fn_d0930,
 };
 use crate::lib::__memory::allocation_guard::{
@@ -35,24 +36,23 @@ use crate::lib::__memory::allocation_guard::{
     __allocation_guard_f984,
 };
 use crate::lib::__memory::allocator::{
-    __Cr_allocator_TestInfo_02f6d, __Cr_allocator_TestInfo_03725, __Cr_allocator_TestInfo_03bda,
-    __Cr_allocator_TestInfo_08381, __Cr_allocator_TestInfo_16fe0, __Cr_allocator_TestInfo_1baa7,
-    __Cr_allocator_TestInfo_2769f, __Cr_allocator_TestInfo_29417, __Cr_allocator_TestInfo_2a370,
-    __Cr_allocator_TestInfo_2bc8e, __Cr_allocator_TestInfo_2e4cc, __Cr_allocator_TestInfo_3aea8,
-    __Cr_allocator_TestInfo_48c29, __Cr_allocator_TestInfo_4c84b, __Cr_allocator_TestInfo_57a7f,
-    __Cr_allocator_TestInfo_5a27d, __Cr_allocator_TestInfo_68337, __Cr_allocator_TestInfo_69acc,
-    __Cr_allocator_TestInfo_6ec58, __Cr_allocator_TestInfo_7b14f, __Cr_allocator_TestInfo_8421e,
-    __Cr_allocator_TestInfo_852db, __Cr_allocator_TestInfo_a1017, __Cr_allocator_TestInfo_a8881,
-    __Cr_allocator_TestInfo_aa4be, __Cr_allocator_TestInfo_c1c24, __Cr_allocator_TestInfo_ca397,
-    __Cr_allocator_TestInfo_d9e41, __Cr_allocator_TestInfo_e2b66, __Cr_allocator_TestInfo_e8c84,
-    __Cr_allocator_TestInfo_ef386, __Cr_allocator_TestInfo_f2e39, __Cr_allocator_TestInfo_f7635, allocator,
-    allocator_OnceImpl_usize, allocator_State,
+    __Cr_allocator_OnceAction_fn_01d1c, __Cr_allocator_OnceAction_fn_12dd2, __Cr_allocator_TestInfo_02f6d,
+    __Cr_allocator_TestInfo_03725, __Cr_allocator_TestInfo_03bda, __Cr_allocator_TestInfo_08381,
+    __Cr_allocator_TestInfo_16fe0, __Cr_allocator_TestInfo_1baa7, __Cr_allocator_TestInfo_2769f,
+    __Cr_allocator_TestInfo_29417, __Cr_allocator_TestInfo_2a370, __Cr_allocator_TestInfo_2bc8e,
+    __Cr_allocator_TestInfo_2e4cc, __Cr_allocator_TestInfo_3aea8, __Cr_allocator_TestInfo_48c29,
+    __Cr_allocator_TestInfo_4c84b, __Cr_allocator_TestInfo_57a7f, __Cr_allocator_TestInfo_5a27d,
+    __Cr_allocator_TestInfo_68337, __Cr_allocator_TestInfo_69acc, __Cr_allocator_TestInfo_6ec58,
+    __Cr_allocator_TestInfo_7b14f, __Cr_allocator_TestInfo_8421e, __Cr_allocator_TestInfo_852db,
+    __Cr_allocator_TestInfo_a1017, __Cr_allocator_TestInfo_a8881, __Cr_allocator_TestInfo_aa4be,
+    __Cr_allocator_TestInfo_c1c24, __Cr_allocator_TestInfo_ca397, __Cr_allocator_TestInfo_d9e41,
+    __Cr_allocator_TestInfo_e2b66, __Cr_allocator_TestInfo_e8c84, __Cr_allocator_TestInfo_ef386,
+    __Cr_allocator_TestInfo_f2e39, __Cr_allocator_TestInfo_f7635, allocator, allocator_OnceImpl_usize, allocator_State,
 };
 use crate::lib::__memory::allocator_traits::{
     __Cr_allocator_traits_allocator_OnceAction_fn_054af, __Cr_allocator_traits_allocator_OnceAction_fn_2695a,
     __Cr_allocator_traits_allocator_OnceAction_fn_51569, __Cr_allocator_traits_allocator_OnceAction_fn_551fb,
-    __Cr_allocator_traits_allocator_OnceAction_fn_a5e62, __Cr_allocator_traits_allocator_OnceAction_fn_d0d7c,
-    allocator_traits, allocator_traits_39ba,
+    __Cr_allocator_traits_allocator_OnceAction_fn_d0d7c, allocator_traits, allocator_traits_39ba,
 };
 use crate::lib::__memory::shared_count::__shared_weak_count;
 use crate::lib::__memory::shared_ptr::{
@@ -69,15 +69,14 @@ use crate::lib::__memory::shared_ptr::{
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_vtable_c9b49,
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_vtable_e5b33,
     __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_vtable_ee787,
-    __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_vtable_fa52d, __Cr_shared_ptr_OnceAction_fn_02670,
-    __Cr_shared_ptr_OnceAction_fn_5608c, __Cr_shared_ptr_OnceAction_fn_89df8, __Cr_shared_ptr_OnceAction_fn_a7ddf,
-    __Cr_shared_ptr_OnceAction_fn_f22f2, __Cr_shared_ptr_OnceAction_fn_fc157, __Cr_shared_ptr_TestInfo_012c5,
-    __Cr_shared_ptr_TestInfo_01db1, __Cr_shared_ptr_TestInfo_03b8b, __Cr_shared_ptr_TestInfo_22a01,
-    __Cr_shared_ptr_TestInfo_26190, __Cr_shared_ptr_TestInfo_292c7, __Cr_shared_ptr_TestInfo_32115,
-    __Cr_shared_ptr_TestInfo_36875, __Cr_shared_ptr_TestInfo_42626, __Cr_shared_ptr_TestInfo_47978,
-    __Cr_shared_ptr_TestInfo_48e9b, __Cr_shared_ptr_TestInfo_4a05c, __Cr_shared_ptr_TestInfo_58c94,
-    __Cr_shared_ptr_TestInfo_70141, __Cr_shared_ptr_TestInfo_89a4d, __Cr_shared_ptr_TestInfo_8fbc1,
-    __Cr_shared_ptr_TestInfo_906d9, __Cr_shared_ptr_TestInfo_99cfa, __Cr_shared_ptr_TestInfo_9a36f,
+    __Cr___shared_ptr_emplace_Lambda_allocator_Lambda_vtable_fa52d, __Cr_shared_ptr_OnceAction_fn_b79a1,
+    __Cr_shared_ptr_OnceAction_fn_f22f2, __Cr_shared_ptr_TestInfo_012c5, __Cr_shared_ptr_TestInfo_01db1,
+    __Cr_shared_ptr_TestInfo_03b8b, __Cr_shared_ptr_TestInfo_22a01, __Cr_shared_ptr_TestInfo_26190,
+    __Cr_shared_ptr_TestInfo_292c7, __Cr_shared_ptr_TestInfo_32115, __Cr_shared_ptr_TestInfo_36875,
+    __Cr_shared_ptr_TestInfo_42626, __Cr_shared_ptr_TestInfo_47978, __Cr_shared_ptr_TestInfo_48e9b,
+    __Cr_shared_ptr_TestInfo_4a05c, __Cr_shared_ptr_TestInfo_58c94, __Cr_shared_ptr_TestInfo_70141,
+    __Cr_shared_ptr_TestInfo_89a4d, __Cr_shared_ptr_TestInfo_8fbc1, __Cr_shared_ptr_TestInfo_906d9,
+    __Cr_shared_ptr_TestInfo_99cfa, __Cr_shared_ptr_TestInfo_9a36f,
     __Cr_shared_ptr_TestInfo___shared_ptr_default_delete_TestInfo_TestInfo_24a3d,
     __Cr_shared_ptr_TestInfo___shared_ptr_default_delete_TestInfo_TestInfo_32128,
     __Cr_shared_ptr_TestInfo___shared_ptr_default_delete_TestInfo_TestInfo_49362,
@@ -126,37 +125,37 @@ use crate::lib::__memory::shared_ptr::{
     __shared_ptr_emplace_MockTaskRunner_f6a6_vtable, __shared_ptr_emplace_OnceAction_fn_1cdc,
     __shared_ptr_emplace_OnceAction_fn_1cdc_vtable, __shared_ptr_emplace_OnceAction_fn_1e17,
     __shared_ptr_emplace_OnceAction_fn_1e17_vtable, __shared_ptr_emplace_OnceAction_fn_3e31,
-    __shared_ptr_emplace_OnceAction_fn_3e31_vtable, __shared_ptr_emplace_OnceAction_fn_61c0_vtable,
-    __shared_ptr_emplace_OnceAction_fn_6654, __shared_ptr_emplace_OnceAction_fn_6654_vtable,
-    __shared_ptr_emplace_OnceAction_fn_c866, __shared_ptr_emplace_OnceAction_fn_c866_vtable,
-    __shared_ptr_emplace_OnceAction_fn_d780_vtable, __shared_ptr_emplace_OnceAction_fn_e0c9,
-    __shared_ptr_emplace_OnceAction_fn_e0c9_vtable, __shared_ptr_emplace_OnceImpl_usize_97bf,
-    __shared_ptr_emplace_OnceImpl_usize_97bf_vtable, __shared_ptr_emplace_TestResolver_8383_vtable,
-    __shared_ptr_emplace_TestResolver_86cc_vtable, __shared_ptr_emplace_TestResolver_e693_vtable,
-    __shared_ptr_emplace_b5db_vtable, __shared_ptr_emplace_e102_vtable, __shared_ptr_emplace_f34a_vtable,
-    __shared_ptr_emplace_tuple_bool_bool_299d_vtable, __shared_ptr_pointer_0733, __shared_ptr_pointer_0733_vtable,
-    __shared_ptr_pointer_0c07, __shared_ptr_pointer_0c07_vtable, __shared_ptr_pointer_11b2,
-    __shared_ptr_pointer_11b2_vtable, __shared_ptr_pointer_11f5, __shared_ptr_pointer_11f5_vtable,
-    __shared_ptr_pointer_1351, __shared_ptr_pointer_1351_vtable, __shared_ptr_pointer_15a0,
-    __shared_ptr_pointer_15a0_vtable, __shared_ptr_pointer_1716, __shared_ptr_pointer_1716_vtable,
-    __shared_ptr_pointer_1927, __shared_ptr_pointer_1927_vtable, __shared_ptr_pointer_1d1f,
-    __shared_ptr_pointer_1d1f_vtable, __shared_ptr_pointer_209e, __shared_ptr_pointer_209e_vtable,
-    __shared_ptr_pointer_2e81, __shared_ptr_pointer_2e81_vtable, __shared_ptr_pointer_311e,
-    __shared_ptr_pointer_311e_vtable, __shared_ptr_pointer_39f7, __shared_ptr_pointer_39f7_vtable,
-    __shared_ptr_pointer_46fa, __shared_ptr_pointer_46fa_vtable, __shared_ptr_pointer_5204,
-    __shared_ptr_pointer_5204_vtable, __shared_ptr_pointer_52b6, __shared_ptr_pointer_52b6_vtable,
-    __shared_ptr_pointer_56bf, __shared_ptr_pointer_56bf_vtable, __shared_ptr_pointer_582a,
-    __shared_ptr_pointer_582a_vtable, __shared_ptr_pointer_5d3c, __shared_ptr_pointer_5d3c_vtable,
-    __shared_ptr_pointer_5eb3, __shared_ptr_pointer_5eb3_vtable, __shared_ptr_pointer_5f8f,
-    __shared_ptr_pointer_5f8f_vtable, __shared_ptr_pointer_621a, __shared_ptr_pointer_621a_vtable,
-    __shared_ptr_pointer_62c3, __shared_ptr_pointer_62c3_vtable, __shared_ptr_pointer_6bd7,
-    __shared_ptr_pointer_6bd7_vtable, __shared_ptr_pointer_6c58, __shared_ptr_pointer_6c58_vtable,
-    __shared_ptr_pointer_71f7, __shared_ptr_pointer_71f7_vtable, __shared_ptr_pointer_75da,
-    __shared_ptr_pointer_75da_vtable, __shared_ptr_pointer_7e9c, __shared_ptr_pointer_7e9c_vtable,
-    __shared_ptr_pointer_83c7, __shared_ptr_pointer_83c7_vtable, __shared_ptr_pointer_83f6,
-    __shared_ptr_pointer_83f6_vtable, __shared_ptr_pointer_848e, __shared_ptr_pointer_848e_vtable,
-    __shared_ptr_pointer_85f1, __shared_ptr_pointer_85f1_vtable, __shared_ptr_pointer_9dd7,
-    __shared_ptr_pointer_9dd7_vtable, __shared_ptr_pointer_Maybe_u32_ptr_bf42,
+    __shared_ptr_emplace_OnceAction_fn_3e31_vtable, __shared_ptr_emplace_OnceAction_fn_61c0,
+    __shared_ptr_emplace_OnceAction_fn_61c0_vtable, __shared_ptr_emplace_OnceAction_fn_6654,
+    __shared_ptr_emplace_OnceAction_fn_6654_vtable, __shared_ptr_emplace_OnceAction_fn_c866,
+    __shared_ptr_emplace_OnceAction_fn_c866_vtable, __shared_ptr_emplace_OnceAction_fn_d780_vtable,
+    __shared_ptr_emplace_OnceAction_fn_e0c9, __shared_ptr_emplace_OnceAction_fn_e0c9_vtable,
+    __shared_ptr_emplace_OnceImpl_usize_97bf, __shared_ptr_emplace_OnceImpl_usize_97bf_vtable,
+    __shared_ptr_emplace_TestResolver_8383_vtable, __shared_ptr_emplace_TestResolver_86cc_vtable,
+    __shared_ptr_emplace_TestResolver_e693_vtable, __shared_ptr_emplace_b5db_vtable, __shared_ptr_emplace_e102_vtable,
+    __shared_ptr_emplace_f34a_vtable, __shared_ptr_emplace_tuple_bool_bool_299d_vtable, __shared_ptr_pointer_0733,
+    __shared_ptr_pointer_0733_vtable, __shared_ptr_pointer_0c07, __shared_ptr_pointer_0c07_vtable,
+    __shared_ptr_pointer_11b2, __shared_ptr_pointer_11b2_vtable, __shared_ptr_pointer_11f5,
+    __shared_ptr_pointer_11f5_vtable, __shared_ptr_pointer_1351, __shared_ptr_pointer_1351_vtable,
+    __shared_ptr_pointer_15a0, __shared_ptr_pointer_15a0_vtable, __shared_ptr_pointer_1716,
+    __shared_ptr_pointer_1716_vtable, __shared_ptr_pointer_1927, __shared_ptr_pointer_1927_vtable,
+    __shared_ptr_pointer_1d1f, __shared_ptr_pointer_1d1f_vtable, __shared_ptr_pointer_209e,
+    __shared_ptr_pointer_209e_vtable, __shared_ptr_pointer_2e81, __shared_ptr_pointer_2e81_vtable,
+    __shared_ptr_pointer_311e, __shared_ptr_pointer_311e_vtable, __shared_ptr_pointer_39f7,
+    __shared_ptr_pointer_39f7_vtable, __shared_ptr_pointer_46fa, __shared_ptr_pointer_46fa_vtable,
+    __shared_ptr_pointer_5204, __shared_ptr_pointer_5204_vtable, __shared_ptr_pointer_52b6,
+    __shared_ptr_pointer_52b6_vtable, __shared_ptr_pointer_56bf, __shared_ptr_pointer_56bf_vtable,
+    __shared_ptr_pointer_582a, __shared_ptr_pointer_582a_vtable, __shared_ptr_pointer_5d3c,
+    __shared_ptr_pointer_5d3c_vtable, __shared_ptr_pointer_5eb3, __shared_ptr_pointer_5eb3_vtable,
+    __shared_ptr_pointer_5f8f, __shared_ptr_pointer_5f8f_vtable, __shared_ptr_pointer_621a,
+    __shared_ptr_pointer_621a_vtable, __shared_ptr_pointer_62c3, __shared_ptr_pointer_62c3_vtable,
+    __shared_ptr_pointer_6bd7, __shared_ptr_pointer_6bd7_vtable, __shared_ptr_pointer_6c58,
+    __shared_ptr_pointer_6c58_vtable, __shared_ptr_pointer_71f7, __shared_ptr_pointer_71f7_vtable,
+    __shared_ptr_pointer_75da, __shared_ptr_pointer_75da_vtable, __shared_ptr_pointer_7e9c,
+    __shared_ptr_pointer_7e9c_vtable, __shared_ptr_pointer_83c7, __shared_ptr_pointer_83c7_vtable,
+    __shared_ptr_pointer_83f6, __shared_ptr_pointer_83f6_vtable, __shared_ptr_pointer_848e,
+    __shared_ptr_pointer_848e_vtable, __shared_ptr_pointer_85f1, __shared_ptr_pointer_85f1_vtable,
+    __shared_ptr_pointer_9dd7, __shared_ptr_pointer_9dd7_vtable, __shared_ptr_pointer_Maybe_u32_ptr_bf42,
     __shared_ptr_pointer_Maybe_u32_ptr_bf42_vtable, __shared_ptr_pointer_Reduction_ptr_d69c,
     __shared_ptr_pointer_Reduction_ptr_d69c_vtable, __shared_ptr_pointer_State_ptr_272e,
     __shared_ptr_pointer_State_ptr_272e_vtable, __shared_ptr_pointer_State_ptr_8c82,
@@ -209,8 +208,8 @@ use crate::lib::__memory::shared_ptr::{
     __shared_ptr_pointer_ef66_vtable, __shared_ptr_pointer_f210, __shared_ptr_pointer_f210_vtable,
     __shared_ptr_pointer_f2a8, __shared_ptr_pointer_f2a8_vtable, __shared_ptr_pointer_f51d,
     __shared_ptr_pointer_f51d_vtable, __shared_ptr_pointer_f97a, __shared_ptr_pointer_f97a_vtable,
-    __shared_ptr_pointer_i32_ptr_5ba0, __shared_ptr_pointer_i32_ptr_5ba0_vtable, shared_ptr, shared_ptr_027c,
-    shared_ptr_0604, shared_ptr_0604___shared_ptr_default_delete_5967, shared_ptr_07b1,
+    __shared_ptr_pointer_i32_ptr_5ba0, __shared_ptr_pointer_i32_ptr_5ba0_vtable, shared_ptr, shared_ptr_0604,
+    shared_ptr_0604___shared_ptr_default_delete_5967, shared_ptr_07b1,
     shared_ptr_07b1___shared_ptr_default_delete_676d, shared_ptr_0dfe,
     shared_ptr_0dfe___shared_ptr_default_delete_a10e, shared_ptr_0fa3,
     shared_ptr_0fa3___shared_ptr_default_delete_4d07, shared_ptr_1b88,
@@ -226,7 +225,7 @@ use crate::lib::__memory::shared_ptr::{
     shared_ptr_7204___shared_ptr_default_delete_017e, shared_ptr_7843,
     shared_ptr_7843___shared_ptr_default_delete_4481, shared_ptr_9389,
     shared_ptr_9389___shared_ptr_default_delete_5456, shared_ptr_93ed,
-    shared_ptr_93ed___shared_ptr_default_delete_09ab, shared_ptr_Maybe_u32,
+    shared_ptr_93ed___shared_ptr_default_delete_09ab,
     shared_ptr_Maybe_u32___shared_ptr_default_delete_Maybe_u32_Maybe_u32, shared_ptr_OnceImpl_usize, shared_ptr_State,
     shared_ptr_State___shared_ptr_default_delete_State_State, shared_ptr___shared_ptr_default_delete, shared_ptr_aacc,
     shared_ptr_aacc___shared_ptr_default_delete_8c1a, shared_ptr_acf5,
@@ -278,7 +277,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_WasmModule, unique_ptr_a75f, unique_ptr_b0b7, unique_ptr_d017, unique_ptr_d0aa, unique_ptr_db3b,
     unique_ptr_e2bd, unique_ptr_fba2, unique_ptr_i32,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{
     tuple_016c, tuple_ParameterType_i32, tuple_ValueType_SharedFlag, tuple_ValueType_bool_SharedFlag, tuple_bool_bool,
     tuple_ce01, tuple_d5eb, tuple_i32_TestCaseData,
@@ -290,7 +289,6 @@ use crate::src::codegen::machine_type::{MachineRepresentation, MachineType};
 use crate::src::compiler::graph_reducer::Reduction;
 use crate::src::compiler::simplified_operator::ElementAccess;
 use crate::src::compiler::write_barrier_kind::WriteBarrierKind;
-use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::Handle;
 use crate::src::objects::managed::CppGCManaged_Ptr;
 use crate::src::runtime::runtime::Runtime_FunctionId;
@@ -366,10 +364,10 @@ use crate::test_::unittests::wasm::wasm_shared_engine_unittest::MockCompilationR
 use crate::test_::unittests::wasm::wasm_usecounters::{CompileType, WasmUseCounterTest};
 use crate::third_party::abseil_cpp::absl::container::flat_hash_map::flat_hash_map_string_f9bb;
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_actions::{
-    OnceAction, OnceAction_IgnoreIncomingArguments, OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    ReturnAction_Impl_State, ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
+    OnceAction, OnceAction_IgnoreIncomingArguments, OnceAction_fn,
+    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, ReturnAction_Impl_State,
+    ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
     ReturnAction_Maybe_u32_Impl_Maybe_u32_State, ReturnAction_Maybe_u32_OnceImpl_Maybe_u32, ReturnAction_OnceImpl,
-    testing_OnceAction_fn_a9deb, testing_OnceAction_fn_b5201,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::{
     ExpectationBase, internal_TypedExpectation_fn_0a38c, internal_TypedExpectation_fn_288ca,
@@ -6065,31 +6063,31 @@ pub static __shared_ptr_emplace_9193_VTABLE: rt::Const<(rt::VTable<__shared_ptr_
     },));
 
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>,
+    p0: *mut __shared_ptr_emplace_OnceAction_fn_61c0,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_b5201, 32>::dtor(p0)
+    __shared_ptr_emplace_OnceAction_fn_61c0::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>,
+    p0: *mut __shared_ptr_emplace_OnceAction_fn_61c0,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_b5201, 32>::dtor(p0);
+    __shared_ptr_emplace_OnceAction_fn_61c0::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>,
+    p0: *mut __shared_ptr_emplace_OnceAction_fn_61c0,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_b5201, 32>::__Cr___on_zero_shared_a730d(p0)
+    __shared_ptr_emplace_OnceAction_fn_61c0::__Cr___on_zero_shared_a730d(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE_3(
-    p0: *const __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>,
+    p0: *const __shared_ptr_emplace_OnceAction_fn_61c0,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>,
+    p0: *mut __shared_ptr_emplace_OnceAction_fn_61c0,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_b5201, 32>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace_OnceAction_fn_61c0::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE: rt::Const<(
     rt::VTable<__shared_ptr_emplace_OnceAction_fn_61c0_vtable>,
@@ -6350,31 +6348,31 @@ pub static __shared_ptr_emplace_OnceAction_fn_c866_VTABLE: rt::Const<(
 },));
 
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_d780_VTABLE_0(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>,
+    p0: *mut __shared_ptr_emplace<OnceAction_fn, 32>,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_a9deb, 32>::dtor(p0)
+    __shared_ptr_emplace::<OnceAction_fn, 32>::dtor(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_d780_VTABLE_1(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>,
+    p0: *mut __shared_ptr_emplace<OnceAction_fn, 32>,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_a9deb, 32>::dtor(p0);
+    __shared_ptr_emplace::<OnceAction_fn, 32>::dtor(p0);
     rt::operator_delete(p0 as *mut rt::c_void);
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_d780_VTABLE_2(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>,
+    p0: *mut __shared_ptr_emplace<OnceAction_fn, 32>,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_a9deb, 32>::__Cr___on_zero_shared_3b8f0(p0)
+    __shared_ptr_emplace::<OnceAction_fn, 32>::__Cr___on_zero_shared_3b8f0(p0)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_d780_VTABLE_3(
-    p0: *const __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>,
+    p0: *const __shared_ptr_emplace<OnceAction_fn, 32>,
     p1: *const type_info,
 ) -> *const rt::c_void {
     __get_deleter(p0 as *const __shared_weak_count, p1)
 }
 unsafe extern "C" fn __shared_ptr_emplace_OnceAction_fn_d780_VTABLE_4(
-    p0: *mut __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>,
+    p0: *mut __shared_ptr_emplace<OnceAction_fn, 32>,
 ) {
-    __shared_ptr_emplace::<testing_OnceAction_fn_a9deb, 32>::__Cr___on_zero_shared_weak_336c3(p0)
+    __shared_ptr_emplace::<OnceAction_fn, 32>::__Cr___on_zero_shared_weak_336c3(p0)
 }
 pub static __shared_ptr_emplace_OnceAction_fn_d780_VTABLE: rt::Const<(
     rt::VTable<__shared_ptr_emplace_OnceAction_fn_d780_vtable>,
@@ -7541,22 +7539,22 @@ impl __shared_ptr_emplace<tuple_ValueType_SharedFlag, 8> {
     }
 }
 
-impl __shared_ptr_emplace<testing_OnceAction_fn_b5201, 32> {
+impl __shared_ptr_emplace_OnceAction_fn_61c0 {
     #[inline]
     pub unsafe fn __Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_cdef8(
         this: *mut Self,
-        __a: allocator<testing_OnceAction_fn_b5201>,
-        __args: *mut testing_OnceAction_fn_b5201,
+        __a: __Cr_allocator_OnceAction_fn_12dd2,
+        __args: *mut OnceAction<__Cr_function_8eaa9<*mut Isolate>>,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr =
             &raw const __shared_ptr_emplace_OnceAction_fn_61c0_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<testing_OnceAction_fn_b5201>>::__Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_830e1(allocator::<testing_OnceAction_fn_b5201> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<__Cr_allocator_OnceAction_fn_12dd2>::__Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_830e1(__Cr_allocator_OnceAction_fn_12dd2 { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
     }
 
     #[inline]
     pub unsafe fn __Cr___on_zero_shared_a730d(this: *mut Self) {
-        allocator_traits::<allocator<testing_OnceAction_fn_b5201>>::__Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_f2c15(allocator::<testing_OnceAction_fn_b5201> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this));
+        allocator_traits::<__Cr_allocator_OnceAction_fn_12dd2>::__Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_f2c15(__Cr_allocator_OnceAction_fn_12dd2 { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this));
     }
 }
 
@@ -7564,18 +7562,18 @@ impl __shared_ptr_emplace_OnceAction_fn_3e31 {
     #[inline]
     pub unsafe fn __Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_c9960(
         this: *mut Self,
-        __a: allocator<OnceAction<__Cr_function_7c2b3<usize>>>,
+        __a: __Cr_allocator_OnceAction_fn_01d1c,
         __args: *mut OnceAction<__Cr_function_7c2b3<usize>>,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr =
             &raw const __shared_ptr_emplace_OnceAction_fn_3e31_VTABLE.0.0.slots as *const rt::Table;
-        __Cr_allocator_traits_allocator_OnceAction_fn_a5e62::__Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_94010(allocator::<OnceAction<__Cr_function_7c2b3<usize>>> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<__Cr_allocator_OnceAction_fn_01d1c>::__Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_94010(__Cr_allocator_OnceAction_fn_01d1c { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
     }
 
     #[inline]
     pub unsafe fn __Cr___on_zero_shared_1b4d9(this: *mut Self) {
-        __Cr_allocator_traits_allocator_OnceAction_fn_a5e62::__Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_5f9ef(allocator::<OnceAction<__Cr_function_7c2b3<usize>>> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this));
+        allocator_traits::<__Cr_allocator_OnceAction_fn_01d1c>::__Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_5f9ef(__Cr_allocator_OnceAction_fn_01d1c { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this));
     }
 }
 
@@ -7675,22 +7673,22 @@ impl __shared_ptr_emplace_OnceAction_fn_c866 {
     }
 }
 
-impl __shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32> {
+impl __shared_ptr_emplace<OnceAction_fn, 32> {
     #[inline]
     pub unsafe fn __Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_845ab(
         this: *mut Self,
-        __a: allocator<testing_OnceAction_fn_a9deb>,
-        __args: *mut testing_OnceAction_fn_a9deb,
+        __a: allocator<OnceAction_fn>,
+        __args: *mut OnceAction_fn,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
         (*this).base.base.vptr =
             &raw const __shared_ptr_emplace_OnceAction_fn_d780_VTABLE.0.0.slots as *const rt::Table;
-        allocator_traits::<allocator<testing_OnceAction_fn_a9deb>>::__Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_d383c(allocator::<testing_OnceAction_fn_a9deb> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
+        allocator_traits::<allocator<OnceAction_fn>>::__Cr_construct_OnceAction_fn_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_O_d383c(allocator::<OnceAction_fn> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this), __args);
     }
 
     #[inline]
     pub unsafe fn __Cr___on_zero_shared_3b8f0(this: *mut Self) {
-        allocator_traits::<allocator<testing_OnceAction_fn_a9deb>>::__Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_0b695(allocator::<testing_OnceAction_fn_a9deb> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this));
+        allocator_traits::<allocator<OnceAction_fn>>::__Cr_destroy_OnceAction_fn_0_allocator_OnceAction_fn_ref_OnceAction_fn_ptr_3_0b695(allocator::<OnceAction_fn> { _empty: 0, _of: std::marker::PhantomData }, Self::__get_elem(this));
     }
 }
 
@@ -7858,8 +7856,8 @@ impl __shared_ptr_emplace<CompileResolver, 40> {
         this: *mut Self,
         __a: allocator<CompileResolver>,
         __args: *mut CompilationStatus,
-        __args_3: *mut string,
-        __args_4: *mut Isolate,
+        __args_3: *mut basic_string<i8>,
+        __args_4: *mut crate::src::execution::isolate::Isolate,
         __args_5: *mut CppGCManaged_Ptr<NativeModule>,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -7943,9 +7941,9 @@ impl __shared_ptr_emplace<TestResolver, 40> {
     pub unsafe fn ctor_Isolate_ptr_ref_396c(
         this: *mut Self,
         __a: allocator<TestResolver>,
-        __args: *mut Isolate,
+        __args: *mut crate::src::execution::isolate::Isolate,
         __args_3: *mut CompilationState,
-        __args_4: *mut string,
+        __args_4: *mut basic_string<i8>,
         __args_5: *mut Handle<WasmModuleObject>,
     ) {
         *(this as *mut __shared_weak_count) = __shared_weak_count::new(0);
@@ -8901,7 +8899,7 @@ impl shared_ptr<RE, *const RE> {
     }
 }
 
-impl shared_ptr<i32, *mut i32> {
+impl shared_ptr<i32> {
     #[inline]
     pub unsafe fn new_i32_0(__p: *mut i32) -> Self {
         let mut hold = unique_ptr_i32::new_165(__p);
@@ -8924,7 +8922,7 @@ impl shared_ptr<i32, *mut i32> {
     }
 }
 
-impl shared_ptr<ExpectationBase, *mut ExpectationBase> {
+impl shared_ptr<ExpectationBase> {
     #[inline]
     pub unsafe fn __Cr_new_TypedExpectation_fn_0_TypedExpectation_fn_ptr_300_ea49a(
         __p: *mut internal_TypedExpectation_fn_0a38c,
@@ -10140,12 +10138,7 @@ impl shared_ptr_State {
     }
 }
 
-impl
-    shared_ptr<
-        ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
-        *mut ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
-    >
-{
+impl shared_ptr<ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State> {
     #[inline]
     pub unsafe fn __Cr_new_State_0_State_ptr_300_141df(
         __p: *mut ReturnAction_Local_SharedArrayBuffer_Impl_MaybeLocal_SharedArrayBuffer_State,
@@ -10172,7 +10165,7 @@ impl
     }
 }
 
-impl shared_ptr<ReturnAction_Maybe_u32_Impl_Maybe_u32_State, *mut ReturnAction_Maybe_u32_Impl_Maybe_u32_State> {
+impl shared_ptr<ReturnAction_Maybe_u32_Impl_Maybe_u32_State> {
     #[inline]
     pub unsafe fn __Cr_new_State_0_State_ptr_300_448b4(__p: *mut ReturnAction_Maybe_u32_Impl_Maybe_u32_State) -> Self {
         let mut hold = __Cr_unique_ptr_State_f982e::new_165(__p);
@@ -10195,7 +10188,7 @@ impl shared_ptr<ReturnAction_Maybe_u32_Impl_Maybe_u32_State, *mut ReturnAction_M
     }
 }
 
-impl shared_ptr_Maybe_u32 {
+impl shared_ptr<Maybe<u32>> {
     #[inline]
     pub unsafe fn new_Maybe_u32_0(__p: *mut Maybe<u32>) -> Self {
         let mut hold = unique_ptr_Maybe_u32::new_165(__p);
@@ -10218,7 +10211,7 @@ impl shared_ptr_Maybe_u32 {
     }
 }
 
-impl shared_ptr<TaskRunner, *mut TaskRunner> {
+impl shared_ptr<TaskRunner> {
     #[inline]
     pub unsafe fn __Cr_new_MockTaskRunner_0_MockTaskRunner_ptr_300_03eb2(__p: *mut MockTaskRunner) -> Self {
         let mut hold = __Cr_unique_ptr_MockTaskRunner_a8bc9::new_165(__p);
@@ -10240,7 +10233,7 @@ impl shared_ptr<TaskRunner, *mut TaskRunner> {
     }
 }
 
-impl shared_ptr<Reduction, *mut Reduction> {
+impl shared_ptr<Reduction> {
     #[inline]
     pub unsafe fn new_Reduction_0(__p: *mut Reduction) -> Self {
         let mut hold = unique_ptr_Reduction::new_165(__p);
@@ -10263,7 +10256,7 @@ impl shared_ptr<Reduction, *mut Reduction> {
     }
 }
 
-impl shared_ptr<WasmModule, *mut WasmModule> {
+impl shared_ptr<WasmModule> {
     #[inline]
     pub unsafe fn new_WasmModule_0(__p: *mut WasmModule) -> Self {
         let mut hold = unique_ptr_WasmModule::new_165(__p);
@@ -10286,9 +10279,9 @@ impl shared_ptr<WasmModule, *mut WasmModule> {
     }
 }
 
-impl shared_ptr<Platform, *mut Platform> {
+impl shared_ptr<Platform> {
     #[inline]
-    pub unsafe fn new_TestPlatform_0(__r: shared_ptr<TestPlatform, *mut TestPlatform>) -> Self {
+    pub unsafe fn new_TestPlatform_0(__r: shared_ptr<TestPlatform>) -> Self {
         let this =
             Self { __ptr_: &raw mut (*__r.__ptr_).base.base, __cntrl_: __r.__cntrl_, _of: std::marker::PhantomData };
         if !this.__cntrl_.is_null() {
@@ -10323,7 +10316,7 @@ impl shared_ptr<flat_hash_map_string_f9bb, *const flat_hash_map_string_f9bb> {
     }
 }
 
-impl shared_ptr<CompilationResultResolver, *mut CompilationResultResolver> {
+impl shared_ptr<CompilationResultResolver> {
     #[inline]
     pub unsafe fn new_e258(__r: *mut unique_ptr_MockCompilationResolver) -> Self {
         let mut this = Self {
@@ -10355,10 +10348,7 @@ impl shared_ptr<CompilationResultResolver, *mut CompilationResultResolver> {
 pub unsafe fn __allocate_shared_impl_de22(
     __alloc: allocator<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>,
     __args: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-) -> shared_ptr<
-    DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-    *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-> {
+) -> shared_ptr<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda> {
     rt::local!(guard, __allocation_guard_2592);
     __allocation_guard_2592::__Cr_ctor_T_usize_52_dbd29::<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>(
         guard, __alloc, 1,
@@ -10366,35 +10356,22 @@ pub unsafe fn __allocate_shared_impl_de22(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_c90dc(__allocation_guard_2592::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_2592::__release_ptr(guard);
-    shared_ptr::<
-        DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-        *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda, 8>,
-    >(
-        __shared_ptr_emplace::<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda, 8>::__get_elem(
-            control_block,
-        ),
-        control_block,
-    )
+    <shared_ptr<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda, 8>>(__shared_ptr_emplace::<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda, 8>::__get_elem(control_block), control_block)
 }
 
-pub unsafe fn __allocate_shared_impl_8651(__alloc: allocator<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, __args: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>{
+pub unsafe fn __allocate_shared_impl_8651(__alloc: allocator<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, __args: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>{
     rt::local!(guard, __allocation_guard_36f1);
     __allocation_guard_36f1::__Cr_ctor_T_usize_52_dbd29::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_c2af6(__allocation_guard_36f1::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_36f1::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_0b24(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-    *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293> {
     rt::local!(guard, __allocation_guard_f5bb);
     __allocation_guard_f5bb::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
@@ -10402,16 +10379,13 @@ pub unsafe fn __allocate_shared_impl_0b24(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_a5acc(__allocation_guard_f5bb::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_f5bb::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_efad(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-    *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298> {
     rt::local!(guard, __allocation_guard_60c0);
     __allocation_guard_60c0::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
@@ -10419,7 +10393,7 @@ pub unsafe fn __allocate_shared_impl_efad(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_5dc50(__allocation_guard_60c0::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_60c0::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_ad4c(
@@ -10427,10 +10401,7 @@ pub unsafe fn __allocate_shared_impl_ad4c(
         ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
     >,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda> {
     rt::local!(guard, __allocation_guard_9742);
     __allocation_guard_9742::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
@@ -10443,30 +10414,13 @@ pub unsafe fn __allocate_shared_impl_ad4c(
         __allocation_guard_9742::__get(guard), __alloc, __args
     );
     let control_block = __allocation_guard_9742::__release_ptr(guard);
-    shared_ptr::<
-        ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-        *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<
-            ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-            1,
-        >,
-    >(
-        __shared_ptr_emplace::<
-            ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-            1,
-        >::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda, 1>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_422d(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> {
     rt::local!(guard, __allocation_guard_6162);
     __allocation_guard_6162::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
@@ -10474,16 +10428,13 @@ pub unsafe fn __allocate_shared_impl_422d(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, 1>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_02fbf(__allocation_guard_6162::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_6162::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, 1>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335, 1>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_148d(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343> {
     rt::local!(guard, __allocation_guard_67ea);
     __allocation_guard_67ea::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
@@ -10491,16 +10442,13 @@ pub unsafe fn __allocate_shared_impl_148d(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_5c201(__allocation_guard_67ea::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_67ea::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_b16a(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349> {
     rt::local!(guard, __allocation_guard_5ef5);
     __allocation_guard_5ef5::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
@@ -10508,16 +10456,13 @@ pub unsafe fn __allocate_shared_impl_b16a(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_2d7b9(__allocation_guard_5ef5::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_5ef5::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_6977(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-    *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> {
     rt::local!(guard, __allocation_guard_7103);
     __allocation_guard_7103::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
@@ -10525,16 +10470,13 @@ pub unsafe fn __allocate_shared_impl_6977(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, 1>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_fd812(__allocation_guard_7103::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_7103::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, 1>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367, 1>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_94ae(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392> {
     rt::local!(guard, __allocation_guard_e588);
     __allocation_guard_e588::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
@@ -10542,16 +10484,13 @@ pub unsafe fn __allocate_shared_impl_94ae(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392, 1>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_88556(__allocation_guard_e588::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_e588::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392, *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392, 1>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392, 1>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392, 1>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_6d61(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400> {
     rt::local!(guard, __allocation_guard_8f5b);
     __allocation_guard_8f5b::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
@@ -10559,16 +10498,13 @@ pub unsafe fn __allocate_shared_impl_6d61(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_0b1e9(__allocation_guard_8f5b::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_8f5b::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400, *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_bf21(
     __alloc: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406> {
     rt::local!(guard, __Cr___allocation_guard_3a6e_13a6e);
     __Cr___allocation_guard_3a6e_13a6e::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
@@ -10576,16 +10512,13 @@ pub unsafe fn __allocate_shared_impl_bf21(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406, 8>::__Cr_ctor_Lambda_allocator_Lambda_Lambda_ref_136_22c95(__Cr___allocation_guard_3a6e_13a6e::__get(guard), __alloc, __args);
     let control_block = __Cr___allocation_guard_3a6e_13a6e::__release_ptr(guard);
-    shared_ptr::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406, *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_93ba(
     __alloc: allocator<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439>,
     __args: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-) -> shared_ptr<
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-    *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439> {
     rt::local!(guard, __allocation_guard_1390);
     __allocation_guard_1390::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
@@ -10598,30 +10531,13 @@ pub unsafe fn __allocate_shared_impl_93ba(
         __allocation_guard_1390::__get(guard), __alloc, __args
     );
     let control_block = __allocation_guard_1390::__release_ptr(guard);
-    shared_ptr::<
-        ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-        *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<
-            ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-            8,
-        >,
-    >(
-        __shared_ptr_emplace::<
-            ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-            8,
-        >::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_10c2(
     __alloc: allocator<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445>,
     __args: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-) -> shared_ptr<
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-    *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445> {
     rt::local!(guard, __Cr___allocation_guard_ca2b_eca2b);
     __Cr___allocation_guard_ca2b_eca2b::__Cr_ctor_T_usize_52_dbd29::<
         ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
@@ -10636,42 +10552,29 @@ pub unsafe fn __allocate_shared_impl_10c2(
         __args,
     );
     let control_block = __Cr___allocation_guard_ca2b_eca2b::__release_ptr(guard);
-    shared_ptr::<
-        ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-        *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<
-            ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-            8,
-        >,
-    >(
-        __shared_ptr_emplace::<
-            ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-            8,
-        >::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445, 8>>(__shared_ptr_emplace::<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_45a3(
     __alloc: allocator<TestPlatform>,
     __args: *mut unique_ptr_DelegatingTracingController,
-) -> shared_ptr<TestPlatform, *mut TestPlatform> {
+) -> shared_ptr<TestPlatform> {
     rt::local!(guard, __allocation_guard_f11e);
     __allocation_guard_f11e::__Cr_ctor_T_usize_52_dbd29::<TestPlatform>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<TestPlatform, 24>::ctor_04ed(__allocation_guard_f11e::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_f11e::__release_ptr(guard);
-    shared_ptr::<TestPlatform, *mut TestPlatform>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<TestPlatform, 24>,
-    >(__shared_ptr_emplace::<TestPlatform, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<TestPlatform>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<TestPlatform, 24>>(
+        __shared_ptr_emplace::<TestPlatform, 24>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_b5b5(
     __alloc: allocator<tuple_bool_bool>,
     __args: bool,
     __args_3: bool,
-) -> shared_ptr<tuple_bool_bool, *mut tuple_bool_bool> {
+) -> shared_ptr<tuple_bool_bool> {
     rt::local!(guard, __allocation_guard_dc65);
     __allocation_guard_dc65::__Cr_ctor_T_usize_52_dbd29::<tuple_bool_bool>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -10682,7 +10585,7 @@ pub unsafe fn __allocate_shared_impl_b5b5(
         __args_3,
     );
     let control_block = __allocation_guard_dc65::__release_ptr(guard);
-    shared_ptr::<tuple_bool_bool, *mut tuple_bool_bool>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<tuple_bool_bool>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<tuple_bool_bool, 2>,
     >(__shared_ptr_emplace::<tuple_bool_bool, 2>::__get_elem(control_block), control_block)
 }
@@ -10691,7 +10594,7 @@ pub unsafe fn __allocate_shared_impl_2eb1(
     __alloc: allocator<tuple_i32_TestCaseData>,
     __args: i32,
     __args_3: *const TestCaseData,
-) -> shared_ptr<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData> {
+) -> shared_ptr<tuple_i32_TestCaseData> {
     rt::local!(guard, __allocation_guard_5a9d);
     __allocation_guard_5a9d::__Cr_ctor_T_usize_52_dbd29::<tuple_i32_TestCaseData>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -10702,7 +10605,7 @@ pub unsafe fn __allocate_shared_impl_2eb1(
         __args_3,
     );
     let control_block = __allocation_guard_5a9d::__release_ptr(guard);
-    shared_ptr::<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<tuple_i32_TestCaseData>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<tuple_i32_TestCaseData, 32>,
     >(__shared_ptr_emplace::<tuple_i32_TestCaseData, 32>::__get_elem(control_block), control_block)
 }
@@ -10711,52 +10614,55 @@ pub unsafe fn __allocate_shared_impl_a0c4(
     __alloc: allocator<tuple_d5eb>,
     __args: MachineRepresentation,
     __args_3: tuple_016c,
-) -> shared_ptr<tuple_d5eb, *mut tuple_d5eb> {
+) -> shared_ptr<tuple_d5eb> {
     rt::local!(guard, __allocation_guard_2ebe);
     __allocation_guard_2ebe::__Cr_ctor_T_usize_52_dbd29::<tuple_d5eb>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<tuple_d5eb, 3>::ctor_61a4(__allocation_guard_2ebe::__get(guard), __alloc, __args, __args_3);
     let control_block = __allocation_guard_2ebe::__release_ptr(guard);
-    shared_ptr::<tuple_d5eb, *mut tuple_d5eb>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<tuple_d5eb, 3>,
-    >(__shared_ptr_emplace::<tuple_d5eb, 3>::__get_elem(control_block), control_block)
+    <shared_ptr<tuple_d5eb>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<tuple_d5eb, 3>>(
+        __shared_ptr_emplace::<tuple_d5eb, 3>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_03a4(
     __alloc: allocator<tuple_ce01>,
     __args: MachineRepresentation,
     __args_3: MachineType,
-) -> shared_ptr<tuple_ce01, *mut tuple_ce01> {
+) -> shared_ptr<tuple_ce01> {
     rt::local!(guard, __allocation_guard_721c);
     __allocation_guard_721c::__Cr_ctor_T_usize_52_dbd29::<tuple_ce01>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<tuple_ce01, 3>::ctor_c26a(__allocation_guard_721c::__get(guard), __alloc, __args, __args_3);
     let control_block = __allocation_guard_721c::__release_ptr(guard);
-    shared_ptr::<tuple_ce01, *mut tuple_ce01>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<tuple_ce01, 3>,
-    >(__shared_ptr_emplace::<tuple_ce01, 3>::__get_elem(control_block), control_block)
+    <shared_ptr<tuple_ce01>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<tuple_ce01, 3>>(
+        __shared_ptr_emplace::<tuple_ce01, 3>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_57eb(
     __alloc: allocator<tuple_016c>,
     __args: MachineRepresentation,
     __args_3: WriteBarrierKind,
-) -> shared_ptr<tuple_016c, *mut tuple_016c> {
+) -> shared_ptr<tuple_016c> {
     rt::local!(guard, __allocation_guard_bddf);
     __allocation_guard_bddf::__Cr_ctor_T_usize_52_dbd29::<tuple_016c>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<tuple_016c, 2>::ctor_247e(__allocation_guard_bddf::__get(guard), __alloc, __args, __args_3);
     let control_block = __allocation_guard_bddf::__release_ptr(guard);
-    shared_ptr::<tuple_016c, *mut tuple_016c>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<tuple_016c, 2>,
-    >(__shared_ptr_emplace::<tuple_016c, 2>::__get_elem(control_block), control_block)
+    <shared_ptr<tuple_016c>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<tuple_016c, 2>>(
+        __shared_ptr_emplace::<tuple_016c, 2>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_c43d(
     __alloc: allocator<tuple_ParameterType_i32>,
     __args: ParameterType,
     __args_3: i32,
-) -> shared_ptr<tuple_ParameterType_i32, *mut tuple_ParameterType_i32> {
+) -> shared_ptr<tuple_ParameterType_i32> {
     rt::local!(guard, __allocation_guard_ad58);
     __allocation_guard_ad58::__Cr_ctor_T_usize_52_dbd29::<tuple_ParameterType_i32>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -10767,7 +10673,7 @@ pub unsafe fn __allocate_shared_impl_c43d(
         __args_3,
     );
     let control_block = __allocation_guard_ad58::__release_ptr(guard);
-    shared_ptr::<tuple_ParameterType_i32, *mut tuple_ParameterType_i32>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<tuple_ParameterType_i32>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<tuple_ParameterType_i32, 8>,
     >(__shared_ptr_emplace::<tuple_ParameterType_i32, 8>::__get_elem(control_block), control_block)
 }
@@ -10777,7 +10683,7 @@ pub unsafe fn __allocate_shared_impl_8e55(
     __args: ValueType,
     __args_3: bool,
     __args_4: StrongAlias<SharedFlagTag, bool>,
-) -> shared_ptr<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag> {
+) -> shared_ptr<tuple_ValueType_bool_SharedFlag> {
     rt::local!(guard, __allocation_guard_83c1);
     __allocation_guard_83c1::__Cr_ctor_T_usize_52_dbd29::<tuple_ValueType_bool_SharedFlag>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -10789,14 +10695,16 @@ pub unsafe fn __allocate_shared_impl_8e55(
         __args_4,
     );
     let control_block = __allocation_guard_83c1::__release_ptr(guard);
-    shared_ptr::<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<tuple_ValueType_bool_SharedFlag, 8>>(__shared_ptr_emplace::<tuple_ValueType_bool_SharedFlag, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<tuple_ValueType_bool_SharedFlag>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<tuple_ValueType_bool_SharedFlag, 8>,
+    >(__shared_ptr_emplace::<tuple_ValueType_bool_SharedFlag, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_209b(
     __alloc: allocator<tuple_ValueType_SharedFlag>,
     __args: ValueType,
     __args_3: StrongAlias<SharedFlagTag, bool>,
-) -> shared_ptr<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag> {
+) -> shared_ptr<tuple_ValueType_SharedFlag> {
     rt::local!(guard, __allocation_guard_629d);
     __allocation_guard_629d::__Cr_ctor_T_usize_52_dbd29::<tuple_ValueType_SharedFlag>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -10807,23 +10715,29 @@ pub unsafe fn __allocate_shared_impl_209b(
         __args_3,
     );
     let control_block = __allocation_guard_629d::__release_ptr(guard);
-    shared_ptr::<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<tuple_ValueType_SharedFlag, 8>>(__shared_ptr_emplace::<tuple_ValueType_SharedFlag, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<tuple_ValueType_SharedFlag>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<tuple_ValueType_SharedFlag, 8>,
+    >(__shared_ptr_emplace::<tuple_ValueType_SharedFlag, 8>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_4443(
-    __alloc: allocator<testing_OnceAction_fn_b5201>,
-    __args: *mut testing_OnceAction_fn_b5201,
-) -> shared_ptr<testing_OnceAction_fn_b5201, *mut testing_OnceAction_fn_b5201> {
+    __alloc: __Cr_allocator_OnceAction_fn_12dd2,
+    __args: *mut OnceAction<__Cr_function_8eaa9<*mut Isolate>>,
+) -> __Cr_shared_ptr_OnceAction_fn_b79a1 {
     rt::local!(guard, __allocation_guard_3fd7);
-    __allocation_guard_3fd7::__Cr_ctor_T_usize_52_dbd29::<testing_OnceAction_fn_b5201>(guard, __alloc, 1);
+    __allocation_guard_3fd7::__Cr_ctor_T_usize_52_dbd29::<OnceAction<__Cr_function_8eaa9<*mut Isolate>>>(
+        guard, __alloc, 1,
+    );
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<testing_OnceAction_fn_b5201, 32>::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_cdef8(__allocation_guard_3fd7::__get(guard), __alloc, __args);
+    __shared_ptr_emplace_OnceAction_fn_61c0::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_cdef8(__allocation_guard_3fd7::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_3fd7::__release_ptr(guard);
-    shared_ptr::<testing_OnceAction_fn_b5201, *mut testing_OnceAction_fn_b5201>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<testing_OnceAction_fn_b5201, 32>>(__shared_ptr_emplace::<testing_OnceAction_fn_b5201, 32>::__get_elem(control_block), control_block)
+    __Cr_shared_ptr_OnceAction_fn_b79a1::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace_OnceAction_fn_61c0,
+    >(__shared_ptr_emplace_OnceAction_fn_61c0::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_991e(
-    __alloc: allocator<OnceAction<__Cr_function_7c2b3<usize>>>,
+    __alloc: __Cr_allocator_OnceAction_fn_01d1c,
     __args: *mut OnceAction<__Cr_function_7c2b3<usize>>,
 ) -> __Cr_shared_ptr_OnceAction_fn_f22f2 {
     rt::local!(guard, __allocation_guard_5775);
@@ -10839,13 +10753,13 @@ pub unsafe fn __allocate_shared_impl_991e(
 pub unsafe fn __allocate_shared_impl_026c(
     __alloc: allocator<OnceAction<__Cr_function_fn_ccfbc>>,
     __args: *mut OnceAction<__Cr_function_fn_ccfbc>,
-) -> __Cr_shared_ptr_OnceAction_fn_89df8 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_ccfbc>> {
     rt::local!(guard, __allocation_guard_f3a7);
     __allocation_guard_f3a7::__Cr_ctor_T_usize_52_dbd29::<OnceAction<__Cr_function_fn_ccfbc>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_OnceAction_fn_6654::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_adaa8(__allocation_guard_f3a7::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_f3a7::__release_ptr(guard);
-    __Cr_shared_ptr_OnceAction_fn_89df8::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<OnceAction<__Cr_function_fn_ccfbc>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace_OnceAction_fn_6654,
     >(__shared_ptr_emplace_OnceAction_fn_6654::__get_elem(control_block), control_block)
 }
@@ -10853,13 +10767,13 @@ pub unsafe fn __allocate_shared_impl_026c(
 pub unsafe fn __allocate_shared_impl_d402(
     __alloc: allocator<OnceAction<__Cr_function_fn_1027a>>,
     __args: *mut OnceAction<__Cr_function_fn_1027a>,
-) -> __Cr_shared_ptr_OnceAction_fn_fc157 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_1027a>> {
     rt::local!(guard, __allocation_guard_a0ea);
     __allocation_guard_a0ea::__Cr_ctor_T_usize_52_dbd29::<OnceAction<__Cr_function_fn_1027a>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_OnceAction_fn_e0c9::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_fd5e0(__allocation_guard_a0ea::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_a0ea::__release_ptr(guard);
-    __Cr_shared_ptr_OnceAction_fn_fc157::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<OnceAction<__Cr_function_fn_1027a>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace_OnceAction_fn_e0c9,
     >(__shared_ptr_emplace_OnceAction_fn_e0c9::__get_elem(control_block), control_block)
 }
@@ -10867,7 +10781,7 @@ pub unsafe fn __allocate_shared_impl_d402(
 pub unsafe fn __allocate_shared_impl_379d(
     __alloc: allocator<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>>,
     __args: OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
-) -> shared_ptr_027c {
+) -> shared_ptr<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>> {
     rt::local!(guard, __allocation_guard_c509);
     __allocation_guard_c509::__Cr_ctor_T_usize_52_dbd29::<
         OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
@@ -10875,22 +10789,19 @@ pub unsafe fn __allocate_shared_impl_379d(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_88de::ctor_bda1(__allocation_guard_c509::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_c509::__release_ptr(guard);
-    shared_ptr_027c::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace_88de>(
-        __shared_ptr_emplace_88de::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace_88de>(__shared_ptr_emplace_88de::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_0d1e(
     __alloc: allocator<OnceAction<__Cr_function_fn_96194>>,
     __args: *mut OnceAction<__Cr_function_fn_96194>,
-) -> __Cr_shared_ptr_OnceAction_fn_a7ddf {
+) -> shared_ptr<OnceAction<__Cr_function_fn_96194>> {
     rt::local!(guard, __allocation_guard_5fde);
     __allocation_guard_5fde::__Cr_ctor_T_usize_52_dbd29::<OnceAction<__Cr_function_fn_96194>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_OnceAction_fn_1cdc::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_8c6a4(__allocation_guard_5fde::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_5fde::__release_ptr(guard);
-    __Cr_shared_ptr_OnceAction_fn_a7ddf::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<OnceAction<__Cr_function_fn_96194>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace_OnceAction_fn_1cdc,
     >(__shared_ptr_emplace_OnceAction_fn_1cdc::__get_elem(control_block), control_block)
 }
@@ -10898,36 +10809,36 @@ pub unsafe fn __allocate_shared_impl_0d1e(
 pub unsafe fn __allocate_shared_impl_3cea(
     __alloc: allocator<OnceAction<__Cr_function_fn_3eedd>>,
     __args: *mut OnceAction<__Cr_function_fn_3eedd>,
-) -> __Cr_shared_ptr_OnceAction_fn_02670 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_3eedd>> {
     rt::local!(guard, __allocation_guard_8683);
     __allocation_guard_8683::__Cr_ctor_T_usize_52_dbd29::<OnceAction<__Cr_function_fn_3eedd>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_OnceAction_fn_c866::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_22077(__allocation_guard_8683::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_8683::__release_ptr(guard);
-    __Cr_shared_ptr_OnceAction_fn_02670::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<OnceAction<__Cr_function_fn_3eedd>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace_OnceAction_fn_c866,
     >(__shared_ptr_emplace_OnceAction_fn_c866::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_9308(
-    __alloc: allocator<testing_OnceAction_fn_a9deb>,
-    __args: *mut testing_OnceAction_fn_a9deb,
-) -> shared_ptr<testing_OnceAction_fn_a9deb, *mut testing_OnceAction_fn_a9deb> {
+    __alloc: allocator<OnceAction_fn>,
+    __args: *mut OnceAction_fn,
+) -> shared_ptr<OnceAction_fn> {
     rt::local!(guard, __allocation_guard_1e33);
-    __allocation_guard_1e33::__Cr_ctor_T_usize_52_dbd29::<testing_OnceAction_fn_a9deb>(guard, __alloc, 1);
+    __allocation_guard_1e33::__Cr_ctor_T_usize_52_dbd29::<OnceAction_fn>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
-    __shared_ptr_emplace::<testing_OnceAction_fn_a9deb, 32>::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_845ab(__allocation_guard_1e33::__get(guard), __alloc, __args);
+    __shared_ptr_emplace::<OnceAction_fn, 32>::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_845ab(__allocation_guard_1e33::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_1e33::__release_ptr(guard);
-    shared_ptr::<testing_OnceAction_fn_a9deb, *mut testing_OnceAction_fn_a9deb>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<testing_OnceAction_fn_a9deb, 32>>(__shared_ptr_emplace::<testing_OnceAction_fn_a9deb, 32>::__get_elem(control_block), control_block)
+    <shared_ptr<OnceAction_fn>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<OnceAction_fn, 32>>(
+        __shared_ptr_emplace::<OnceAction_fn, 32>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_6a00(
     __alloc: allocator<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>,
     __args: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-) -> shared_ptr<
-    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-> {
+) -> shared_ptr<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction> {
     rt::local!(guard, __allocation_guard_5102);
     __allocation_guard_5102::__Cr_ctor_T_usize_52_dbd29::<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>(
         guard, __alloc, 1,
@@ -10939,27 +10850,19 @@ pub unsafe fn __allocate_shared_impl_6a00(
         __args,
     );
     let control_block = __allocation_guard_5102::__release_ptr(guard);
-    shared_ptr::<
-        OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-        *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, 16>,
-    >(
-        __shared_ptr_emplace::<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, 16>::__get_elem(control_block),
-        control_block,
-    )
+    <shared_ptr<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, 16>>(__shared_ptr_emplace::<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction, 16>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_557b(
     __alloc: allocator<OnceAction<__Cr_function_fn_d0930>>,
     __args: *mut OnceAction<__Cr_function_fn_d0930>,
-) -> __Cr_shared_ptr_OnceAction_fn_5608c {
+) -> shared_ptr<OnceAction<__Cr_function_fn_d0930>> {
     rt::local!(guard, __allocation_guard_1b70);
     __allocation_guard_1b70::__Cr_ctor_T_usize_52_dbd29::<OnceAction<__Cr_function_fn_d0930>>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace_OnceAction_fn_1e17::__Cr_ctor_OnceAction_fn_allocator_OnceAction_fn_OnceAction_fn_ref_136_aac10(__allocation_guard_1b70::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_1b70::__release_ptr(guard);
-    __Cr_shared_ptr_OnceAction_fn_5608c::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<OnceAction<__Cr_function_fn_d0930>>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace_OnceAction_fn_1e17,
     >(__shared_ptr_emplace_OnceAction_fn_1e17::__get_elem(control_block), control_block)
 }
@@ -10983,9 +10886,7 @@ pub unsafe fn __allocate_shared_impl_b6cf(
     )
 }
 
-pub unsafe fn __allocate_shared_impl_125b(
-    __alloc: allocator<DeleteNative>,
-) -> shared_ptr<DeleteNative, *mut DeleteNative> {
+pub unsafe fn __allocate_shared_impl_125b(__alloc: allocator<DeleteNative>) -> shared_ptr<DeleteNative> {
     rt::local!(guard, __allocation_guard_ddb3);
     __allocation_guard_ddb3::__Cr_ctor_T_usize_52_dbd29::<DeleteNative>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -10994,15 +10895,16 @@ pub unsafe fn __allocate_shared_impl_125b(
         __alloc,
     );
     let control_block = __allocation_guard_ddb3::__release_ptr(guard);
-    shared_ptr::<DeleteNative, *mut DeleteNative>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DeleteNative, 1>,
-    >(__shared_ptr_emplace::<DeleteNative, 1>::__get_elem(control_block), control_block)
+    <shared_ptr<DeleteNative>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DeleteNative, 1>>(
+        __shared_ptr_emplace::<DeleteNative, 1>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_aa4b(
     __alloc: allocator<MockPlatform_MockForegroundTaskRunner>,
     __args: *mut MockPlatform,
-) -> shared_ptr<MockPlatform_MockForegroundTaskRunner, *mut MockPlatform_MockForegroundTaskRunner> {
+) -> shared_ptr<MockPlatform_MockForegroundTaskRunner> {
     rt::local!(guard, __allocation_guard_f984);
     __allocation_guard_f984::__Cr_ctor_T_usize_52_dbd29::<MockPlatform_MockForegroundTaskRunner>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11012,15 +10914,14 @@ pub unsafe fn __allocate_shared_impl_aa4b(
         __args,
     );
     let control_block = __allocation_guard_f984::__release_ptr(guard);
-    shared_ptr::<MockPlatform_MockForegroundTaskRunner, *mut MockPlatform_MockForegroundTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<MockPlatform_MockForegroundTaskRunner, 16>>(__shared_ptr_emplace::<MockPlatform_MockForegroundTaskRunner, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<MockPlatform_MockForegroundTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<MockPlatform_MockForegroundTaskRunner, 16>,
+    >(__shared_ptr_emplace::<MockPlatform_MockForegroundTaskRunner, 16>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_637b(
     __alloc: allocator<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner>,
-) -> shared_ptr<
-    crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
-    *mut crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
-> {
+) -> shared_ptr<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner> {
     rt::local!(guard, __allocation_guard_6f6c);
     __allocation_guard_6f6c::__Cr_ctor_T_usize_52_dbd29::<
         crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
@@ -11028,43 +10929,41 @@ pub unsafe fn __allocate_shared_impl_637b(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner, 24>::__Cr_ctor_allocator_MockTaskRunner_136_544ac(__allocation_guard_6f6c::__get(guard), __alloc);
     let control_block = __allocation_guard_6f6c::__release_ptr(guard);
-    shared_ptr::<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner, *mut crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner, 24>>(__shared_ptr_emplace::<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner, 24>::__get_elem(control_block), control_block)
+    <shared_ptr<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner, 24>>(__shared_ptr_emplace::<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner, 24>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_05fb(
     __alloc: allocator<DeleteCounter>,
     __args: *mut i32,
-) -> shared_ptr<DeleteCounter, *mut DeleteCounter> {
+) -> shared_ptr<DeleteCounter> {
     rt::local!(guard, __allocation_guard_9072);
     __allocation_guard_9072::__Cr_ctor_T_usize_52_dbd29::<DeleteCounter>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<DeleteCounter, 8>::ctor_i32_ptr(__allocation_guard_9072::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_9072::__release_ptr(guard);
-    shared_ptr::<DeleteCounter, *mut DeleteCounter>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<DeleteCounter, 8>,
-    >(__shared_ptr_emplace::<DeleteCounter, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<DeleteCounter>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<DeleteCounter, 8>>(
+        __shared_ptr_emplace::<DeleteCounter, 8>::__get_elem(control_block),
+        control_block,
+    )
 }
 
 pub unsafe fn __allocate_shared_impl_f968(
     __alloc: allocator<WithSharedManagedTag>,
     __args: i32,
-) -> shared_ptr<WithSharedManagedTag, *mut WithSharedManagedTag> {
+) -> shared_ptr<WithSharedManagedTag> {
     rt::local!(guard, __allocation_guard_007f);
     __allocation_guard_007f::__Cr_ctor_T_usize_52_dbd29::<WithSharedManagedTag>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<WithSharedManagedTag, 4>::ctor_i32(__allocation_guard_007f::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_007f::__release_ptr(guard);
-    shared_ptr::<WithSharedManagedTag, *mut WithSharedManagedTag>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<WithSharedManagedTag>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<WithSharedManagedTag, 4>,
     >(__shared_ptr_emplace::<WithSharedManagedTag, 4>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_d16f(
     __alloc: allocator<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner>,
-) -> shared_ptr<
-    crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-    *mut crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-> {
+) -> shared_ptr<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner> {
     rt::local!(guard, __allocation_guard_7354);
     __allocation_guard_7354::__Cr_ctor_T_usize_52_dbd29::<
         crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
@@ -11072,26 +10971,16 @@ pub unsafe fn __allocate_shared_impl_d16f(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner, 24>::__Cr_ctor_allocator_MockTaskRunner_136_2b529(__allocation_guard_7354::__get(guard), __alloc);
     let control_block = __allocation_guard_7354::__release_ptr(guard);
-    shared_ptr::<
-        crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-        *mut crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner, 24>,
-    >(
-        __shared_ptr_emplace::<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner, 24>::__get_elem(
-            control_block,
-        ),
-        control_block,
-    )
+    <shared_ptr<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner, 24>>(__shared_ptr_emplace::<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner, 24>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_56f5(
     __alloc: allocator<CompileResolver>,
     __args: *mut CompilationStatus,
-    __args_3: *mut string,
-    __args_4: *mut Isolate,
+    __args_3: *mut basic_string<i8>,
+    __args_4: *mut crate::src::execution::isolate::Isolate,
     __args_5: *mut CppGCManaged_Ptr<NativeModule>,
-) -> shared_ptr<CompileResolver, *mut CompileResolver> {
+) -> shared_ptr<CompileResolver> {
     rt::local!(guard, __allocation_guard_a1df);
     __allocation_guard_a1df::__Cr_ctor_T_usize_52_dbd29::<CompileResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11104,14 +10993,14 @@ pub unsafe fn __allocate_shared_impl_56f5(
         __args_5,
     );
     let control_block = __allocation_guard_a1df::__release_ptr(guard);
-    shared_ptr::<CompileResolver, *mut CompileResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<CompileResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<CompileResolver, 40>,
     >(__shared_ptr_emplace::<CompileResolver, 40>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_9922(
     __alloc: allocator<MockPlatform_MockTaskRunner>,
-) -> shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner> {
+) -> shared_ptr<MockPlatform_MockTaskRunner> {
     rt::local!(guard, __allocation_guard_c7dc);
     __allocation_guard_c7dc::__Cr_ctor_T_usize_52_dbd29::<MockPlatform_MockTaskRunner>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11120,15 +11009,14 @@ pub unsafe fn __allocate_shared_impl_9922(
         __alloc,
     );
     let control_block = __allocation_guard_c7dc::__release_ptr(guard);
-    shared_ptr::<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<MockPlatform_MockTaskRunner, 136>>(__shared_ptr_emplace::<MockPlatform_MockTaskRunner, 136>::__get_elem(control_block), control_block)
+    <shared_ptr<MockPlatform_MockTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<MockPlatform_MockTaskRunner, 136>,
+    >(__shared_ptr_emplace::<MockPlatform_MockTaskRunner, 136>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_4321(
     __alloc: allocator<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner>,
-) -> shared_ptr<
-    crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
-    *mut crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
-> {
+) -> shared_ptr<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner> {
     rt::local!(guard, __allocation_guard_78d4);
     __allocation_guard_78d4::__Cr_ctor_T_usize_52_dbd29::<
         crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
@@ -11136,16 +11024,13 @@ pub unsafe fn __allocate_shared_impl_4321(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, 64>::__Cr_ctor_allocator_MockTaskRunner_136_e54f9(__allocation_guard_78d4::__get(guard), __alloc);
     let control_block = __allocation_guard_78d4::__release_ptr(guard);
-    shared_ptr::<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, *mut crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, 64>>(__shared_ptr_emplace::<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, 64>::__get_elem(control_block), control_block)
+    <shared_ptr<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, 64>>(__shared_ptr_emplace::<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner, 64>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_68e8(
     __alloc: allocator<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver>,
     __args: *mut atomic_i32,
-) -> shared_ptr<
-    crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-    *mut crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-> {
+) -> shared_ptr<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver> {
     rt::local!(guard, __allocation_guard_bf4b);
     __allocation_guard_bf4b::__Cr_ctor_T_usize_52_dbd29::<
         crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
@@ -11153,26 +11038,16 @@ pub unsafe fn __allocate_shared_impl_68e8(
     let _guard = rt::guard(guard);
     __shared_ptr_emplace::<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver, 32>::ctor_atomic_i32_ptr(__allocation_guard_bf4b::__get(guard), __alloc, __args);
     let control_block = __allocation_guard_bf4b::__release_ptr(guard);
-    shared_ptr::<
-        crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-        *mut crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-    >::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver, 32>,
-    >(
-        __shared_ptr_emplace::<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver, 32>::__get_elem(
-            control_block,
-        ),
-        control_block,
-    )
+    <shared_ptr<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver, 32>>(__shared_ptr_emplace::<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver, 32>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_a792(
     __alloc: allocator<TestResolver>,
-    __args: *mut Isolate,
+    __args: *mut crate::src::execution::isolate::Isolate,
     __args_3: *mut CompilationState,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
     __args_5: *mut Handle<WasmModuleObject>,
-) -> shared_ptr<TestResolver, *mut TestResolver> {
+) -> shared_ptr<TestResolver> {
     rt::local!(guard, __allocation_guard_6f9e);
     __allocation_guard_6f9e::__Cr_ctor_T_usize_52_dbd29::<TestResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11185,14 +11060,13 @@ pub unsafe fn __allocate_shared_impl_a792(
         __args_5,
     );
     let control_block = __allocation_guard_6f9e::__release_ptr(guard);
-    shared_ptr::<TestResolver, *mut TestResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<TestResolver, 40>,
-    >(__shared_ptr_emplace::<TestResolver, 40>::__get_elem(control_block), control_block)
+    <shared_ptr<TestResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<TestResolver, 40>>(
+        __shared_ptr_emplace::<TestResolver, 40>::__get_elem(control_block),
+        control_block,
+    )
 }
 
-pub unsafe fn __allocate_shared_impl_c0b8(
-    __alloc: allocator<EmptyResolver>,
-) -> shared_ptr<EmptyResolver, *mut EmptyResolver> {
+pub unsafe fn __allocate_shared_impl_c0b8(__alloc: allocator<EmptyResolver>) -> shared_ptr<EmptyResolver> {
     rt::local!(guard, __allocation_guard_7fe7);
     __allocation_guard_7fe7::__Cr_ctor_T_usize_52_dbd29::<EmptyResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11201,14 +11075,13 @@ pub unsafe fn __allocate_shared_impl_c0b8(
         __alloc,
     );
     let control_block = __allocation_guard_7fe7::__release_ptr(guard);
-    shared_ptr::<EmptyResolver, *mut EmptyResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<
-        __shared_ptr_emplace<EmptyResolver, 8>,
-    >(__shared_ptr_emplace::<EmptyResolver, 8>::__get_elem(control_block), control_block)
+    <shared_ptr<EmptyResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<EmptyResolver, 8>>(
+        __shared_ptr_emplace::<EmptyResolver, 8>::__get_elem(control_block),
+        control_block,
+    )
 }
 
-pub unsafe fn __allocate_shared_impl_7cc3(
-    __alloc: allocator<MetricsRecorder>,
-) -> shared_ptr<MetricsRecorder, *mut MetricsRecorder> {
+pub unsafe fn __allocate_shared_impl_7cc3(__alloc: allocator<MetricsRecorder>) -> shared_ptr<MetricsRecorder> {
     rt::local!(guard, __allocation_guard_a792);
     __allocation_guard_a792::__Cr_ctor_T_usize_52_dbd29::<MetricsRecorder>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11217,14 +11090,14 @@ pub unsafe fn __allocate_shared_impl_7cc3(
         __alloc,
     );
     let control_block = __allocation_guard_a792::__release_ptr(guard);
-    shared_ptr::<MetricsRecorder, *mut MetricsRecorder>::__Cr___create_with_control_block_T_T_590_d1c05::<
+    <shared_ptr<MetricsRecorder>>::__Cr___create_with_control_block_T_T_590_d1c05::<
         __shared_ptr_emplace<MetricsRecorder, 80>,
     >(__shared_ptr_emplace::<MetricsRecorder, 80>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __allocate_shared_impl_4c10(
     __alloc: allocator<WasmCompileHelper_TestResolver>,
-) -> shared_ptr<WasmCompileHelper_TestResolver, *mut WasmCompileHelper_TestResolver> {
+) -> shared_ptr<WasmCompileHelper_TestResolver> {
     rt::local!(guard, __allocation_guard_11cd);
     __allocation_guard_11cd::__Cr_ctor_T_usize_52_dbd29::<WasmCompileHelper_TestResolver>(guard, __alloc, 1);
     let _guard = rt::guard(guard);
@@ -11233,147 +11106,110 @@ pub unsafe fn __allocate_shared_impl_4c10(
         __alloc,
     );
     let control_block = __allocation_guard_11cd::__release_ptr(guard);
-    shared_ptr::<WasmCompileHelper_TestResolver, *mut WasmCompileHelper_TestResolver>::__Cr___create_with_control_block_T_T_590_d1c05::<__shared_ptr_emplace<WasmCompileHelper_TestResolver, 16>>(__shared_ptr_emplace::<WasmCompileHelper_TestResolver, 16>::__get_elem(control_block), control_block)
+    <shared_ptr<WasmCompileHelper_TestResolver>>::__Cr___create_with_control_block_T_T_590_d1c05::<
+        __shared_ptr_emplace<WasmCompileHelper_TestResolver, 16>,
+    >(__shared_ptr_emplace::<WasmCompileHelper_TestResolver, 16>::__get_elem(control_block), control_block)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_20378(
     __a: allocator<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>,
     __args: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-) -> shared_ptr<
-    DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-    *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-> {
+) -> shared_ptr<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda> {
     __allocate_shared_impl_de22(__a, __args)
 }
 
-pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_a00e6(__a: allocator<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, __args: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>{
+pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_a00e6(__a: allocator<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>, __args: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>{
     __allocate_shared_impl_8651(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_2164c(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-    *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293> {
     __allocate_shared_impl_0b24(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_65be4(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-    *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298> {
     __allocate_shared_impl_efad(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_ce95e(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda> {
     __allocate_shared_impl_ad4c(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_e122f(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> {
     __allocate_shared_impl_422d(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_87955(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343> {
     __allocate_shared_impl_148d(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_3fde8(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349> {
     __allocate_shared_impl_b16a(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_1d3a3(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-    *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> {
     __allocate_shared_impl_6977(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_59adf(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392> {
     __allocate_shared_impl_94ae(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_721a3(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400> {
     __allocate_shared_impl_6d61(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_7c91a(
     __a: allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406>,
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406> {
     __allocate_shared_impl_bf21(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_c3456(
     __a: allocator<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439>,
     __args: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-) -> shared_ptr<
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-    *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439> {
     __allocate_shared_impl_93ba(__a, __args)
 }
 
 pub unsafe fn __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_38912(
     __a: allocator<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445>,
     __args: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-) -> shared_ptr<
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-    *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445> {
     __allocate_shared_impl_10c2(__a, __args)
 }
 
 pub unsafe fn allocate_shared_TestPlatform_93e6(
     __a: allocator<TestPlatform>,
     __args: *mut unique_ptr_DelegatingTracingController,
-) -> shared_ptr<TestPlatform, *mut TestPlatform> {
+) -> shared_ptr<TestPlatform> {
     __allocate_shared_impl_45a3(__a, __args)
 }
 
@@ -11381,7 +11217,7 @@ pub unsafe fn allocate_shared_tuple_bool_bool_c288(
     __a: allocator<tuple_bool_bool>,
     __args: bool,
     __args_3: bool,
-) -> shared_ptr<tuple_bool_bool, *mut tuple_bool_bool> {
+) -> shared_ptr<tuple_bool_bool> {
     __allocate_shared_impl_b5b5(__a, __args, __args_3)
 }
 
@@ -11389,7 +11225,7 @@ pub unsafe fn allocate_shared_dadd(
     __a: allocator<tuple_i32_TestCaseData>,
     __args: i32,
     __args_3: *const TestCaseData,
-) -> shared_ptr<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData> {
+) -> shared_ptr<tuple_i32_TestCaseData> {
     __allocate_shared_impl_2eb1(__a, __args, __args_3)
 }
 
@@ -11397,7 +11233,7 @@ pub unsafe fn allocate_shared_b111(
     __a: allocator<tuple_d5eb>,
     __args: MachineRepresentation,
     __args_3: tuple_016c,
-) -> shared_ptr<tuple_d5eb, *mut tuple_d5eb> {
+) -> shared_ptr<tuple_d5eb> {
     __allocate_shared_impl_a0c4(__a, __args, __args_3)
 }
 
@@ -11405,7 +11241,7 @@ pub unsafe fn allocate_shared_65d6(
     __a: allocator<tuple_ce01>,
     __args: MachineRepresentation,
     __args_3: MachineType,
-) -> shared_ptr<tuple_ce01, *mut tuple_ce01> {
+) -> shared_ptr<tuple_ce01> {
     __allocate_shared_impl_03a4(__a, __args, __args_3)
 }
 
@@ -11413,7 +11249,7 @@ pub unsafe fn allocate_shared_128c(
     __a: allocator<tuple_016c>,
     __args: MachineRepresentation,
     __args_3: WriteBarrierKind,
-) -> shared_ptr<tuple_016c, *mut tuple_016c> {
+) -> shared_ptr<tuple_016c> {
     __allocate_shared_impl_57eb(__a, __args, __args_3)
 }
 
@@ -11421,7 +11257,7 @@ pub unsafe fn allocate_shared_e2d1(
     __a: allocator<tuple_ParameterType_i32>,
     __args: ParameterType,
     __args_3: i32,
-) -> shared_ptr<tuple_ParameterType_i32, *mut tuple_ParameterType_i32> {
+) -> shared_ptr<tuple_ParameterType_i32> {
     __allocate_shared_impl_c43d(__a, __args, __args_3)
 }
 
@@ -11430,7 +11266,7 @@ pub unsafe fn allocate_shared_532f(
     __args: ValueType,
     __args_3: bool,
     __args_4: StrongAlias<SharedFlagTag, bool>,
-) -> shared_ptr<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag> {
+) -> shared_ptr<tuple_ValueType_bool_SharedFlag> {
     __allocate_shared_impl_8e55(__a, __args, __args_3, __args_4)
 }
 
@@ -11438,19 +11274,19 @@ pub unsafe fn allocate_shared_c9af(
     __a: allocator<tuple_ValueType_SharedFlag>,
     __args: ValueType,
     __args_3: StrongAlias<SharedFlagTag, bool>,
-) -> shared_ptr<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag> {
+) -> shared_ptr<tuple_ValueType_SharedFlag> {
     __allocate_shared_impl_209b(__a, __args, __args_3)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_7e5a(
-    __a: allocator<testing_OnceAction_fn_b5201>,
-    __args: *mut testing_OnceAction_fn_b5201,
-) -> shared_ptr<testing_OnceAction_fn_b5201, *mut testing_OnceAction_fn_b5201> {
+    __a: __Cr_allocator_OnceAction_fn_12dd2,
+    __args: *mut OnceAction<__Cr_function_8eaa9<*mut Isolate>>,
+) -> __Cr_shared_ptr_OnceAction_fn_b79a1 {
     __allocate_shared_impl_4443(__a, __args)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_8604(
-    __a: allocator<OnceAction<__Cr_function_7c2b3<usize>>>,
+    __a: __Cr_allocator_OnceAction_fn_01d1c,
     __args: *mut OnceAction<__Cr_function_7c2b3<usize>>,
 ) -> __Cr_shared_ptr_OnceAction_fn_f22f2 {
     __allocate_shared_impl_991e(__a, __args)
@@ -11459,59 +11295,56 @@ pub unsafe fn allocate_shared_OnceAction_fn_8604(
 pub unsafe fn allocate_shared_OnceAction_fn_9616(
     __a: allocator<OnceAction<__Cr_function_fn_ccfbc>>,
     __args: *mut OnceAction<__Cr_function_fn_ccfbc>,
-) -> __Cr_shared_ptr_OnceAction_fn_89df8 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_ccfbc>> {
     __allocate_shared_impl_026c(__a, __args)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_d057(
     __a: allocator<OnceAction<__Cr_function_fn_1027a>>,
     __args: *mut OnceAction<__Cr_function_fn_1027a>,
-) -> __Cr_shared_ptr_OnceAction_fn_fc157 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_1027a>> {
     __allocate_shared_impl_d402(__a, __args)
 }
 
 pub unsafe fn allocate_shared_0a97(
     __a: allocator<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>>,
     __args: OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
-) -> shared_ptr_027c {
+) -> shared_ptr<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>> {
     __allocate_shared_impl_379d(__a, __args)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_4db1(
     __a: allocator<OnceAction<__Cr_function_fn_96194>>,
     __args: *mut OnceAction<__Cr_function_fn_96194>,
-) -> __Cr_shared_ptr_OnceAction_fn_a7ddf {
+) -> shared_ptr<OnceAction<__Cr_function_fn_96194>> {
     __allocate_shared_impl_0d1e(__a, __args)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_2d80(
     __a: allocator<OnceAction<__Cr_function_fn_3eedd>>,
     __args: *mut OnceAction<__Cr_function_fn_3eedd>,
-) -> __Cr_shared_ptr_OnceAction_fn_02670 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_3eedd>> {
     __allocate_shared_impl_3cea(__a, __args)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_e9e0(
-    __a: allocator<testing_OnceAction_fn_a9deb>,
-    __args: *mut testing_OnceAction_fn_a9deb,
-) -> shared_ptr<testing_OnceAction_fn_a9deb, *mut testing_OnceAction_fn_a9deb> {
+    __a: allocator<OnceAction_fn>,
+    __args: *mut OnceAction_fn,
+) -> shared_ptr<OnceAction_fn> {
     __allocate_shared_impl_9308(__a, __args)
 }
 
 pub unsafe fn allocate_shared_17da(
     __a: allocator<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>,
     __args: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-) -> shared_ptr<
-    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-> {
+) -> shared_ptr<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction> {
     __allocate_shared_impl_6a00(__a, __args)
 }
 
 pub unsafe fn allocate_shared_OnceAction_fn_2470(
     __a: allocator<OnceAction<__Cr_function_fn_d0930>>,
     __args: *mut OnceAction<__Cr_function_fn_d0930>,
-) -> __Cr_shared_ptr_OnceAction_fn_5608c {
+) -> shared_ptr<OnceAction<__Cr_function_fn_d0930>> {
     __allocate_shared_impl_557b(__a, __args)
 }
 
@@ -11522,136 +11355,112 @@ pub unsafe fn allocate_shared_OnceImpl_usize_5ada(
     __allocate_shared_impl_b6cf(__a, __args)
 }
 
-pub unsafe fn allocate_shared_DeleteNative_fb0c(
-    __a: allocator<DeleteNative>,
-) -> shared_ptr<DeleteNative, *mut DeleteNative> {
+pub unsafe fn allocate_shared_DeleteNative_fb0c(__a: allocator<DeleteNative>) -> shared_ptr<DeleteNative> {
     __allocate_shared_impl_125b(__a)
 }
 
 pub unsafe fn allocate_shared_a87c(
     __a: allocator<MockPlatform_MockForegroundTaskRunner>,
     __args: *mut MockPlatform,
-) -> shared_ptr<MockPlatform_MockForegroundTaskRunner, *mut MockPlatform_MockForegroundTaskRunner> {
+) -> shared_ptr<MockPlatform_MockForegroundTaskRunner> {
     __allocate_shared_impl_aa4b(__a, __args)
 }
 
 pub unsafe fn allocate_shared_MockTaskRunner_d34b(
     __a: allocator<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner>,
-) -> shared_ptr<
-    crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
-    *mut crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
-> {
+) -> shared_ptr<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner> {
     __allocate_shared_impl_637b(__a)
 }
 
 pub unsafe fn allocate_shared_DeleteCounter_2c95(
     __a: allocator<DeleteCounter>,
     __args: *mut i32,
-) -> shared_ptr<DeleteCounter, *mut DeleteCounter> {
+) -> shared_ptr<DeleteCounter> {
     __allocate_shared_impl_05fb(__a, __args)
 }
 
 pub unsafe fn allocate_shared_7157(
     __a: allocator<WithSharedManagedTag>,
     __args: i32,
-) -> shared_ptr<WithSharedManagedTag, *mut WithSharedManagedTag> {
+) -> shared_ptr<WithSharedManagedTag> {
     __allocate_shared_impl_f968(__a, __args)
 }
 
 pub unsafe fn allocate_shared_MockTaskRunner_6849(
     __a: allocator<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner>,
-) -> shared_ptr<
-    crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-    *mut crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-> {
+) -> shared_ptr<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner> {
     __allocate_shared_impl_d16f(__a)
 }
 
 pub unsafe fn allocate_shared_CompileResolver_1fd3(
     __a: allocator<CompileResolver>,
     __args: *mut CompilationStatus,
-    __args_3: *mut string,
-    __args_4: *mut Isolate,
+    __args_3: *mut basic_string<i8>,
+    __args_4: *mut crate::src::execution::isolate::Isolate,
     __args_5: *mut CppGCManaged_Ptr<NativeModule>,
-) -> shared_ptr<CompileResolver, *mut CompileResolver> {
+) -> shared_ptr<CompileResolver> {
     __allocate_shared_impl_56f5(__a, __args, __args_3, __args_4, __args_5)
 }
 
 pub unsafe fn allocate_shared_MockTaskRunner_221a(
     __a: allocator<MockPlatform_MockTaskRunner>,
-) -> shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner> {
+) -> shared_ptr<MockPlatform_MockTaskRunner> {
     __allocate_shared_impl_9922(__a)
 }
 
 pub unsafe fn allocate_shared_MockTaskRunner_8209(
     __a: allocator<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner>,
-) -> shared_ptr<
-    crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
-    *mut crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
-> {
+) -> shared_ptr<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner> {
     __allocate_shared_impl_4321(__a)
 }
 
 pub unsafe fn allocate_shared_TestResolver_a795(
     __a: allocator<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver>,
     __args: *mut atomic_i32,
-) -> shared_ptr<
-    crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-    *mut crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-> {
+) -> shared_ptr<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver> {
     __allocate_shared_impl_68e8(__a, __args)
 }
 
 pub unsafe fn allocate_shared_TestResolver_d474(
     __a: allocator<TestResolver>,
-    __args: *mut Isolate,
+    __args: *mut crate::src::execution::isolate::Isolate,
     __args_3: *mut CompilationState,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
     __args_5: *mut Handle<WasmModuleObject>,
-) -> shared_ptr<TestResolver, *mut TestResolver> {
+) -> shared_ptr<TestResolver> {
     __allocate_shared_impl_a792(__a, __args, __args_3, __args_4, __args_5)
 }
 
-pub unsafe fn allocate_shared_EmptyResolver_efc5(
-    __a: allocator<EmptyResolver>,
-) -> shared_ptr<EmptyResolver, *mut EmptyResolver> {
+pub unsafe fn allocate_shared_EmptyResolver_efc5(__a: allocator<EmptyResolver>) -> shared_ptr<EmptyResolver> {
     __allocate_shared_impl_c0b8(__a)
 }
 
-pub unsafe fn allocate_shared_MetricsRecorder_d7cf(
-    __a: allocator<MetricsRecorder>,
-) -> shared_ptr<MetricsRecorder, *mut MetricsRecorder> {
+pub unsafe fn allocate_shared_MetricsRecorder_d7cf(__a: allocator<MetricsRecorder>) -> shared_ptr<MetricsRecorder> {
     __allocate_shared_impl_7cc3(__a)
 }
 
 pub unsafe fn allocate_shared_TestResolver_dd45(
     __a: allocator<WasmCompileHelper_TestResolver>,
-) -> shared_ptr<WasmCompileHelper_TestResolver, *mut WasmCompileHelper_TestResolver> {
+) -> shared_ptr<WasmCompileHelper_TestResolver> {
     __allocate_shared_impl_4c10(__a)
 }
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f55b4(
     __args: *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-) -> shared_ptr<
-    DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-    *mut DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda,
-> {
+) -> shared_ptr<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_20378(
         rt::zeroed!(allocator<DefaultPlatformTest_PumpMessageLoopNested_Test_TestBody_Lambda>),
         __args,
     )
 }
 
-pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9(__args: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda, *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>{
+pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a37f9(__args: *mut ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda) -> shared_ptr<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>{
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_a00e6(rt::zeroed!(allocator<ValueSerializerTestWithSharedArrayBufferClone_SharedArrayBufferCloneErrorCanInvokeApiConstructor_Test_TestBody_Lambda>), __args)
 }
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-    *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_2164c(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3293>),
         __args,
@@ -11660,10 +11469,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_2294f(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-    *mut ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_65be4(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripSameObject_Test_TestBody_Lambda_3298>),
         __args,
@@ -11672,10 +11478,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f6e3c(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObjectWithoutCustomHostObject_Test_TestBody_Lambda> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_ce95e(
         rt::zeroed!(
             allocator<
@@ -11688,10 +11491,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_f4422(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_e122f(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3335>),
         __args,
@@ -11700,10 +11500,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_45cfc(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_87955(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3343>),
         __args,
@@ -11712,10 +11509,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_48b18(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_3fde8(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripHostJSObject_Test_TestBody_Lambda_3349>),
         __args,
@@ -11724,10 +11518,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_a8166(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-    *mut ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_1d3a3(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripJSErrorObject_Test_TestBody_Lambda_3367>),
         __args,
@@ -11736,10 +11527,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_e9cbb(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_5ae7f(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_59adf(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3392>),
         __args,
@@ -11748,10 +11536,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_5ae7f(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8d3f0(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_721a3(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3400>),
         __args,
@@ -11760,10 +11545,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8d3f0(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_9eec4(
     __args: *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-) -> shared_ptr<
-    ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-    *mut ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_7c91a(
         rt::zeroed!(allocator<ValueSerializerTestWithHostObject_RoundTripHostJSErrorObject_Test_TestBody_Lambda_3406>),
         __args,
@@ -11772,10 +11554,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_9eec4(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94(
     __args: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-) -> shared_ptr<
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-    *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_c3456(
         rt::zeroed!(
             allocator<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3439>
@@ -11786,10 +11565,7 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_11a94(
 
 pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8b61c(
     __args: *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-) -> shared_ptr<
-    ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-    *mut ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445,
-> {
+) -> shared_ptr<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445> {
     __Cr_allocate_shared_Lambda_allocator_Lambda_Lambda_0_allocator_Lambda_ref_Lambda_ref_677_38912(
         rt::zeroed!(
             allocator<ValueSerializerTestWithHostArrayBufferView_RoundTripUint8ArrayInput_Test_TestBody_Lambda_3445>
@@ -11800,49 +11576,31 @@ pub unsafe fn __Cr_make_shared_Lambda_Lambda_0_Lambda_ref_684_8b61c(
 
 pub unsafe fn make_shared_TestPlatform_8e3f(
     __args: *mut unique_ptr_DelegatingTracingController,
-) -> shared_ptr<TestPlatform, *mut TestPlatform> {
+) -> shared_ptr<TestPlatform> {
     allocate_shared_TestPlatform_93e6(rt::zeroed!(allocator<TestPlatform>), __args)
 }
 
-pub unsafe fn make_shared_tuple_bool_bool_3c83(
-    __args: bool,
-    __args_2: bool,
-) -> shared_ptr<tuple_bool_bool, *mut tuple_bool_bool> {
+pub unsafe fn make_shared_tuple_bool_bool_3c83(__args: bool, __args_2: bool) -> shared_ptr<tuple_bool_bool> {
     allocate_shared_tuple_bool_bool_c288(rt::zeroed!(allocator<tuple_bool_bool>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_b728(
-    __args: i32,
-    __args_2: *const TestCaseData,
-) -> shared_ptr<tuple_i32_TestCaseData, *mut tuple_i32_TestCaseData> {
+pub unsafe fn make_shared_b728(__args: i32, __args_2: *const TestCaseData) -> shared_ptr<tuple_i32_TestCaseData> {
     allocate_shared_dadd(rt::zeroed!(allocator<tuple_i32_TestCaseData>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_e200(
-    __args: MachineRepresentation,
-    __args_2: tuple_016c,
-) -> shared_ptr<tuple_d5eb, *mut tuple_d5eb> {
+pub unsafe fn make_shared_e200(__args: MachineRepresentation, __args_2: tuple_016c) -> shared_ptr<tuple_d5eb> {
     allocate_shared_b111(rt::zeroed!(allocator<tuple_d5eb>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_1a42(
-    __args: MachineRepresentation,
-    __args_2: MachineType,
-) -> shared_ptr<tuple_ce01, *mut tuple_ce01> {
+pub unsafe fn make_shared_1a42(__args: MachineRepresentation, __args_2: MachineType) -> shared_ptr<tuple_ce01> {
     allocate_shared_65d6(rt::zeroed!(allocator<tuple_ce01>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_1013(
-    __args: MachineRepresentation,
-    __args_2: WriteBarrierKind,
-) -> shared_ptr<tuple_016c, *mut tuple_016c> {
+pub unsafe fn make_shared_1013(__args: MachineRepresentation, __args_2: WriteBarrierKind) -> shared_ptr<tuple_016c> {
     allocate_shared_128c(rt::zeroed!(allocator<tuple_016c>), __args, __args_2)
 }
 
-pub unsafe fn make_shared_d826(
-    __args: ParameterType,
-    __args_2: i32,
-) -> shared_ptr<tuple_ParameterType_i32, *mut tuple_ParameterType_i32> {
+pub unsafe fn make_shared_d826(__args: ParameterType, __args_2: i32) -> shared_ptr<tuple_ParameterType_i32> {
     allocate_shared_e2d1(rt::zeroed!(allocator<tuple_ParameterType_i32>), __args, __args_2)
 }
 
@@ -11850,44 +11608,44 @@ pub unsafe fn make_shared_4538(
     __args: ValueType,
     __args_2: bool,
     __args_3: StrongAlias<SharedFlagTag, bool>,
-) -> shared_ptr<tuple_ValueType_bool_SharedFlag, *mut tuple_ValueType_bool_SharedFlag> {
+) -> shared_ptr<tuple_ValueType_bool_SharedFlag> {
     allocate_shared_532f(rt::zeroed!(allocator<tuple_ValueType_bool_SharedFlag>), __args, __args_2, __args_3)
 }
 
 pub unsafe fn make_shared_f24d(
     __args: ValueType,
     __args_2: StrongAlias<SharedFlagTag, bool>,
-) -> shared_ptr<tuple_ValueType_SharedFlag, *mut tuple_ValueType_SharedFlag> {
+) -> shared_ptr<tuple_ValueType_SharedFlag> {
     allocate_shared_c9af(rt::zeroed!(allocator<tuple_ValueType_SharedFlag>), __args, __args_2)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_946b0(
-    __args: *mut testing_OnceAction_fn_b5201,
-) -> shared_ptr<testing_OnceAction_fn_b5201, *mut testing_OnceAction_fn_b5201> {
-    allocate_shared_OnceAction_fn_7e5a(rt::zeroed!(allocator<testing_OnceAction_fn_b5201>), __args)
+    __args: *mut OnceAction<__Cr_function_8eaa9<*mut Isolate>>,
+) -> __Cr_shared_ptr_OnceAction_fn_b79a1 {
+    allocate_shared_OnceAction_fn_7e5a(rt::zeroed!(__Cr_allocator_OnceAction_fn_12dd2), __args)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_4b418(
     __args: *mut OnceAction<__Cr_function_7c2b3<usize>>,
 ) -> __Cr_shared_ptr_OnceAction_fn_f22f2 {
-    allocate_shared_OnceAction_fn_8604(rt::zeroed!(allocator<OnceAction<__Cr_function_7c2b3<usize>>>), __args)
+    allocate_shared_OnceAction_fn_8604(rt::zeroed!(__Cr_allocator_OnceAction_fn_01d1c), __args)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_44c25(
     __args: *mut OnceAction<__Cr_function_fn_ccfbc>,
-) -> __Cr_shared_ptr_OnceAction_fn_89df8 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_ccfbc>> {
     allocate_shared_OnceAction_fn_9616(rt::zeroed!(allocator<OnceAction<__Cr_function_fn_ccfbc>>), __args)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_45348(
     __args: *mut OnceAction<__Cr_function_fn_1027a>,
-) -> __Cr_shared_ptr_OnceAction_fn_fc157 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_1027a>> {
     allocate_shared_OnceAction_fn_d057(rt::zeroed!(allocator<OnceAction<__Cr_function_fn_1027a>>), __args)
 }
 
 pub unsafe fn make_shared_eb84(
     __args: OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>,
-) -> shared_ptr_027c {
+) -> shared_ptr<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>> {
     allocate_shared_0a97(
         rt::zeroed!(allocator<OnceAction_IgnoreIncomingArguments<ReturnAction_Maybe_u32_OnceImpl_Maybe_u32>>),
         __args,
@@ -11896,34 +11654,31 @@ pub unsafe fn make_shared_eb84(
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ef07c(
     __args: *mut OnceAction<__Cr_function_fn_96194>,
-) -> __Cr_shared_ptr_OnceAction_fn_a7ddf {
+) -> shared_ptr<OnceAction<__Cr_function_fn_96194>> {
     allocate_shared_OnceAction_fn_4db1(rt::zeroed!(allocator<OnceAction<__Cr_function_fn_96194>>), __args)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_a3b1e(
     __args: *mut OnceAction<__Cr_function_fn_3eedd>,
-) -> __Cr_shared_ptr_OnceAction_fn_02670 {
+) -> shared_ptr<OnceAction<__Cr_function_fn_3eedd>> {
     allocate_shared_OnceAction_fn_2d80(rt::zeroed!(allocator<OnceAction<__Cr_function_fn_3eedd>>), __args)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_ed03a(
-    __args: *mut testing_OnceAction_fn_a9deb,
-) -> shared_ptr<testing_OnceAction_fn_a9deb, *mut testing_OnceAction_fn_a9deb> {
-    allocate_shared_OnceAction_fn_e9e0(rt::zeroed!(allocator<testing_OnceAction_fn_a9deb>), __args)
+    __args: *mut OnceAction_fn,
+) -> shared_ptr<OnceAction_fn> {
+    allocate_shared_OnceAction_fn_e9e0(rt::zeroed!(allocator<OnceAction_fn>), __args)
 }
 
 pub unsafe fn make_shared_71e9(
     __args: OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-) -> shared_ptr<
-    OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-    *mut OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction,
-> {
+) -> shared_ptr<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction> {
     allocate_shared_17da(rt::zeroed!(allocator<OnceAction_fn_IgnoreIncomingArguments_OnceImpl_Reduction>), __args)
 }
 
 pub unsafe fn __Cr_make_shared_OnceAction_fn_OnceAction_fn_0_OnceAction_fn_ref_684_2be08(
     __args: *mut OnceAction<__Cr_function_fn_d0930>,
-) -> __Cr_shared_ptr_OnceAction_fn_5608c {
+) -> shared_ptr<OnceAction<__Cr_function_fn_d0930>> {
     allocate_shared_OnceAction_fn_2470(rt::zeroed!(allocator<OnceAction<__Cr_function_fn_d0930>>), __args)
 }
 
@@ -11933,39 +11688,31 @@ pub unsafe fn make_shared_OnceImpl_usize_OnceImpl_usize_0(
     allocate_shared_OnceImpl_usize_5ada(rt::zeroed!(allocator_OnceImpl_usize), __args)
 }
 
-pub unsafe fn make_shared_DeleteNative_0() -> shared_ptr<DeleteNative, *mut DeleteNative> {
+pub unsafe fn make_shared_DeleteNative_0() -> shared_ptr<DeleteNative> {
     allocate_shared_DeleteNative_fb0c(rt::zeroed!(allocator<DeleteNative>))
 }
 
-pub unsafe fn make_shared_1d71(
-    __args: *mut MockPlatform,
-) -> shared_ptr<MockPlatform_MockForegroundTaskRunner, *mut MockPlatform_MockForegroundTaskRunner> {
+pub unsafe fn make_shared_1d71(__args: *mut MockPlatform) -> shared_ptr<MockPlatform_MockForegroundTaskRunner> {
     allocate_shared_a87c(rt::zeroed!(allocator<MockPlatform_MockForegroundTaskRunner>), __args)
 }
 
-pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_eb3eb() -> shared_ptr<
-    crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
-    *mut crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner,
-> {
+pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_eb3eb()
+-> shared_ptr<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner> {
     allocate_shared_MockTaskRunner_d34b(rt::zeroed!(
         allocator<crate::test_::unittests::heap::memory_measurement_unittest::MockTaskRunner>
     ))
 }
 
-pub unsafe fn make_shared_DeleteCounter_i32_ptr_0(__args: *mut i32) -> shared_ptr<DeleteCounter, *mut DeleteCounter> {
+pub unsafe fn make_shared_DeleteCounter_i32_ptr_0(__args: *mut i32) -> shared_ptr<DeleteCounter> {
     allocate_shared_DeleteCounter_2c95(rt::zeroed!(allocator<DeleteCounter>), __args)
 }
 
-pub unsafe fn make_shared_WithSharedManagedTag_i32_0(
-    __args: i32,
-) -> shared_ptr<WithSharedManagedTag, *mut WithSharedManagedTag> {
+pub unsafe fn make_shared_WithSharedManagedTag_i32_0(__args: i32) -> shared_ptr<WithSharedManagedTag> {
     allocate_shared_7157(rt::zeroed!(allocator<WithSharedManagedTag>), __args)
 }
 
-pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_d0799() -> shared_ptr<
-    crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-    *mut crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner,
-> {
+pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_d0799()
+-> shared_ptr<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner> {
     allocate_shared_MockTaskRunner_6849(rt::zeroed!(
         allocator<crate::test_::unittests::heap::memory_reducer_unittest::MockTaskRunner>
     ))
@@ -11973,22 +11720,19 @@ pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_d0799() -> shared_ptr<
 
 pub unsafe fn make_shared_CompileResolver_d169(
     __args: *mut CompilationStatus,
-    __args_2: *mut string,
-    __args_3: *mut Isolate,
+    __args_2: *mut basic_string<i8>,
+    __args_3: *mut crate::src::execution::isolate::Isolate,
     __args_4: *mut CppGCManaged_Ptr<NativeModule>,
-) -> shared_ptr<CompileResolver, *mut CompileResolver> {
+) -> shared_ptr<CompileResolver> {
     allocate_shared_CompileResolver_1fd3(rt::zeroed!(allocator<CompileResolver>), __args, __args_2, __args_3, __args_4)
 }
 
-pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_faca2()
--> shared_ptr<MockPlatform_MockTaskRunner, *mut MockPlatform_MockTaskRunner> {
+pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_faca2() -> shared_ptr<MockPlatform_MockTaskRunner> {
     allocate_shared_MockTaskRunner_221a(rt::zeroed!(allocator<MockPlatform_MockTaskRunner>))
 }
 
-pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_9262b() -> shared_ptr<
-    crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
-    *mut crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner,
-> {
+pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_9262b()
+-> shared_ptr<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner> {
     allocate_shared_MockTaskRunner_8209(rt::zeroed!(
         allocator<crate::test_::unittests::wasm::wasm_metrics_unittest::MockPlatform_MockTaskRunner>
     ))
@@ -11996,10 +11740,7 @@ pub unsafe fn __Cr_make_shared_MockTaskRunner_0_684_9262b() -> shared_ptr<
 
 pub unsafe fn make_shared_TestResolver_atomic_i32_ptr_0(
     __args: *mut atomic_i32,
-) -> shared_ptr<
-    crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-    *mut crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver,
-> {
+) -> shared_ptr<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver> {
     allocate_shared_TestResolver_a795(
         rt::zeroed!(allocator<crate::test_::unittests::wasm::compilation_cache_unittest::TestResolver>),
         __args,
@@ -12007,23 +11748,22 @@ pub unsafe fn make_shared_TestResolver_atomic_i32_ptr_0(
 }
 
 pub unsafe fn make_shared_TestResolver_8dca(
-    __args: *mut Isolate,
+    __args: *mut crate::src::execution::isolate::Isolate,
     __args_2: *mut CompilationState,
-    __args_3: *mut string,
+    __args_3: *mut basic_string<i8>,
     __args_4: *mut Handle<WasmModuleObject>,
-) -> shared_ptr<TestResolver, *mut TestResolver> {
+) -> shared_ptr<TestResolver> {
     allocate_shared_TestResolver_d474(rt::zeroed!(allocator<TestResolver>), __args, __args_2, __args_3, __args_4)
 }
 
-pub unsafe fn make_shared_EmptyResolver_0() -> shared_ptr<EmptyResolver, *mut EmptyResolver> {
+pub unsafe fn make_shared_EmptyResolver_0() -> shared_ptr<EmptyResolver> {
     allocate_shared_EmptyResolver_efc5(rt::zeroed!(allocator<EmptyResolver>))
 }
 
-pub unsafe fn make_shared_MetricsRecorder_0() -> shared_ptr<MetricsRecorder, *mut MetricsRecorder> {
+pub unsafe fn make_shared_MetricsRecorder_0() -> shared_ptr<MetricsRecorder> {
     allocate_shared_MetricsRecorder_d7cf(rt::zeroed!(allocator<MetricsRecorder>))
 }
 
-pub unsafe fn make_shared_TestResolver_0()
--> shared_ptr<WasmCompileHelper_TestResolver, *mut WasmCompileHelper_TestResolver> {
+pub unsafe fn make_shared_TestResolver_0() -> shared_ptr<WasmCompileHelper_TestResolver> {
     allocate_shared_TestResolver_dd45(rt::zeroed!(allocator<WasmCompileHelper_TestResolver>))
 }

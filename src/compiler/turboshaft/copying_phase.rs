@@ -10,10 +10,10 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_31f13, reverse_iterator};
 use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_Variable_574c0, optional_00e0, optional_0d0b, optional_183a, optional_19b0,
-    optional_2183, optional_24a9, optional_252e, optional_2af2, optional_381f, optional_4202, optional_4703,
-    optional_5b5c, optional_77dc, optional_7ba1, optional_7c18, optional_88a9, optional_8909, optional_8ffe,
-    optional_985c, optional_b1c9, optional_bbc4, optional_d4e0, optional_d5d3, optional_e447,
+    __Cr_optional_15d95, optional_00e0, optional_0d0b, optional_183a, optional_19b0, optional_2183, optional_24a9,
+    optional_252e, optional_2af2, optional_381f, optional_4202, optional_4703, optional_5b5c, optional_77dc,
+    optional_7ba1, optional_7c18, optional_88a9, optional_8909, optional_8ffe, optional_985c, optional_b1c9,
+    optional_bbc4, optional_d4e0, optional_d5d3, optional_e447,
 };
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_const_Block_ptr_9e07};
 use crate::lib::__utility::exchange::__Cr_exchange_T_mutrtcvoid_ref_42_9923b;
@@ -21,7 +21,9 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::set::set_const_Block_ptr_0a45;
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::flags::Flags;
-use crate::src::base::iterator::{DerefPtrIterator, TupleIterator_1605, base_Reversed_T_104_58065, iterator_range};
+use crate::src::base::iterator::{
+    DerefPtrIterator, TupleIterator, base_Reversed_T_104_58065, iterator_range, iterator_range_4f37,
+};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::small_vector::{
     SmallVector_Case_16, SmallVector_OpIndex_16, SmallVector_OpIndex_32, SmallVector_OpIndex_64,
@@ -174,6 +176,7 @@ use crate::src::compiler::turboshaft::sidetable::{
     FixedBlockSidetable, FixedOpIndexSidetable, FixedSidetable, GrowingOpIndexSidetable,
 };
 use crate::src::compiler::turboshaft::simplified_optimization_reducer::SimplifiedOptimizationReducer;
+use crate::src::compiler::turboshaft::snapshot_table::Variable;
 use crate::src::compiler::turboshaft::stack_check_lowering_reducer::StackCheckLoweringReducer;
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::StoreStoreEliminationReducer;
 use crate::src::compiler::turboshaft::string_escape_analysis_reducer::StringEscapeAnalysisReducer_6c3f;
@@ -69251,7 +69254,7 @@ impl OutputGraphAssembler_825c_AssembleOutputGraphAssumeMap_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_fa3e::ReduceCheckMaps_OpIndex_OpIndex_9a4d(
@@ -71758,7 +71761,7 @@ impl OutputGraphAssembler_1d81_AssembleOutputGraphStringLocaleCompareIntl_Lambda
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_9b64::ReduceCheckMaps_OpIndex_OpIndex_127e(
@@ -74183,7 +74186,7 @@ impl OutputGraphAssembler_337e_AssembleOutputGraphToNumberOrNumeric_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<StackCheckLoweringReducer<GrowableStacksReducer_5e3e>>::ReduceCheckMaps_OpIndex_OpIndex_edf3(&raw mut (*(*this).a).base_GraphVisitor_0735.base.base.base.base.base, args, args_2, args_3, args_4, args_5, args_6)
@@ -76137,7 +76140,7 @@ impl OutputGraphAssembler_585c_AssembleOutputGraphSimd128LoadPairDeinterleave_La
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_768b::ReduceCheckMaps_OpIndex_OpIndex_8fdf(
@@ -78644,7 +78647,7 @@ impl OutputGraphAssembler_18b2_AssembleOutputGraphLoadStackPointer_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_4beb::ReduceCheckMaps_OpIndex_OpIndex_d02e(
@@ -81132,7 +81135,7 @@ impl OutputGraphAssembler_475f_AssembleOutputGraphShift_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_490a>::ReduceCheckMaps_OpIndex_OpIndex_cfe8(
@@ -83331,7 +83334,7 @@ impl OutputGraphAssembler_b187_AssembleOutputGraphWord64AddSub128Binop_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_22df>::ReduceCheckMaps_OpIndex_OpIndex_3737(
@@ -85526,7 +85529,7 @@ impl OutputGraphAssembler_6811_AssembleOutputGraphGlobalGet_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_60ea>::ReduceCheckMaps_OpIndex_OpIndex_3308(
@@ -87728,7 +87731,7 @@ impl OutputGraphAssembler_70b6_AssembleOutputGraphSimd256Extract128Lane_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_5969>::ReduceCheckMaps_OpIndex_OpIndex_8bd2(
@@ -89926,7 +89929,7 @@ impl OutputGraphAssembler_5593_AssembleOutputGraphSimd256Shift_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_3421::ReduceCheckMaps_OpIndex_OpIndex_07ed(
@@ -92382,7 +92385,7 @@ impl OutputGraphAssembler_4956_AssembleOutputGraphWasmTypeCast_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_d082>::ReduceCheckMaps_OpIndex_OpIndex_e2ce(
@@ -94666,7 +94669,7 @@ impl OutputGraphAssembler_add0_AssembleOutputGraphTruncateJSPrimitiveToWord32OrD
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_6aca>::ReduceCheckMaps_OpIndex_OpIndex_290b(
@@ -96876,7 +96879,7 @@ impl OutputGraphAssembler_23e2_AssembleOutputGraphObjectIsNumericValue_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_dc90>::ReduceCheckMaps_OpIndex_OpIndex_91fa(
@@ -99149,7 +99152,7 @@ impl OutputGraphAssembler_a5ba_AssembleOutputGraphComparison_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_6f0a>::ReduceCheckMaps_OpIndex_OpIndex_c4fc(
@@ -101355,7 +101358,7 @@ impl OutputGraphAssembler_7d52_AssembleOutputGraphEnsureWritableFastElements_Lam
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_eec5>::ReduceCheckMaps_OpIndex_OpIndex_f582(
@@ -103628,7 +103631,7 @@ impl OutputGraphAssembler_1e08_AssembleOutputGraphAnyConvertExtern_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_5545>::ReduceCheckMaps_OpIndex_OpIndex_979c(
@@ -105829,7 +105832,7 @@ impl OutputGraphAssembler_6e50_AssembleOutputGraphSetStackPointer_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_8925>::ReduceCheckMaps_OpIndex_OpIndex_7ddf(
@@ -108119,7 +108122,7 @@ impl OutputGraphAssembler_5fe1_AssembleOutputGraphArraySet_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_15e1::ReduceCheckMaps_OpIndex_OpIndex_48cb(
@@ -110583,7 +110586,7 @@ impl OutputGraphAssembler_060e_AssembleOutputGraphOverflowCheckedBinop_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<TypeInferenceReducer<EmitProjectionReducer_511d>>::ReduceCheckMaps_OpIndex_OpIndex_cd03(
@@ -112582,7 +112585,7 @@ impl OutputGraphAssembler_acb5_AssembleOutputGraphNull_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<ValueNumberingReducer_0d5c>::ReduceCheckMaps_OpIndex_OpIndex_870a(
@@ -114876,7 +114879,7 @@ impl OutputGraphAssembler_7960_AssembleOutputGraphBigIntUnary_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_5133::ReduceCheckMaps_OpIndex_OpIndex_8b5b(
@@ -117323,7 +117326,7 @@ impl OutputGraphAssembler_d915_AssembleOutputGraphRuntimeAbort_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_7a08::ReduceCheckMaps_OpIndex_OpIndex_e623(
@@ -119669,7 +119672,7 @@ impl OutputGraphAssembler_48fe_AssembleOutputGraphComment_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> V<None_> {
         MachineLoweringReducer_d739::turboshaft_ReduceCheckMaps_V_HeapObject_V_EagerFrameState_OptionalV_Map_Zo_1ca4d(
@@ -122214,7 +122217,7 @@ impl OutputGraphAssembler_0af4_AssembleOutputGraphWasmTypeAnnotation_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter::<EmitProjectionReducer_aeb9>::ReduceCheckMaps_OpIndex_OpIndex_0fef(
@@ -124518,7 +124521,7 @@ impl OutputGraphAssembler_ae7f_AssembleOutputGraphSimd128Unary_Lambda {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         UniformReducerAdapter_c9da::ReduceCheckMaps_OpIndex_OpIndex_f2f6(
@@ -126711,7 +126714,7 @@ pub struct GraphVisitor<Next> {
     /// {op_mapping}.
     pub blocks_needing_variables_: BitVector,
     /// Mapping from old OpIndex to Variables.
-    pub old_opindex_to_variables: FixedOpIndexSidetable<__Cr_optional_Variable_574c0>,
+    pub old_opindex_to_variables: FixedOpIndexSidetable<__Cr_optional_15d95<Variable>>,
     /// When the last operation of a Block is a Goto to a Block with a single
     /// predecessor, we always inline the destination into the current block. To
     /// avoid making this process recursive (which could lead to stack overflows),
@@ -126768,7 +126771,7 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
             Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_18f2::input_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(
                     this,
                 ))) as usize,
@@ -126895,12 +126898,12 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
             if predecessor_index == -1 {
                 result = VariableReducer::<AssertTypesReducer_be4f>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_18f2>(this)).base_GraphVisitor_02ab.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<AssertTypesReducer_be4f>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_18f2>(this)).base_GraphVisitor_02ab.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -126925,12 +126928,12 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
             if predecessor_index == -1 {
                 result = VariableReducer::<AssertTypesReducer_be4f>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_18f2>(this)).base_GraphVisitor_02ab.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<AssertTypesReducer_be4f>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_18f2>(this)).base_GraphVisitor_02ab.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -129750,7 +129753,7 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<AssertTypesReducer_be4f>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_18f2>(this)).base_GraphVisitor_02ab.base.base,
@@ -129760,14 +129763,14 @@ impl GraphVisitor<AssertTypesReducer_be4f> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<AssertTypesReducer_be4f>::turboshaft_SetVariable_Variable_OpIndex_fadb4(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_18f2>(this)).base_GraphVisitor_02ab.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -129864,7 +129867,7 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
             Assembler_GraphVisitor_a18e::phase_zone(Self::Asm::<Assembler_GraphVisitor_a18e>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_a18e::input_graph(Self::Asm::<Assembler_GraphVisitor_a18e>(
                     this,
                 ))) as usize,
@@ -129972,12 +129975,12 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
             if predecessor_index == -1 {
                 result = VariableReducer::<BlockInstrumentationReducer_813f>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this)).base_GraphVisitor_d150.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<BlockInstrumentationReducer_813f>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this)).base_GraphVisitor_d150.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -130002,12 +130005,12 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
             if predecessor_index == -1 {
                 result = VariableReducer::<BlockInstrumentationReducer_813f>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this)).base_GraphVisitor_d150.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<BlockInstrumentationReducer_813f>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this)).base_GraphVisitor_d150.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -132824,7 +132827,7 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<BlockInstrumentationReducer_813f>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this)).base_GraphVisitor_d150.base.base,
@@ -132834,14 +132837,14 @@ impl GraphVisitor<BlockInstrumentationReducer_813f> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<BlockInstrumentationReducer_813f>::turboshaft_SetVariable_Variable_OpIndex_84b5f(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_a18e>(this)).base_GraphVisitor_d150.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -132949,7 +132952,7 @@ impl GraphVisitor_0735 {
             Assembler_GraphVisitor_81c9::phase_zone(Self::Asm::<Assembler_GraphVisitor_81c9>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_81c9::input_graph(Self::Asm::<Assembler_GraphVisitor_81c9>(
                     this,
                 ))) as usize,
@@ -133060,12 +133063,12 @@ impl GraphVisitor_0735 {
             if predecessor_index == -1 {
                 result = VariableReducer_17bd::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_17bd::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -133090,12 +133093,12 @@ impl GraphVisitor_0735 {
             if predecessor_index == -1 {
                 result = VariableReducer_17bd::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_17bd::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -135194,7 +135197,7 @@ impl GraphVisitor_0735 {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer_17bd::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base,
@@ -135204,14 +135207,14 @@ impl GraphVisitor_0735 {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer_17bd::turboshaft_SetVariable_Variable_OpIndex_24cbd(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_81c9>(this)).base_GraphVisitor_0735.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -135327,7 +135330,7 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
             Assembler_GraphVisitor_83cf::phase_zone(Self::Asm::<Assembler_GraphVisitor_83cf>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_83cf::input_graph(Self::Asm::<Assembler_GraphVisitor_83cf>(
                     this,
                 ))) as usize,
@@ -135438,12 +135441,12 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
             if predecessor_index == -1 {
                 result = VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -135468,12 +135471,12 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
             if predecessor_index == -1 {
                 result = VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -137588,7 +137591,7 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
@@ -137598,14 +137601,14 @@ impl GraphVisitor<IfElseCascadeToSwitchReducer_84c6> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<IfElseCascadeToSwitchReducer_84c6>::turboshaft_SetVariable_Variable_OpIndex_ce2af(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_83cf>(this)).base_GraphVisitor_32bb.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -137702,7 +137705,7 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
             Assembler_GraphVisitor_ba3d::phase_zone(Self::Asm::<Assembler_GraphVisitor_ba3d>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_ba3d::input_graph(Self::Asm::<Assembler_GraphVisitor_ba3d>(
                     this,
                 ))) as usize,
@@ -137813,12 +137816,12 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LateEscapeAnalysisReducer_fa49>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<LateEscapeAnalysisReducer_fa49>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -137843,12 +137846,12 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LateEscapeAnalysisReducer_fa49>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<LateEscapeAnalysisReducer_fa49>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -139938,7 +139941,7 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<LateEscapeAnalysisReducer_fa49>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base,
@@ -139948,14 +139951,14 @@ impl GraphVisitor<LateEscapeAnalysisReducer_fa49> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<LateEscapeAnalysisReducer_fa49>::turboshaft_SetVariable_Variable_OpIndex_7b65d(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_ba3d>(this)).base_GraphVisitor_7b6f.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -140059,7 +140062,7 @@ impl GraphVisitor_98b2 {
             Assembler_GraphVisitor_0103::phase_zone(Self::Asm::<Assembler_GraphVisitor_0103>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_0103::input_graph(Self::Asm::<Assembler_GraphVisitor_0103>(
                     this,
                 ))) as usize,
@@ -140272,12 +140275,12 @@ impl GraphVisitor_98b2 {
             if predecessor_index == -1 {
                 result = VariableReducer_60fb::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_60fb::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -140302,12 +140305,12 @@ impl GraphVisitor_98b2 {
             if predecessor_index == -1 {
                 result = VariableReducer_60fb::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_60fb::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -142454,7 +142457,7 @@ impl GraphVisitor_98b2 {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer_60fb::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
@@ -142464,14 +142467,14 @@ impl GraphVisitor_98b2 {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer_60fb::turboshaft_SetVariable_Variable_OpIndex_108be(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_0103>(this)).base_GraphVisitor_98b2.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -142575,7 +142578,7 @@ impl GraphVisitor_7001 {
             Assembler_GraphVisitor_23d7::phase_zone(Self::Asm::<Assembler_GraphVisitor_23d7>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_23d7::input_graph(Self::Asm::<Assembler_GraphVisitor_23d7>(
                     this,
                 ))) as usize,
@@ -142686,12 +142689,12 @@ impl GraphVisitor_7001 {
             if predecessor_index == -1 {
                 result = VariableReducer_2da5::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_2da5::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -142716,12 +142719,12 @@ impl GraphVisitor_7001 {
             if predecessor_index == -1 {
                 result = VariableReducer_2da5::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_2da5::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -144878,7 +144881,7 @@ impl GraphVisitor_7001 {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer_2da5::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base,
@@ -144888,14 +144891,14 @@ impl GraphVisitor_7001 {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer_2da5::turboshaft_SetVariable_Variable_OpIndex_4f765(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_23d7>(this)).base_GraphVisitor_7001.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -144999,7 +145002,7 @@ impl GraphVisitor_0378 {
             Assembler_GraphVisitor_e513::phase_zone(Self::Asm::<Assembler_GraphVisitor_e513>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_e513::input_graph(Self::Asm::<Assembler_GraphVisitor_e513>(
                     this,
                 ))) as usize,
@@ -145107,12 +145110,12 @@ impl GraphVisitor_0378 {
             if predecessor_index == -1 {
                 result = VariableReducer_6376::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_6376::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -145137,12 +145140,12 @@ impl GraphVisitor_0378 {
             if predecessor_index == -1 {
                 result = VariableReducer_6376::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_6376::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -148151,7 +148154,7 @@ impl GraphVisitor_0378 {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer_6376::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base,
@@ -148161,14 +148164,14 @@ impl GraphVisitor_0378 {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer_6376::turboshaft_SetVariable_Variable_OpIndex_ff4cf(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_e513>(this)).base_GraphVisitor_0378.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -148265,7 +148268,7 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
             Assembler_GraphVisitor_8128::phase_zone(Self::Asm::<Assembler_GraphVisitor_8128>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_8128::input_graph(Self::Asm::<Assembler_GraphVisitor_8128>(
                     this,
                 ))) as usize,
@@ -148373,12 +148376,12 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopOptimizationReducer_e641>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_8128>(this)).base_GraphVisitor_1f8f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<LoopOptimizationReducer_e641>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_8128>(this)).base_GraphVisitor_1f8f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -148403,12 +148406,12 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopOptimizationReducer_e641>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_8128>(this)).base_GraphVisitor_1f8f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<LoopOptimizationReducer_e641>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_8128>(this)).base_GraphVisitor_1f8f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -150525,7 +150528,7 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<LoopOptimizationReducer_e641>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_8128>(this)).base_GraphVisitor_1f8f.base.base,
@@ -150535,14 +150538,14 @@ impl GraphVisitor<LoopOptimizationReducer_e641> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<LoopOptimizationReducer_e641>::turboshaft_SetVariable_Variable_OpIndex_918c9(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_8128>(this)).base_GraphVisitor_1f8f.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -150639,7 +150642,7 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
             Assembler_GraphVisitor_9720::phase_zone(Self::Asm::<Assembler_GraphVisitor_9720>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_9720::input_graph(Self::Asm::<Assembler_GraphVisitor_9720>(
                     this,
                 ))) as usize,
@@ -150747,12 +150750,12 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopPeelingReducer_c5ed>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<LoopPeelingReducer_c5ed>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -150777,12 +150780,12 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopPeelingReducer_c5ed>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<LoopPeelingReducer_c5ed>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -150925,10 +150928,16 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
             Assembler_GraphVisitor_9720::phase_zone(Self::Asm::<Assembler_GraphVisitor_9720>(this)),
         );
         let range_1 = zip_0729(sub_graph, &raw mut old_mappings);
-        let mut begin_1 = iterator_range::<TupleIterator_1605>::base_begin_const_1eae7(&raw const range_1);
-        let end_1 = iterator_range::<TupleIterator_1605>::base_end_const_5cd47(&raw const range_1);
-        while TupleIterator_1605::op_ne_b94a(&raw const begin_1, &raw const end_1) {
-            let mut parts = TupleIterator_1605::base_op_deref_const_c5fcb(&raw const begin_1);
+        let mut begin_1 = iterator_range_4f37::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range_4f37::base_end_const_5cd47(&raw const range_1);
+        while <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::op_ne_b94a(
+            &raw const begin_1,
+            &raw const end_1,
+        ) {
+            let mut parts =
+                <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_deref_const_c5fcb(
+                    &raw const begin_1,
+                );
             let input_block = get_0_Block_ptr_ref_Block_ptr_ref(&raw mut parts);
             let old_mapping = get_1_Block_ptr_ref_Block_ptr_ref(&raw mut parts);
             *old_mapping = *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
@@ -150948,7 +150957,9 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                 kind,
                 *input_block,
             );
-            TupleIterator_1605::base_op_inc_66cb5(&raw mut begin_1);
+            <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_inc_66cb5(
+                &raw mut begin_1,
+            );
         }
         // 2. Visit block in correct order (begin to end)
 
@@ -150990,17 +151001,25 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
         }
         // 3. Restore initial old->new mapping
         let range_3 = zip_0729(sub_graph, &raw mut old_mappings);
-        let mut begin_3 = iterator_range::<TupleIterator_1605>::base_begin_const_1eae7(&raw const range_3);
-        let end_3 = iterator_range::<TupleIterator_1605>::base_end_const_5cd47(&raw const range_3);
-        while TupleIterator_1605::op_ne_b94a(&raw const begin_3, &raw const end_3) {
-            let mut parts_2 = TupleIterator_1605::base_op_deref_const_c5fcb(&raw const begin_3);
+        let mut begin_3 = iterator_range_4f37::base_begin_const_1eae7(&raw const range_3);
+        let end_3 = iterator_range_4f37::base_end_const_5cd47(&raw const range_3);
+        while <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::op_ne_b94a(
+            &raw const begin_3,
+            &raw const end_3,
+        ) {
+            let mut parts_2 =
+                <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_deref_const_c5fcb(
+                    &raw const begin_3,
+                );
             let input_block = get_0_Block_ptr_ref_Block_ptr_ref(&raw mut parts_2);
             let old_mapping = get_1_Block_ptr_ref_Block_ptr_ref(&raw mut parts_2);
             *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).block_mapping_.base,
                 Block::index(*input_block),
             ) = *old_mapping;
-            TupleIterator_1605::base_op_inc_66cb5(&raw mut begin_3);
+            <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_inc_66cb5(
+                &raw mut begin_3,
+            );
         }
         start
     }
@@ -153016,7 +153035,7 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<LoopPeelingReducer_c5ed>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base,
@@ -153026,14 +153045,14 @@ impl GraphVisitor<LoopPeelingReducer_c5ed> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<LoopPeelingReducer_c5ed>::turboshaft_SetVariable_Variable_OpIndex_d22ca(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_9720>(this)).base_GraphVisitor_20bd.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -153130,7 +153149,7 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
             Assembler_GraphVisitor_0a00::phase_zone(Self::Asm::<Assembler_GraphVisitor_0a00>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_0a00::input_graph(Self::Asm::<Assembler_GraphVisitor_0a00>(
                     this,
                 ))) as usize,
@@ -153330,10 +153349,10 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
-                result = VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var), predecessor_index);
+                result = VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var), predecessor_index);
             }
         }
         result
@@ -153356,10 +153375,10 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
-                result = VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var), predecessor_index);
+                result = VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var), predecessor_index);
             }
         }
         result
@@ -155517,16 +155536,16 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(&raw mut var, VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::NewLoopInvariantVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, rep));
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(&raw mut var, VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::NewLoopInvariantVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, rep));
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
-            VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_SetVariable_Variable_OpIndex_4f637(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var), new_index);
+            VariableReducer::<LoopStackCheckElisionReducer<LateLoadEliminationReducer_9dc1>>::turboshaft_SetVariable_Variable_OpIndex_4f637(&raw mut (*Self::Asm::<Assembler_GraphVisitor_0a00>(this)).base_GraphVisitor_dc2a.base.base, *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var), new_index);
             return;
         }
         *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).op_mapping_, old_index) = new_index;
@@ -155621,7 +155640,7 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
             Assembler_GraphVisitor_5b86::phase_zone(Self::Asm::<Assembler_GraphVisitor_5b86>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_5b86::input_graph(Self::Asm::<Assembler_GraphVisitor_5b86>(
                     this,
                 ))) as usize,
@@ -155776,13 +155795,13 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result =
                     VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::GetPredecessorValue(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base,
-                        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                         predecessor_index,
                     );
             }
@@ -155807,13 +155826,13 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
             if predecessor_index == -1 {
                 result = VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result =
                     VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::GetPredecessorValue(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base,
-                        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                         predecessor_index,
                     );
             }
@@ -155955,10 +155974,16 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
             Assembler_GraphVisitor_5b86::phase_zone(Self::Asm::<Assembler_GraphVisitor_5b86>(this)),
         );
         let range_1 = zip_0729(sub_graph, &raw mut old_mappings);
-        let mut begin_1 = iterator_range::<TupleIterator_1605>::base_begin_const_1eae7(&raw const range_1);
-        let end_1 = iterator_range::<TupleIterator_1605>::base_end_const_5cd47(&raw const range_1);
-        while TupleIterator_1605::op_ne_b94a(&raw const begin_1, &raw const end_1) {
-            let mut parts = TupleIterator_1605::base_op_deref_const_c5fcb(&raw const begin_1);
+        let mut begin_1 = iterator_range_4f37::base_begin_const_1eae7(&raw const range_1);
+        let end_1 = iterator_range_4f37::base_end_const_5cd47(&raw const range_1);
+        while <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::op_ne_b94a(
+            &raw const begin_1,
+            &raw const end_1,
+        ) {
+            let mut parts =
+                <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_deref_const_c5fcb(
+                    &raw const begin_1,
+                );
             let input_block = get_0_Block_ptr_ref_Block_ptr_ref(&raw mut parts);
             let old_mapping = get_1_Block_ptr_ref_Block_ptr_ref(&raw mut parts);
             *old_mapping = *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
@@ -155978,7 +156003,9 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                 kind,
                 *input_block,
             );
-            TupleIterator_1605::base_op_inc_66cb5(&raw mut begin_1);
+            <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_inc_66cb5(
+                &raw mut begin_1,
+            );
         }
         // 2. Visit block in correct order (begin to end)
 
@@ -156022,17 +156049,25 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
         }
         // 3. Restore initial old->new mapping
         let range_3 = zip_0729(sub_graph, &raw mut old_mappings);
-        let mut begin_3 = iterator_range::<TupleIterator_1605>::base_begin_const_1eae7(&raw const range_3);
-        let end_3 = iterator_range::<TupleIterator_1605>::base_end_const_5cd47(&raw const range_3);
-        while TupleIterator_1605::op_ne_b94a(&raw const begin_3, &raw const end_3) {
-            let mut parts_2 = TupleIterator_1605::base_op_deref_const_c5fcb(&raw const begin_3);
+        let mut begin_3 = iterator_range_4f37::base_begin_const_1eae7(&raw const range_3);
+        let end_3 = iterator_range_4f37::base_end_const_5cd47(&raw const range_3);
+        while <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::op_ne_b94a(
+            &raw const begin_3,
+            &raw const end_3,
+        ) {
+            let mut parts_2 =
+                <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_deref_const_c5fcb(
+                    &raw const begin_3,
+                );
             let input_block = get_0_Block_ptr_ref_Block_ptr_ref(&raw mut parts_2);
             let old_mapping = get_1_Block_ptr_ref_Block_ptr_ref(&raw mut parts_2);
             *FixedSidetable::<*mut Block, BlockIndex>::op_index_BlockIndex(
                 &raw mut (*this).block_mapping_.base,
                 Block::index(*input_block),
             ) = *old_mapping;
-            TupleIterator_1605::base_op_inc_66cb5(&raw mut begin_3);
+            <TupleIterator<__tree_const_iterator_const_Block_ptr_9e07, *mut *mut Block>>::base_op_inc_66cb5(
+                &raw mut begin_3,
+            );
         }
         start
     }
@@ -158024,16 +158059,16 @@ impl GraphVisitor<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(&raw mut var, VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::NewLoopInvariantVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base, rep));
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(&raw mut var, VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::NewLoopInvariantVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base, rep));
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
-            VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::turboshaft_SetVariable_Variable_OpIndex_df939(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base, *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var), new_index);
+            VariableReducer::<LoopStackCheckElisionReducer<LoopUnrollingReducer_c2d0>>::turboshaft_SetVariable_Variable_OpIndex_df939(&raw mut (*Self::Asm::<Assembler_GraphVisitor_5b86>(this)).base_GraphVisitor_55f6.base.base, *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var), new_index);
             return;
         }
         *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).op_mapping_, old_index) = new_index;
@@ -158128,7 +158163,7 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
             Assembler_GraphVisitor_9ab6::phase_zone(Self::Asm::<Assembler_GraphVisitor_9ab6>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_9ab6::input_graph(Self::Asm::<Assembler_GraphVisitor_9ab6>(
                     this,
                 ))) as usize,
@@ -158326,12 +158361,12 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
             if predecessor_index == -1 {
                 result = VariableReducer::<MachineOptimizationReducer_4207>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<MachineOptimizationReducer_4207>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -158356,12 +158391,12 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
             if predecessor_index == -1 {
                 result = VariableReducer::<MachineOptimizationReducer_4207>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<MachineOptimizationReducer_4207>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -160481,7 +160516,7 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<MachineOptimizationReducer_4207>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
@@ -160491,14 +160526,14 @@ impl GraphVisitor<MachineOptimizationReducer_4207> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<MachineOptimizationReducer_4207>::turboshaft_SetVariable_Variable_OpIndex_21a45(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_9ab6>(this)).base_GraphVisitor_2c35.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -160602,7 +160637,7 @@ impl GraphVisitor_e8b0 {
             Assembler_GraphVisitor_7bc5::phase_zone(Self::Asm::<Assembler_GraphVisitor_7bc5>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_7bc5::input_graph(Self::Asm::<Assembler_GraphVisitor_7bc5>(
                     this,
                 ))) as usize,
@@ -160710,12 +160745,12 @@ impl GraphVisitor_e8b0 {
             if predecessor_index == -1 {
                 result = VariableReducer_e806::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_e806::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -160740,12 +160775,12 @@ impl GraphVisitor_e8b0 {
             if predecessor_index == -1 {
                 result = VariableReducer_e806::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_e806::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -162857,7 +162892,7 @@ impl GraphVisitor_e8b0 {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer_e806::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base,
@@ -162867,14 +162902,14 @@ impl GraphVisitor_e8b0 {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer_e806::turboshaft_SetVariable_Variable_OpIndex_9c804(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_7bc5>(this)).base_GraphVisitor_e8b0.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -162971,7 +163006,7 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
             Assembler_GraphVisitor_1865::phase_zone(Self::Asm::<Assembler_GraphVisitor_1865>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_1865::input_graph(Self::Asm::<Assembler_GraphVisitor_1865>(
                     this,
                 ))) as usize,
@@ -163082,12 +163117,12 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
             if predecessor_index == -1 {
                 result = VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<MachineOptimizationReducer_de0b>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -163112,12 +163147,12 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
             if predecessor_index == -1 {
                 result = VariableReducer::<MachineOptimizationReducer_de0b>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<MachineOptimizationReducer_de0b>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -165224,7 +165259,7 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<MachineOptimizationReducer_de0b>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
@@ -165234,14 +165269,14 @@ impl GraphVisitor<MachineOptimizationReducer_de0b> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<MachineOptimizationReducer_de0b>::turboshaft_SetVariable_Variable_OpIndex_0d62c(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_1865>(this)).base_GraphVisitor_6ac1.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -165338,7 +165373,7 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
             Assembler_GraphVisitor_46d9::phase_zone(Self::Asm::<Assembler_GraphVisitor_46d9>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_46d9::input_graph(Self::Asm::<Assembler_GraphVisitor_46d9>(
                     this,
                 ))) as usize,
@@ -165449,12 +165484,12 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
             if predecessor_index == -1 {
                 result = VariableReducer::<MaglevAssertTypesReducer_48ed>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<MaglevAssertTypesReducer_48ed>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -165479,12 +165514,12 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
             if predecessor_index == -1 {
                 result = VariableReducer::<MaglevAssertTypesReducer_48ed>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<MaglevAssertTypesReducer_48ed>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -168402,7 +168437,7 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<MaglevAssertTypesReducer_48ed>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base,
@@ -168412,14 +168447,14 @@ impl GraphVisitor<MaglevAssertTypesReducer_48ed> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<MaglevAssertTypesReducer_48ed>::turboshaft_SetVariable_Variable_OpIndex_51753(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_46d9>(this)).base_GraphVisitor_d752.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -168516,7 +168551,7 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
             Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_c1bf::input_graph(Self::Asm::<Assembler_GraphVisitor_c1bf>(
                     this,
                 ))) as usize,
@@ -168634,12 +168669,12 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
             if predecessor_index == -1 {
                 result = VariableReducer::<TypedOptimizationsReducer_5b99>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c1bf>(this)).base_GraphVisitor_f483.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<TypedOptimizationsReducer_5b99>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c1bf>(this)).base_GraphVisitor_f483.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -168664,12 +168699,12 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
             if predecessor_index == -1 {
                 result = VariableReducer::<TypedOptimizationsReducer_5b99>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c1bf>(this)).base_GraphVisitor_f483.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<TypedOptimizationsReducer_5b99>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c1bf>(this)).base_GraphVisitor_f483.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -170767,7 +170802,7 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<TypedOptimizationsReducer_5b99>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_c1bf>(this)).base_GraphVisitor_f483.base.base,
@@ -170777,14 +170812,14 @@ impl GraphVisitor<TypedOptimizationsReducer_5b99> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<TypedOptimizationsReducer_5b99>::turboshaft_SetVariable_Variable_OpIndex_84576(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_c1bf>(this)).base_GraphVisitor_f483.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -170881,7 +170916,7 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
             Assembler_GraphVisitor_242c::phase_zone(Self::Asm::<Assembler_GraphVisitor_242c>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_242c::input_graph(Self::Asm::<Assembler_GraphVisitor_242c>(
                     this,
                 ))) as usize,
@@ -170989,12 +171024,12 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
             if predecessor_index == -1 {
                 result = VariableReducer::<WasmInJSInliningReducer_25a5>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_242c>(this)).base_GraphVisitor_6ba4.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmInJSInliningReducer_25a5>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_242c>(this)).base_GraphVisitor_6ba4.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -171019,12 +171054,12 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
             if predecessor_index == -1 {
                 result = VariableReducer::<WasmInJSInliningReducer_25a5>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_242c>(this)).base_GraphVisitor_6ba4.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmInJSInliningReducer_25a5>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_242c>(this)).base_GraphVisitor_6ba4.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -173147,7 +173182,7 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<WasmInJSInliningReducer_25a5>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_242c>(this)).base_GraphVisitor_6ba4.base.base,
@@ -173157,14 +173192,14 @@ impl GraphVisitor<WasmInJSInliningReducer_25a5> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<WasmInJSInliningReducer_25a5>::turboshaft_SetVariable_Variable_OpIndex_d8a79(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_242c>(this)).base_GraphVisitor_6ba4.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -173261,7 +173296,7 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
             Assembler_GraphVisitor_a13d::phase_zone(Self::Asm::<Assembler_GraphVisitor_a13d>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_a13d::input_graph(Self::Asm::<Assembler_GraphVisitor_a13d>(
                     this,
                 ))) as usize,
@@ -173371,10 +173406,10 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                 result =
                     VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::GetVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base,
-                        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     );
             } else {
-                result = VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var), predecessor_index);
+                result = VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var), predecessor_index);
             }
         }
         result
@@ -173398,10 +173433,10 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                 result =
                     VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::GetVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base,
-                        *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                        *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     );
             } else {
-                result = VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var), predecessor_index);
+                result = VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::GetPredecessorValue(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var), predecessor_index);
             }
         }
         result
@@ -176416,16 +176451,16 @@ impl GraphVisitor<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(&raw mut var, VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::NewLoopInvariantVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, rep));
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(&raw mut var, VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::NewLoopInvariantVariable(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, rep));
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
-            VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::turboshaft_SetVariable_Variable_OpIndex_ff2c5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var), new_index);
+            VariableReducer::<WasmLoadEliminationReducer<WasmGCTypedOptimizationReducer_50fe>>::turboshaft_SetVariable_Variable_OpIndex_ff2c5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_a13d>(this)).base_GraphVisitor_2eb8.base.base, *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var), new_index);
             return;
         }
         *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).op_mapping_, old_index) = new_index;
@@ -176526,7 +176561,7 @@ impl GraphVisitor_f667 {
             Assembler_GraphVisitor_c47c::phase_zone(Self::Asm::<Assembler_GraphVisitor_c47c>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_c47c::input_graph(Self::Asm::<Assembler_GraphVisitor_c47c>(
                     this,
                 ))) as usize,
@@ -176634,12 +176669,12 @@ impl GraphVisitor_f667 {
             if predecessor_index == -1 {
                 result = VariableReducer_71aa::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_71aa::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -176664,12 +176699,12 @@ impl GraphVisitor_f667 {
             if predecessor_index == -1 {
                 result = VariableReducer_71aa::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer_71aa::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -179635,7 +179670,7 @@ impl GraphVisitor_f667 {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer_71aa::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base,
@@ -179645,14 +179680,14 @@ impl GraphVisitor_f667 {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer_71aa::turboshaft_SetVariable_Variable_OpIndex_aad54(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -179749,7 +179784,7 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
             Assembler_GraphVisitor_bef9::phase_zone(Self::Asm::<Assembler_GraphVisitor_bef9>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_bef9::input_graph(Self::Asm::<Assembler_GraphVisitor_bef9>(
                     this,
                 ))) as usize,
@@ -179861,12 +179896,12 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
             if predecessor_index == -1 {
                 result = VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -179891,12 +179926,12 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
             if predecessor_index == -1 {
                 result = VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -182039,7 +182074,7 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base,
@@ -182049,12 +182084,12 @@ impl GraphVisitor<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
-            VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::turboshaft_SetVariable_Variable_OpIndex_47c37(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base, *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var), new_index);
+            VariableReducer::<WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f>>::turboshaft_SetVariable_Variable_OpIndex_47c37(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base, *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var), new_index);
             return;
         }
         *FixedOpIndexSidetable::<OpIndex>::op_index(&raw mut (*this).op_mapping_, old_index) = new_index;
@@ -182162,7 +182197,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
             )),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_WasmRevecReducer::input_graph(Self::Asm::<
                     Assembler_GraphVisitor_WasmRevecReducer,
                 >(this))) as usize,
@@ -182288,7 +182323,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                         .base_GraphVisitor_17cd
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmRevecReducer_77c2>::GetPredecessorValue(
@@ -182296,7 +182331,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                         .base_GraphVisitor_17cd
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -182324,7 +182359,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                         .base_GraphVisitor_17cd
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmRevecReducer_77c2>::GetPredecessorValue(
@@ -182332,7 +182367,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                         .base_GraphVisitor_17cd
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -184784,7 +184819,7 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<WasmRevecReducer_77c2>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_WasmRevecReducer>(this))
@@ -184797,14 +184832,14 @@ impl GraphVisitor<WasmRevecReducer_77c2> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<WasmRevecReducer_77c2>::turboshaft_SetVariable_Variable_OpIndex_93dee(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor_WasmRevecReducer>(this)).base_GraphVisitor_17cd.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -184922,7 +184957,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
             ),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor_WasmShuffleReducer::input_graph(Self::Asm::<
                     Assembler_GraphVisitor_WasmShuffleReducer,
                 >(this))) as usize,
@@ -185056,7 +185091,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                         .base_GraphVisitor_1be8
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmShuffleReducer_c6d1>::GetPredecessorValue(
@@ -185064,7 +185099,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                         .base_GraphVisitor_1be8
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -185092,7 +185127,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                         .base_GraphVisitor_1be8
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<WasmShuffleReducer_c6d1>::GetPredecessorValue(
@@ -185100,7 +185135,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                         .base_GraphVisitor_1be8
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -188150,7 +188185,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<WasmShuffleReducer_c6d1>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor_WasmShuffleReducer>(this))
@@ -188163,8 +188198,8 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
@@ -188173,7 +188208,7 @@ impl GraphVisitor<WasmShuffleReducer_c6d1> {
                     .base_GraphVisitor_1be8
                     .base
                     .base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -188270,17 +188305,17 @@ impl<Next: Copy> GraphVisitor<Next> {
     }
 
     #[inline]
-    pub unsafe fn GetVariableFor(this: *const Self, old_index: OpIndex) -> __Cr_optional_Variable_574c0 {
-        *FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::op_index_const(
+    pub unsafe fn GetVariableFor(this: *const Self, old_index: OpIndex) -> __Cr_optional_15d95<Variable> {
+        *FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::op_index_const(
             &raw const (*this).old_opindex_to_variables,
             old_index,
         )
     }
 
     #[inline]
-    pub unsafe fn SetVariableFor(this: *mut Self, old_index: OpIndex, var: __Cr_optional_Variable_574c0) {
-        __Cr_optional_Variable_574c0::__Cr_op_assign_T_def2d(
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::op_index(
+    pub unsafe fn SetVariableFor(this: *mut Self, old_index: OpIndex, var: __Cr_optional_15d95<Variable>) {
+        __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_def2d(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::op_index(
                 &raw mut (*this).old_opindex_to_variables,
                 old_index,
             ),
@@ -188321,7 +188356,7 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
             Assembler_GraphVisitor::phase_zone(Self::Asm::<Assembler_GraphVisitor>(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_GraphVisitor::input_graph(Self::Asm::<Assembler_GraphVisitor>(this)))
                     as usize,
                 Assembler_GraphVisitor::phase_zone(Self::Asm::<Assembler_GraphVisitor>(this)),
@@ -188426,12 +188461,12 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
             if predecessor_index == -1 {
                 result = VariableReducer::<EmitProjectionReducer_cfa1>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor>(this)).base_GraphVisitor_8ec1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<EmitProjectionReducer_cfa1>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor>(this)).base_GraphVisitor_8ec1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -188456,12 +188491,12 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
             if predecessor_index == -1 {
                 result = VariableReducer::<EmitProjectionReducer_cfa1>::GetVariable(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor>(this)).base_GraphVisitor_8ec1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<EmitProjectionReducer_cfa1>::GetPredecessorValue(
                     &raw mut (*Self::Asm::<Assembler_GraphVisitor>(this)).base_GraphVisitor_8ec1.base.base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -191250,7 +191285,7 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<EmitProjectionReducer_cfa1>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_GraphVisitor>(this)).base_GraphVisitor_8ec1.base.base,
@@ -191260,14 +191295,14 @@ impl GraphVisitor<EmitProjectionReducer_cfa1> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
             VariableReducer::<EmitProjectionReducer_cfa1>::turboshaft_SetVariable_Variable_OpIndex_8381a(
                 &raw mut (*Self::Asm::<Assembler_GraphVisitor>(this)).base_GraphVisitor_8ec1.base.base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;
@@ -191372,7 +191407,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
             >(this)),
         );
         (*this).old_opindex_to_variables =
-            FixedOpIndexSidetable::<__Cr_optional_Variable_574c0>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
+            FixedOpIndexSidetable::<__Cr_optional_15d95<Variable>>::turboshaft_new_usize_Zone_ptr_Graph_ptr_23678(
                 Graph::op_id_count(Assembler_ReschedulingReducer_GraphVisitor::input_graph(Self::Asm::<
                     Assembler_ReschedulingReducer_GraphVisitor,
                 >(this))) as usize,
@@ -191471,7 +191506,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                         .base
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<EmitProjectionReducer_e842>::GetPredecessorValue(
@@ -191480,7 +191515,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                         .base
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -191509,7 +191544,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                         .base
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                 );
             } else {
                 result = VariableReducer::<EmitProjectionReducer_e842>::GetPredecessorValue(
@@ -191518,7 +191553,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                         .base
                         .base
                         .base,
-                    *__Cr_optional_Variable_574c0::__Cr_value_f7c19(&raw mut var),
+                    *__Cr_optional_15d95::<Variable>::__Cr_value_f7c19(&raw mut var),
                     predecessor_index,
                 );
             }
@@ -193901,7 +193936,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                 } else {
                     MaybeRegisterRepresentation::None_()
                 };
-                __Cr_optional_Variable_574c0::__Cr_op_assign_T_444_1bbeb(
+                __Cr_optional_15d95::<Variable>::__Cr_op_assign_T_444_1bbeb(
                     &raw mut var,
                     VariableReducer::<EmitProjectionReducer_e842>::NewLoopInvariantVariable(
                         &raw mut (*Self::Asm::<Assembler_ReschedulingReducer_GraphVisitor>(this))
@@ -193915,8 +193950,8 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                 Self::SetVariableFor(
                     this,
                     old_index,
-                    __Cr_optional_Variable_574c0::__Cr_new_T_389_124fd(
-                        *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                    __Cr_optional_15d95::<Variable>::__Cr_new_T_389_124fd(
+                        *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                     ),
                 );
             }
@@ -193926,7 +193961,7 @@ impl GraphVisitor<EmitProjectionReducer_e842> {
                     .base
                     .base
                     .base,
-                *__Cr_optional_Variable_574c0::__Cr_op_deref_67575(&raw mut var),
+                *__Cr_optional_15d95::<Variable>::__Cr_op_deref_67575(&raw mut var),
                 new_index,
             );
             return;

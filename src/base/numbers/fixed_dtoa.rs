@@ -52,7 +52,7 @@ pub const kDoubleSignificandSize: i32 = 53;
 pub unsafe fn FillDigits32FixedLength(
     mut number: u32,
     requested_length: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
 ) {
     let mut i = requested_length.wrapping_sub(1);
@@ -65,7 +65,7 @@ pub unsafe fn FillDigits32FixedLength(
     *length = (*length).wrapping_add(requested_length);
 }
 
-pub unsafe fn FillDigits32(mut number: u32, buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32) {
+pub unsafe fn FillDigits32(mut number: u32, buffer: __Cr_span_af3c9<i8>, length: *mut i32) {
     let mut number_length: i32 = 0;
     // We fill the digits in reverse order and exchange them afterwards.
     while number != 0 {
@@ -91,7 +91,7 @@ pub unsafe fn FillDigits32(mut number: u32, buffer: __Cr_span_af3c9<i8, *mut i8>
 pub unsafe fn FillDigits64FixedLength(
     mut number: usize,
     requested_length: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
 ) {
     let kTen7: u32 = 10000000;
@@ -105,7 +105,7 @@ pub unsafe fn FillDigits64FixedLength(
     FillDigits32FixedLength(part2, 7, buffer, length);
 }
 
-pub unsafe fn FillDigits64(mut number: usize, buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32) {
+pub unsafe fn FillDigits64(mut number: usize, buffer: __Cr_span_af3c9<i8>, length: *mut i32) {
     let kTen7: u32 = 10000000;
     // For efficiency cut the number into 3 uint32_t parts, and print those.
     let part2 = (number % kTen7 as usize) as u32;
@@ -124,7 +124,7 @@ pub unsafe fn FillDigits64(mut number: usize, buffer: __Cr_span_af3c9<i8, *mut i
     }
 }
 
-pub unsafe fn DtoaRoundUp(buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32, decimal_point: *mut i32) {
+pub unsafe fn DtoaRoundUp(buffer: __Cr_span_af3c9<i8>, length: *mut i32, decimal_point: *mut i32) {
     // An empty buffer represents 0.
     if *length == 0 {
         *buffer.__Cr_op_index_usize_const_83f89(0) = b'1' as i8;
@@ -172,7 +172,7 @@ pub unsafe fn FillFractionals(
     mut fractionals: usize,
     exponent: i32,
     fractional_count: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) {
@@ -233,7 +233,7 @@ pub unsafe fn FillFractionals(
 
 /// Removes leading and trailing zeros.
 /// If leading zeros are removed then the decimal point position is adjusted.
-pub unsafe fn TrimZeros(buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32, decimal_point: *mut i32) {
+pub unsafe fn TrimZeros(buffer: __Cr_span_af3c9<i8>, length: *mut i32, decimal_point: *mut i32) {
     while *length > 0 && *buffer.__Cr_op_index_usize_const_83f89((*length).wrapping_sub(1) as usize) as u8 == b'0' {
         *length = (*length).wrapping_sub(1);
     }
@@ -256,7 +256,7 @@ pub unsafe fn TrimZeros(buffer: __Cr_span_af3c9<i8, *mut i8>, length: *mut i32, 
 pub unsafe fn FastFixedDtoa(
     v: f64,
     fractional_count: i32,
-    buffer: __Cr_span_af3c9<i8, *mut i8>,
+    buffer: __Cr_span_af3c9<i8>,
     length: *mut i32,
     decimal_point: *mut i32,
 ) -> bool {

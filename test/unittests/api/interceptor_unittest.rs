@@ -35,7 +35,7 @@ use crate::lib::__vector::vector::vector_i32;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753};
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::Utils;
 use crate::src::flags::flags::v8_flags;
@@ -49,8 +49,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
     GetTypeId_InterceptorLoggingTest, GetTypeId_TestWithContext,
 };
 use crate::test_::unittests::test_utils::{
-    GetData, GetData_InterceptorData_a6fc, MakeData, TestWithNativeContext, WithContextMixin, WithDefaultPlatformMixin,
-    WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    GetData, GetData_InterceptorData_a6fc, MakeData, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin,
+    WithInternalIsolateMixin, WithIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -61,7 +61,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -76,7 +76,7 @@ pub unsafe fn NamedGetter(property: Local<Name>, info: *const PropertyCallbackIn
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_FreezeApiObjectWithInterceptor_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -112,26 +112,17 @@ pub static InterceptorTest_FreezeApiObjectWithInterceptor_Test_VTABLE: rt::Const
 impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_FreezeApiObjectWithInterceptor_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let tmpl = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -159,25 +150,23 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     Object::SetIntegrityLevel(
                         Local::<Object>::op_arrow(&raw const obj),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         integrity_level::kFrozen,
                     )
@@ -189,7 +178,7 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -202,7 +191,7 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
                             _of: std::marker::PhantomData,
                         },
                         39,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -227,7 +216,7 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -240,7 +229,7 @@ impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
                             _of: std::marker::PhantomData,
                         },
                         40,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -263,11 +252,11 @@ pub static InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_info_: rt::L
 
 pub unsafe fn start_InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_info_() {
     *InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8794);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FreezeApiObjectWithInterceptor".as_ptr(),
@@ -277,7 +266,7 @@ pub unsafe fn start_InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -289,11 +278,11 @@ pub unsafe fn start_InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 29,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 29,
             ),
@@ -310,9 +299,7 @@ pub unsafe fn start_InterceptorTest_FreezeApiObjectWithInterceptor_Test_test_inf
 impl InterceptorTest_FreezeApiObjectWithInterceptor_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -377,7 +364,7 @@ pub unsafe fn NamedDescriptor(property: Local<Name>, info: *const PropertyCallba
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -414,9 +401,7 @@ pub static InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_VT
 impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -424,17 +409,10 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         let tmpl = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -463,27 +441,22 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Object.prototype.get = 3;obj.x = 4;".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"Object.prototype.get = 3;obj.x = 4;".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(TryCatch::HasCaught(try_catch)),
@@ -493,7 +466,7 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -506,7 +479,7 @@ impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
                             _of: std::marker::PhantomData,
                         },
                         84,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -530,11 +503,11 @@ pub static InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_te
 
 pub unsafe fn start_InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_test_info_() {
     *InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_271e);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetPropertyDescriptorWithObjectPrototypeProps".as_ptr(),
@@ -544,7 +517,7 @@ pub unsafe fn start_InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProp
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -556,11 +529,11 @@ pub unsafe fn start_InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProp
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 70,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 70,
             ),
@@ -579,9 +552,7 @@ pub unsafe fn start_InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProp
 impl InterceptorTest_GetPropertyDescriptorWithObjectPrototypeProps_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -811,7 +782,7 @@ pub unsafe fn CreateIterableToListInterceptorTemplate(
 }
 
 pub unsafe fn CheckFastIterationResults(
-    test: *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    test: *mut WithContextMixin<TestWithIsolate>,
     isolate: *mut Isolate,
     context: Local<Context>,
     var_name: *const i8,
@@ -820,14 +791,14 @@ pub unsafe fn CheckFastIterationResults(
 ) {
     let initial_count = (*data).call_count;
     let expected_length = vector_i32::size(&raw const (*data).items) as u32;
-    let mut code_from = rt::room!(string);
+    let mut code_from = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_1.p(),
             {
-                string::ctor_0(t_2.p(), c"Array.from(".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), c"Array.from(".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_2.live()
             },
             var_name,
@@ -835,9 +806,9 @@ pub unsafe fn CheckFastIterationResults(
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut code_from, t_1.live(), c")".as_ptr());
     }
     let _code_from = rt::guard(&raw mut code_from);
-    let res_from = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-        test as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        string::__Cr_c_str_const_e0295(&raw const code_from),
+    let res_from = TestWithIsolate::RunJS(
+        test as *mut TestWithIsolate,
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const code_from),
     );
     {
         let mut gtest_are_ = AssertionResultExpectation {
@@ -850,7 +821,7 @@ pub unsafe fn CheckFastIterationResults(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_3, Message);
-                rt::temp!(t_6, string);
+                rt::temp!(t_6, basic_string<i8>);
                 rt::temp!(t_5, AssertHelper);
                 Message::ctor(t_3.p());
                 let a_4 = t_3.live() as *const Message;
@@ -863,7 +834,7 @@ pub unsafe fn CheckFastIterationResults(
                         _of: std::marker::PhantomData,
                     },
                     173,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_6.p(),
                             &raw const gtest_are_.assertion_result,
@@ -880,14 +851,14 @@ pub unsafe fn CheckFastIterationResults(
         }
     }
     let arr_from = res_from.v8_As_const_432_fa655::<Array>();
-    let mut code_spread = rt::room!(string);
+    let mut code_spread = rt::room!(basic_string<i8>);
     {
-        rt::temp!(t_8, string);
-        rt::temp!(t_7, string);
+        rt::temp!(t_8, basic_string<i8>);
+        rt::temp!(t_7, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
             t_7.p(),
             {
-                string::ctor_0(t_8.p(), c"((...args) => args)(...".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_8.p(), c"((...args) => args)(...".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_8.live()
             },
             var_name,
@@ -895,9 +866,9 @@ pub unsafe fn CheckFastIterationResults(
         op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(&raw mut code_spread, t_7.live(), c")".as_ptr());
     }
     let _code_spread = rt::guard(&raw mut code_spread);
-    let res_spread = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-        test as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        string::__Cr_c_str_const_e0295(&raw const code_spread),
+    let res_spread = TestWithIsolate::RunJS(
+        test as *mut TestWithIsolate,
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const code_spread),
     );
     {
         let mut gtest_are_ = AssertionResultExpectation {
@@ -910,7 +881,7 @@ pub unsafe fn CheckFastIterationResults(
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -923,7 +894,7 @@ pub unsafe fn CheckFastIterationResults(
                         _of: std::marker::PhantomData,
                     },
                     179,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1134,7 +1105,7 @@ pub unsafe fn CheckFastIterationResults(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1171,9 +1142,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_VTA
 impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1187,47 +1156,39 @@ impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
         // Enabled flag state: callback called for Array.from and spread.
         CheckFastIterationResults(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            this as *mut WithContextMixin<TestWithIsolate>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             c"obj".as_ptr(),
             data,
             true,
@@ -1240,11 +1201,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_tes
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b4f);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_EnabledFlag".as_ptr(),
@@ -1254,7 +1215,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1266,11 +1227,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 205,
             ),
@@ -1289,16 +1250,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag
 impl InterceptorTest_IndexedInterceptorIterableToList_EnabledFlag_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1335,9 +1294,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_VT
 impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1351,47 +1308,39 @@ impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
             false,
         );
         let _disable_flag = rt::guard(disable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
         // Disabled flag state: callback not called.
         CheckFastIterationResults(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            this as *mut WithContextMixin<TestWithIsolate>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             c"obj".as_ptr(),
             data,
             false,
@@ -1404,11 +1353,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_te
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ffe5);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_DisabledFlag".as_ptr(),
@@ -1418,7 +1367,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_DisabledFla
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1430,11 +1379,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_DisabledFla
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 220,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 220,
             ),
@@ -1453,16 +1402,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_DisabledFla
 impl InterceptorTest_IndexedInterceptorIterableToList_DisabledFlag_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1499,9 +1446,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification
 impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1515,65 +1460,52 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
         // Fresh state: callback called for Array.from and spread.
         CheckFastIterationResults(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            this as *mut WithContextMixin<TestWithIsolate>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             c"obj".as_ptr(),
             data,
             true,
         );
         // Invalidate: add an own property to receiver.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"obj.foo = 'bar';".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.foo = 'bar';".as_ptr());
         // Invalidated state: callback not called.
         CheckFastIterationResults(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            this as *mut WithContextMixin<TestWithIsolate>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             c"obj".as_ptr(),
             data,
             false,
@@ -1592,7 +1524,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1605,7 +1537,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
                             _of: std::marker::PhantomData,
                         },
                         260,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1636,7 +1568,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1649,7 +1581,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test 
                             _of: std::marker::PhantomData,
                         },
                         262,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1674,11 +1606,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5918);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_ReceiverModification".as_ptr(),
@@ -1688,7 +1620,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ReceiverMod
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1700,11 +1632,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ReceiverMod
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 236,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 236,
             ),
@@ -1723,16 +1655,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ReceiverMod
 impl InterceptorTest_IndexedInterceptorIterableToList_ReceiverModification_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1769,9 +1699,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeModificatio
 impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1785,52 +1713,41 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
         // Prototype property modifications that don't shadow length or
         // Symbol.iterator can be healed lazily.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Object.getPrototypeOf(obj).foo = 42;".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.getPrototypeOf(obj).foo = 42;".as_ptr());
         CheckFastIterationResults(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            this as *mut WithContextMixin<TestWithIsolate>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             c"obj".as_ptr(),
             data,
             true,
@@ -1849,7 +1766,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1862,7 +1779,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                             _of: std::marker::PhantomData,
                         },
                         288,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1893,7 +1810,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1906,7 +1823,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                             _of: std::marker::PhantomData,
                         },
                         290,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1923,15 +1840,12 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             }
         }
         // Modifying the length property invalidates the fast interceptor iteration.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"Object.defineProperty(Object.getPrototypeOf(obj), 'length', {get: () => 0});".as_ptr(),
         );
         let initial_count = (*data).call_count;
-        let res_from = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj)".as_ptr(),
-        );
+        let res_from = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -1960,10 +1874,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                 return;
             }
         }
-        let res_spread = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"((...args) => args)(...obj)".as_ptr(),
-        );
+        let res_spread = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"((...args) => args)(...obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_u32_u32(
@@ -2035,7 +1946,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_18, Message);
-                    rt::temp!(t_21, string);
+                    rt::temp!(t_21, basic_string<i8>);
                     rt::temp!(t_20, AssertHelper);
                     Message::ctor(t_18.p());
                     let a_19 = t_18.live() as *const Message;
@@ -2048,7 +1959,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                             _of: std::marker::PhantomData,
                         },
                         311,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_21.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2079,7 +1990,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_22, Message);
-                    rt::temp!(t_25, string);
+                    rt::temp!(t_25, basic_string<i8>);
                     rt::temp!(t_24, AssertHelper);
                     Message::ctor(t_22.p());
                     let a_23 = t_22.live() as *const Message;
@@ -2092,7 +2003,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test
                             _of: std::marker::PhantomData,
                         },
                         313,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_25.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2117,11 +2028,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeModificatio
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3363);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_PrototypeModification".as_ptr(),
@@ -2131,7 +2042,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeMo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2143,11 +2054,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeMo
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 267,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 267,
             ),
@@ -2166,16 +2077,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeMo
 impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeModification_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2212,9 +2121,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test
 impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2228,47 +2135,39 @@ impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl_no_cb = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             /* has_callback= */ false,
         );
         let ctor_no_cb = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl_no_cb),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj_no_cb = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor_no_cb),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj_no_cb".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj_no_cb),
         );
         // Interceptor without callback uses slow path.
         CheckFastIterationResults(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            this as *mut WithContextMixin<TestWithIsolate>,
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
             c"obj_no_cb".as_ptr(),
             data,
             false,
@@ -2281,11 +2180,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c25d);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_MissingCallback".as_ptr(),
@@ -2295,7 +2194,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_MissingCall
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2307,11 +2206,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_MissingCall
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 317,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 317,
             ),
@@ -2330,16 +2229,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_MissingCall
 impl InterceptorTest_IndexedInterceptorIterableToList_MissingCallback_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2376,9 +2273,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_T
 impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -2392,35 +2287,29 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
@@ -2473,7 +2362,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -2486,7 +2375,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         350,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2516,7 +2405,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2529,7 +2418,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         351,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2546,14 +2435,11 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             }
         }
         // 2. Make Symbol.iterator mutable but keep the value unchanged.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"\n      var proto = Object.getPrototypeOf(obj);\n      proto[Symbol.iterator] = function() {};\n      proto[Symbol.iterator] = Array.prototype.values;\n    ".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"\n      var proto = Object.getPrototypeOf(obj);\n      proto[Symbol.iterator] = function() {};\n      proto[Symbol.iterator] = Array.prototype.values;\n    ".as_ptr());
         (*data).call_count = 0;
         // 3. Trigger fast path and let it switch the prototype to fast mode and
         // perform the necessary checks.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2596,7 +2482,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -2609,7 +2495,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         365,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2656,16 +2542,13 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             }
         }
         // 4. Modify Symbol.iterator again, the fast path shouldn't be taken.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"proto[Symbol.iterator] = function*() { yield 42; };".as_ptr(),
         );
         (*data).call_count = 0;
         // 5. Array.from should now use the custom iterator.
-        let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj)".as_ptr(),
-        );
+        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -2703,7 +2586,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2716,7 +2599,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         376,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2774,10 +2657,8 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
                 &Integer::Value(Local::<Integer>::op_arrow(
                     &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
                         Local::<Array>::op_arrow(&raw const arr) as *mut Object,
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         0,
                     ))
@@ -2812,11 +2693,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_T
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5010);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_ValidityCellBypass".as_ptr(),
@@ -2826,7 +2707,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ValidityCel
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2838,11 +2719,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ValidityCel
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 334,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 334,
             ),
@@ -2861,16 +2742,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ValidityCel
 impl InterceptorTest_IndexedInterceptorIterableToList_ValidityCellBypass_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2913,9 +2792,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFast
 impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_VTABLE
                 .0
@@ -2931,35 +2808,29 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
@@ -2983,7 +2854,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2996,7 +2867,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3026,7 +2897,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3039,7 +2910,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
                             _of: std::marker::PhantomData,
                         },
                         402,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3057,10 +2928,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
         }
         // Accessing a property on the prototype via LoadIC (without calling
         // Array.from or spread) must transition the prototype out of setup mode.
-        let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"obj.length".as_ptr(),
-        );
+        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"obj.length".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_isize(
@@ -3131,7 +2999,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -3144,7 +3012,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnProp
                             _of: std::marker::PhantomData,
                         },
                         409,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3199,11 +3067,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFast
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_test_info_()
  {
     *InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c88c);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess".as_ptr(),
@@ -3213,7 +3081,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeBe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3225,11 +3093,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeBe
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 387,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 387,
             ),
@@ -3250,16 +3118,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_PrototypeBe
 impl InterceptorTest_IndexedInterceptorIterableToList_PrototypeBecomesFastOnPropertyAccess_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3296,9 +3162,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_T
 impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3312,43 +3176,34 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
         // 1. Trigger fast path and create validity cell.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj);".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3378,14 +3233,11 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             }
         }
         // 2. Change prototype to an object with a custom iterator.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"\n      var custom_proto = {\n        [Symbol.iterator]: function*() { yield 99; }\n      };\n      Object.setPrototypeOf(obj, custom_proto);\n    ".as_ptr());
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"\n      var custom_proto = {\n        [Symbol.iterator]: function*() { yield 99; }\n      };\n      Object.setPrototypeOf(obj, custom_proto);\n    ".as_ptr());
         (*data).call_count = 0;
         // 3. Array.from should not take the fast path and must use the custom
         // iterator.
-        let res = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj)".as_ptr(),
-        );
+        let res = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3423,7 +3275,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -3436,7 +3288,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         442,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3491,10 +3343,8 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                 &Integer::Value(Local::<Integer>::op_arrow(
                     &MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get(
                         Local::<Array>::op_arrow(&raw const arr) as *mut Object,
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         0,
                     ))
@@ -3521,15 +3371,9 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             }
         }
         // 4. Change prototype to null.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Object.setPrototypeOf(obj, null);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Object.setPrototypeOf(obj, null);".as_ptr());
         (*data).call_count = 0;
-        let res_null = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj)".as_ptr(),
-        );
+        let res_null = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -3569,7 +3413,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -3582,7 +3426,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         452,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3626,7 +3470,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                 return;
             }
         }
-        let is_error = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"\n      try {\n        ((...args) => args)(...obj);\n        false;\n      } catch (e) {\n        e instanceof TypeError;\n      }\n    ".as_ptr());
+        let is_error = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"\n      try {\n        ((...args) => args)(...obj);\n        false;\n      } catch (e) {\n        e instanceof TypeError;\n      }\n    ".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::IsTrue(Local::<Value>::op_arrow(
@@ -3638,7 +3482,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -3651,7 +3495,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
                             _of: std::marker::PhantomData,
                         },
                         463,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3676,11 +3520,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_T
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_82c8);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_SetPrototypeBypass".as_ptr(),
@@ -3690,7 +3534,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_SetPrototyp
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3702,11 +3546,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_SetPrototyp
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 414,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 414,
             ),
@@ -3725,16 +3569,14 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_SetPrototyp
 impl InterceptorTest_IndexedInterceptorIterableToList_SetPrototypeBypass_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3771,9 +3613,7 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtect
 impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -3787,48 +3627,39 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
             true,
         );
         let _enable_flag = rt::guard(enable_flag);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(data, InterceptorData);
         InterceptorData::ctor(data);
         let _data = rt::guard(data);
         let tmpl = CreateIterableToListInterceptorTemplate(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             data,
             true,
         );
         let ctor = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const tmpl),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let obj = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const ctor),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(obj),
         );
         // Invalidate the ArrayIterator protector.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"Object.getPrototypeOf([][Symbol.iterator]()).next = function(){return {done:true}};".as_ptr(),
         );
         let initial_count = (*data).call_count;
-        let res_from = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"Array.from(obj)".as_ptr(),
-        );
+        let res_from = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"Array.from(obj)".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
@@ -3840,7 +3671,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3853,7 +3684,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
                             _of: std::marker::PhantomData,
                         },
                         486,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3898,10 +3729,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
                 return;
             }
         }
-        let res_spread = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"((...a)=>a)(...obj)".as_ptr(),
-        );
+        let res_spread = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"((...a)=>a)(...obj)".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(Value::IsArray(Local::<Value>::op_arrow(
@@ -3913,7 +3741,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -3926,7 +3754,7 @@ impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Tes
                             _of: std::marker::PhantomData,
                         },
                         491,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4008,11 +3836,11 @@ pub static InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtect
 
 pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_test_info_() {
     *InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a379);
-        string::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IndexedInterceptorIterableToList_ArrayIteratorProtector".as_ptr(),
@@ -4022,7 +3850,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ArrayIterat
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4034,11 +3862,11 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ArrayIterat
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 467,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                 467,
             ),
@@ -4057,9 +3885,7 @@ pub unsafe fn start_InterceptorTest_IndexedInterceptorIterableToList_ArrayIterat
 impl InterceptorTest_IndexedInterceptorIterableToList_ArrayIteratorProtector_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -4070,7 +3896,7 @@ pub const kTestInterceptorTag: u16 = 1;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct InterceptorLoggingTest {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
     pub log_is_empty_: bool,
     pub log_: stringstream,
 }
@@ -4108,12 +3934,16 @@ impl InterceptorLoggingTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const InterceptorLoggingTest_VTABLE.0.0.slots as *const rt::Table;
         stringstream::dtor(&raw mut (*this).log_);
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const InterceptorLoggingTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).log_is_empty_ = false;
         stringstream::ctor(&raw mut (*this).log_);
@@ -4325,7 +4155,9 @@ impl InterceptorLoggingTest {
     pub unsafe fn SetUp(this: *mut Self) {
         // Set up the object that supports full interceptors.
         let templ = ObjectTemplate::New(
-            WithIsolateMixin_TestWithPlatform::v8_isolate(this as *const WithIsolateMixin_TestWithPlatform),
+            <WithIsolateMixin<WithDefaultPlatformMixin<Test>>>::v8_isolate(
+                this as *const WithIsolateMixin<WithDefaultPlatformMixin<Test>>,
+            ),
             Local::<FunctionTemplate>::new(),
         );
         ObjectTemplate::SetInternalFieldCount(Local::<ObjectTemplate>::op_arrow(&raw const templ), 1);
@@ -4359,9 +4191,9 @@ impl InterceptorLoggingTest {
         );
         let instance = MaybeLocal::<Object>::ToLocalChecked(&mut ObjectTemplate::NewInstance(
             Local::<ObjectTemplate>::op_arrow(&raw const templ),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         Object::SetAlignedPointerInInternalField(
             Local::<Object>::op_arrow(&raw const instance),
@@ -4369,28 +4201,27 @@ impl InterceptorLoggingTest {
             this as *mut rt::c_void,
             kTestInterceptorTag,
         );
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::SetGlobalProperty::<
-            WithDefaultPlatformMixin<Test>,
-        >(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithContextMixin::<TestWithIsolate>::SetGlobalProperty::<WithDefaultPlatformMixin<Test>>(
+            this as *mut WithContextMixin<TestWithIsolate>,
             c"obj".as_ptr(),
             Local::<Value>::new_T_373::<Object>(instance),
         );
     }
 
     #[inline]
-    pub unsafe fn Run(ret: *mut string, this: *mut Self, script: *const i8) {
+    pub unsafe fn Run(ret: *mut basic_string<i8>, this: *mut Self, script: *const i8) {
         (*this).log_is_empty_ = true;
         {
-            rt::temp!(t_1, string);
-            string::ctor(t_1.p());
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor(t_1.p());
             stringstream::str__string_ref(&raw mut (*this).log_, t_1.live());
         }
         ios::clear(rt::virtual_base::<stringstream, ios>(&raw mut (*this).log_, -3), ios_base::goodbit);
-        TestWithNativeContext::RunJS::<crate::src::objects::objects::Object, WithDefaultPlatformMixin<Test>, 0>(
-            this as *mut TestWithNativeContext,
-            script,
-        );
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::RunJS::<
+            crate::src::objects::objects::Object,
+            WithDefaultPlatformMixin<Test>,
+            0,
+        >(this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>, script);
         stringstream::str__const(ret, &raw const (*this).log_);
     }
 }
@@ -4442,7 +4273,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 EqHelper::Compare_string_ref::<37>(
                     &raw mut gtest_ar,
                     c"Run(\"for (var p in obj) {}\")".as_ptr(),
@@ -4479,7 +4310,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_5, string);
+                rt::temp!(t_5, basic_string<i8>);
                 EqHelper::Compare_string_ref::<37>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.keys(obj)\")".as_ptr(),
@@ -4516,7 +4347,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_9, string);
+                rt::temp!(t_9, basic_string<i8>);
                 EqHelper::Compare_string_ref::<13>(
                     &raw mut gtest_ar,
                     c"Run(\"obj.foo\")".as_ptr(),
@@ -4549,7 +4380,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_13, string);
+                rt::temp!(t_13, basic_string<i8>);
                 EqHelper::Compare_string_ref::<15>(
                     &raw mut gtest_ar,
                     c"Run(\"obj[42]\")".as_ptr(),
@@ -4582,7 +4413,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_17, string);
+                rt::temp!(t_17, basic_string<i8>);
                 EqHelper::Compare_string_ref::<44>(
                     &raw mut gtest_ar,
                     c"Run(\"obj.foo = null\")".as_ptr(),
@@ -4619,7 +4450,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_21, string);
+                rt::temp!(t_21, basic_string<i8>);
                 EqHelper::Compare_string_ref::<50>(
                     &raw mut gtest_ar,
                     c"Run(\"obj[42] = null\")".as_ptr(),
@@ -4656,7 +4487,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_25, string);
+                rt::temp!(t_25, basic_string<i8>);
                 EqHelper::Compare_string_ref::<17>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.getOwnPropertyDescriptor(obj, 'foo')\")".as_ptr(),
@@ -4693,7 +4524,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_29, string);
+                rt::temp!(t_29, basic_string<i8>);
                 EqHelper::Compare_string_ref::<19>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.getOwnPropertyDescriptor(obj, 42)\")".as_ptr(),
@@ -4730,7 +4561,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_33, string);
+                rt::temp!(t_33, basic_string<i8>);
                 EqHelper::Compare_string_ref::<46>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {value: 42})\")".as_ptr(),
@@ -4767,7 +4598,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_37, string);
+                rt::temp!(t_37, basic_string<i8>);
                 EqHelper::Compare_string_ref::<32>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {get(){} })\")".as_ptr(),
@@ -4804,7 +4635,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_41, string);
+                rt::temp!(t_41, basic_string<i8>);
                 EqHelper::Compare_string_ref::<32>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {set(value){}})\")".as_ptr(),
@@ -4841,7 +4672,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_45, string);
+                rt::temp!(t_45, basic_string<i8>);
                 EqHelper::Compare_string_ref::<32>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 'foo', {get(){}, set(value){}})\")".as_ptr(),
@@ -4878,7 +4709,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_49, string);
+                rt::temp!(t_49, basic_string<i8>);
                 EqHelper::Compare_string_ref::<52>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.defineProperty(obj, 42, {value: 'foo'})\")".as_ptr(),
@@ -4916,7 +4747,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_53, string);
+                rt::temp!(t_53, basic_string<i8>);
                 EqHelper::Compare_string_ref::<12>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.propertyIsEnumerable.call(obj, 'a')\")".as_ptr(),
@@ -4953,7 +4784,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_57, string);
+                rt::temp!(t_57, basic_string<i8>);
                 EqHelper::Compare_string_ref::<14>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.propertyIsEnumerable.call(obj, 42)\")".as_ptr(),
@@ -4990,7 +4821,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_61, string);
+                rt::temp!(t_61, basic_string<i8>);
                 EqHelper::Compare_string_ref::<12>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.hasOwnProperty.call(obj, 'a')\")".as_ptr(),
@@ -5027,7 +4858,7 @@ impl InterceptorLoggingTest_DispatchTest_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_65, string);
+                rt::temp!(t_65, basic_string<i8>);
                 EqHelper::Compare_string_ref::<14>(
                     &raw mut gtest_ar,
                     c"Run(\"Object.prototype.hasOwnProperty.call(obj, '42')\")".as_ptr(),
@@ -5069,11 +4900,11 @@ pub static InterceptorLoggingTest_DispatchTest_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_InterceptorLoggingTest_DispatchTest_Test_test_info_() {
     *InterceptorLoggingTest_DispatchTest_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c1fd);
-            string::ctor_0(t_1.p(), c"InterceptorLoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"InterceptorLoggingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DispatchTest".as_ptr(),
@@ -5083,7 +4914,7 @@ pub unsafe fn start_InterceptorLoggingTest_DispatchTest_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/api/interceptor-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

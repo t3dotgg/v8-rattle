@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_a88e_fa88e, make_unique_T_712, unique_ptr_7502, unique_ptr_7ae0, unique_ptr_c63f,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::base_page::BasePage;
@@ -56,7 +56,7 @@ use crate::test_::unittests::copies::src::objects::casting::{
     TryCast_const_ReadOnlyPage_BasePage_BasePage_ref,
 };
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -66,7 +66,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -82,7 +82,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -95,7 +95,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
                         _of: std::marker::PhantomData,
                     },
                     20,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -119,7 +119,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -132,7 +132,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
                         _of: std::marker::PhantomData,
                     },
                     21,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -161,7 +161,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -174,7 +174,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
                         _of: std::marker::PhantomData,
                     },
                     24,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -201,7 +201,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -214,7 +214,7 @@ pub unsafe fn CheckNullCasts_LargePage() {
                         _of: std::marker::PhantomData,
                     },
                     25,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -249,7 +249,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -262,7 +262,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                         _of: std::marker::PhantomData,
                     },
                     20,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -286,7 +286,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -299,7 +299,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                         _of: std::marker::PhantomData,
                     },
                     21,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -328,7 +328,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -341,7 +341,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                         _of: std::marker::PhantomData,
                     },
                     24,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -368,7 +368,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -381,7 +381,7 @@ pub unsafe fn CheckNullCasts_MutablePage() {
                         _of: std::marker::PhantomData,
                     },
                     25,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -416,7 +416,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -429,7 +429,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                         _of: std::marker::PhantomData,
                     },
                     20,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -453,7 +453,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -466,7 +466,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                         _of: std::marker::PhantomData,
                     },
                     21,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -495,7 +495,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -508,7 +508,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                         _of: std::marker::PhantomData,
                     },
                     24,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -535,7 +535,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -548,7 +548,7 @@ pub unsafe fn CheckNullCasts_NormalPage() {
                         _of: std::marker::PhantomData,
                     },
                     25,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -583,7 +583,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -596,7 +596,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                         _of: std::marker::PhantomData,
                     },
                     20,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -620,7 +620,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -633,7 +633,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                         _of: std::marker::PhantomData,
                     },
                     21,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -662,7 +662,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -675,7 +675,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                         _of: std::marker::PhantomData,
                     },
                     24,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -702,7 +702,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -715,7 +715,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
                         _of: std::marker::PhantomData,
                     },
                     25,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -741,7 +741,7 @@ pub unsafe fn CheckNullCasts_ReadOnlyPage() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_NullCasts_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -775,9 +775,7 @@ pub static PageCastingTest_NullCasts_Test_VTABLE: rt::Const<(rt::VTable<PageCast
 impl PageCastingTest_NullCasts_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_NullCasts_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -794,11 +792,11 @@ pub static PageCastingTest_NullCasts_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
     *PageCastingTest_NullCasts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ae0);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullCasts".as_ptr(),
@@ -808,7 +806,7 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -820,11 +818,11 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 37,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 37,
             ),
@@ -842,9 +840,7 @@ pub unsafe fn start_PageCastingTest_NullCasts_Test_test_info_() {
 impl PageCastingTest_NullCasts_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -861,7 +857,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -874,7 +870,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     51,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -898,7 +894,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -911,7 +907,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     52,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -935,7 +931,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -948,7 +944,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     53,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -972,7 +968,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -985,7 +981,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     54,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1014,7 +1010,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -1027,7 +1023,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     57,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1056,7 +1052,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -1069,7 +1065,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     58,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1096,7 +1092,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -1109,7 +1105,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     59,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1136,7 +1132,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -1149,7 +1145,7 @@ pub unsafe fn ExpectAllowedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     60,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1197,7 +1193,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -1210,7 +1206,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     51,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1234,7 +1230,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -1247,7 +1243,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     52,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1271,7 +1267,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -1284,7 +1280,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     53,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1308,7 +1304,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -1321,7 +1317,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     54,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1350,7 +1346,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -1363,7 +1359,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     57,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1390,7 +1386,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -1403,7 +1399,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     58,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1430,7 +1426,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -1443,7 +1439,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     59,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1470,7 +1466,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -1483,7 +1479,7 @@ pub unsafe fn ExpectAllowedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     60,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1528,7 +1524,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -1541,7 +1537,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     51,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1565,7 +1561,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -1578,7 +1574,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     52,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1602,7 +1598,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -1615,7 +1611,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     53,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1639,7 +1635,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -1652,7 +1648,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     54,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1681,7 +1677,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -1694,7 +1690,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     57,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1721,7 +1717,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -1734,7 +1730,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     58,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1761,7 +1757,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -1774,7 +1770,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     59,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1801,7 +1797,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -1814,7 +1810,7 @@ pub unsafe fn ExpectAllowedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     60,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1856,7 +1852,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -1869,7 +1865,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     88,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1893,7 +1889,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -1906,7 +1902,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     89,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1930,7 +1926,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -1943,7 +1939,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     90,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -1967,7 +1963,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -1980,7 +1976,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     91,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2009,7 +2005,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -2022,7 +2018,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     94,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2051,7 +2047,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -2064,7 +2060,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     95,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2091,7 +2087,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -2104,7 +2100,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     96,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2131,7 +2127,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -2144,7 +2140,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     97,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2171,7 +2167,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_33, Message);
-                rt::temp!(t_36, string);
+                rt::temp!(t_36, basic_string<i8>);
                 rt::temp!(t_35, AssertHelper);
                 Message::ctor(t_33.p());
                 let a_34 = t_33.live() as *const Message;
@@ -2184,7 +2180,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     99,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_36.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2211,7 +2207,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -2224,7 +2220,7 @@ pub unsafe fn ExpectProhibitedCast_LargePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     101,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2254,7 +2250,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -2267,7 +2263,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     88,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2291,7 +2287,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -2304,7 +2300,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     89,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2328,7 +2324,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -2341,7 +2337,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     90,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2365,7 +2361,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -2378,7 +2374,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     91,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2407,7 +2403,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -2420,7 +2416,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     94,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2449,7 +2445,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -2462,7 +2458,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     95,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2489,7 +2485,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -2502,7 +2498,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     96,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2529,7 +2525,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -2542,7 +2538,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     97,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2569,7 +2565,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_33, Message);
-                rt::temp!(t_36, string);
+                rt::temp!(t_36, basic_string<i8>);
                 rt::temp!(t_35, AssertHelper);
                 Message::ctor(t_33.p());
                 let a_34 = t_33.live() as *const Message;
@@ -2582,7 +2578,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     99,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_36.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2609,7 +2605,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -2622,7 +2618,7 @@ pub unsafe fn ExpectProhibitedCast_MutablePage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     101,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2652,7 +2648,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -2665,7 +2661,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     88,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2689,7 +2685,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -2702,7 +2698,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     89,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2726,7 +2722,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -2739,7 +2735,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     90,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2763,7 +2759,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -2776,7 +2772,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     91,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2805,7 +2801,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -2818,7 +2814,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     94,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2845,7 +2841,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -2858,7 +2854,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     95,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2885,7 +2881,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -2898,7 +2894,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     96,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2925,7 +2921,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -2938,7 +2934,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     97,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -2965,7 +2961,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_33, Message);
-                rt::temp!(t_36, string);
+                rt::temp!(t_36, basic_string<i8>);
                 rt::temp!(t_35, AssertHelper);
                 Message::ctor(t_33.p());
                 let a_34 = t_33.live() as *const Message;
@@ -2978,7 +2974,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     99,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_36.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3005,7 +3001,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -3018,7 +3014,7 @@ pub unsafe fn ExpectProhibitedCast_NormalPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     101,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3048,7 +3044,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_1, Message);
-                rt::temp!(t_4, string);
+                rt::temp!(t_4, basic_string<i8>);
                 rt::temp!(t_3, AssertHelper);
                 Message::ctor(t_1.p());
                 let a_2 = t_1.live() as *const Message;
@@ -3061,7 +3057,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     88,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_4.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3085,7 +3081,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_5, Message);
-                rt::temp!(t_8, string);
+                rt::temp!(t_8, basic_string<i8>);
                 rt::temp!(t_7, AssertHelper);
                 Message::ctor(t_5.p());
                 let a_6 = t_5.live() as *const Message;
@@ -3098,7 +3094,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     89,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_8.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3122,7 +3118,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_9, Message);
-                rt::temp!(t_12, string);
+                rt::temp!(t_12, basic_string<i8>);
                 rt::temp!(t_11, AssertHelper);
                 Message::ctor(t_9.p());
                 let a_10 = t_9.live() as *const Message;
@@ -3135,7 +3131,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     90,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_12.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3159,7 +3155,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_13, Message);
-                rt::temp!(t_16, string);
+                rt::temp!(t_16, basic_string<i8>);
                 rt::temp!(t_15, AssertHelper);
                 Message::ctor(t_13.p());
                 let a_14 = t_13.live() as *const Message;
@@ -3172,7 +3168,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     91,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_16.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3201,7 +3197,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_17, Message);
-                rt::temp!(t_20, string);
+                rt::temp!(t_20, basic_string<i8>);
                 rt::temp!(t_19, AssertHelper);
                 Message::ctor(t_17.p());
                 let a_18 = t_17.live() as *const Message;
@@ -3214,7 +3210,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     94,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_20.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3241,7 +3237,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_21, Message);
-                rt::temp!(t_24, string);
+                rt::temp!(t_24, basic_string<i8>);
                 rt::temp!(t_23, AssertHelper);
                 Message::ctor(t_21.p());
                 let a_22 = t_21.live() as *const Message;
@@ -3254,7 +3250,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     95,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_24.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3281,7 +3277,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_25, Message);
-                rt::temp!(t_28, string);
+                rt::temp!(t_28, basic_string<i8>);
                 rt::temp!(t_27, AssertHelper);
                 Message::ctor(t_25.p());
                 let a_26 = t_25.live() as *const Message;
@@ -3294,7 +3290,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     96,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_28.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3321,7 +3317,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_29, Message);
-                rt::temp!(t_32, string);
+                rt::temp!(t_32, basic_string<i8>);
                 rt::temp!(t_31, AssertHelper);
                 Message::ctor(t_29.p());
                 let a_30 = t_29.live() as *const Message;
@@ -3334,7 +3330,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     97,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_32.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3361,7 +3357,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_33, Message);
-                rt::temp!(t_36, string);
+                rt::temp!(t_36, basic_string<i8>);
                 rt::temp!(t_35, AssertHelper);
                 Message::ctor(t_33.p());
                 let a_34 = t_33.live() as *const Message;
@@ -3374,7 +3370,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     99,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_36.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3401,7 +3397,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
             {
                 rt::temp!(t_37, Message);
-                rt::temp!(t_40, string);
+                rt::temp!(t_40, basic_string<i8>);
                 rt::temp!(t_39, AssertHelper);
                 Message::ctor(t_37.p());
                 let a_38 = t_37.live() as *const Message;
@@ -3414,7 +3410,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
                         _of: std::marker::PhantomData,
                     },
                     101,
-                    string::to_string_view({
+                    <basic_string<i8>>::to_string_view({
                         GetBoolAssertionFailureMessage(
                             t_40.p(),
                             &raw const gtest_are_.assertion_result,
@@ -3434,7 +3430,7 @@ pub unsafe fn ExpectProhibitedCast_ReadOnlyPage(base_page_ptr: *mut BasePage) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_ReadOnlyPage_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3469,17 +3465,13 @@ pub static PageCastingTest_ReadOnlyPage_Test_VTABLE: rt::Const<
 impl PageCastingTest_ReadOnlyPage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_ReadOnlyPage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let base_page_ptr = MemoryChunk::Metadata(MemoryChunk::FromAddress(ReadOnlySpace::FirstPageAddress(
             Heap::read_only_space(heap),
         )));
@@ -3494,11 +3486,11 @@ pub static PageCastingTest_ReadOnlyPage_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
     *PageCastingTest_ReadOnlyPage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a88e_fa88e);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReadOnlyPage".as_ptr(),
@@ -3508,7 +3500,7 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3520,11 +3512,11 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 104,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 104,
             ),
@@ -3542,16 +3534,14 @@ pub unsafe fn start_PageCastingTest_ReadOnlyPage_Test_test_info_() {
 impl PageCastingTest_ReadOnlyPage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_NewSpacePage_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3586,17 +3576,13 @@ pub static PageCastingTest_NewSpacePage_Test_VTABLE: rt::Const<
 impl PageCastingTest_NewSpacePage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_NewSpacePage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         if Heap::new_space(heap).is_null() {
             return;
         }
@@ -3613,11 +3599,11 @@ pub static PageCastingTest_NewSpacePage_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
     *PageCastingTest_NewSpacePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7502);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewSpacePage".as_ptr(),
@@ -3627,7 +3613,7 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3639,11 +3625,11 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 115,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 115,
             ),
@@ -3661,16 +3647,14 @@ pub unsafe fn start_PageCastingTest_NewSpacePage_Test_test_info_() {
 impl PageCastingTest_NewSpacePage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PageCastingTest_OldSpacePage_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3705,17 +3689,13 @@ pub static PageCastingTest_OldSpacePage_Test_VTABLE: rt::Const<
 impl PageCastingTest_OldSpacePage_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const PageCastingTest_OldSpacePage_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let heap = Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let heap = Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let this_1 = Heap::old_space(heap) as *mut PagedSpaceBase;
         let base_page_ptr = PagedSpaceBase::first_page(this_1) as *mut BasePage;
         ExpectProhibitedCast_ReadOnlyPage(base_page_ptr);
@@ -3729,11 +3709,11 @@ pub static PageCastingTest_OldSpacePage_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
     *PageCastingTest_OldSpacePage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c63f);
-        string::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageCastingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OldSpacePage".as_ptr(),
@@ -3743,7 +3723,7 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3755,11 +3735,11 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 127,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/heap/page-casting-unittest.cc".as_ptr(),
                 127,
             ),
@@ -3777,8 +3757,6 @@ pub unsafe fn start_PageCastingTest_OldSpacePage_Test_test_info_() {
 impl PageCastingTest_OldSpacePage_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

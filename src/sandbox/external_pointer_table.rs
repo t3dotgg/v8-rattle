@@ -8,8 +8,8 @@
 use crate::include::v8_internal::{
     ExternalPointerTag, IsManagedExternalPointerType, TagRange, kExternalPointerEvacuationEntryTag,
     kExternalPointerFreeEntryTag, kExternalPointerIndexShift, kExternalPointerMarkBit, kExternalPointerPayloadMask,
-    kExternalPointerTagMask, kExternalPointerTagShift, kExternalPointerZappedEntryTag, kNullAddress,
-    kNullExternalPointerHandle,
+    kExternalPointerTagMask, kExternalPointerTagShift, kExternalPointerZappedEntryTag, kMaxExternalPointers,
+    kNullAddress, kNullExternalPointerHandle,
 };
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_FreelistHead_0_a5c3a, __atomic_base_42d4, atomic_26d2};
 use crate::lib::__atomic::memory_order::{
@@ -186,6 +186,7 @@ impl ExternalPointerTableEntry {
     #[inline]
     pub unsafe fn MakeFreelistEntry(this: *mut Self, next_entry_index: u32) {
         // The next freelist entry is stored in the lower bits of the entry.
+        const { assert!(kMaxExternalPointers <= u32::MAX as usize) };
         let new_payload = TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::new::<
             {
                 TaggedPayload::<ExternalPointerTableEntry_ExternalPointerTablePayloadTaggingScheme>::internal_kPayloadShift_13cbe

@@ -17,10 +17,7 @@ use crate::src::base::bit_field::{
     base_kShift_e82a8,
 };
 use crate::src::base::logging::{CmpGTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
-use crate::src::base::threaded_list::{
-    ThreadedListBase_Declaration_EmptyBase, ThreadedListBase_Variable_EmptyBase,
-    ThreadedListBase_Variable_EmptyBase_Iterator_,
-};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::base_Vector_02473;
 use crate::src::common::globals::{IsSerializableVariableMode, LanguageMode, kMaybeAssigned, kNoSourcePosition};
 use crate::src::copies::lib::__memory::unique_ptr::{
@@ -35,15 +32,13 @@ use crate::src::heap::local_factory::LocalFactory;
 use crate::src::objects::function_kind::IsDefaultConstructor;
 use crate::src::objects::objects::UPDATE_WRITE_BARRIER;
 use crate::src::objects::shared_function_info::PreparseData;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::parsing::parser::Parser;
 use crate::src::parsing::parser_base::{ParserBase_Parser, ParserBase_PreParser};
 use crate::src::parsing::preparse_data_impl::{
     BaseConsumedPreparseData, BaseConsumedPreparseData_ByteData, BaseConsumedPreparseData_ByteData_ReadingScope,
-    BaseConsumedPreparseData_Tagged_PreparseData, BaseConsumedPreparseData_Tagged_PreparseData_ByteData,
-    BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope, OnHeapConsumedPreparseData,
-    OnHeapConsumedPreparseData_VTABLE, ZoneConsumedPreparseData, ZoneConsumedPreparseData_VTABLE, ZonePreparseData,
-    ZoneVectorWrapper,
+    OnHeapConsumedPreparseData, OnHeapConsumedPreparseData_VTABLE, ZoneConsumedPreparseData,
+    ZoneConsumedPreparseData_VTABLE, ZonePreparseData, ZoneVectorWrapper,
 };
 use crate::src::parsing::preparser::PreParser;
 use crate::src::utils::scoped_list::ScopedList;
@@ -105,7 +100,7 @@ impl PreparseDataBuilder {
     ) {
         (*this).parent_ = parent_builder;
         (*this).byte_data_ = PreparseDataBuilder_ByteData::new();
-        (*this).children_buffer_ = ScopedList::<*mut Self, *mut rt::c_void>::new(children_buffer);
+        (*this).children_buffer_ = <ScopedList<*mut Self>>::new(children_buffer);
         (*this).function_scope_ = std::ptr::null_mut::<DeclarationScope>();
         (*this).function_length_ = -1;
         (*this).num_inner_functions_ = 0;
@@ -243,15 +238,15 @@ impl PreparseDataBuilder {
     }
 
     pub unsafe fn AddChild(this: *mut Self, child: *mut Self) {
-        ScopedList::<*mut Self, *mut rt::c_void>::Add(&raw mut (*this).children_buffer_, child);
+        <ScopedList<*mut Self>>::Add(&raw mut (*this).children_buffer_, child);
     }
 
     pub unsafe fn FinalizeChildren(this: *mut Self, zone: *mut Zone) {
         let children = CloneVector_PreparseDataBuilder_ptr(
             zone,
-            ScopedList::<*mut Self, *mut rt::c_void>::ToConstVector(&raw const (*this).children_buffer_),
+            <ScopedList<*mut Self>>::ToConstVector(&raw const (*this).children_buffer_),
         );
-        ScopedList::<*mut Self, *mut rt::c_void>::internal_Rewind_i32_ffcaf(&raw mut (*this).children_buffer_, 0);
+        <ScopedList<*mut Self>>::internal_Rewind_i32_ffcaf(&raw mut (*this).children_buffer_, 0);
         *(*this).children_() = children;
     }
 
@@ -263,14 +258,14 @@ impl PreparseDataBuilder {
         }
         if !Scope::is_hidden(scope) {
             let range_1 = Scope::locals(scope);
-            let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Variable>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
                 if IsSerializableVariableMode(Variable::mode(var)) {
                     return true;
                 }
-                ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
             }
         }
         let mut inner = Scope::inner_scope(scope);
@@ -374,14 +369,14 @@ impl PreparseDataBuilder {
             }
         }
         let range_1 = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
             if IsSerializableVariableMode(Variable::mode(var)) {
                 Self::SaveDataForVariable(this, var);
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
         Self::SaveDataForInnerScopes(this, scope);
     }
@@ -700,7 +695,7 @@ impl ProducedPreparseData {
     }
 }
 
-impl BaseConsumedPreparseData_Tagged_PreparseData {
+impl BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>> {
     pub unsafe fn internal_GetDataForSkippableFunction_Zone_ptr_i32_i32_ptr_i32_ptr_i32_ptr_i32_ptr_bo_f913e(
         this: *mut Self,
         zone: *mut Zone,
@@ -714,7 +709,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
     ) -> *mut ProducedPreparseData {
         // The skippable function *must* be the next function in the data. Use the
         // start position as a sanity check.
-        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(this);
+        BaseConsumedPreparseData_ByteData_ReadingScope::<internal_Tagged_c3d49<PreparseData>>::new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(this);
         rt::check!(
             (*(*this).scope_data_.op_arrow())
                 .internal_HasRemainingBytes_usize_const_e8c1c(PreparseByteDataConstants::kSkippableFunctionMinDataSize),
@@ -722,18 +717,19 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
             c"scope_data_->HasRemainingBytes( PreparseByteDataConstants::kSkippableFunctionMinDataSize)"
         );
         let start_position_from_data =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 (*this).scope_data_.op_arrow(),
             );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(start_position, start_position_from_data);
         rt::check!(_cmp, V8_Fatal, c"start_position == start_position_from_data");
-        *end_position = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
-            (*this).scope_data_.op_arrow(),
-        );
+        *end_position =
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
+                (*this).scope_data_.op_arrow(),
+            );
         let _cmp = CmpGTImpl_i32_i32(*end_position, start_position);
         rt::check!(_cmp, V8_Fatal, c"*end_position > start_position");
         let has_data_and_num_parameters =
-            BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 (*this).scope_data_.op_arrow(),
             ) as u32;
         let has_data = BitField_bool_0_1::base_decode_u32_37bc9::<{ BitField_bool_0_1::base_kMask_7f9bd }>(
@@ -749,16 +745,19 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
         if length_equals_parameters {
             *function_length = *num_parameters;
         } else {
-            *function_length = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
+            *function_length =
+                BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
+                    (*this).scope_data_.op_arrow(),
+                );
+        }
+        *num_inner_functions =
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadVarint32_1d108(
                 (*this).scope_data_.op_arrow(),
             );
-        }
-        *num_inner_functions = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadVarint32_1d108(
-            (*this).scope_data_.op_arrow(),
-        );
-        let language_and_super = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
-            (*this).scope_data_.op_arrow(),
-        );
+        let language_and_super =
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
+                (*this).scope_data_.op_arrow(),
+            );
         *language_mode = BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_78c06 }>(
             language_and_super,
         );
@@ -784,7 +783,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
         ast_value_factory: *mut AstValueFactory,
         zone: *mut Zone,
     ) {
-        BaseConsumedPreparseData_Tagged_PreparseData_ByteData_ReadingScope::new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(this);
+        BaseConsumedPreparseData_ByteData_ReadingScope::<internal_Tagged_c3d49<PreparseData>>::new_BaseConsumedPreparseData_Tagged_PreparseData_ptr(this);
         Self::internal_RestoreDataForScope_Scope_ptr_AstValueFactory_ptr_Zone_ptr_9b97b(
             this,
             scope as *mut Scope,
@@ -817,9 +816,10 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
             V8_Fatal,
             c"scope_data_->HasRemainingBytes(ByteData::kUint8Size)"
         );
-        let scope_data_flags = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadUint8_fb58b(
-            (*this).scope_data_.op_arrow(),
-        ) as u32;
+        let scope_data_flags =
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadUint8_fb58b(
+                (*this).scope_data_.op_arrow(),
+            ) as u32;
         if BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(
             scope_data_flags as u8,
         ) {
@@ -853,7 +853,7 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
                 let mut factory = AstNodeFactory::new(ast_value_factory, zone);
                 let declaration =
                     AstNodeFactory::NewVariableDeclaration(&raw mut factory, kNoSourcePosition) as *mut Declaration;
-                ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(Scope::declarations(scope), declaration);
+                <ThreadedListBase<Declaration>>::Add_Declaration_ptr(Scope::declarations(scope), declaration);
                 Declaration::set_var(declaration, var);
             }
             Variable::set_is_used(var);
@@ -868,14 +868,14 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
             }
         }
         let range_1 = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let mut var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
             if IsSerializableVariableMode(Variable::mode(var)) {
                 Self::internal_RestoreDataForVariable_Variable_ptr_b7a4c(this, var);
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
         Self::internal_RestoreDataForInnerScopes_Scope_ptr_AstValueFactory_ptr_Zone_ptr_623c4(
             this,
@@ -886,9 +886,10 @@ impl BaseConsumedPreparseData_Tagged_PreparseData {
     }
 
     pub unsafe fn internal_RestoreDataForVariable_Variable_ptr_b7a4c(this: *mut Self, var: *mut Variable) {
-        let variable_data = BaseConsumedPreparseData_Tagged_PreparseData_ByteData::internal_ReadQuarter_dde90(
-            (*this).scope_data_.op_arrow(),
-        );
+        let variable_data =
+            BaseConsumedPreparseData_ByteData::<internal_Tagged_c3d49<PreparseData>>::internal_ReadQuarter_dde90(
+                (*this).scope_data_.op_arrow(),
+            );
         if BitField_bool_0_1_u8::base_decode_u8_9a98b::<{ BitField_bool_0_1_u8::base_kMask_b9260 }>(variable_data) {
             Variable::SetMaybeAssigned(var);
         }
@@ -1074,7 +1075,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
                 let mut factory = AstNodeFactory::new(ast_value_factory, zone);
                 let declaration =
                     AstNodeFactory::NewVariableDeclaration(&raw mut factory, kNoSourcePosition) as *mut Declaration;
-                ThreadedListBase_Declaration_EmptyBase::Add_Declaration_ptr(Scope::declarations(scope), declaration);
+                <ThreadedListBase<Declaration>>::Add_Declaration_ptr(Scope::declarations(scope), declaration);
                 Declaration::set_var(declaration, var);
             }
             Variable::set_is_used(var);
@@ -1089,14 +1090,14 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
             }
         }
         let range_1 = Scope::locals(scope);
-        let mut begin_1 = ThreadedListBase_Variable_EmptyBase::base_begin_1acd5(range_1);
-        let end_1 = ThreadedListBase_Variable_EmptyBase::end(range_1);
+        let mut begin_1 = <ThreadedListBase<Variable>>::base_begin_1acd5(range_1);
+        let end_1 = <ThreadedListBase<Variable>>::end(range_1);
         while !begin_1.op_eq(end_1) {
-            let mut var = *ThreadedListBase_Variable_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+            let mut var = *<ThreadedListBase_Iterator_<Variable>>::op_deref(&raw mut begin_1);
             if IsSerializableVariableMode(Variable::mode(var)) {
                 Self::internal_RestoreDataForVariable_Variable_ptr_91f62(this, var);
             }
-            ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut begin_1);
+            <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut begin_1);
         }
         Self::internal_RestoreDataForInnerScopes_Scope_ptr_AstValueFactory_ptr_Zone_ptr_f0d3a(
             this,
@@ -1139,7 +1140,7 @@ impl BaseConsumedPreparseData<ZoneVectorWrapper> {
 }
 
 impl OnHeapConsumedPreparseData {
-    pub unsafe fn GetScopeData(this: *mut Self) -> internal_Tagged_c3d49<PreparseData, Tagged_HeapObject> {
+    pub unsafe fn GetScopeData(this: *mut Self) -> internal_Tagged_c3d49<PreparseData> {
         (*this).data_.internal_op_deref_const_a21ff()
     }
 
@@ -1152,8 +1153,8 @@ impl OnHeapConsumedPreparseData {
     }
 
     pub unsafe fn ctor(this: *mut Self, isolate: *mut LocalIsolate, data: Handle<PreparseData>) {
-        *(this as *mut BaseConsumedPreparseData_Tagged_PreparseData) =
-            BaseConsumedPreparseData_Tagged_PreparseData::internal_new_60939();
+        *(this as *mut BaseConsumedPreparseData<internal_Tagged_c3d49<PreparseData>>) =
+            BaseConsumedPreparseData::<internal_Tagged_c3d49<PreparseData>>::internal_new_60939();
         (*this).base.base.vptr = &raw const OnHeapConsumedPreparseData_VTABLE.0.0.slots as *const rt::Table;
         (*this).isolate_ = isolate;
         (*this).data_ = data;
@@ -1340,7 +1341,7 @@ impl PreparseByteDataConstants {
 pub struct PreparseDataBuilder {
     pub parent_: *mut PreparseDataBuilder,
     pub byte_data_: PreparseDataBuilder_ByteData,
-    pub children_buffer_: ScopedList<*mut PreparseDataBuilder, *mut rt::c_void>,
+    pub children_buffer_: ScopedList<*mut PreparseDataBuilder>,
     pub function_scope_: *mut DeclarationScope,
     pub function_length_: i32,
     pub num_inner_functions_: i32,

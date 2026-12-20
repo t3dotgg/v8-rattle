@@ -9,9 +9,9 @@
 //
 // From third_party/libc++/src/include/unordered_set
 
-use crate::lib::__hash_table::{__hash_const_iterator___hash_node_string_void_ptr_ptr, __hash_table_string_e946};
-use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_string_void_ptr, __hash_table_string_e946};
+use crate::lib::__utility::pair::pair_9f05;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_set::unordered_set_string;
 
 impl unordered_set_string {
@@ -30,29 +30,27 @@ impl unordered_set_string {
     }
 
     #[inline]
-    pub unsafe fn __Cr_insert_string_ref_c04a6(
-        this: *mut Self,
-        __x: *mut string,
-    ) -> pair<__hash_const_iterator___hash_node_string_void_ptr_ptr, bool> {
-        pair::<__hash_const_iterator___hash_node_string_void_ptr_ptr, bool>::__Cr_new_T_185_0b785(
-            __hash_table_string_e946::__emplace_unique_string(&raw mut (*this).__table_, __x),
-        )
+    pub unsafe fn __Cr_insert_string_ref_c04a6(this: *mut Self, __x: *mut basic_string<i8>) -> pair_9f05 {
+        pair_9f05::__Cr_new_T_185_0b785(__hash_table_string_e946::__emplace_unique_string(
+            &raw mut (*this).__table_,
+            __x,
+        ))
     }
 
     #[inline]
     pub unsafe fn insert___hash_const_iterator___hash_node_string_void_ptr_ptr(
         this: *mut Self,
-        p1: __hash_const_iterator___hash_node_string_void_ptr_ptr,
-        __x: *mut string,
-    ) -> __hash_const_iterator___hash_node_string_void_ptr_ptr {
+        p1: __hash_const_iterator<*mut __hash_node_string_void_ptr>,
+        __x: *mut basic_string<i8>,
+    ) -> __hash_const_iterator<*mut __hash_node_string_void_ptr> {
         Self::__Cr_insert_string_ref_c04a6(this, __x).first
     }
 
     #[inline]
     pub unsafe fn __Cr_find_string_ref_const_8771b(
         this: *const Self,
-        __k: *const string,
-    ) -> __hash_const_iterator___hash_node_string_void_ptr_ptr {
+        __k: *const basic_string<i8>,
+    ) -> __hash_const_iterator<*mut __hash_node_string_void_ptr> {
         __hash_table_string_e946::__Cr_find_string_string_ref_const_1813_216f4(&raw const (*this).__table_, __k)
     }
 }

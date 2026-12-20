@@ -26,8 +26,9 @@ use crate::src::compiler::write_barrier_kind::kMapWriteBarrier;
 use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::contexts::Context;
-use crate::src::objects::fixed_array::{TaggedArrayBase_FixedArray_Object, TaggedArrayBase_bd90};
-use crate::src::objects::fixed_primitive_array::PrimitiveArrayBase_FixedDoubleArray_f64;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, TaggedArrayBase_bd90};
+use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase};
+use crate::src::objects::objects::Object;
 
 impl AllocationBuilder {
     // Include the non-inl header before the rest of the headers.
@@ -73,9 +74,9 @@ impl AllocationBuilder {
     #[inline]
     pub unsafe fn CanAllocateArray(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) -> bool {
         let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length)
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length)
         } else {
-            PrimitiveArrayBase_FixedDoubleArray_f64::internal_SizeFor_i32_1c1a1(length)
+            <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_SizeFor_i32_1c1a1(length)
         };
         size <= Heap::MaxRegularHeapObjectSize(Isolate::heap(Self::isolate(this)), allocation)
     }
@@ -84,9 +85,9 @@ impl AllocationBuilder {
     #[inline]
     pub unsafe fn AllocateArray(this: *mut Self, length: i32, map: MapRef, allocation: AllocationType) {
         let size: i32 = if MapRef::instance_type(&raw const map) == instance_types::FIXED_ARRAY_TYPE {
-            TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length)
+            <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length)
         } else {
-            PrimitiveArrayBase_FixedDoubleArray_f64::internal_SizeFor_i32_1c1a1(length)
+            <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_SizeFor_i32_1c1a1(length)
         };
         Self::Allocate(this, size, allocation, Type::OtherInternal());
         Self::Store_ObjectRef(

@@ -6,10 +6,11 @@
 
 use crate::builtin_definitions::builtin;
 use crate::include::v8_internal::{HandleScopeData, Internals, kNullAddress};
+use crate::lib::__atomic::atomic::atomic_u8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::enum_set::EnumSet;
-use crate::src::base::flags::{Flags, Flags_63e2, base_op_and_T_T_19eff};
+use crate::src::base::flags::{Flags, base_op_and_T_T_19eff};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::builtins::builtins::{Builtin, Builtins};
 use crate::src::codegen::external_reference_table::ExternalReferenceTable;
@@ -30,7 +31,7 @@ use crate::src::init::isolate_group::IsolateGroup;
 use crate::src::objects::allocation_site::AllocationSiteCache;
 use crate::src::objects::objects::Object;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::roots::roots::{RootIndex, RootsTable, root_index};
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTable;
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable;
@@ -222,13 +223,13 @@ pub struct IsolateData {
     // Hot flags that are regularly checked.
     //
     /// These flags are regularly checked by write barriers.
-    pub is_marking_flag_: Flags<u8, u8>,
+    pub is_marking_flag_: Flags<u8>,
     pub is_marking_flag_padding_: u8,
     pub is_shared_space_isolate_flag_: u8,
     pub uses_shared_heap_flag_: u8,
     /// Storage for is_profiling and should_check_side_effects booleans.
     /// This value is checked on every API callback/getter call.
-    pub execution_mode_: Flags_63e2,
+    pub execution_mode_: Flags<IsolateExecutionModeFlag, atomic_u8>,
     //
     // Not super hot flags, which are put here because we have to align the
     // builtin entry table to kSystemPointerSize anyway.
@@ -309,7 +310,7 @@ pub struct IsolateData {
     /// The entries in this array are tagged pointers to Code objects.
     pub builtin_table_: [usize; crate::builtin_definitions::COUNT as usize],
     pub active_stack_: *mut StackMemory,
-    pub active_suspender_: internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject>,
+    pub active_suspender_: internal_Tagged_c3d49<WasmSuspenderObject>,
     /// Stamp value which is increased on every
     /// v8::Isolate::DateTimeConfigurationChangeNotification(..).
     pub date_cache_stamp_: i32,
@@ -325,7 +326,7 @@ pub struct IsolateData {
     pub stress_deopt_count_: usize,
     /// Cache of CpuFeatures::SupportedFeatures() for easy access from generated
     /// code.
-    pub cpu_features_: EnumSet<u32, u32>,
+    pub cpu_features_: EnumSet<u32>,
     /// Ensure the size is 8-byte aligned in order to make alignment of the field
     /// following the IsolateData field predictable. This solves the issue with
     /// C++ compilers for 32-bit platforms which are not consistent at aligning
@@ -341,11 +342,11 @@ impl IsolateData {
     pub unsafe fn ctor(this: *mut Self, isolate: *mut Isolate, group: *mut IsolateGroup) {
         (*this).cage_base_ = IsolateGroup::GetPtrComprCageBase(group);
         (*this).stack_guard_ = StackGuard::new(isolate);
-        (*this).is_marking_flag_ = Flags::<u8, u8>::base_new_T_a7beb(isolate_marking_flag::kNoMarking);
+        (*this).is_marking_flag_ = <Flags<u8>>::base_new_T_a7beb(isolate_marking_flag::kNoMarking);
         (*this).is_marking_flag_padding_ = 0;
         (*this).is_shared_space_isolate_flag_ = false as u8;
         (*this).uses_shared_heap_flag_ = false as u8;
-        Flags_63e2::ctor(
+        Flags::<IsolateExecutionModeFlag, atomic_u8>::ctor(
             &raw mut (*this).execution_mode_,
             initializer_list::<u8> {
                 __begin_: &[isolate_execution_mode_flag::kNoFlags] as *const [IsolateExecutionModeFlag; 1]
@@ -387,13 +388,13 @@ impl IsolateData {
         (*this).builtin_entry_table_ = [0; crate::builtin_definitions::COUNT as usize];
         (*this).builtin_table_ = [0; crate::builtin_definitions::COUNT as usize];
         (*this).active_stack_ = std::ptr::null_mut::<StackMemory>();
-        (*this).active_suspender_ = internal_Tagged_c3d49::<WasmSuspenderObject, Tagged_HeapObject>::new();
+        (*this).active_suspender_ = <internal_Tagged_c3d49<WasmSuspenderObject>>::new();
         (*this).date_cache_stamp_ = 0;
         (*this).is_date_cache_used_ = false as u8;
         (*this).default_locale_may_require_special_case_mapping_ = true as u8;
         (*this).raw_arguments_ = [IsolateData_RawArgument { storage_: [0; kDoubleSize as usize] }; 2];
         (*this).stress_deopt_count_ = 0;
-        (*this).cpu_features_ = EnumSet::<u32, u32>::base_new_8ecf6();
+        (*this).cpu_features_ = <EnumSet<u32>>::base_new_8ecf6();
     }
 
     pub const kIsolateRootBias: isize = kRootRegisterBias as isize;
@@ -1371,15 +1372,12 @@ impl IsolateData {
     pub unsafe fn set_active_stack(this: *mut Self, stack: *mut StackMemory) { (*this).active_stack_ = stack; }
 
     #[inline]
-    pub unsafe fn active_suspender(this: *mut Self) -> internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject> {
+    pub unsafe fn active_suspender(this: *mut Self) -> internal_Tagged_c3d49<WasmSuspenderObject> {
         (*this).active_suspender_
     }
 
     #[inline]
-    pub unsafe fn set_active_suspender(
-        this: *mut Self,
-        v: internal_Tagged_c3d49<WasmSuspenderObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_active_suspender(this: *mut Self, v: internal_Tagged_c3d49<WasmSuspenderObject>) {
         (*this).active_suspender_ = v;
     }
 
@@ -1417,7 +1415,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn is_shared_marking(this: *const Self) -> bool {
-        (*this).is_marking_flag_.contains(Flags::<u8, u8>::base_new_T_a7beb(isolate_marking_flag::kSharedMarking))
+        (*this).is_marking_flag_.contains(<Flags<u8>>::base_new_T_a7beb(isolate_marking_flag::kSharedMarking))
     }
 
     #[inline]
@@ -1427,7 +1425,7 @@ impl IsolateData {
 
     #[inline]
     pub unsafe fn set_marking_flag(this: *mut Self, flag: IsolateMarkingFlag, value: bool) {
-        Flags::<u8, u8>::set_IsolateMarkingFlag(&raw mut (*this).is_marking_flag_, flag, value);
+        <Flags<u8>>::set_IsolateMarkingFlag(&raw mut (*this).is_marking_flag_, flag, value);
     }
 
     #[inline]
@@ -1632,53 +1630,52 @@ impl IsolateData {
     pub const FIELDS_StartOffset: IsolateData_Enum = 0 - 1;
     pub const kCageBaseOffset: IsolateData_Enum = 0;
     pub const kCageBaseSize: IsolateData_Enum = kSystemPointerSize;
-    pub const kCageBaseOffsetEnd: IsolateData_Enum = IsolateData::kCageBaseOffset + kSystemPointerSize - 1;
-    pub const kStackGuardOffset: IsolateData_Enum = 8;
+    pub const kCageBaseOffsetEnd: IsolateData_Enum = Self::kCageBaseOffset + kSystemPointerSize - 1;
+    pub const kStackGuardOffset: IsolateData_Enum = Self::kCageBaseOffsetEnd + 1;
     pub const kStackGuardSize: IsolateData_Enum = StackGuard::kSizeInBytes;
-    pub const kStackGuardOffsetEnd: IsolateData_Enum = IsolateData::kStackGuardOffset + StackGuard::kSizeInBytes - 1;
-    pub const kIsMarkingFlagOffset: IsolateData_Enum = 72;
+    pub const kStackGuardOffsetEnd: IsolateData_Enum = Self::kStackGuardOffset + StackGuard::kSizeInBytes - 1;
+    pub const kIsMarkingFlagOffset: IsolateData_Enum = Self::kStackGuardOffsetEnd + 1;
     pub const kIsMarkingFlagSize: IsolateData_Enum = kUInt8Size;
-    pub const kIsMarkingFlagOffsetEnd: IsolateData_Enum = IsolateData::kIsMarkingFlagOffset + kUInt8Size - 1;
-    pub const kIsMarkingFlagPaddingOffset: IsolateData_Enum = 73;
+    pub const kIsMarkingFlagOffsetEnd: IsolateData_Enum = Self::kIsMarkingFlagOffset + kUInt8Size - 1;
+    pub const kIsMarkingFlagPaddingOffset: IsolateData_Enum = Self::kIsMarkingFlagOffsetEnd + 1;
     pub const kIsMarkingFlagPaddingSize: IsolateData_Enum = kUInt8Size;
-    pub const kIsMarkingFlagPaddingOffsetEnd: IsolateData_Enum =
-        IsolateData::kIsMarkingFlagPaddingOffset + kUInt8Size - 1;
-    pub const kIsSharedSpaceIsolateFlagOffset: IsolateData_Enum = 74;
+    pub const kIsMarkingFlagPaddingOffsetEnd: IsolateData_Enum = Self::kIsMarkingFlagPaddingOffset + kUInt8Size - 1;
+    pub const kIsSharedSpaceIsolateFlagOffset: IsolateData_Enum = Self::kIsMarkingFlagPaddingOffsetEnd + 1;
     pub const kIsSharedSpaceIsolateFlagSize: IsolateData_Enum = kUInt8Size;
     pub const kIsSharedSpaceIsolateFlagOffsetEnd: IsolateData_Enum =
-        IsolateData::kIsSharedSpaceIsolateFlagOffset + kUInt8Size - 1;
-    pub const kUsesSharedHeapFlagOffset: IsolateData_Enum = 75;
+        Self::kIsSharedSpaceIsolateFlagOffset + kUInt8Size - 1;
+    pub const kUsesSharedHeapFlagOffset: IsolateData_Enum = Self::kIsSharedSpaceIsolateFlagOffsetEnd + 1;
     pub const kUsesSharedHeapFlagSize: IsolateData_Enum = kUInt8Size;
-    pub const kUsesSharedHeapFlagOffsetEnd: IsolateData_Enum = IsolateData::kUsesSharedHeapFlagOffset + kUInt8Size - 1;
-    pub const kExecutionModeOffset: IsolateData_Enum = 76;
+    pub const kUsesSharedHeapFlagOffsetEnd: IsolateData_Enum = Self::kUsesSharedHeapFlagOffset + kUInt8Size - 1;
+    pub const kExecutionModeOffset: IsolateData_Enum = Self::kUsesSharedHeapFlagOffsetEnd + 1;
     pub const kExecutionModeSize: IsolateData_Enum = kUInt8Size;
-    pub const kExecutionModeOffsetEnd: IsolateData_Enum = IsolateData::kExecutionModeOffset + kUInt8Size - 1;
-    pub const kStackIsIterableOffset: IsolateData_Enum = 77;
+    pub const kExecutionModeOffsetEnd: IsolateData_Enum = Self::kExecutionModeOffset + kUInt8Size - 1;
+    pub const kStackIsIterableOffset: IsolateData_Enum = Self::kExecutionModeOffsetEnd + 1;
     pub const kStackIsIterableSize: IsolateData_Enum = kUInt8Size;
-    pub const kStackIsIterableOffsetEnd: IsolateData_Enum = IsolateData::kStackIsIterableOffset + kUInt8Size - 1;
-    pub const kErrorMessageParamOffset: IsolateData_Enum = 78;
+    pub const kStackIsIterableOffsetEnd: IsolateData_Enum = Self::kStackIsIterableOffset + kUInt8Size - 1;
+    pub const kErrorMessageParamOffset: IsolateData_Enum = Self::kStackIsIterableOffsetEnd + 1;
     pub const kErrorMessageParamSize: IsolateData_Enum = kUInt8Size;
-    pub const kErrorMessageParamOffsetEnd: IsolateData_Enum = IsolateData::kErrorMessageParamOffset + kUInt8Size - 1;
-    pub const kHasLazyClosuresOffset: IsolateData_Enum = 79;
+    pub const kErrorMessageParamOffsetEnd: IsolateData_Enum = Self::kErrorMessageParamOffset + kUInt8Size - 1;
+    pub const kHasLazyClosuresOffset: IsolateData_Enum = Self::kErrorMessageParamOffsetEnd + 1;
     pub const kHasLazyClosuresSize: IsolateData_Enum = kUInt8Size;
-    pub const kHasLazyClosuresOffsetEnd: IsolateData_Enum = IsolateData::kHasLazyClosuresOffset + kUInt8Size - 1;
-    pub const kTablesAlignmentPaddingOffset: IsolateData_Enum = 80;
+    pub const kHasLazyClosuresOffsetEnd: IsolateData_Enum = Self::kHasLazyClosuresOffset + kUInt8Size - 1;
+    pub const kTablesAlignmentPaddingOffset: IsolateData_Enum = Self::kHasLazyClosuresOffsetEnd + 1;
     pub const kTablesAlignmentPaddingSize: IsolateData_Enum = 0;
     pub const kTablesAlignmentPaddingOffsetEnd: IsolateData_Enum = 79;
     pub const kRegExpStaticResultOffsetsVectorOffset: IsolateData_Enum = 80;
     pub const kRegExpStaticResultOffsetsVectorSize: IsolateData_Enum = kSystemPointerSize;
     pub const kRegExpStaticResultOffsetsVectorOffsetEnd: IsolateData_Enum =
-        IsolateData::kRegExpStaticResultOffsetsVectorOffset + kSystemPointerSize - 1;
-    pub const kBuiltinTier0EntryTableOffset: IsolateData_Enum = 88;
+        Self::kRegExpStaticResultOffsetsVectorOffset + kSystemPointerSize - 1;
+    pub const kBuiltinTier0EntryTableOffset: IsolateData_Enum = Self::kRegExpStaticResultOffsetsVectorOffsetEnd + 1;
     pub const kBuiltinTier0EntryTableSize: IsolateData_Enum =
         crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize;
     pub const kBuiltinTier0EntryTableOffsetEnd: IsolateData_Enum =
-        IsolateData::kBuiltinTier0EntryTableOffset + crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize - 1;
-    pub const kBuiltinsTier0TableOffset: IsolateData_Enum = 144;
+        Self::kBuiltinTier0EntryTableOffset + crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize - 1;
+    pub const kBuiltinsTier0TableOffset: IsolateData_Enum = Self::kBuiltinTier0EntryTableOffsetEnd + 1;
     pub const kBuiltinsTier0TableSize: IsolateData_Enum = crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize;
     pub const kBuiltinsTier0TableOffsetEnd: IsolateData_Enum =
-        IsolateData::kBuiltinsTier0TableOffset + crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize - 1;
-    pub const kNewAllocationInfoOffset: IsolateData_Enum = 200;
+        Self::kBuiltinsTier0TableOffset + crate::builtin_definitions::TIER0_COUNT * kSystemPointerSize - 1;
+    pub const kNewAllocationInfoOffset: IsolateData_Enum = Self::kBuiltinsTier0TableOffsetEnd + 1;
     pub const kNewAllocationInfoSize: IsolateData_Enum = 24;
     pub const kNewAllocationInfoOffsetEnd: IsolateData_Enum = 223;
     pub const kOldAllocationInfoOffset: IsolateData_Enum = 224;
@@ -1687,162 +1684,157 @@ impl IsolateData {
     pub const kLastYoungAllocationOffset: IsolateData_Enum = 248;
     pub const kLastYoungAllocationSize: IsolateData_Enum = kSystemPointerSize;
     pub const kLastYoungAllocationOffsetEnd: IsolateData_Enum =
-        IsolateData::kLastYoungAllocationOffset + kSystemPointerSize - 1;
-    pub const kkFastCCallAlignmentPaddingOffsetOffset: IsolateData_Enum = 256;
+        Self::kLastYoungAllocationOffset + kSystemPointerSize - 1;
+    pub const kkFastCCallAlignmentPaddingOffsetOffset: IsolateData_Enum = Self::kLastYoungAllocationOffsetEnd + 1;
     pub const kkFastCCallAlignmentPaddingOffsetSize: IsolateData_Enum =
         kFastCCallAlignmentPaddingCount * kSystemPointerSize;
     pub const kkFastCCallAlignmentPaddingOffsetOffsetEnd: IsolateData_Enum =
-        IsolateData::kkFastCCallAlignmentPaddingOffsetOffset + kFastCCallAlignmentPaddingCount * kSystemPointerSize - 1;
-    pub const kFastCCallCallerPCOffset: IsolateData_Enum = 296;
+        Self::kkFastCCallAlignmentPaddingOffsetOffset + kFastCCallAlignmentPaddingCount * kSystemPointerSize - 1;
+    pub const kFastCCallCallerPCOffset: IsolateData_Enum = Self::kkFastCCallAlignmentPaddingOffsetOffsetEnd + 1;
     pub const kFastCCallCallerPCSize: IsolateData_Enum = kSystemPointerSize;
-    pub const kFastCCallCallerPCOffsetEnd: IsolateData_Enum =
-        IsolateData::kFastCCallCallerPCOffset + kSystemPointerSize - 1;
-    pub const kFastCCallCallerFPOffset: IsolateData_Enum = 304;
+    pub const kFastCCallCallerPCOffsetEnd: IsolateData_Enum = Self::kFastCCallCallerPCOffset + kSystemPointerSize - 1;
+    pub const kFastCCallCallerFPOffset: IsolateData_Enum = Self::kFastCCallCallerPCOffsetEnd + 1;
     pub const kFastCCallCallerFPSize: IsolateData_Enum = kSystemPointerSize;
-    pub const kFastCCallCallerFPOffsetEnd: IsolateData_Enum =
-        IsolateData::kFastCCallCallerFPOffset + kSystemPointerSize - 1;
-    pub const kFastApiCallTargetOffset: IsolateData_Enum = 312;
+    pub const kFastCCallCallerFPOffsetEnd: IsolateData_Enum = Self::kFastCCallCallerFPOffset + kSystemPointerSize - 1;
+    pub const kFastApiCallTargetOffset: IsolateData_Enum = Self::kFastCCallCallerFPOffsetEnd + 1;
     pub const kFastApiCallTargetSize: IsolateData_Enum = kSystemPointerSize;
-    pub const kFastApiCallTargetOffsetEnd: IsolateData_Enum =
-        IsolateData::kFastApiCallTargetOffset + kSystemPointerSize - 1;
-    pub const kLongTaskStatsCounterOffset: IsolateData_Enum = 320;
+    pub const kFastApiCallTargetOffsetEnd: IsolateData_Enum = Self::kFastApiCallTargetOffset + kSystemPointerSize - 1;
+    pub const kLongTaskStatsCounterOffset: IsolateData_Enum = Self::kFastApiCallTargetOffsetEnd + 1;
     pub const kLongTaskStatsCounterSize: IsolateData_Enum = kSizetSize;
-    pub const kLongTaskStatsCounterOffsetEnd: IsolateData_Enum =
-        IsolateData::kLongTaskStatsCounterOffset + kSizetSize - 1;
-    pub const kThreadLocalTopOffset: IsolateData_Enum = 328;
+    pub const kLongTaskStatsCounterOffsetEnd: IsolateData_Enum = Self::kLongTaskStatsCounterOffset + kSizetSize - 1;
+    pub const kThreadLocalTopOffset: IsolateData_Enum = Self::kLongTaskStatsCounterOffsetEnd + 1;
     pub const kThreadLocalTopSize: IsolateData_Enum = ThreadLocalTop::kSizeInBytes as i32;
     pub const kThreadLocalTopOffsetEnd: IsolateData_Enum =
-        (IsolateData::kThreadLocalTopOffset as u32 + ThreadLocalTop::kSizeInBytes - 1) as i32;
-    pub const kHandleScopeDataOffset: IsolateData_Enum = 552;
+        (Self::kThreadLocalTopOffset as u32 + ThreadLocalTop::kSizeInBytes - 1) as i32;
+    pub const kHandleScopeDataOffset: IsolateData_Enum = Self::kThreadLocalTopOffsetEnd + 1;
     pub const kHandleScopeDataSize: IsolateData_Enum = HandleScopeData::kSizeInBytes as i32;
     pub const kHandleScopeDataOffsetEnd: IsolateData_Enum =
-        (IsolateData::kHandleScopeDataOffset as u32 + HandleScopeData::kSizeInBytes - 1) as i32;
-    pub const kHandleScopeImplementerOffset: IsolateData_Enum = 576;
+        (Self::kHandleScopeDataOffset as u32 + HandleScopeData::kSizeInBytes - 1) as i32;
+    pub const kHandleScopeImplementerOffset: IsolateData_Enum = Self::kHandleScopeDataOffsetEnd + 1;
     pub const kHandleScopeImplementerSize: IsolateData_Enum = HandleScopeImplementer::kSizeInBytes;
     pub const kHandleScopeImplementerOffsetEnd: IsolateData_Enum =
-        (IsolateData::kHandleScopeImplementerOffset as u32 + HandleScopeImplementer::kSizeInBytes as u32 - 1) as i32;
-    pub const kEmbedderDataOffset: IsolateData_Enum = 688;
+        (Self::kHandleScopeImplementerOffset as u32 + HandleScopeImplementer::kSizeInBytes as u32 - 1) as i32;
+    pub const kEmbedderDataOffset: IsolateData_Enum = Self::kHandleScopeImplementerOffsetEnd + 1;
     pub const kEmbedderDataSize: IsolateData_Enum =
         (Internals::kNumIsolateDataSlots * kSystemPointerSize as u32) as i32;
-    pub const kEmbedderDataOffsetEnd: IsolateData_Enum = (IsolateData::kEmbedderDataOffset as u32
-        + Internals::kNumIsolateDataSlots * kSystemPointerSize as u32
-        - 1) as i32;
-    pub const kExternalPointerTableOffset: IsolateData_Enum = 720;
+    pub const kEmbedderDataOffsetEnd: IsolateData_Enum =
+        (Self::kEmbedderDataOffset as u32 + Internals::kNumIsolateDataSlots * kSystemPointerSize as u32 - 1) as i32;
+    pub const kExternalPointerTableOffset: IsolateData_Enum = Self::kEmbedderDataOffsetEnd + 1;
     pub const kExternalPointerTableSize: IsolateData_Enum = size_of::<ExternalPointerTable>() as i32;
     pub const kExternalPointerTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kExternalPointerTableOffset as u32 as usize + size_of::<ExternalPointerTable>() - 1) as i32;
-    pub const kSharedExternalPointerTableOffset: IsolateData_Enum = 752;
+        (Self::kExternalPointerTableOffset as u32 as usize + size_of::<ExternalPointerTable>() - 1) as i32;
+    pub const kSharedExternalPointerTableOffset: IsolateData_Enum = Self::kExternalPointerTableOffsetEnd + 1;
     pub const kSharedExternalPointerTableSize: IsolateData_Enum = kSystemPointerSize;
     pub const kSharedExternalPointerTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kSharedExternalPointerTableOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kCppHeapPointerTableOffset: IsolateData_Enum = 760;
+        (Self::kSharedExternalPointerTableOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kCppHeapPointerTableOffset: IsolateData_Enum = Self::kSharedExternalPointerTableOffsetEnd + 1;
     pub const kCppHeapPointerTableSize: IsolateData_Enum = size_of::<CppHeapPointerTable>() as i32;
     pub const kCppHeapPointerTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kCppHeapPointerTableOffset as usize + size_of::<CppHeapPointerTable>() - 1) as i32;
-    pub const kTrustedCageBaseOffset: IsolateData_Enum = 792;
+        (Self::kCppHeapPointerTableOffset as usize + size_of::<CppHeapPointerTable>() - 1) as i32;
+    pub const kTrustedCageBaseOffset: IsolateData_Enum = Self::kCppHeapPointerTableOffsetEnd + 1;
     pub const kTrustedCageBaseSize: IsolateData_Enum = kSystemPointerSize;
     pub const kTrustedCageBaseOffsetEnd: IsolateData_Enum =
-        (IsolateData::kTrustedCageBaseOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kTrustedPointerTableOffset: IsolateData_Enum = 800;
+        (Self::kTrustedCageBaseOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kTrustedPointerTableOffset: IsolateData_Enum = Self::kTrustedCageBaseOffsetEnd + 1;
     pub const kTrustedPointerTableSize: IsolateData_Enum = size_of::<TrustedPointerTable>() as i32;
     pub const kTrustedPointerTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kTrustedPointerTableOffset as usize + size_of::<TrustedPointerTable>() - 1) as i32;
-    pub const kSharedTrustedPointerTableOffset: IsolateData_Enum = 832;
+        (Self::kTrustedPointerTableOffset as usize + size_of::<TrustedPointerTable>() - 1) as i32;
+    pub const kSharedTrustedPointerTableOffset: IsolateData_Enum = Self::kTrustedPointerTableOffsetEnd + 1;
     pub const kSharedTrustedPointerTableSize: IsolateData_Enum = kSystemPointerSize;
     pub const kSharedTrustedPointerTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kSharedTrustedPointerTableOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kTrustedPointerPublishingScopeOffset: IsolateData_Enum = 840;
+        (Self::kSharedTrustedPointerTableOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kTrustedPointerPublishingScopeOffset: IsolateData_Enum = Self::kSharedTrustedPointerTableOffsetEnd + 1;
     pub const kTrustedPointerPublishingScopeSize: IsolateData_Enum = kSystemPointerSize;
     pub const kTrustedPointerPublishingScopeOffsetEnd: IsolateData_Enum =
-        (IsolateData::kTrustedPointerPublishingScopeOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kJSDispatchTableOffset: IsolateData_Enum = 848;
+        (Self::kTrustedPointerPublishingScopeOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kJSDispatchTableOffset: IsolateData_Enum = Self::kTrustedPointerPublishingScopeOffsetEnd + 1;
     pub const kJSDispatchTableSize: IsolateData_Enum = size_of::<JSDispatchTable>() as i32;
     pub const kJSDispatchTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kJSDispatchTableOffset as usize + size_of::<JSDispatchTable>() - 1) as i32;
-    pub const kApiCallbackThunkArgumentOffset: IsolateData_Enum = 880;
+        (Self::kJSDispatchTableOffset as usize + size_of::<JSDispatchTable>() - 1) as i32;
+    pub const kApiCallbackThunkArgumentOffset: IsolateData_Enum = Self::kJSDispatchTableOffsetEnd + 1;
     pub const kApiCallbackThunkArgumentSize: IsolateData_Enum = kSystemPointerSize;
     pub const kApiCallbackThunkArgumentOffsetEnd: IsolateData_Enum =
-        (IsolateData::kApiCallbackThunkArgumentOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kRegexpExecVectorArgumentOffset: IsolateData_Enum = 888;
+        (Self::kApiCallbackThunkArgumentOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kRegexpExecVectorArgumentOffset: IsolateData_Enum = Self::kApiCallbackThunkArgumentOffsetEnd + 1;
     pub const kRegexpExecVectorArgumentSize: IsolateData_Enum = kSystemPointerSize;
     pub const kRegexpExecVectorArgumentOffsetEnd: IsolateData_Enum =
-        (IsolateData::kRegexpExecVectorArgumentOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kContinuationPreservedEmbedderDataOffset: IsolateData_Enum = 896;
+        (Self::kRegexpExecVectorArgumentOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kContinuationPreservedEmbedderDataOffset: IsolateData_Enum = Self::kRegexpExecVectorArgumentOffsetEnd + 1;
     pub const kContinuationPreservedEmbedderDataSize: IsolateData_Enum = kSystemPointerSize;
     pub const kContinuationPreservedEmbedderDataOffsetEnd: IsolateData_Enum =
-        (IsolateData::kContinuationPreservedEmbedderDataOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kCurrentMicrotaskQueueOffset: IsolateData_Enum = 904;
+        (Self::kContinuationPreservedEmbedderDataOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kCurrentMicrotaskQueueOffset: IsolateData_Enum = Self::kContinuationPreservedEmbedderDataOffsetEnd + 1;
     pub const kCurrentMicrotaskQueueSize: IsolateData_Enum = kSystemPointerSize;
     pub const kCurrentMicrotaskQueueOffsetEnd: IsolateData_Enum =
-        (IsolateData::kCurrentMicrotaskQueueOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kCurrentMicrotaskNativeContextOffset: IsolateData_Enum = 912;
+        (Self::kCurrentMicrotaskQueueOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kCurrentMicrotaskNativeContextOffset: IsolateData_Enum = Self::kCurrentMicrotaskQueueOffsetEnd + 1;
     pub const kCurrentMicrotaskNativeContextSize: IsolateData_Enum = kSystemPointerSize;
     pub const kCurrentMicrotaskNativeContextOffsetEnd: IsolateData_Enum =
-        (IsolateData::kCurrentMicrotaskNativeContextOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kAllocationSiteCacheOffset: IsolateData_Enum = 920;
+        (Self::kCurrentMicrotaskNativeContextOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kAllocationSiteCacheOffset: IsolateData_Enum = Self::kCurrentMicrotaskNativeContextOffsetEnd + 1;
     pub const kAllocationSiteCacheSize: IsolateData_Enum = kSystemPointerSize;
     pub const kAllocationSiteCacheOffsetEnd: IsolateData_Enum =
-        (IsolateData::kAllocationSiteCacheOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kRootsTableOffset: IsolateData_Enum = 928;
+        (Self::kAllocationSiteCacheOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kRootsTableOffset: IsolateData_Enum = Self::kAllocationSiteCacheOffsetEnd + 1;
     pub const kRootsTableSize: IsolateData_Enum = (RootsTable::kEntriesCount * kSystemPointerSize as usize) as i32;
     pub const kRootsTableOffsetEnd: IsolateData_Enum =
-        (IsolateData::kRootsTableOffset as usize + RootsTable::kEntriesCount * kSystemPointerSize as usize - 1) as i32;
-    pub const kExternalReferenceTableOffset: IsolateData_Enum = 10096;
+        (Self::kRootsTableOffset as usize + RootsTable::kEntriesCount * kSystemPointerSize as usize - 1) as i32;
+    pub const kExternalReferenceTableOffset: IsolateData_Enum = Self::kRootsTableOffsetEnd + 1;
     pub const kExternalReferenceTableSize: IsolateData_Enum = ExternalReferenceTable::kSizeInBytes as i32;
-    pub const kExternalReferenceTableOffsetEnd: IsolateData_Enum = (IsolateData::kExternalReferenceTableOffset as usize
-        + ExternalReferenceTable::kSizeInBytes as usize
-        - 1) as i32;
-    pub const kBuiltinEntryTableOffset: IsolateData_Enum = 23904;
+    pub const kExternalReferenceTableOffsetEnd: IsolateData_Enum =
+        (Self::kExternalReferenceTableOffset as usize + ExternalReferenceTable::kSizeInBytes as usize - 1) as i32;
+    pub const kBuiltinEntryTableOffset: IsolateData_Enum = Self::kExternalReferenceTableOffsetEnd + 1;
     pub const kBuiltinEntryTableSize: IsolateData_Enum = crate::builtin_definitions::COUNT * kSystemPointerSize;
-    pub const kBuiltinEntryTableOffsetEnd: IsolateData_Enum = (IsolateData::kBuiltinEntryTableOffset as usize
+    pub const kBuiltinEntryTableOffsetEnd: IsolateData_Enum = (Self::kBuiltinEntryTableOffset as usize
         + (crate::builtin_definitions::COUNT * kSystemPointerSize) as usize
         - 1) as i32;
-    pub const kBuiltinTableOffset: IsolateData_Enum = 44200;
+    pub const kBuiltinTableOffset: IsolateData_Enum = Self::kBuiltinEntryTableOffsetEnd + 1;
     pub const kBuiltinTableSize: IsolateData_Enum = crate::builtin_definitions::COUNT * kSystemPointerSize;
-    pub const kBuiltinTableOffsetEnd: IsolateData_Enum = (IsolateData::kBuiltinTableOffset as usize
+    pub const kBuiltinTableOffsetEnd: IsolateData_Enum = (Self::kBuiltinTableOffset as usize
         + (crate::builtin_definitions::COUNT * kSystemPointerSize) as usize
         - 1) as i32;
-    pub const kActiveStackOffset: IsolateData_Enum = 64496;
+    pub const kActiveStackOffset: IsolateData_Enum = Self::kBuiltinTableOffsetEnd + 1;
     pub const kActiveStackSize: IsolateData_Enum = kSystemPointerSize;
     pub const kActiveStackOffsetEnd: IsolateData_Enum =
-        (IsolateData::kActiveStackOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kActiveSuspenderOffset: IsolateData_Enum = 64504;
+        (Self::kActiveStackOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kActiveSuspenderOffset: IsolateData_Enum = Self::kActiveStackOffsetEnd + 1;
     pub const kActiveSuspenderSize: IsolateData_Enum = kSystemPointerSize;
     pub const kActiveSuspenderOffsetEnd: IsolateData_Enum =
-        (IsolateData::kActiveSuspenderOffset as usize + kSystemPointerSize as usize - 1) as i32;
-    pub const kDateCacheStampOffset: IsolateData_Enum = 64512;
+        (Self::kActiveSuspenderOffset as usize + kSystemPointerSize as usize - 1) as i32;
+    pub const kDateCacheStampOffset: IsolateData_Enum = Self::kActiveSuspenderOffsetEnd + 1;
     pub const kDateCacheStampSize: IsolateData_Enum = kInt32Size;
     pub const kDateCacheStampOffsetEnd: IsolateData_Enum =
-        (IsolateData::kDateCacheStampOffset as usize + kInt32Size as usize - 1) as i32;
-    pub const kIsDateCacheUsedOffset: IsolateData_Enum = 64516;
+        (Self::kDateCacheStampOffset as usize + kInt32Size as usize - 1) as i32;
+    pub const kIsDateCacheUsedOffset: IsolateData_Enum = Self::kDateCacheStampOffsetEnd + 1;
     pub const kIsDateCacheUsedSize: IsolateData_Enum = kUInt8Size;
     pub const kIsDateCacheUsedOffsetEnd: IsolateData_Enum =
-        (IsolateData::kIsDateCacheUsedOffset as usize + kUInt8Size as usize - 1) as i32;
-    pub const kDefaultLocaleMayRequireSpecialCaseMappingOffset: IsolateData_Enum = 64517;
+        (Self::kIsDateCacheUsedOffset as usize + kUInt8Size as usize - 1) as i32;
+    pub const kDefaultLocaleMayRequireSpecialCaseMappingOffset: IsolateData_Enum = Self::kIsDateCacheUsedOffsetEnd + 1;
     pub const kDefaultLocaleMayRequireSpecialCaseMappingSize: IsolateData_Enum = kUInt8Size;
     pub const kDefaultLocaleMayRequireSpecialCaseMappingOffsetEnd: IsolateData_Enum =
-        (IsolateData::kDefaultLocaleMayRequireSpecialCaseMappingOffset as usize + kUInt8Size as usize - 1) as i32;
-    pub const kRawArgumentsPaddingOffset: IsolateData_Enum = 64518;
+        (Self::kDefaultLocaleMayRequireSpecialCaseMappingOffset as usize + kUInt8Size as usize - 1) as i32;
+    pub const kRawArgumentsPaddingOffset: IsolateData_Enum =
+        Self::kDefaultLocaleMayRequireSpecialCaseMappingOffsetEnd + 1;
     pub const kRawArgumentsPaddingSize: IsolateData_Enum = 2;
     pub const kRawArgumentsPaddingOffsetEnd: IsolateData_Enum = 64519;
     pub const kRawArgumentsOffset: IsolateData_Enum = 64520;
     pub const kRawArgumentsSize: IsolateData_Enum = 2 * kDoubleSize;
     pub const kRawArgumentsOffsetEnd: IsolateData_Enum =
-        (IsolateData::kRawArgumentsOffset as usize + (2 * kDoubleSize) as usize - 1) as i32;
-    pub const kStressDeoptCountOffset: IsolateData_Enum = 64536;
+        (Self::kRawArgumentsOffset as usize + (2 * kDoubleSize) as usize - 1) as i32;
+    pub const kStressDeoptCountOffset: IsolateData_Enum = Self::kRawArgumentsOffsetEnd + 1;
     pub const kStressDeoptCountSize: IsolateData_Enum = kUInt64Size;
     pub const kStressDeoptCountOffsetEnd: IsolateData_Enum =
-        (IsolateData::kStressDeoptCountOffset as usize + kUInt64Size as usize - 1) as i32;
-    pub const kCpuFeaturesOffset: IsolateData_Enum = 64544;
+        (Self::kStressDeoptCountOffset as usize + kUInt64Size as usize - 1) as i32;
+    pub const kCpuFeaturesOffset: IsolateData_Enum = Self::kStressDeoptCountOffsetEnd + 1;
     pub const kCpuFeaturesSize: IsolateData_Enum = kInt32Size;
     pub const kCpuFeaturesOffsetEnd: IsolateData_Enum =
-        (IsolateData::kCpuFeaturesOffset as usize + kInt32Size as usize - 1) as i32;
-    pub const kTrailingPaddingOffset: IsolateData_Enum = 64548;
+        (Self::kCpuFeaturesOffset as usize + kInt32Size as usize - 1) as i32;
+    pub const kTrailingPaddingOffset: IsolateData_Enum = Self::kCpuFeaturesOffsetEnd + 1;
     pub const kTrailingPaddingSize: IsolateData_Enum = 4;
     pub const kTrailingPaddingOffsetEnd: IsolateData_Enum = 64551;
     pub const kSizeOffset: IsolateData_Enum = 64552;
     pub const kSizeSize: IsolateData_Enum = 0;
-    pub const kSizeOffsetEnd: IsolateData_Enum = (IsolateData::kSizeOffset as usize + 0 - 1) as i32;
+    pub const kSizeOffsetEnd: IsolateData_Enum = (Self::kSizeOffset as usize + 0 - 1) as i32;
 }
 
 /// Storage for raw values passed from CSA/Torque to runtime functions.

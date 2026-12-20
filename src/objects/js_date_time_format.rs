@@ -30,15 +30,15 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_UnicodeString_0, __optional_move_base_string_0,
-    __optional_storage_base_UnicodeString, __optional_storage_base_string, optional_string_view,
+    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_UnicodeString_0,
+    __optional_storage_base_UnicodeString, __optional_storage_base_string, optional_string, optional_string_view,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{
-    __Cr___tree_node_51565, __Cr_op_ne_T_T_76893, __tree_const_iterator_717c, __tree_const_iterator_u16_c121,
-    __tree_iterator_af2b, __tree_node_1f21,
+    __Cr___tree_node_51565, __Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_717c,
+    __tree_const_iterator_u16_c121, __tree_iterator_af2b,
 };
-use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_a8df9, pair};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_a8df9, pair_const_string_const_string};
 use crate::lib::__vector::vector::{vector_PatternData, vector_PatternItem, vector_PatternMap, vector_string};
 use crate::lib::array::{
     __Cr_array_b7f31, array_string_view_2, array_string_view_3, array_string_view_5, array_string_view_6,
@@ -49,7 +49,9 @@ use crate::lib::map::{
 };
 use crate::lib::set::{set_string, set_u16};
 use crate::lib::span::{__Cr_span_af3c9, span_const_string_view};
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{
+    basic_string, op_eq_i8_char_traits_i8_allocator_i8, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
+};
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::icu::source::common::unicode::locid::Locale;
 use crate::lib::third_party::icu::source::common::unicode::stringpiece::StringPiece;
@@ -90,6 +92,7 @@ use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainMonthDay::PlainMonthDay;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::PlainYearMonth::PlainYearMonth;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::ZonedDateTime::ZonedDateTime;
+use crate::opaque::__value_type_const_string_const_string;
 use crate::src::base::bit_field::{
     BitField_DateTimeStyle_3_3, BitField_DateTimeStyle_6_3, BitField_HourCycle_0_3, BitField_bool_0_1,
     BitField_bool_10_1, BitField_bool_1_1, BitField_bool_2_1, BitField_bool_3_1, BitField_bool_4_1, BitField_bool_5_1,
@@ -158,13 +161,8 @@ use crate::src::objects::option_utils::{
 };
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_, String__FlatContent};
-use crate::src::objects::tagged::{
-    Tagged_HeapObject, Tagged_Managed_DateIntervalFormat, Tagged_Managed_Locale, Tagged_Managed_SimpleDateFormat,
-    Tagged_Object, Tagged_Union_JSFunction_Undefined, internal_Tagged_c3d49,
-};
-use crate::src::objects::tagged_field::{
-    SmiBitFieldMember, TaggedMember_Foreign, TaggedMember_String_, TaggedMember_Union_JSFunction_Undefined,
-};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_JSFunction_Undefined, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember, TaggedMember_Union_JSFunction_Undefined};
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
 
 impl JSDateTimeFormat {
@@ -173,17 +171,13 @@ impl JSDateTimeFormat {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn locale(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).locale_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_locale(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_locale(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).locale_,
             &raw mut (*this).base.base.base,
             value,
@@ -192,7 +186,7 @@ impl JSDateTimeFormat {
     }
 
     #[inline]
-    pub unsafe fn icu_locale(this: *const Self) -> Tagged_Managed_Locale {
+    pub unsafe fn icu_locale(this: *const Self) -> internal_Tagged_c3d49<Managed<Locale>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<Locale>>(
             (*this).icu_locale_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -200,17 +194,21 @@ impl JSDateTimeFormat {
     }
 
     #[inline]
-    pub unsafe fn set_icu_locale(this: *mut Self, value: Tagged_Managed_Locale, mode: WriteBarrierMode) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_icu_locale(
+        this: *mut Self,
+        value: internal_Tagged_c3d49<Managed<Locale>>,
+        mode: WriteBarrierMode,
+    ) {
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_locale_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<Locale>>(value),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<Locale>>(value),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn icu_simple_date_format(this: *const Self) -> Tagged_Managed_SimpleDateFormat {
+    pub unsafe fn icu_simple_date_format(this: *const Self) -> internal_Tagged_c3d49<Managed<SimpleDateFormat>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<SimpleDateFormat>>(
             (*this).icu_simple_date_format_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -220,21 +218,19 @@ impl JSDateTimeFormat {
     #[inline]
     pub unsafe fn set_icu_simple_date_format(
         this: *mut Self,
-        value: Tagged_Managed_SimpleDateFormat,
+        value: internal_Tagged_c3d49<Managed<SimpleDateFormat>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_simple_date_format_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<SimpleDateFormat>>(
-                value,
-            ),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<SimpleDateFormat>>(value),
             mode,
         );
     }
 
     #[inline]
-    pub unsafe fn icu_date_interval_format(this: *const Self) -> Tagged_Managed_DateIntervalFormat {
+    pub unsafe fn icu_date_interval_format(this: *const Self) -> internal_Tagged_c3d49<Managed<DateIntervalFormat>> {
         internal_Cast_T_SourceLocation_520_d1ea1::<Foreign, Managed<DateIntervalFormat>>(
             (*this).icu_date_interval_format_.internal_load_const_2c95f(),
             SourceLocation::CurrentIfDebug(),
@@ -244,15 +240,13 @@ impl JSDateTimeFormat {
     #[inline]
     pub unsafe fn set_icu_date_interval_format(
         this: *mut Self,
-        value: Tagged_Managed_DateIntervalFormat,
+        value: internal_Tagged_c3d49<Managed<DateIntervalFormat>>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Foreign::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<Foreign>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).icu_date_interval_format_,
             &raw mut (*this).base.base.base,
-            internal_Tagged_c3d49::<Foreign, Tagged_HeapObject>::internal_new_T_768_2b277::<Managed<DateIntervalFormat>>(
-                value,
-            ),
+            <internal_Tagged_c3d49<Foreign>>::internal_new_T_768_2b277::<Managed<DateIntervalFormat>>(value),
             mode,
         );
     }
@@ -327,22 +321,22 @@ impl JSDateTimeFormat {
     pub unsafe fn time_style(this: *const Self) -> JSDateTimeFormat_DateTimeStyle { Self::flags(this).time_style() }
 }
 
-pub unsafe fn ToHourCycleString(ret: *mut string, hc: JSDateTimeFormat_HourCycle) {
+pub unsafe fn ToHourCycleString(ret: *mut basic_string<i8>, hc: JSDateTimeFormat_HourCycle) {
     match hc {
         js_date_time_format_hour_cycle::kH11 => {
-            string::ctor_0(ret, c"h11".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"h11".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         js_date_time_format_hour_cycle::kH12 => {
-            string::ctor_0(ret, c"h12".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"h12".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         js_date_time_format_hour_cycle::kH23 => {
-            string::ctor_0(ret, c"h23".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"h23".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         js_date_time_format_hour_cycle::kH24 => {
-            string::ctor_0(ret, c"h24".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"h24".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         js_date_time_format_hour_cycle::kUndefined => {
-            string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         }
         _ => {
             rt::fatal!(V8_Fatal, c"unreachable code");
@@ -350,7 +344,7 @@ pub unsafe fn ToHourCycleString(ret: *mut string, hc: JSDateTimeFormat_HourCycle
     }
 }
 
-pub unsafe fn ToHourCycle(hc: *const string) -> JSDateTimeFormat_HourCycle {
+pub unsafe fn ToHourCycle(hc: *const basic_string<i8>) -> JSDateTimeFormat_HourCycle {
     if op_eq_i8_char_traits_i8_allocator_i8(hc, c"h11".as_ptr()) {
         return js_date_time_format_hour_cycle::kH11;
     }
@@ -1544,71 +1538,71 @@ pub static GetPatternData_h24: rt::Global<LazyInstanceImpl_Pattern_37b9> = rt::G
 
 pub static GetPatternData_hDefault: rt::Global<LazyInstanceImpl_Pattern_64a7> = rt::Global::zeroed();
 
-pub unsafe fn GetGMTTzID(ret: *mut string, input: *const string) {
-    rt::local!(ret_, string);
-    string::ctor_0(ret_, c"Etc/GMT".as_ptr(), rt::zeroed!(allocator<i8>));
+pub unsafe fn GetGMTTzID(ret: *mut basic_string<i8>, input: *const basic_string<i8>) {
+    rt::local!(ret_, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(ret_, c"Etc/GMT".as_ptr(), rt::zeroed!(allocator<i8>));
     let _ret = rt::guard(ret_);
-    match string::__Cr_length_const_f9999(input) {
+    match <basic_string<i8>>::__Cr_length_const_f9999(input) {
         8 => {
-            if *string::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'0' {
+            if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'0' {
                 op_add_i8_char_traits_i8_allocator_i8(ret, ret_, b'0' as i8);
                 return;
             }
         }
         9 => {
-            if (*string::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'+'
-                || *string::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'-')
+            if (*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'+'
+                || *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'-')
                 && base_IsInRange_T_T_T_20_32219(
-                    *string::__Cr_op_index_usize_const_95e27(input, 8),
+                    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 8),
                     b'0' as i8,
                     b'9' as i8,
                 )
             {
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8(
                         t_1.p(),
                         ret_,
-                        *string::__Cr_op_index_usize_const_95e27(input, 7),
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7),
                     );
                     op_add_i8_char_traits_i8_allocator_i8_3759(
                         ret,
                         t_1.live(),
-                        *string::__Cr_op_index_usize_const_95e27(input, 8),
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 8),
                     );
                 }
                 return;
             }
         }
         10 => {
-            if (*string::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'+'
-                || *string::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'-')
-                && *string::__Cr_op_index_usize_const_95e27(input, 8) as u8 == b'1'
+            if (*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'+'
+                || *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7) as u8 == b'-')
+                && *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 8) as u8 == b'1'
                 && base_IsInRange_T_T_T_20_32219(
-                    *string::__Cr_op_index_usize_const_95e27(input, 9),
+                    *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 9),
                     b'0' as i8,
                     b'4' as i8,
                 )
             {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_3759(
                         t_2.p(),
                         {
                             op_add_i8_char_traits_i8_allocator_i8(
                                 t_3.p(),
                                 ret_,
-                                *string::__Cr_op_index_usize_const_95e27(input, 7),
+                                *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 7),
                             );
                             t_3.live()
                         },
-                        *string::__Cr_op_index_usize_const_95e27(input, 8),
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 8),
                     );
                     op_add_i8_char_traits_i8_allocator_i8_3759(
                         ret,
                         t_2.live(),
-                        *string::__Cr_op_index_usize_const_95e27(input, 9),
+                        *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(input, 9),
                     );
                 }
                 return;
@@ -1616,7 +1610,7 @@ pub unsafe fn GetGMTTzID(ret: *mut string, input: *const string) {
         }
         _ => {}
     }
-    string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
 }
 
 /// Locale independenty version of isalpha for ascii range. This will return
@@ -1650,15 +1644,18 @@ pub unsafe fn LocaleIndependentAsciiToLower(ch: i8) -> i8 {
 /// deals with ASCII only characters.
 /// 'of', 'au' and 'es' are special-cased and lowercased.
 /// ICU's timezone parsing is case sensitive, but ECMAScript is case insensitive
-pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut string, input: *const string) {
-    rt::local!(title_cased, string);
-    string::ctor(title_cased);
+pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut basic_string<i8>, input: *const basic_string<i8>) {
+    rt::local!(title_cased, basic_string<i8>);
+    <basic_string<i8>>::ctor(title_cased);
     let _title_cased = rt::guard(title_cased);
     let mut word_length: i32 = 0;
-    for ch in rt::values(string::__Cr_begin_const_a7072(input).__i_, string::__Cr_end_const_83253(input).__i_) {
+    for ch in rt::values(
+        <basic_string<i8>>::__Cr_begin_const_a7072(input).__i_,
+        <basic_string<i8>>::__Cr_end_const_83253(input).__i_,
+    ) {
         // Convert first char to upper case, the rest to lower case
         if IsAsciiAlpha(ch) {
-            string::op_add_assign(
+            <basic_string<i8>>::op_add_assign(
                 title_cased,
                 if word_length == 0 { LocaleIndependentAsciiToUpper(ch) } else { LocaleIndependentAsciiToLower(ch) },
             );
@@ -1666,8 +1663,9 @@ pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut string, input: *const string
         } else if ch as u8 == b'_' || ch as u8 == b'-' || ch as u8 == b'/' {
             // Special case Au/Es/Of to be lower case.
             if word_length == 2 {
-                let pos = string::__Cr_length_const_f9999(title_cased).wrapping_sub(2);
-                let substr = string::to_string_view(title_cased).__Cr_substr_usize_usize_const_620df(pos, 2);
+                let pos = <basic_string<i8>>::__Cr_length_const_f9999(title_cased).wrapping_sub(2);
+                let substr =
+                    <basic_string<i8>>::to_string_view(title_cased).__Cr_substr_usize_usize_const_620df(pos, 2);
                 if op_eq_i8_char_traits_i8_1(
                     substr,
                     basic_string_view::<i8, char_traits_i8> {
@@ -1690,19 +1688,19 @@ pub unsafe fn ToTitleCaseTimezoneLocation(ret: *mut string, input: *const string
                         _of: std::marker::PhantomData,
                     },
                 ) {
-                    *string::__Cr_op_index_usize_7901d(title_cased, pos) =
-                        LocaleIndependentAsciiToLower(*string::__Cr_op_index_usize_7901d(title_cased, pos));
+                    *<basic_string<i8>>::__Cr_op_index_usize_7901d(title_cased, pos) =
+                        LocaleIndependentAsciiToLower(*<basic_string<i8>>::__Cr_op_index_usize_7901d(title_cased, pos));
                 }
             }
-            string::op_add_assign(title_cased, ch);
+            <basic_string<i8>>::op_add_assign(title_cased, ch);
             word_length = 0;
         } else {
             // Invalid input
-            string::ctor(ret);
+            <basic_string<i8>>::ctor(ret);
             return;
         }
     }
-    string::__Cr_ctor_string_ref_c350e(ret, title_cased);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, title_cased);
 }
 
 #[repr(C)]
@@ -1734,35 +1732,41 @@ impl SpecialTimeZoneMap {
     }
 
     #[inline]
-    pub unsafe fn Find(ret: *mut string, this: *mut Self, id: *const string) {
+    pub unsafe fn Find(ret: *mut basic_string<i8>, this: *mut Self, id: *const basic_string<i8>) {
         let it = map_string_string::__Cr_find_string_ref_ad113(&raw mut (*this).map_, id);
-        if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+        if __Cr_op_ne_T_T_c0603::<
+            basic_string<i8>,
+            basic_string<i8>,
+            __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+        >(
             it,
-            map_string_string::end::<__tree_node_1f21>(&raw mut (*this).map_),
+            map_string_string::end::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(&raw mut (*this).map_),
         ) {
-            string::__Cr_ctor_string_ref_366d5(
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
                 ret,
                 &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(&raw const it)).second,
             );
             return;
         }
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
     }
 
     #[inline]
     pub unsafe fn Add(this: *mut Self, mut id: *const i8) {
-        rt::local!(upper, string);
-        string::ctor_0(upper, id, rt::zeroed!(allocator<i8>));
+        rt::local!(upper, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(upper, id, rt::zeroed!(allocator<i8>));
         let _upper = rt::guard(upper);
         transform_6d81(
-            string::__Cr_begin_97e26(upper),
-            string::end(upper),
-            string::__Cr_begin_97e26(upper),
+            <basic_string<i8>>::__Cr_begin_97e26(upper),
+            <basic_string<i8>>::end(upper),
+            <basic_string<i8>>::__Cr_begin_97e26(upper),
             Some(LocaleIndependentAsciiToUpper),
         );
         {
-            rt::temp!(t_1, pair<string, string>);
-            pair::<string, string>::ctor_string_ref_i8_ptr_ref_0(t_1.p(), upper, &raw mut id);
+            rt::temp!(t_1, pair_const_string_const_string);
+            pair_const_string_const_string::ctor_string_ref_i8_ptr_ref_0(t_1.p(), upper, &raw mut id);
             map_string_string::__Cr_insert_pair_const_string_string_ref_87da0(&raw mut (*this).map_, t_1.live());
         }
     }
@@ -1771,34 +1775,34 @@ impl SpecialTimeZoneMap {
 impl JSDateTimeFormat {
     /// Return the time zone id which match ICU's expectation of title casing
     /// return empty string when error.
-    pub unsafe fn CanonicalizeTimeZoneID(ret: *mut string, input: *const string) {
-        rt::local!(upper, string);
-        string::__Cr_ctor_string_ref_366d5(upper, input);
+    pub unsafe fn CanonicalizeTimeZoneID(ret: *mut basic_string<i8>, input: *const basic_string<i8>) {
+        rt::local!(upper, basic_string<i8>);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(upper, input);
         let _upper = rt::guard(upper);
         transform_6d81(
-            string::__Cr_begin_97e26(upper),
-            string::end(upper),
-            string::__Cr_begin_97e26(upper),
+            <basic_string<i8>>::__Cr_begin_97e26(upper),
+            <basic_string<i8>>::end(upper),
+            <basic_string<i8>>::__Cr_begin_97e26(upper),
             Some(LocaleIndependentAsciiToUpper),
         );
-        if string::__Cr_length_const_f9999(upper) == 3 {
+        if <basic_string<i8>>::__Cr_length_const_f9999(upper) == 3 {
             if op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT".as_ptr()) {
-                string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
                 return;
             }
             // For id such as "CET", return upper case.
-            string::__Cr_ctor_string_ref_c350e(ret, upper);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, upper);
             return;
-        } else if string::__Cr_length_const_f9999(upper) == 7
-            && b'0' as i8 <= *string::__Cr_op_index_usize_7901d(upper, 3)
-            && *string::__Cr_op_index_usize_7901d(upper, 3) <= b'9' as i8
+        } else if <basic_string<i8>>::__Cr_length_const_f9999(upper) == 7
+            && b'0' as i8 <= *<basic_string<i8>>::__Cr_op_index_usize_7901d(upper, 3)
+            && *<basic_string<i8>>::__Cr_op_index_usize_7901d(upper, 3) <= b'9' as i8
         {
             // For id such as "CST6CDT", return upper case.
-            string::__Cr_ctor_string_ref_c350e(ret, upper);
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, upper);
             return;
-        } else if string::__Cr_length_const_f9999(upper) > 3 {
+        } else if <basic_string<i8>>::__Cr_length_const_f9999(upper) > 3 {
             if rt::memcmp(
-                string::__Cr_c_str_const_e0295(upper) as *const rt::c_void,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(upper) as *const rt::c_void,
                 c"ETC".as_ptr() as *const rt::c_void,
                 3usize,
             ) == 0
@@ -1807,15 +1811,15 @@ impl JSDateTimeFormat {
                     || op_eq_i8_char_traits_i8_allocator_i8(upper, c"ETC/GMT".as_ptr())
                     || op_eq_i8_char_traits_i8_allocator_i8(upper, c"ETC/UCT".as_ptr())
                 {
-                    string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
-                if strncmp(string::__Cr_c_str_const_e0295(upper), c"ETC/GMT".as_ptr(), 7) == 0 {
+                if strncmp(<basic_string<i8>>::__Cr_c_str_const_e0295(upper), c"ETC/GMT".as_ptr(), 7) == 0 {
                     GetGMTTzID(ret, input);
                     return;
                 }
             } else if rt::memcmp(
-                string::__Cr_c_str_const_e0295(upper) as *const rt::c_void,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(upper) as *const rt::c_void,
                 c"GMT".as_ptr() as *const rt::c_void,
                 3usize,
             ) == 0
@@ -1824,32 +1828,32 @@ impl JSDateTimeFormat {
                     || op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT+0".as_ptr())
                     || op_eq_i8_char_traits_i8_allocator_i8(upper, c"GMT-0".as_ptr())
                 {
-                    string::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(ret, c"UTC".as_ptr(), rt::zeroed!(allocator<i8>));
                     return;
                 }
             } else if rt::memcmp(
-                string::__Cr_c_str_const_e0295(upper) as *const rt::c_void,
+                <basic_string<i8>>::__Cr_c_str_const_e0295(upper) as *const rt::c_void,
                 c"US/".as_ptr() as *const rt::c_void,
                 3usize,
             ) == 0
             {
                 ToTitleCaseTimezoneLocation(ret, input);
                 let _title = rt::guard(ret);
-                if string::__Cr_length_const_f9999(ret) >= 2 {
+                if <basic_string<i8>>::__Cr_length_const_f9999(ret) >= 2 {
                     // Change "Us/" to "US/"
-                    *string::__Cr_op_index_usize_7901d(ret, 1) = b'S' as i8;
+                    *<basic_string<i8>>::__Cr_op_index_usize_7901d(ret, 1) = b'S' as i8;
                 }
                 core::mem::forget(_title);
                 return;
-            } else if strncmp(string::__Cr_c_str_const_e0295(upper), c"SYSTEMV/".as_ptr(), 8) == 0 {
-                string::replace(upper, 0, 8, c"SystemV/".as_ptr());
-                string::__Cr_ctor_string_ref_c350e(ret, upper);
+            } else if strncmp(<basic_string<i8>>::__Cr_c_str_const_e0295(upper), c"SYSTEMV/".as_ptr(), 8) == 0 {
+                <basic_string<i8>>::replace(upper, 0, 8, c"SystemV/".as_ptr());
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, upper);
                 return;
             }
         }
         // We expect only _, '-' and / beside ASCII letters.
 
-        let mut special_case = rt::room!(string);
+        let mut special_case = rt::room!(basic_string<i8>);
         SpecialTimeZoneMap::Find(
             &raw mut special_case,
             LazyInstanceImpl_2e52::base_Pointer_63e87(
@@ -1858,8 +1862,8 @@ impl JSDateTimeFormat {
             upper,
         );
         let _special_case = rt::guard(&raw mut special_case);
-        if !string::__Cr_empty_const_672c8(&raw const special_case) {
-            string::__Cr_ctor_string_ref_c350e(ret, &raw mut special_case);
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const special_case) {
+            <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, &raw mut special_case);
             return;
         }
         ToTitleCaseTimezoneLocation(ret, input);
@@ -1912,11 +1916,11 @@ pub unsafe fn DateTimeStyleAsString(
     rt::fatal!(V8_Fatal, c"unreachable code")
 }
 
-pub unsafe fn FractionalSecondDigitsFromPattern(pattern: *const string) -> i32 {
+pub unsafe fn FractionalSecondDigitsFromPattern(pattern: *const basic_string<i8>) -> i32 {
     let mut result: i32 = 0;
     let mut i: usize = 0;
-    while i < string::__Cr_length_const_f9999(pattern) && result < 3 {
-        if *string::__Cr_op_index_usize_const_95e27(pattern, i) as u8 == b'S' {
+    while i < <basic_string<i8>>::__Cr_length_const_f9999(pattern) && result < 3 {
+        if *<basic_string<i8>>::__Cr_op_index_usize_const_95e27(pattern, i) as u8 == b'S' {
             result = result.wrapping_add(1);
         }
         i = i.wrapping_add(1);
@@ -1967,11 +1971,11 @@ pub unsafe fn GetCalendar(isolate: *mut Isolate, simple_date_format: *const Simp
     // getType() returns legacy calendar type name instead of LDML/BCP47 calendar
     // key values. intl.js maps them to BCP47 values for key "ca".
     // TODO(jshin): Consider doing it here, instead.
-    rt::local!(calendar_str, string);
+    rt::local!(calendar_str, basic_string<i8>);
     let this_1 = ((**(simple_date_format as *const *const DateFormat_vtable)).getCalendar)(
         simple_date_format as *const DateFormat,
     );
-    string::ctor_0(
+    <basic_string<i8>>::ctor_0(
         calendar_str,
         ((**(this_1 as *const *const Calendar_vtable)).getType)(this_1),
         rt::zeroed!(allocator<i8>),
@@ -1982,14 +1986,14 @@ pub unsafe fn GetCalendar(isolate: *mut Isolate, simple_date_format: *const Simp
     // and
     // http://www.unicode.org/repos/cldr/tags/latest/common/bcp47/calendar.xml
     if op_eq_i8_char_traits_i8_allocator_i8(calendar_str, c"gregorian".as_ptr()) {
-        string::op_assign_i8_ptr(calendar_str, c"gregory".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(calendar_str, c"gregory".as_ptr());
     } else if op_eq_i8_char_traits_i8_allocator_i8(calendar_str, c"ethiopic-amete-alem".as_ptr()) {
-        string::op_assign_i8_ptr(calendar_str, c"ethioaa".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(calendar_str, c"ethioaa".as_ptr());
     }
     DirectHandle::<String_>::internal_new_T_674_f08ef(
         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::__Cr_c_str_const_e0295(calendar_str),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(calendar_str),
             allocation_type::kYoung,
         ),
     )
@@ -2066,7 +2070,7 @@ impl JSDateTimeFormat {
         // to assume that for given locale NumberingSystem constructor produces the
         // same digits as NumberFormat/Calendar would.
         // Tracked by https://unicode-org.atlassian.net/browse/ICU-13431
-        rt::local!(numbering_system, string);
+        rt::local!(numbering_system, basic_string<i8>);
         Intl::GetNumberingSystem(numbering_system, Managed_Ptr::<Locale>::op_deref(&raw mut icu_locale));
         let _numbering_system = rt::guard(numbering_system);
         rt::local!(pattern_unicode, UnicodeString);
@@ -2075,8 +2079,8 @@ impl JSDateTimeFormat {
         let this_1 =
             Managed_Ptr::<SimpleDateFormat>::op_arrow(&raw mut icu_simple_date_format) as *const SimpleDateFormat;
         ((**(this_1 as *const *const SimpleDateFormat_vtable)).toPattern)(this_1, pattern_unicode);
-        rt::local!(pattern, string);
-        string::ctor(pattern);
+        rt::local!(pattern, basic_string<i8>);
+        <basic_string<i8>>::ctor(pattern);
         let _pattern = rt::guard(pattern);
         UnicodeString::toUTF8String_string(pattern_unicode, pattern);
         // 5. For each row of Table 6, except the header row, in table order, do
@@ -2117,7 +2121,7 @@ impl JSDateTimeFormat {
             DirectHandle::<Object>::new_T_669::<String_>(calendar),
             v8_Just_T_148_b0ff5::<ShouldThrow>(kDontThrow),
         );
-        if !string::__Cr_empty_const_672c8(numbering_system) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(numbering_system) {
             JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                 isolate,
                 DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
@@ -2127,7 +2131,7 @@ impl JSDateTimeFormat {
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                         factory as *mut FactoryBase<Factory>,
-                        string::__Cr_c_str_const_e0295(numbering_system),
+                        <basic_string<i8>>::__Cr_c_str_const_e0295(numbering_system),
                         allocation_type::kYoung,
                     ),
                 ),
@@ -2227,7 +2231,7 @@ impl JSDateTimeFormat {
                     vector_PatternMap::begin_const(&raw const (*item).pairs).__i_,
                     vector_PatternMap::end_const(&raw const (*item).pairs).__i_,
                 ) {
-                    if string::find_i8_ptr_usize_const(pattern, (*pair).pattern, 0) != usize::MAX {
+                    if <basic_string<i8>>::find_i8_ptr_usize_const(pattern, (*pair).pattern, 0) != usize::MAX {
                         JSReceiver::CreateDataProperty_Isolate_ptr_DirectHandle_JSReceiver_DirectHandl(
                             isolate,
                             DirectHandle::<JSReceiver>::new_T_669::<JSObject>(options),
@@ -2666,11 +2670,10 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDate(
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     throw_mismatch_calendar &= calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso;
     if throw_mismatch_calendar {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2724,11 +2727,10 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainDateTime(
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     throw_mismatch_calendar &= calendar_kind.to_Value() != temporal_rs_AnyCalendarKind::Iso;
     if throw_mismatch_calendar {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2781,11 +2783,10 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainMonthDay(
     let throw_mismatch_calendar =
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     if throw_mismatch_calendar {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2872,11 +2873,10 @@ pub unsafe fn HandleDateTimeTemporalGeneric_JSTemporalPlainYearMonth(
     let throw_mismatch_calendar =
         !CalendarEquals(calendar_kind, Managed_Ptr::<SimpleDateFormat>::op_deref(&raw mut icu_date_format));
     if throw_mismatch_calendar {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kMismatchedCalendars)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -2934,12 +2934,11 @@ pub unsafe fn HandleDateTimeTemporalYearMonth(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
     {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainYearMonth>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_year_month,
                 )
@@ -2983,12 +2982,11 @@ pub unsafe fn HandleDateTimeTemporalMonthDay(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
     {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainMonthDay>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_month_day,
                 )
@@ -3047,12 +3045,11 @@ pub unsafe fn HandleDateTimeTemporalDate(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             != js_date_time_format_date_time_style::kUndefined
     {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainDate>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_date,
                 )
@@ -3096,12 +3093,11 @@ pub unsafe fn HandleDateTimeTemporalTime(
         && JSDateTimeFormat::time_style(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow())
             == js_date_time_format_date_time_style::kUndefined
     {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<JSTemporalPlainTime>(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     temporal_time,
                 )
@@ -3146,11 +3142,10 @@ pub unsafe fn HandleDateTimeOthers(
     // 6. Set x to TimeClip(x).
     // 7. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -3259,12 +3254,11 @@ pub unsafe fn HandleDateTimeValue(
             );
         }
         // h. Throw a TypeError exception.
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     x,
                 )
@@ -3305,9 +3299,9 @@ pub unsafe fn AdjustDateTimeStyleFormat(
     rt::local!(allowed, set_u16);
     set_u16::ctor_set_u16_ref(allowed, allowed_options);
     let _allowed = rt::guard(allowed);
-    let mut begin_1 = set_u16::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<u16, u16>>(allowed_options);
-    let end_1 = set_u16::__Cr_end_const_3a711::<__Cr___tree_node_51565<u16, u16>>(allowed_options);
-    while __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16, u16>>(begin_1, end_1) {
+    let mut begin_1 = set_u16::__Cr_begin_const_c3da7::<__Cr___tree_node_51565<u16>>(allowed_options);
+    let end_1 = set_u16::__Cr_end_const_3a711::<__Cr___tree_node_51565<u16>>(allowed_options);
+    while __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16>>(begin_1, end_1) {
         let ch = *__tree_const_iterator_u16_c121::__Cr_op_deref_const_d92db(&raw const begin_1) as i32;
         let mut also = EquivalentSkeletonChar(ch as u16);
         if also != 0 {
@@ -3434,9 +3428,9 @@ pub unsafe fn GetDateTimeFormat(
     let mut i: i32 = 0;
     while i < UnicodeString::length(options) {
         let ch = UnicodeString::charAt(options, i);
-        if __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16, u16>>(
+        if __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16>>(
             set_u16::find_u16_ref_const(required_options, &raw const ch),
-            set_u16::__Cr_end_const_3a711::<__Cr___tree_node_51565<u16, u16>>(required_options),
+            set_u16::__Cr_end_const_3a711::<__Cr___tree_node_51565<u16>>(required_options),
         ) {
             set_u16::erase_u16_ref(to_be_added, &raw const ch);
             let also = EquivalentSkeletonChar(ch);
@@ -3473,10 +3467,10 @@ pub unsafe fn GetDateTimeFormat(
         }
         // b. For each property name prop of defaultOptions, do
         // i. Set formatOptions.[[<prop>]] to "numeric".
-        let mut it = set_u16::__Cr_begin_23251::<__Cr___tree_node_51565<u16, u16>>(to_be_added);
-        while __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16, u16>>(
+        let mut it = set_u16::__Cr_begin_23251::<__Cr___tree_node_51565<u16>>(to_be_added);
+        while __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16>>(
             it,
-            set_u16::__Cr_end_f4c17::<__Cr___tree_node_51565<u16, u16>>(to_be_added),
+            set_u16::__Cr_end_f4c17::<__Cr___tree_node_51565<u16>>(to_be_added),
         ) {
             UnicodeString::append(
                 format_options,
@@ -3561,9 +3555,9 @@ pub unsafe fn OrigionalOptions(
     let mut i: i32 = 0;
     while i < UnicodeString::length(best_format) {
         let ch = UnicodeString::charAt(best_format, i);
-        if __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16, u16>>(
+        if __Cr_op_ne_T_T_76893::<u16, __Cr___tree_node_51565<u16>>(
             set_u16::find_u16_ref(keep, &raw const ch),
-            set_u16::__Cr_end_f4c17::<__Cr___tree_node_51565<u16, u16>>(keep),
+            set_u16::__Cr_end_f4c17::<__Cr___tree_node_51565<u16>>(keep),
         ) {
             UnicodeString::append(ret, ch);
         }
@@ -4367,11 +4361,10 @@ pub unsafe fn FormatDateTime(
     mut x: f64,
 ) -> MaybeDirectHandle<String_> {
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -4439,12 +4432,11 @@ pub unsafe fn FormatMillisecondsByKindToString(
             result as *const __optional_storage_base_UnicodeString,
         )
     {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate_2),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     value,
                 )
@@ -4555,12 +4547,11 @@ impl JSDateTimeFormat {
         let factory = Isolate::factory(isolate);
         // 1. Let x be ? thisTimeValue(this value);
         if !IsJSDate(date.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<InternalizedString>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kMethodInvokedOnWrongType,
                         FactoryBase::<Factory>::internal_Date_string_04ab6(factory as *mut FactoryBase<Factory>),
                     )
@@ -4649,7 +4640,7 @@ impl JSDateTimeFormat {
                 isolate,
                 cache_type,
                 locales,
-                shared_ptr::<UMemory, *mut UMemory>::__Cr_new_T_418_2498b::<SimpleDateFormat>(
+                <shared_ptr<UMemory>>::__Cr_new_T_418_2498b::<SimpleDateFormat>(
                     &mut rt::scoped(Managed_Ptr::<SimpleDateFormat>::as_shared_ptr(&raw mut format)).0,
                 ),
             );
@@ -4786,11 +4777,10 @@ impl JSDateTimeFormat {
             );
             if !equals {
                 // a. Throw a RangeError exception.
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kMismatchedCalendars)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kMismatchedCalendars)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4822,9 +4812,9 @@ impl JSDateTimeFormat {
         format_holder: Handle<JSReceiver>,
     ) -> MaybeDirectHandle<Self> {
         let native_context = DirectHandle::<Context>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<Context, Tagged_HeapObject>::internal_new_T_768_2b277::<NativeContext>(
-                Context::native_context(Isolate::context(isolate).op_arrow()),
-            ),
+            <internal_Tagged_c3d49<Context>>::internal_new_T_768_2b277::<NativeContext>(Context::native_context(
+                Isolate::context(isolate).op_arrow(),
+            )),
             isolate,
         );
         let constructor = DirectHandle::<JSFunction>::internal_new_T_Isolate_ptr_439a9(
@@ -4851,12 +4841,11 @@ impl JSDateTimeFormat {
         //    [[InitializedDateTimeFormat]] internal slot, then
         if !IsJSDateTimeFormat(dtf.internal_op_deref_const_1a7e3()) {
             // a. Throw a TypeError exception.
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, JSReceiver>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kIncompatibleMethodReceiver,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -4886,7 +4875,7 @@ impl JSDateTimeFormat {
 /// [+-\u2212]hh:?mm  to the ID acceptable for SimpleTimeZone
 /// GMT[+-]hh or GMT[+-]hh:mm or empty
 pub unsafe fn GetOffsetTimeZone(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+    ret: *mut optional_string,
     isolate: *mut Isolate,
     mut time_zone: DirectHandle<String_>,
 ) {
@@ -4901,22 +4890,22 @@ pub unsafe fn GetOffsetTimeZone(
     let len = String__FlatContent::length(&raw const flat) as i32;
     if len < 3 {
         // Error
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
-    rt::local!(tz, string);
-    string::ctor_0(tz, c"GMT".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(tz, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(tz, c"GMT".as_ptr(), rt::zeroed!(allocator<i8>));
     let _tz = rt::guard(tz);
     match String__FlatContent::Get(&raw const flat, 0) {
         8722 | 45 /* '-' */ => {
-            string::op_add_assign(tz, b'-' as i8);
+            <basic_string<i8>>::op_add_assign(tz, b'-' as i8);
         }
         43 /* '+' */ => {
-            string::op_add_assign(tz, b'+' as i8);
+            <basic_string<i8>>::op_add_assign(tz, b'+' as i8);
         }
         _ => {
             // Error
-            *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
     }
@@ -4926,15 +4915,15 @@ pub unsafe fn GetOffsetTimeZone(
     if (h0 >= b'0' as u16 && h0 <= b'1' as u16 && h1 >= b'0' as u16 && h1 <= b'9' as u16)
         || (h0 == b'2' as u16 && h1 >= b'0' as u16 && h1 <= b'3' as u16)
     {
-        string::op_add_assign(tz, h0 as i8);
-        string::op_add_assign(tz, h1 as i8);
+        <basic_string<i8>>::op_add_assign(tz, h0 as i8);
+        <basic_string<i8>>::op_add_assign(tz, h1 as i8);
     } else {
         // Error
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     if len == 3 {
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, tz);
+        optional_string::__Cr_ctor_string_ref_389_f6363(ret, tz);
         return;
     }
     let mut p: i32 = 3;
@@ -4944,25 +4933,25 @@ pub unsafe fn GetOffsetTimeZone(
         p = p.wrapping_add(1);
         if len == p {
             // Error
-            *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+            *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
             return;
         }
         m0 = String__FlatContent::Get(&raw const flat, p as u32);
     }
     if len.wrapping_sub(p) != 2 {
         // Error
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     let m1 = String__FlatContent::Get(&raw const flat, p.wrapping_add(1) as u32);
     if m0 >= b'0' as u16 && m0 <= b'5' as u16 && m1 >= b'0' as u16 && m1 <= b'9' as u16 {
-        string::op_add_assign(tz, m0 as i8);
-        string::op_add_assign(tz, m1 as i8);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, tz);
+        <basic_string<i8>>::op_add_assign(tz, m0 as i8);
+        <basic_string<i8>>::op_add_assign(tz, m1 as i8);
+        optional_string::__Cr_ctor_string_ref_389_f6363(ret, tz);
         return;
     }
     // Error
-    *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+    *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
 }
 
 impl JSDateTimeFormat {
@@ -4972,7 +4961,7 @@ impl JSDateTimeFormat {
     ) -> unique_ptr_TimeZone {
         // Create time zone as specified by the user. We have to re-create time zone
         // since calendar takes ownership.
-        rt::local!(offsetTimeZone, __Cr_optional_695cf<string, __optional_move_base_string_0>);
+        rt::local!(offsetTimeZone, optional_string);
         GetOffsetTimeZone(offsetTimeZone, isolate, time_zone_string);
         let _offsetTimeZone = rt::guard(offsetTimeZone);
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(
@@ -4982,11 +4971,7 @@ impl JSDateTimeFormat {
                 rt::temp!(t_1, UnicodeString);
                 icu_78_ctor_i8_ptr_e511e(
                     t_1.p(),
-                    string::__Cr_c_str_const_e0295(
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_arrow_85e75(
-                            offsetTimeZone,
-                        ),
-                    ),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_op_arrow_85e75(offsetTimeZone)),
                 );
                 unique_ptr_TimeZone::new_165(createTimeZone(t_1.live()))
             };
@@ -4994,18 +4979,18 @@ impl JSDateTimeFormat {
             core::mem::forget(_tz);
             return tz;
         }
-        rt::local!(time_zone, string);
+        rt::local!(time_zone, basic_string<i8>);
         String_::ToStdString(time_zone, time_zone_string.op_arrow().internal_op_arrow_const_e867b().op_arrow());
         let _time_zone = rt::guard(time_zone);
-        rt::local!(canonicalized, string);
+        rt::local!(canonicalized, basic_string<i8>);
         Self::CanonicalizeTimeZoneID(canonicalized, time_zone);
         let _canonicalized = rt::guard(canonicalized);
-        if string::__Cr_empty_const_672c8(canonicalized) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(canonicalized) {
             return unique_ptr_TimeZone::new_157();
         }
         let mut tz: unique_ptr_TimeZone = {
             rt::temp!(t_2, UnicodeString);
-            icu_78_ctor_i8_ptr_e511e(t_2.p(), string::__Cr_c_str_const_e0295(canonicalized));
+            icu_78_ctor_i8_ptr_e511e(t_2.p(), <basic_string<i8>>::__Cr_c_str_const_e0295(canonicalized));
             unique_ptr_TimeZone::new_165(createTimeZone(t_2.live()))
         };
         let _tz_2 = rt::guard(&raw mut tz);
@@ -5062,12 +5047,12 @@ impl CalendarCache {
         UnicodeString::ctor(tz_id);
         let _tz_id = rt::guard(tz_id);
         TimeZone::getID(tz, tz_id);
-        rt::local!(key, string);
-        string::ctor(key);
+        rt::local!(key, basic_string<i8>);
+        <basic_string<i8>>::ctor(key);
         let _key = rt::guard(key);
         UnicodeString::toUTF8String_string(tz_id, key);
-        string::op_add_assign(key, b':' as i8);
-        string::op_add_assign_i8_ptr(key, icu_78_getName_const_1aa0f(locale));
+        <basic_string<i8>>::op_add_assign(key, b':' as i8);
+        <basic_string<i8>>::op_add_assign_i8_ptr(key, icu_78_getName_const_1aa0f(locale));
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = SmallMap_bc8d::find_string_ref(&raw mut (*this).map_, key);
         if !SmallMap_bc8d_iterator::base_op_eq_iterator_ref_const_965ef(
@@ -5257,12 +5242,12 @@ impl DateFormatCache {
         generator: *mut DateTimePatternGenerator,
         hc: JSDateTimeFormat_HourCycle,
     ) -> *mut SimpleDateFormat {
-        rt::local!(key, string);
-        string::ctor(key);
+        rt::local!(key, basic_string<i8>);
+        <basic_string<i8>>::ctor(key);
         let _key = rt::guard(key);
         UnicodeString::toUTF8String_string(skeleton, key);
-        string::op_add_assign(key, b':' as i8);
-        string::op_add_assign_i8_ptr(key, icu_78_getName_const_1aa0f(icu_locale));
+        <basic_string<i8>>::op_add_assign(key, b':' as i8);
+        <basic_string<i8>>::op_add_assign_i8_ptr(key, icu_78_getName_const_1aa0f(icu_locale));
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = SmallMap_6129::find_string_ref(&raw mut (*this).map_, key);
         if !SmallMap_6129_iterator::base_op_eq_iterator_ref_const_965ef(
@@ -5354,13 +5339,13 @@ pub unsafe fn LazyCreateDateIntervalFormat(
     let _loc = rt::guard(loc);
     // We need to pass in the hc to DateIntervalFormat by using Unicode 'hc'
     // extension.
-    rt::local!(hcString, string);
+    rt::local!(hcString, basic_string<i8>);
     ToHourCycleString(
         hcString,
         JSDateTimeFormat::hour_cycle(date_time_format.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
     );
     let _hcString = rt::guard(hcString);
-    if !string::__Cr_empty_const_672c8(hcString) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(hcString) {
         setUnicodeKeywordValue(
             loc,
             {
@@ -5410,7 +5395,7 @@ pub unsafe fn LazyCreateDateIntervalFormat(
     let managed_interval_format = Managed::<DateIntervalFormat>::From_shared_ptr_DateIntervalFormat(
         isolate,
         0,
-        shared_ptr::<DateIntervalFormat, *mut DateIntervalFormat>::new_abef(&raw mut date_interval_format),
+        <shared_ptr<DateIntervalFormat>>::new_abef(&raw mut date_interval_format),
         allocation_type::kYoung,
     );
     JSDateTimeFormat::set_icu_date_interval_format(
@@ -5559,7 +5544,7 @@ pub unsafe fn DateTimeStylePattern(
     if result.get().is_null() {
         // Fallback to the locale without "nu".
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Locale::getUnicodeKeywordValue_string(
                 t_1.p(),
                 icu_locale,
@@ -5570,7 +5555,7 @@ pub unsafe fn DateTimeStylePattern(
                 },
                 &raw mut status,
             );
-            !string::__Cr_empty_const_672c8(t_1.live())
+            !<basic_string<i8>>::__Cr_empty_const_672c8(t_1.live())
         } {
             status = U_ZERO_ERROR;
             setUnicodeKeywordValue(
@@ -5588,7 +5573,7 @@ pub unsafe fn DateTimeStylePattern(
         status = U_ZERO_ERROR;
         // Fallback to the locale without "hc".
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             Locale::getUnicodeKeywordValue_string(
                 t_4.p(),
                 icu_locale,
@@ -5599,7 +5584,7 @@ pub unsafe fn DateTimeStylePattern(
                 },
                 &raw mut status,
             );
-            !string::__Cr_empty_const_672c8(t_4.live())
+            !<basic_string<i8>>::__Cr_empty_const_672c8(t_4.live())
         } {
             status = U_ZERO_ERROR;
             setUnicodeKeywordValue(
@@ -5617,7 +5602,7 @@ pub unsafe fn DateTimeStylePattern(
         status = U_ZERO_ERROR;
         // Fallback to the locale without "ca".
         if {
-            rt::temp!(t_7, string);
+            rt::temp!(t_7, basic_string<i8>);
             Locale::getUnicodeKeywordValue_string(
                 t_7.p(),
                 icu_locale,
@@ -5628,7 +5613,7 @@ pub unsafe fn DateTimeStylePattern(
                 },
                 &raw mut status,
             );
-            !string::__Cr_empty_const_672c8(t_7.live())
+            !<basic_string<i8>>::__Cr_empty_const_672c8(t_7.live())
         } {
             status = U_ZERO_ERROR;
             setUnicodeKeywordValue(
@@ -5701,8 +5686,8 @@ impl DateTimePatternGeneratorCache {
         isolate: *mut Isolate,
         locale: *const Locale,
     ) -> *mut DateTimePatternGenerator {
-        rt::local!(key, string);
-        string::ctor_0(key, icu_78_getName_const_1aa0f(locale), rt::zeroed!(allocator<i8>));
+        rt::local!(key, basic_string<i8>);
+        <basic_string<i8>>::ctor_0(key, icu_78_getName_const_1aa0f(locale), rt::zeroed!(allocator<i8>));
         let _key = rt::guard(key);
         let _guard = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).mutex_));
         let it = SmallMap_abde::find_string_ref(&raw mut (*this).map_, key);
@@ -5823,8 +5808,8 @@ impl JSDateTimeFormat {
         }
         let locale_matcher = Maybe::<i32>::v8_FromJust_const_fc48b(&raw const maybe_locale_matcher);
         let mut calendar_str = DirectHandle::<String_>::new();
-        rt::local!(numbering_system_str, string);
-        string::ctor(numbering_system_str);
+        rt::local!(numbering_system_str, basic_string<i8>);
+        <basic_string<i8>>::ctor(numbering_system_str);
         let _numbering_system_str = rt::guard(numbering_system_str);
         // 6. Let calendar be ? GetOption(options, "calendar",
         //    "string", undefined, undefined).
@@ -5843,25 +5828,24 @@ impl JSDateTimeFormat {
             return MaybeDirectHandle::<Self>::new();
         }
         // Unfortunately needs to be a std::string because of Intl::IsValidCalendar
-        rt::local!(calendar_stdstr, string);
-        string::ctor(calendar_stdstr);
+        rt::local!(calendar_stdstr, basic_string<i8>);
+        <basic_string<i8>>::ctor(calendar_stdstr);
         let _calendar_stdstr = rt::guard(calendar_stdstr);
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_calendar) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 String_::ToStdString(t_1.p(), calendar_str.op_arrow().internal_op_arrow_const_e867b().op_arrow());
-                string::__Cr_op_assign_string_ref_7549b(calendar_stdstr, t_1.live());
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(calendar_stdstr, t_1.live());
             }
             rt::local!(default_locale, Locale);
             icu_78_ctor_d8abf(default_locale);
             let _default_locale = rt::guard(default_locale);
-            if !Intl::IsWellFormedCalendar(string::to_string_view(calendar_stdstr)) {
-                let isolate_2 = isolate;
+            if !Intl::IsWellFormedCalendar(<basic_string<i8>>::to_string_view(calendar_stdstr)) {
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::NewRangeError_MessageTemplate_T_T_1090::<InternalizedString, String_>(
-                            Isolate::factory(isolate_2),
+                            Isolate::factory(isolate),
                             message_template::kInvalid,
                             FactoryBase::<Factory>::internal_calendar_string_5021e(
                                 factory as *mut FactoryBase<Factory>,
@@ -5927,7 +5911,7 @@ impl JSDateTimeFormat {
         Intl_ResolvedLocale::ctor(r);
         let _r = rt::guard(r);
         if {
-            rt::temp!(t_4, [string; 3]);
+            rt::temp!(t_4, [basic_string<i8>; 3]);
             rt::temp!(t_3, set_string);
             rt::temp!(t_2, Maybe<Intl_ResolvedLocale>);
             Intl::ResolveLocale(
@@ -5939,28 +5923,27 @@ impl JSDateTimeFormat {
                 {
                     set_string::__Cr_ctor_initializer_list_string_less_string_ref_e0677(
                         t_3.p(),
-                        initializer_list::<string> {
+                        initializer_list::<basic_string<i8>> {
                             __begin_: {
-                                let a_5 = t_4.p() as *mut string;
-                                string::ctor_0(a_5, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_5.add(1), c"ca".as_ptr(), rt::zeroed!(allocator<i8>));
-                                string::ctor_0(a_5.add(2), c"hc".as_ptr(), rt::zeroed!(allocator<i8>));
+                                let a_5 = t_4.p() as *mut basic_string<i8>;
+                                <basic_string<i8>>::ctor_0(a_5, c"nu".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_5.add(1), c"ca".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(a_5.add(2), c"hc".as_ptr(), rt::zeroed!(allocator<i8>));
                                 t_4.live()
-                            } as *const string,
+                            } as *const basic_string<i8>,
                             __size_: 3,
                         },
-                        rt::zeroed!(__Cr_less_755af<string>),
+                        rt::zeroed!(__Cr_less_755af<basic_string<i8>>),
                     );
                     t_3.live()
                 },
             );
             !Maybe::<Intl_ResolvedLocale>::To_ResolvedLocale_ptr(t_2.live(), r)
         } {
-            let isolate_3 = isolate;
             Isolate::Throw(
-                isolate_3,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5977,9 +5960,15 @@ impl JSDateTimeFormat {
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_calendar) {
             let ca_extension_it =
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"ca".as_ptr() as *const [i8; 3]);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 ca_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                     &raw const ca_extension_it,
@@ -6003,9 +5992,15 @@ impl JSDateTimeFormat {
         if Maybe::<bool>::v8_FromJust_const_fc48b(&raw const maybe_numberingSystem) {
             let nu_extension_it =
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"nu".as_ptr() as *const [i8; 3]);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 nu_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) && !op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                     &raw const nu_extension_it,
@@ -6073,9 +6068,15 @@ impl JSDateTimeFormat {
         if hour_cycle == js_date_time_format_hour_cycle::kUndefined {
             let hc_extension_it =
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"hc".as_ptr() as *const [i8; 3]);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 hc_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) {
                 hc = ToHourCycle(
                     &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
@@ -6140,12 +6141,11 @@ impl JSDateTimeFormat {
         } else {
             // a. If toLocaleStringTimeZone is present, throw a TypeError exception.
             if !toLocaleStringTimeZone.IsEmpty() {
-                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate_4,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_aa12d::<String_>(
-                            Isolate::factory(isolate_4),
+                            Isolate::factory(isolate),
                             message_template::kInvalidTimeZone,
                             toLocaleStringTimeZone.ToHandleChecked(),
                         )
@@ -6171,12 +6171,11 @@ impl JSDateTimeFormat {
             );
         }
         if tz.get().is_null() {
-            let isolate_5 = isolate;
             Isolate::Throw(
-                isolate_5,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_DirectHandle_Object(
-                        Isolate::factory(isolate_5),
+                        Isolate::factory(isolate),
                         message_template::kInvalidTimeZone,
                         time_zone_obj,
                     )
@@ -6198,12 +6197,11 @@ impl JSDateTimeFormat {
         // 18.b If the result of IsValidTimeZoneName(timeZone) is false, then
         // i. Throw a RangeError exception.
         if calendar.get().is_null() {
-            let isolate_6 = isolate;
             Isolate::Throw(
-                isolate_6,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewRangeError_DirectHandle_Object(
-                        Isolate::factory(isolate_6),
+                        Isolate::factory(isolate),
                         message_template::kInvalidTimeZone,
                         time_zone_obj,
                     )
@@ -6222,8 +6220,8 @@ impl JSDateTimeFormat {
         let mut explicit_format_components: i32 = 0; // The fields which are not undefined.
         // 36. For each row of Table 1, except the header row, do
         let mut has_hour_option = false;
-        rt::local!(skeleton, string);
-        string::ctor(skeleton);
+        rt::local!(skeleton, basic_string<i8>);
+        <basic_string<i8>>::ctor(skeleton);
         let _skeleton = rt::guard(skeleton);
         let range_1 = GetPatternData(hc);
         for item in rt::each(vector_PatternData::begin_const(range_1).__i_, vector_PatternData::end_const(range_1).__i_)
@@ -6259,7 +6257,7 @@ impl JSDateTimeFormat {
                 // Convert fractionalSecondDigits to skeleton.
                 let mut i: i32 = 0;
                 while i < fsd {
-                    string::op_add_assign(skeleton, b'S' as i8);
+                    <basic_string<i8>>::op_add_assign(skeleton, b'S' as i8);
                     i = i.wrapping_add(1);
                 }
             }
@@ -6294,7 +6292,7 @@ impl JSDateTimeFormat {
                     has_hour_option = true;
                 }
                 // iii. Set opt.[[<prop>]] to value.
-                string::op_add_assign_string_ref(
+                <basic_string<i8>>::op_add_assign_string_ref(
                     skeleton,
                     &raw const (*__map_const_iterator::<__tree_const_iterator_717c>::__Cr_op_arrow_const_d574b(
                         &map_const_string_const_string_less::find_string_view_ref_const_1404(
@@ -6456,12 +6454,11 @@ impl JSDateTimeFormat {
             // a. If hasExplicitFormatComponents is true, then
             if explicit_format_components != 0 {
                 // i. Throw a TypeError exception.
-                let isolate_7 = isolate;
                 Isolate::Throw(
-                    isolate_7,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, String_>(
-                            Isolate::factory(isolate_7),
+                            Isolate::factory(isolate),
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
@@ -6488,12 +6485,11 @@ impl JSDateTimeFormat {
                 && time_style != js_date_time_format_date_time_style::kUndefined
             {
                 // i. Throw a *TypeError* exception.
-                let isolate_8 = isolate;
                 Isolate::Throw(
-                    isolate_8,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                            Isolate::factory(isolate_8),
+                            Isolate::factory(isolate),
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
@@ -6518,12 +6514,11 @@ impl JSDateTimeFormat {
                 && date_style != js_date_time_format_date_time_style::kUndefined
             {
                 // i. Throw a *TypeError* exception.
-                let isolate_9 = isolate;
                 Isolate::Throw(
-                    isolate_9,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_T_1094_dbab7::<String_, InternalizedString>(
-                            Isolate::factory(isolate_9),
+                            Isolate::factory(isolate),
                             message_template::kInvalid,
                             Factory::NewStringFromStaticChars::<7>(
                                 factory,
@@ -6558,11 +6553,10 @@ impl JSDateTimeFormat {
                 .0,
             );
             if icu_date_format.get().is_null() {
-                let isolate_10 = isolate;
                 Isolate::Throw(
-                    isolate_10,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_10), message_template::kIcuError)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -6629,7 +6623,7 @@ impl JSDateTimeFormat {
             {
                 // 1. For each property name prop of <<*"year"*, *"month"*, *"day"* >>, do
                 // 1. Set formatOptions.[[<<prop>>]] to *"numeric"*.
-                string::op_add_assign_i8_ptr(skeleton, c"yMd".as_ptr());
+                <basic_string<i8>>::op_add_assign_i8_ptr(skeleton, c"yMd".as_ptr());
             }
             // 1. If _needDefaults_ is *true* and defaults is either ~time~ or ~all~,
             // then
@@ -6644,16 +6638,16 @@ impl JSDateTimeFormat {
                 // https://unicode.org/reports/tr35/tr35.html#UnicodeHourCycleIdentifier
                 match hc {
                     js_date_time_format_hour_cycle::kH12 => {
-                        string::op_add_assign_i8_ptr(skeleton, c"hms".as_ptr());
+                        <basic_string<i8>>::op_add_assign_i8_ptr(skeleton, c"hms".as_ptr());
                     }
                     js_date_time_format_hour_cycle::kH23 | js_date_time_format_hour_cycle::kUndefined => {
-                        string::op_add_assign_i8_ptr(skeleton, c"Hms".as_ptr());
+                        <basic_string<i8>>::op_add_assign_i8_ptr(skeleton, c"Hms".as_ptr());
                     }
                     js_date_time_format_hour_cycle::kH11 => {
-                        string::op_add_assign_i8_ptr(skeleton, c"Kms".as_ptr());
+                        <basic_string<i8>>::op_add_assign_i8_ptr(skeleton, c"Kms".as_ptr());
                     }
                     js_date_time_format_hour_cycle::kH24 => {
-                        string::op_add_assign_i8_ptr(skeleton, c"kms".as_ptr());
+                        <basic_string<i8>>::op_add_assign_i8_ptr(skeleton, c"kms".as_ptr());
                     }
                     _ => {}
                 }
@@ -6668,7 +6662,7 @@ impl JSDateTimeFormat {
                 dateTimeFormatHourCycle = js_date_time_format_hour_cycle::kUndefined;
             }
             rt::local!(skeleton_ustr, UnicodeString);
-            icu_78_ctor_i8_ptr_e511e(skeleton_ustr, string::__Cr_c_str_const_e0295(skeleton));
+            icu_78_ctor_i8_ptr_e511e(skeleton_ustr, <basic_string<i8>>::__Cr_c_str_const_e0295(skeleton));
             let _skeleton_ustr = rt::guard(skeleton_ustr);
             unique_ptr_SimpleDateFormat::op_assign_unique_ptr_SimpleDateFormat_ref(
                 &raw mut icu_date_format,
@@ -6704,11 +6698,10 @@ impl JSDateTimeFormat {
                     .0,
                 );
                 if icu_date_format.get().is_null() {
-                    let isolate_11 = isolate;
                     Isolate::Throw(
-                        isolate_11,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
-                            Factory::NewRangeError(Isolate::factory(isolate_11), message_template::kIcuError)
+                            Factory::NewRangeError(Isolate::factory(isolate), message_template::kIcuError)
                                 .internal_op_deref_const_a21ff()
                                 .base
                                 .base,
@@ -6747,17 +6740,23 @@ impl JSDateTimeFormat {
         {
             let hc_extension_it =
                 map_string_string::find_i8_array_ref::<3>(&raw mut (*r).extensions, c"hc".as_ptr() as *const [i8; 3]);
-            if __Cr_op_ne_T_T_c0603::<string, string, __tree_node_1f21>(
+            if __Cr_op_ne_T_T_c0603::<
+                basic_string<i8>,
+                basic_string<i8>,
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(
                 hc_extension_it,
-                map_string_string::end::<__tree_node_1f21>(&raw mut (*r).extensions),
+                map_string_string::end::<
+                    __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+                >(&raw mut (*r).extensions),
             ) {
                 if {
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     dateTimeFormatHourCycle
                         != ToHourCycle({
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_12.p(),
-                                string::__Cr_c_str_const_e0295(
+                                <basic_string<i8>>::__Cr_c_str_const_e0295(
                                     &raw const (*__map_iterator::<__tree_iterator_af2b>::__Cr_op_arrow_const_f7497(
                                         &raw const hc_extension_it,
                                     ))
@@ -6783,19 +6782,19 @@ impl JSDateTimeFormat {
                 }
             }
         }
-        rt::local!(maybe_locale_str, Maybe<string>);
+        rt::local!(maybe_locale_str, Maybe<basic_string<i8>>);
         Intl::ToLanguageTag(maybe_locale_str, resolved_locale);
         let _maybe_locale_str = rt::guard(maybe_locale_str);
-        if Maybe::<string>::v8_IsEmpty_const_0dcf9(maybe_locale_str) {
+        if Maybe::<basic_string<i8>>::v8_IsEmpty_const_0dcf9(maybe_locale_str) {
             return MaybeDirectHandle::<Self>::new();
         }
         let locale_str: DirectHandle<String_> = {
-            rt::temp!(t_14, string);
+            rt::temp!(t_14, basic_string<i8>);
             DirectHandle::<String_>::internal_new_T_674_f08ef(
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                    string::__Cr_c_str_const_e0295({
-                        Maybe::<string>::v8_FromJust_const_731d2(t_14.p(), maybe_locale_str);
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
+                        Maybe::<basic_string<i8>>::v8_FromJust_const_731d2(t_14.p(), maybe_locale_str);
                         t_14.live()
                     }),
                     allocation_type::kYoung,
@@ -6805,21 +6804,19 @@ impl JSDateTimeFormat {
         let managed_locale = Managed::<Locale>::From(
             isolate,
             0,
-            shared_ptr::<Locale, *mut Locale>::new_Locale_0(icu_78_clone_const_19204(icu_locale)),
+            <shared_ptr<Locale>>::new_Locale_0(icu_78_clone_const_19204(icu_locale)),
             allocation_type::kYoung,
         );
         let managed_format = Managed::<SimpleDateFormat>::From_shared_ptr_SimpleDateFormat(
             isolate,
             0,
-            shared_ptr::<SimpleDateFormat, *mut SimpleDateFormat>::new_SimpleDateFormat_9da7(&raw mut icu_date_format),
+            <shared_ptr<SimpleDateFormat>>::new_SimpleDateFormat_9da7(&raw mut icu_date_format),
             allocation_type::kYoung,
         );
         let managed_interval_format = Managed::<DateIntervalFormat>::From_shared_ptr_DateIntervalFormat(
             isolate,
             0,
-            shared_ptr::<DateIntervalFormat, *mut DateIntervalFormat>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<
-                rt::c_void,
-            >()),
+            <shared_ptr<DateIntervalFormat>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
             allocation_type::kYoung,
         );
         // Now all properties are ready, so we can allocate the result object.
@@ -7006,11 +7003,10 @@ pub unsafe fn FormatMillisecondsByKindToArray(
     );
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7023,12 +7019,11 @@ pub unsafe fn FormatMillisecondsByKindToArray(
     if !__optional_storage_base_UnicodeString::__Cr_has_value_const_c7ad7(
         formatted as *const __optional_storage_base_UnicodeString,
     ) {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
                 Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                    Isolate::factory(isolate_3),
+                    Isolate::factory(isolate),
                     message_template::kInvalidArgumentForTemporal,
                     value,
                 )
@@ -7107,11 +7102,10 @@ pub unsafe fn FormatMillisecondsToArray(
     let mut status = U_ZERO_ERROR;
     format_FieldPositionIterator_ptr(format as *const DateFormat, value, formatted, fp_iter, &raw mut status);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7162,11 +7156,10 @@ impl JSDateTimeFormat {
         }
         let mut date_value = Object::NumberValue_Tagged_Object(x.internal_op_deref_const_1a7e3());
         if !DateCache::TryTimeClip(&raw mut date_value) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7311,9 +7304,7 @@ pub unsafe fn FieldPositionIteratorToArray(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
-            result.internal_op_deref_const_6bcd5(),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(result.internal_op_deref_const_6bcd5()),
     );
     MaybeDirectHandle::<JSArray>::new_T_259::<JSArray>(result)
 }
@@ -7393,11 +7384,10 @@ pub unsafe fn FormattedToString(
     ((**(formatted as *const *const FormattedValue_vtable)).toString)(result, formatted, &raw mut status);
     let _result = rt::guard(result);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7501,11 +7491,10 @@ pub unsafe fn FormattedDateIntervalToJSArray(
         }
     }
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7517,9 +7506,7 @@ pub unsafe fn FormattedDateIntervalToJSArray(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
-            array.internal_op_deref_const_6bcd5(),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(array.internal_op_deref_const_6bcd5()),
     );
     if output_range {
         return __Cr_optional_15d95::<MaybeDirectHandle<JSArray>>::new_DirectHandle_JSArray_0(array);
@@ -7538,11 +7525,10 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     // 1. Let x be TimeClip(x).
     // 2. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7555,11 +7541,10 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     // 3. Let y be TimeClip(y).
     // 4. If y is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut y) {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7581,11 +7566,10 @@ pub unsafe fn PartitionDateTimeRangePattern_JSArray_f8da(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7619,11 +7603,10 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     // 1. Let x be TimeClip(x).
     // 2. If x is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut x) {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7636,11 +7619,10 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     // 3. Let y be TimeClip(y).
     // 4. If y is NaN, throw a RangeError exception.
     if !DateCache::TryTimeClip(&raw mut y) {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidTimeValue)
+                Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidTimeValue)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7662,11 +7644,10 @@ pub unsafe fn PartitionDateTimeRangePattern_String__FormattedToString(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate_4 = isolate;
         Isolate::Throw(
-            isolate_4,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7729,11 +7710,10 @@ pub unsafe fn CallICUFormatRange_JSArray_5fbf(
     formatToValue(formatted, format, c1.op_deref(), c2.op_deref(), &raw mut status);
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7776,11 +7756,10 @@ pub unsafe fn CallICUFormatRange_String__FormattedToString(
     formatToValue(formatted, format, c1.op_deref(), c2.op_deref(), &raw mut status);
     let _formatted = rt::guard(formatted);
     if U_FAILURE(status) != 0 {
-        let isolate_2 = isolate;
         Isolate::Throw(
-            isolate_2,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7823,12 +7802,11 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(
     if x_is_temporal || y_is_temporal {
         // a. If ! SameTemporalType(x, y) is false, throw a TypeError exception.
         if !SameTemporalType(x_obj, y_obj) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kInvalidArgumentForTemporal,
                         y_obj,
                     )
@@ -7870,11 +7848,10 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_JSArray_be47(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -7947,12 +7924,11 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_String__0754(
     if x_is_temporal || y_is_temporal {
         // a. If ! SameTemporalType(x, y) is false, throw a TypeError exception.
         if !SameTemporalType(x_obj, y_obj) {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::NewTypeError_DirectHandle_Object_MessageTemplate_DirectHandle_Object_1094(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kInvalidArgumentForTemporal,
                         y_obj,
                     )
@@ -7994,11 +7970,10 @@ pub unsafe fn FormatRangeCommonWithTemporalSupport_String__0754(
     );
     let _format = rt::guard(&raw mut format);
     if format.get().is_null() {
-        let isolate_3 = isolate;
         Isolate::Throw(
-            isolate_3,
+            isolate,
             Tagged_Object::new_TaggedImpl_1_usize(
-                Factory::NewTypeError(Isolate::factory(isolate_3), message_template::kIcuError)
+                Factory::NewTypeError(Isolate::factory(isolate), message_template::kIcuError)
                     .internal_op_deref_const_a21ff()
                     .base
                     .base,
@@ -8156,10 +8131,10 @@ impl JSDateTimeFormat {
 #[derive(Clone, Copy)]
 pub struct JSDateTimeFormat {
     pub base: JSObject,
-    pub locale_: TaggedMember_String_,
-    pub icu_locale_: TaggedMember_Foreign,
-    pub icu_simple_date_format_: TaggedMember_Foreign,
-    pub icu_date_interval_format_: TaggedMember_Foreign,
+    pub locale_: TaggedMember<String_>,
+    pub icu_locale_: TaggedMember<Foreign>,
+    pub icu_simple_date_format_: TaggedMember<Foreign>,
+    pub icu_date_interval_format_: TaggedMember<Foreign>,
     pub bound_format_: TaggedMember_Union_JSFunction_Undefined,
     pub flags_: SmiBitFieldMember<JSDateTimeFormat_Flags>,
 }

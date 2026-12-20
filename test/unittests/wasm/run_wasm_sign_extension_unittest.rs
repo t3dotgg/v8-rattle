@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_5d25, unique_ptr_6c73, unique_ptr_7de4, unique_ptr_c0c8, unique_ptr_c3d8, unique_ptr_e76b,
 };
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::copies::base::logging::CmpEQImpl_i32_isize;
 use crate::src::wasm::wasm_opcodes::{
@@ -83,11 +83,11 @@ pub static RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI8_Test_test_info_:
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI8_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c73);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32SExtendI8".as_ptr(),
@@ -97,7 +97,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI8_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -187,11 +187,11 @@ pub static RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI8_Test_test_info_
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI8_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7de4);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32SExtendI8".as_ptr(),
@@ -201,7 +201,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI8_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -344,11 +344,11 @@ pub static RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI16_Test_test_info_
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI16_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d25);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I32SExtendI16".as_ptr(),
@@ -358,7 +358,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I32SExtendI16_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -448,11 +448,11 @@ pub static RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI16_Test_test_info
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI16_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9318_b9318);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I32SExtendI16".as_ptr(),
@@ -462,7 +462,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I32SExtendI16_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -605,11 +605,11 @@ pub static RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI8_Test_test_info_:
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI8_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c3d8);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I64SExtendI8".as_ptr(),
@@ -619,7 +619,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI8_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -709,11 +709,11 @@ pub static RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI8_Test_test_info_
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI8_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI8_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e07);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I64SExtendI8".as_ptr(),
@@ -723,7 +723,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI8_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -866,11 +866,11 @@ pub static RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI16_Test_test_info_
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI16_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d0ba_dd0ba);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I64SExtendI16".as_ptr(),
@@ -880,7 +880,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI16_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -970,11 +970,11 @@ pub static RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI16_Test_test_info
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI16_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI16_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c0c8);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I64SExtendI16".as_ptr(),
@@ -984,7 +984,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI16_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1127,11 +1127,11 @@ pub static RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI32_Test_test_info_
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI32_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e76b);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmLiftoff_I64SExtendI32".as_ptr(),
@@ -1141,7 +1141,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmLiftoff_I64SExtendI32_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1231,11 +1231,11 @@ pub static RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI32_Test_test_info
 
 pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI32_Test_test_info_() {
     *RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI32_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0cd0);
-        string::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunWasmSignExtensionTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RunWasmTurbofan_I64SExtendI32".as_ptr(),
@@ -1245,7 +1245,7 @@ pub unsafe fn start_RunWasmSignExtensionTest_RunWasmTurbofan_I64SExtendI32_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/run-wasm-sign-extension-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -24,16 +24,14 @@ use crate::lib::__filesystem::path::path;
 use crate::lib::__filesystem::recursive_directory_iterator::recursive_directory_iterator;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{
-    __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0, __optional_storage_base_string,
-};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_base_string, optional_string};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_FilePathAndData, vector_string, vector_tuple_string};
 use crate::lib::fstream::{ifstream, ofstream};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::sstream::stringstream;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_e1379;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::{LogMessage, LogMessageFatal};
@@ -76,12 +74,12 @@ pub unsafe fn WriteFile(
     // If it does, this is a noop.
     {
         rt::temp!(t_2, path);
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         path::string(t_1.p(), {
             path::parent_path(t_2.p(), fs_path);
             t_2.live()
         });
-        CreateDirectory(string::to_string_view(t_1.live()));
+        CreateDirectory(<basic_string<i8>>::to_string_view(t_1.live()));
     }
     rt::local!(file, ofstream);
     ofstream::ctor_path_void(file, fs_path, ios_base::out);
@@ -103,10 +101,7 @@ pub unsafe fn WriteFile(
 }
 
 /// Returns the contents of the file at `path` or std::nullopt on failure.
-pub unsafe fn ReadFile(
-    ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-    path: basic_string_view<i8, char_traits_i8>,
-) {
+pub unsafe fn ReadFile(ret: *mut optional_string, path: basic_string_view<i8, char_traits_i8>) {
     rt::local!(fs_path, path);
     path::ctor_string_view_void(
         fs_path,
@@ -130,7 +125,7 @@ pub unsafe fn ReadFile(
             __errno_location(),
             strerror(*__errno_location()),
         );
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_nullopt_t_77985(nullopt);
+        *ret = optional_string::__Cr_new_nullopt_t_77985(nullopt);
         return;
     }
     rt::local!(buffer, stringstream);
@@ -141,9 +136,9 @@ pub unsafe fn ReadFile(
         ifstream::rdbuf(stream) as *mut streambuf,
     );
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         stringstream::str__const(t_1.p(), buffer);
-        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_ctor_string_ref_389_f6363(ret, t_1.live());
+        optional_string::__Cr_ctor_string_ref_389_f6363(ret, t_1.live());
     }
 }
 
@@ -199,7 +194,7 @@ pub unsafe fn ListDirectory(ret: *mut vector_string, path: basic_string_view<i8,
         while op_ne(begin_1, end_1) {
             let entry = directory_iterator::op_deref(&raw const begin_1);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 path::string(t_1.p(), directory_entry::path(entry));
                 vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
             }
@@ -236,7 +231,7 @@ pub unsafe fn ListDirectoryRecursively(ret: *mut vector_string, path: basic_stri
         while crate::lib::__filesystem::recursive_directory_iterator::op_ne(&raw const begin_1, &raw const end_1) {
             let entry = recursive_directory_iterator::op_deref(&raw const begin_1);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 path::string(t_1.p(), directory_entry::path(entry));
                 vector_string::__Cr_push_back_string_ref_206d1(ret, t_1.live());
             }
@@ -249,26 +244,26 @@ pub unsafe fn ListDirectoryRecursively(ret: *mut vector_string, path: basic_stri
 /// Write `data` to its hash-based filename in `dir`. Returns the `dir`-appended
 /// path to the file.
 pub unsafe fn WriteDataToDir(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     data: basic_string_view<i8, char_traits_i8>,
     outdir: basic_string_view<i8, char_traits_i8>,
 ) {
-    rt::local!(filename, string);
-    string::ctor_string_view_0(filename, outdir, rt::zeroed!(allocator<i8>));
+    rt::local!(filename, basic_string<i8>);
+    <basic_string<i8>>::ctor_string_view_0(filename, outdir, rt::zeroed!(allocator<i8>));
     let _filename = rt::guard(filename);
-    if *string::back(filename) as u8 != b'/' {
-        string::op_add_assign(filename, b'/' as i8);
+    if *<basic_string<i8>>::back(filename) as u8 != b'/' {
+        <basic_string<i8>>::op_add_assign(filename, b'/' as i8);
     }
     StrAppendFormat_usize(
         filename,
         &str_format_internal_FormatSpecTemplate_19611::<655355>::new(c"%016x".as_ptr()),
         &HashImpl_string_view { _empty: 0, _of: std::marker::PhantomData }.call_string_view_ref(data),
     );
-    if !WriteFile(string::to_string_view(filename), data) {
-        string::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+    if !WriteFile(<basic_string<i8>>::to_string_view(filename), data) {
+        <basic_string<i8>>::ctor_0(ret, rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
         return;
     }
-    string::__Cr_ctor_string_ref_c350e(ret, filename);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(ret, filename);
 }
 
 /// If `file_or_dir` is a directory, returns a list of its files' paths and
@@ -287,10 +282,10 @@ pub unsafe fn ReadFileOrDirectory(
             ListDirectoryRecursively(range_1, file_or_dir);
             let _range_1 = rt::guard(range_1);
             for path in rt::each(vector_string::begin(range_1).__i_, vector_string::end(range_1).__i_) {
-                if !IsDirectory(string::to_string_view(path)) {
+                if !IsDirectory(<basic_string<i8>>::to_string_view(path)) {
                     {
-                        rt::temp!(t_1, string);
-                        string::__Cr_ctor_string_ref_366d5(t_1.p(), path);
+                        rt::temp!(t_1, basic_string<i8>);
+                        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), path);
                         ReadFileOrDirectory_Lambda::call(&raw const try_append_file, t_1.live());
                     }
                 }
@@ -298,8 +293,8 @@ pub unsafe fn ReadFileOrDirectory(
         }
     } else {
         {
-            rt::temp!(t_2, string);
-            string::ctor_string_view_0(t_2.p(), file_or_dir, rt::zeroed!(allocator<i8>));
+            rt::temp!(t_2, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_2.p(), file_or_dir, rt::zeroed!(allocator<i8>));
             ReadFileOrDirectory_Lambda::call(&raw const try_append_file, t_2.live());
         }
     }
@@ -314,19 +309,19 @@ pub struct ReadFileOrDirectory_Lambda {
 
 impl ReadFileOrDirectory_Lambda {
     #[inline]
-    pub unsafe fn call(this: *const Self, path: *mut string) {
-        rt::local!(contents, __Cr_optional_695cf<string, __optional_move_base_string_0>);
-        ReadFile(contents, string::to_string_view(path));
+    pub unsafe fn call(this: *const Self, path: *mut basic_string<i8>) {
+        rt::local!(contents, optional_string);
+        ReadFile(contents, <basic_string<i8>>::to_string_view(path));
         let _contents = rt::guard(contents);
         if __optional_storage_base_string::__Cr_has_value_const_c7ad7(&raw const (*contents).base.base.base.base.base) {
             {
                 rt::temp!(t_1, FilePathAndData);
                 vector_FilePathAndData::push_back_FilePathAndData_ref((*this).out, {
                     let v_2 = t_1.p();
-                    string::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).path, path);
-                    string::__Cr_ctor_string_ref_c350e(
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*v_2).path, path);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
                         &raw mut (*v_2).data,
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_op_deref_a3bed(contents),
+                        optional_string::__Cr_op_deref_a3bed(contents),
                     );
                     t_1.live()
                 });
@@ -356,7 +351,7 @@ pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: basic_s
     vector_tuple_string::__Cr_reserve_usize_4df19(ret, vector_FilePathAndData::size(files));
     for file in rt::each(vector_FilePathAndData::begin(files).__i_, vector_FilePathAndData::end(files).__i_) {
         {
-            rt::temp!(t_1, __Cr_tuple_39ed7<string>);
+            rt::temp!(t_1, __Cr_tuple_39ed7<basic_string<i8>>);
             make_tuple_string_ref(t_1.p(), &raw const (*file).data);
             vector_tuple_string::push_back_tuple_string_ref(ret, t_1.live());
         }
@@ -378,7 +373,7 @@ pub unsafe fn ReadFilesFromDirectory(ret: *mut vector_tuple_string, dir: basic_s
 /// was successfully consumed.
 /// TODO(b/348702296): Consider merging with `fuzztest::internal::ReadShard()`.
 pub unsafe fn ForEachSerializedInput(
-    file_paths: Span<string, *const string>,
+    file_paths: Span<basic_string<i8>>,
     consume: absl_FunctionRef_fn_e1379,
     timeout: Duration,
 ) {
@@ -388,7 +383,7 @@ pub unsafe fn ForEachSerializedInput(
     for file_path in rt::each(file_paths.begin(), file_paths.end()) {
         {
             rt::temp!(t_1, LogMessageFatal);
-            if !RemotePathExists(string::to_string_view(file_path)) {
+            if !RemotePathExists(<basic_string<i8>>::to_string_view(file_path)) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_1.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/io.cc".as_ptr(),
@@ -412,7 +407,7 @@ pub unsafe fn ForEachSerializedInput(
         }
         {
             rt::temp!(t_2, LogMessageFatal);
-            if RemotePathIsDirectory(string::to_string_view(file_path)) {
+            if RemotePathIsDirectory(<basic_string<i8>>::to_string_view(file_path)) {
                 ctor_i8_ptr_i32_i8_ptr(
                     t_2.p(),
                     c"../../third_party/fuzztest/src/fuzztest/internal/io.cc".as_ptr(),
@@ -446,11 +441,11 @@ pub unsafe fn ForEachSerializedInput(
             ((**(this_4 as *const *const BlobFileReader_vtable)).Open)(
                 t_3.p(),
                 this_4,
-                string::to_string_view(file_path),
+                <basic_string<i8>>::to_string_view(file_path),
             );
             Status::ok(t_3.live())
         } {
-            let mut blob = Span::<u8, *const u8>::absl_new_a6873();
+            let mut blob = <Span<u8>>::absl_new_a6873();
             let mut blob_idx: i32 = 0;
             while {
                 rt::temp!(t_5, Status);
@@ -472,14 +467,18 @@ pub unsafe fn ForEachSerializedInput(
                     }
                     let mut result = rt::room!(Status);
                     {
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         absl_FunctionRef_fn_e1379::call_string_view_optional_i32_string_const(
                             &raw mut result,
                             consume,
-                            string::to_string_view(file_path),
+                            <basic_string<i8>>::to_string_view(file_path),
                             __Cr_optional_15d95::<i32>::__Cr_new_T_389_124fd(blob_idx),
                             {
-                                string::ctor_string_view_0(t_7.p(), AsStringView(blob), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_string_view_0(
+                                    t_7.p(),
+                                    AsStringView(blob),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_7.live()
                             },
                         );
@@ -533,11 +532,11 @@ pub unsafe fn ForEachSerializedInput(
         // TODO(b/349115475): Currently, we cannot distinguish between an empty blob
         // file and a file that is not a blob file. Once we can, we should not fall
         // back to reading the file directly if it is an empty blob file.
-        rt::local!(contents, string);
-        string::ctor(contents);
+        rt::local!(contents, basic_string<i8>);
+        <basic_string<i8>>::ctor(contents);
         let _contents = rt::guard(contents);
         rt::local!(get_contents_status, Status);
-        RemoteFileGetContents(get_contents_status, string::to_string_view(file_path), contents);
+        RemoteFileGetContents(get_contents_status, <basic_string<i8>>::to_string_view(file_path), contents);
         let _get_contents_status = rt::guard(get_contents_status);
         {
             rt::temp!(t_8, LogMessageFatal);
@@ -568,14 +567,14 @@ pub unsafe fn ForEachSerializedInput(
         }
         let mut result = rt::room!(Status);
         {
-            rt::temp!(t_9, string);
+            rt::temp!(t_9, basic_string<i8>);
             absl_FunctionRef_fn_e1379::call_string_view_optional_i32_string_const(
                 &raw mut result,
                 consume,
-                string::to_string_view(file_path),
+                <basic_string<i8>>::to_string_view(file_path),
                 __Cr_optional_15d95::<i32>::__Cr_new_nullopt_t_f52e7(nullopt),
                 {
-                    string::__Cr_ctor_string_ref_c350e(t_9.p(), contents);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_9.p(), contents);
                     t_9.live()
                 },
             );
@@ -611,8 +610,8 @@ pub unsafe fn ForEachSerializedInput(
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FilePathAndData {
-    pub path: string,
-    pub data: string,
+    pub path: basic_string<i8>,
+    pub data: basic_string<i8>,
 }
 
 impl rt::Destroy for FilePathAndData {
@@ -623,13 +622,13 @@ impl rt::Destroy for FilePathAndData {
 impl FilePathAndData {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).path, &raw mut (*p1).path);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).data, &raw mut (*p1).data);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).path, &raw mut (*p1).path);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).data, &raw mut (*p1).data);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).data);
-        string::__Cr_dtor_8796b(&raw mut (*this).path);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).data);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).path);
     }
 }

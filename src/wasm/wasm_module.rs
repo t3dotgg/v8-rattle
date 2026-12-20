@@ -6,7 +6,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__algorithm::max_element::max_element_b1a6;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, atomic_u32};
 use crate::lib::__functional::hash::__Cr_hash_27b25;
 use crate::lib::__functional::operations::__Cr_less_755af;
 use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_d494};
@@ -34,7 +34,7 @@ use crate::lib::map::{
     __map_const_iterator, __map_iterator, map_u32_8547, map_u32_NameMap, map_u32_WireBytesRef,
     map_u32_vector_pair_u32_u8,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_map::{
     BranchHintInfo, __Cr_op_eq_T_T_7a4cb, __Cr_op_eq_T_T_95895, __hash_map_const_iterator,
@@ -62,7 +62,7 @@ use crate::src::numbers::hash_seed::HashSeed;
 use crate::src::objects::bigint::BigInt;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::elements_kind::{PACKED_ELEMENTS, TERMINAL_FAST_ELEMENTS_KIND};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::js_array::JSArray;
@@ -76,7 +76,7 @@ use crate::src::objects::oddball::Boolean;
 use crate::src::objects::property_details::NONE;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::union::{Numeric, internal_Union_e13b5};
 use crate::src::strings::string_hasher::StringHasher;
 use crate::src::trap_handler::trap_handler::IsTrapHandlerEnabled;
@@ -101,6 +101,7 @@ use crate::src::wasm::wasm_constants::{
 };
 use crate::src::wasm::wasm_engine::{max_mem32_pages, max_mem64_pages};
 use crate::src::wasm::wasm_features::{CompileTimeImports, compile_time_import};
+use crate::src::wasm::wasm_limits::kV8MaxWasmFunctionSize;
 use crate::src::wasm::wasm_objects::{FeedbackConstants, WasmModuleObject, kInternalize, kNoInternalize};
 use crate::src::wasm::wasm_result::ErrorThrower;
 use crate::src::wasm::well_known_imports::{IsCompileTimeImport, WellKnownImport, WellKnownImportsList};
@@ -518,13 +519,13 @@ impl WasmModule {
         (*this).num_imported_tables = 0;
         (*this).num_imported_tags = 0;
         (*this).num_declared_functions = 0;
-        (*this).num_small_functions = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_T_c444d(0);
+        (*this).num_small_functions = atomic_u32::__Cr_new_T_c444d(0);
         (*this).num_exported_functions = 0;
         (*this).num_declared_data_segments = 0;
         (*this).code = WireBytesRef::new_u32(0, 0);
         (*this).name = WireBytesRef::new_u32(0, 0);
         (*this).name_section = WireBytesRef::new_u32(0, 0);
-        (*this).canonical_typenames_decoded = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).canonical_typenames_decoded = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).is_wasm_gc = false;
         (*this).has_shared_part = false;
         (*this).types = vector_TypeDefinition::new();
@@ -603,10 +604,10 @@ pub unsafe fn ErrorStringForCodegen(isolate: *mut Isolate, context: DirectHandle
 /// Converts the given {type} into a string representation that can be used in
 /// reflective functions. Should be kept in sync with the {GetValueType} helper.
 pub unsafe fn ToValueTypeString(isolate: *mut Isolate, type_: ValueType) -> DirectHandle<String_> {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
         Isolate::factory(isolate),
-        string::to_string_view({
+        <basic_string<i8>>::to_string_view({
             ValueTypeBase::name(t_1.p(), &raw const type_.base);
             t_1.live()
         }),
@@ -633,9 +634,9 @@ pub unsafe fn GetTypeForFunction(
     let range_1 = Signature::<ValueType>::parameters(sig);
     for type_ in rt::values(range_1.begin(), range_1.end()) {
         let type_value = ToValueTypeString(isolate, type_);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             param_values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             param_index as u32,
             Tagged_Object::new_TaggedImpl_1_usize(type_value.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -695,9 +696,9 @@ pub unsafe fn GetTypeForFunction(
         let range_2 = Signature::<ValueType>::returns(sig);
         for type_ in rt::values(range_2.begin(), range_2.end()) {
             let type_value = ToValueTypeString(isolate, type_);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 result_values.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 result_index as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(type_value.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -877,11 +878,11 @@ pub unsafe fn GetTypeForTable(
 ) -> DirectHandle<JSObject> {
     let factory = Isolate::factory(isolate);
     let element: DirectHandle<String_> = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ValueTypeBase::name(t_1.p(), &raw const type_.base);
         DirectHandle::<String_>::internal_new_T_674_f08ef(Factory::InternalizeUtf8String(
             factory,
-            string::to_string_view(t_1.live()),
+            <basic_string<i8>>::to_string_view(t_1.live()),
         ))
     };
     let object_function = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Isolate::object_function(isolate));
@@ -1086,10 +1087,11 @@ pub unsafe fn GetImports(
             }
             kExternalGlobal => {
                 if has_magic_string_constants
-                    && (*import).module_name.length() as usize == string::__Cr_size_const_a6eef(magic_string_constants)
+                    && (*import).module_name.length() as usize
+                        == <basic_string<i8>>::__Cr_size_const_a6eef(magic_string_constants)
                     && equal_0429(
-                        string::__Cr_begin_const_a7072(magic_string_constants),
-                        string::__Cr_end_const_83253(magic_string_constants),
+                        <basic_string<i8>>::__Cr_begin_const_a7072(magic_string_constants),
+                        <basic_string<i8>>::__Cr_end_const_83253(magic_string_constants),
                         wire_bytes.begin().offset((*import).module_name.offset() as isize),
                     )
                 {
@@ -1137,8 +1139,8 @@ pub unsafe fn GetImports(
             DirectHandle::<Object>::new_T_669::<String_>(import_kind),
             NONE,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             cursor as u32,
             Tagged_Object::new_TaggedImpl_1_usize(entry.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -1153,7 +1155,7 @@ pub unsafe fn GetImports(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
             array_object.internal_op_deref_const_6bcd5(),
         ),
     );
@@ -1269,8 +1271,8 @@ pub unsafe fn GetExports(
             DirectHandle::<Object>::new_T_669::<String_>(export_kind),
             NONE,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             index as u32,
             Tagged_Object::new_TaggedImpl_1_usize(entry.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -1278,7 +1280,7 @@ pub unsafe fn GetExports(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
             array_object.internal_op_deref_const_6bcd5(),
         ),
     );
@@ -1362,8 +1364,8 @@ pub unsafe fn GetCustomSections(
     );
     JSArray::SetContent(isolate, array_object, DirectHandle::<FixedArrayBase>::new_T_669::<FixedArray>(storage));
     for i in 0..num_custom_sections {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            storage.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             i as u32,
             (*DirectHandleVector::<Object>::op_index(&raw mut matching_sections, i as usize))
                 .internal_op_deref_const_1a7e3(),
@@ -1372,7 +1374,7 @@ pub unsafe fn GetCustomSections(
     }
     JSObject::ValidateElements(
         isolate,
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
             array_object.internal_op_deref_const_6bcd5(),
         ),
     );
@@ -1451,7 +1453,7 @@ impl TypeFeedbackStorage {
             let feedback = __Cr_get_T_604_94f2d::<u32, FunctionTypeFeedback>(parts);
             result = result.wrapping_add(ContentSize_CallSiteFeedback(&raw const (*feedback).feedback_vector));
             result = result.wrapping_add(
-                UniqueArray::<u32, *mut u32>::size(&raw const (*feedback).call_targets).wrapping_mul(size_of::<u32>()),
+                <UniqueArray<u32>>::size(&raw const (*feedback).call_targets).wrapping_mul(size_of::<u32>()),
             );
             __hash_map_const_iterator::<__hash_const_iterator<*mut __hash_node_d494>>::op_inc(&raw mut begin_1);
         }
@@ -1575,9 +1577,16 @@ pub unsafe fn NumFeedbackSlots(module: *const WasmModule, func_index: i32) -> i3
         return FeedbackConstants::kHeaderSlots;
     }
     // The number of call instructions is capped by max function size.
+    const {
+        assert!(
+            (kV8MaxWasmFunctionSize * FeedbackConstants::kSlotsPerInstruction as usize
+                + FeedbackConstants::kHeaderSlots as usize)
+                < i32::MAX as usize
+        )
+    };
     // The first slot is reserved for total invocation count.
     FeedbackConstants::kSlotsPerInstruction
-        .wrapping_mul(UniqueArray::<u32, *mut u32>::size(&raw const (*it.op_arrow()).second.call_targets) as i32)
+        .wrapping_mul(<UniqueArray<u32>>::size(&raw const (*it.op_arrow()).second.call_targets) as i32)
         .wrapping_add(FeedbackConstants::kHeaderSlots)
 }
 
@@ -2345,12 +2354,12 @@ impl CallSiteFeedback {
 pub struct FunctionTypeFeedback {
     /// {feedback_vector} is computed from {call_targets} and the instance-specific
     /// feedback vector by {TransitiveTypeFeedbackProcessor}.
-    pub feedback_vector: UniqueArray<CallSiteFeedback, *mut CallSiteFeedback>,
+    pub feedback_vector: UniqueArray<CallSiteFeedback>,
     /// {call_targets} has one entry per "call", "call_indirect", and "call_ref" in
     /// the function.
     /// For "call", it holds the index of the called function, for "call_indirect"
     /// and "call_ref" the value will be a sentinel {kCallIndirect} / {kCallRef}.
-    pub call_targets: UniqueArray<u32, *mut u32>,
+    pub call_targets: UniqueArray<u32>,
     /// The number of times this function was invoked.
     pub num_invocations: i32,
     /// {tierup_priority} is updated and used when triggering tier-up.
@@ -2394,8 +2403,8 @@ impl FunctionTypeFeedback {
     #[inline]
     pub unsafe fn new() -> Self {
         let mut this = Self {
-            feedback_vector: UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_new_491a7(),
-            call_targets: UniqueArray::<u32, *mut u32>::base_new_491a7(),
+            feedback_vector: <UniqueArray<CallSiteFeedback>>::base_new_491a7(),
+            call_targets: <UniqueArray<u32>>::base_new_491a7(),
             num_invocations: 0,
             tierup_priority: 0,
             bits: 0,
@@ -2406,11 +2415,11 @@ impl FunctionTypeFeedback {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::ctor_CallSiteFeedback(
+        <UniqueArray<CallSiteFeedback>>::ctor_CallSiteFeedback(
             &raw mut (*this).feedback_vector,
             &raw mut (*p1).feedback_vector,
         );
-        UniqueArray::<u32, *mut u32>::base_ctor_T_79_06f03(&raw mut (*this).call_targets, &raw mut (*p1).call_targets);
+        <UniqueArray<u32>>::base_ctor_T_79_06f03(&raw mut (*this).call_targets, &raw mut (*p1).call_targets);
         (*this).num_invocations = (*p1).num_invocations;
         (*this).tierup_priority = (*p1).tierup_priority;
         (*this).bits = 0;
@@ -2420,8 +2429,8 @@ impl FunctionTypeFeedback {
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        UniqueArray::<u32, *mut u32>::base_dtor_4cf7b(&raw mut (*this).call_targets);
-        UniqueArray::<CallSiteFeedback, *mut CallSiteFeedback>::base_dtor_aa88d(&raw mut (*this).feedback_vector);
+        <UniqueArray<u32>>::base_dtor_4cf7b(&raw mut (*this).call_targets);
+        <UniqueArray<CallSiteFeedback>>::base_dtor_aa88d(&raw mut (*this).feedback_vector);
     }
 
     pub const kUninitializedLiftoffFrameSize: u32 = 1;
@@ -2679,7 +2688,7 @@ pub struct WasmModule {
     /// This can only happen with eager compilation as code execution only starts
     /// after the module has been fully decoded and therefore it does not affect
     /// production configurations.
-    pub num_small_functions: __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>,
+    pub num_small_functions: atomic_u32,
     pub num_exported_functions: u32,
     /// From the DataCount section.
     pub num_declared_data_segments: u32,
@@ -2691,7 +2700,7 @@ pub struct WasmModule {
     /// ID and length).
     pub name_section: WireBytesRef,
     /// Set by the singleton TypeNamesProvider to avoid duplicate work.
-    pub canonical_typenames_decoded: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub canonical_typenames_decoded: __Cr_atomic_d82f7<bool>,
     /// Set to true if this module has wasm-gc types in its type section.
     pub is_wasm_gc: bool,
     /// Set to true if this module has any shared elements other than memories.

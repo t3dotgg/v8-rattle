@@ -285,8 +285,7 @@ pub unsafe fn HasEnumerableProperty(
                     if JSDeferredModuleNamespace::TriggersEvaluation(it) {
                         let holder = LookupIterator::GetHolder::<JSDeferredModuleNamespace>(it);
                         JSDeferredModuleNamespace::EvaluateModuleSync(isolate, holder);
-                        let isolate_2 = isolate;
-                        if Isolate::has_exception(isolate_2) {
+                        if Isolate::has_exception(isolate) {
                             return MaybeDirectHandle::<Object>::new_NullMaybeType(kNullMaybe);
                         }
                     }
@@ -371,10 +370,9 @@ pub unsafe fn __RT_impl_Runtime_ForInEnumerate(args: Arguments<0>, isolate: *mut
     let _scope = rt::scoped(HandleScope::new(isolate));
     let receiver = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
     let mut result = DirectHandle::<HeapObject>::new();
-    let isolate_2 = isolate;
     if !Enumerate(isolate, receiver).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(result.internal_op_deref_const_e170f().base)
@@ -391,10 +389,9 @@ pub unsafe fn __RT_impl_Runtime_ForInHasProperty(args: Arguments<0>, isolate: *m
     let receiver = DirectHandle::<JSReceiver>::internal_new_T_674_f08ef(args.at::<JSReceiver>(0));
     let key = DirectHandle::<Object>::internal_new_T_674_f08ef(args.at::<Object>(1));
     let mut result = DirectHandle::<Object>::new();
-    let isolate_2 = isolate;
     if !HasEnumerableProperty(isolate, receiver, key).internal_To_T_const_289_0bbc7(&raw mut result) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     Tagged_Object::new_TaggedImpl_1_usize(

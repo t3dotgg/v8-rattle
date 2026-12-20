@@ -7,7 +7,7 @@ names.py check PACKED CRATE                    says if this crate, from which th
 The compiler knows a function by a hash of its path. The path of a method has the number of its `impl` block among all of the same type in the file, `impl-Scanner-6::Next`, so one more
 block before it gives another id to each method that follows. A build with other arguments, or a small change of the translator, would lose a third of the profile that way. So the
 packed file has names, and each build looks up the numbers that its own source has. That is the block's place in the text, except where a body calls a macro that
-may write an item: Rattle expands such a block early, and it comes after all others. The rules of `rt::local!` had the word `type` for some hours, which was enough.
+may write an item, or a constant calls any macro: Rattle expands such a block early, and it comes after all others. The rules of `rt::local!` had the word `type` for some hours, which was enough.
 
 A packed file begins with a line `n NAME` for each function. The other lines (README.md) have the number of such a line, from 0, in place of an id.
 """
@@ -17,6 +17,8 @@ crate_name = 'v8'
 KEPT = 'gen', 'test'  # folders whose name is a word of Rust: the module is `gen_`
 head = re.compile(r'^(?:unsafe )?impl\b|^    (?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)|^(?:pub(?:\([a-z]+\))? )?(?:const )?(?:unsafe )?(?:extern "C" )?fn (\w+)', re.M)
 function = re.compile(r'(?P<module>.*)::(?P<name>\w+)(?P<rest>)')
+# Rattle expands macros outside of functions' bodies early, too, as in `pub const kSize: usize = offset_of!(..)`, so the blocks with such constants come after all others.
+later = re.compile(r'^    (?:pub(?:\([a-z]+\))? )?const (?!fn |unsafe )(?:[^;]|;(?!\n))*?\w![(\[{]', re.M)
 method = re.compile(r'(?P<module>.*?)::(?P<block>impl-[\w-]*?)(?:-\d+)?::(?P<name>\w+)(?P<rest>.*)')
 
 
@@ -46,17 +48,24 @@ def methods(path):
     """The methods of a source file: {(block without a number, name): number}, and its functions."""
     with open(path) as f:
         text = f.read()
-    found, functions, counts, block, number = {}, [], {}, None, 0
+    blocks, functions, block = [], [], None  # of each block its name, whether it comes later, and its functions
     for it in head.finditer(text):
         if it[1]:
             if block:
-                found.setdefault((block, it[1]), number)
+                block[2].append(it[1])
         elif it[2]:
             block = None
             functions.append(it[2])
         else:
-            block = block_name(text[it.start():text.index('{', it.start())])
-            number = counts[block] = counts.get(block, 0) + 1
+            line = text.find('\n', it.start())
+            end = line if text[line - 1] == '}' else text.find('\n}', it.start())
+            block = block_name(text[it.start():text.index('{', it.start())]), bool(later.search(text, it.start(), end)), []
+            blocks.append(block)
+    counts, found = {}, {}
+    for name, _, own in sorted(blocks, key=lambda it: it[1]):
+        number = counts[name] = counts.get(name, 0) + 1
+        for it in own:
+            found.setdefault((name, it), number)
     return found, functions
 
 

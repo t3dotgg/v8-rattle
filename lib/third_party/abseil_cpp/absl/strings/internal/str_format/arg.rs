@@ -21,7 +21,7 @@ use crate::imports::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::integral_constant::integral_constant;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::extension::{
     Contains, FormatConversionCharInternal, FormatConversionSpecImpl, FormatSinkImpl,
@@ -167,7 +167,7 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn new_string(value: *const string) -> Self {
+    pub unsafe fn new_string(value: *const basic_string<i8>) -> Self {
         let mut this = Self { data_: rt::room!(FormatArgImpl_Data), dispatcher_: None };
         Self::Init_string(&raw mut this, value);
         this
@@ -283,8 +283,8 @@ impl FormatArgImpl {
     }
 
     #[inline]
-    pub unsafe fn Init_string(this: *mut Self, value: *const string) {
-        (*this).data_ = str_format_internal_FormatArgImpl_Manager_e4055::<string>::SetValue(value);
+    pub unsafe fn Init_string(this: *mut Self, value: *const basic_string<i8>) {
+        (*this).data_ = str_format_internal_FormatArgImpl_Manager_e4055::<basic_string<i8>>::SetValue(value);
         (*this).dispatcher_ = Some(Self::Dispatch_string_c);
     }
 
@@ -554,7 +554,7 @@ impl FormatArgImpl {
             return false;
         }
         rt::same_bytes::<_, ArgConvertResult<524292>>(FormatConvertImpl_string_ref(
-            str_format_internal_FormatArgImpl_Manager_e4055::<string>::Value(arg),
+            str_format_internal_FormatArgImpl_Manager_e4055::<basic_string<i8>>::Value(arg),
             spec_,
             out as *mut FormatSinkImpl,
         ))

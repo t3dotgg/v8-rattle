@@ -16,14 +16,14 @@ use crate::lib::__format::format_arg_store::{
     __packed_format_arg_store,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 pub unsafe fn __create_packed_storage_format_context_5c4f(
     __types: *mut usize,
     mut __values: *mut __basic_format_arg_value_format_context,
     __args: *mut basic_string_view<i8, char_traits_i8>,
-    __args_4: *mut string,
+    __args_4: *mut basic_string<i8>,
 ) {
     let mut shift: i32 = 0;
     let t_1 = __format___create_packed_storage_format_context_5c4f_Lambda_223_fe5e2 {
@@ -50,7 +50,7 @@ impl __format_arg_store_format_context_ed64 {
     pub unsafe fn ctor_string_view_ref_string_ref(
         this: *mut Self,
         __args: *mut basic_string_view<i8, char_traits_i8>,
-        __args_2: *mut string,
+        __args_2: *mut basic_string<i8>,
     ) {
         (*this).__storage = __packed_format_arg_store::<2>::new();
         __create_packed_storage_format_context_5c4f(

@@ -10,10 +10,9 @@ use crate::lib::__math::traits::isfinite_f64;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_ParserHandler;
 use crate::lib::__vector::vector::{vector_JsType, vector_u16};
-use crate::lib::deque::deque_State;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::stack::stack;
-use crate::lib::string::string;
+use crate::lib::stack::__Cr_stack_State_7d893;
+use crate::lib::string::basic_string;
 use crate::third_party::inspector_protocol::crdtp::cbor::{NewCBOREncoder, ParseCBOR};
 use crate::third_party::inspector_protocol::crdtp::json_platform_v8::{DToStr, StrToD};
 use crate::third_party::inspector_protocol::crdtp::parser_handler::{ParserHandler, ParserHandler_vtable};
@@ -25,11 +24,11 @@ use crate::third_party::libc__::src::src::string::{to_string_i32, to_string_isiz
 // =============================================================================
 
 /// Prints |value| to |out| with 4 hex digits, most significant chunk first.
-pub unsafe fn PrintHex_string(value: u16, out: *mut string) {
+pub unsafe fn PrintHex_string(value: u16, out: *mut basic_string<i8>) {
     let mut ii: i32 = 3;
     while ii >= 0 {
         let four_bits: i32 = 0xf & (value as i32).wrapping_shr(4i32.wrapping_mul(ii) as u32);
-        string::push_back(
+        <basic_string<i8>>::push_back(
             out,
             four_bits.wrapping_add(if four_bits <= 9 { b'0' as i32 } else { b'a' as i32 - 10 }) as i8,
         );
@@ -79,17 +78,19 @@ impl State {
     }
 
     #[inline]
-    pub unsafe fn StartElement(this: *mut Self, out: *mut string) { Self::StartElementTmpl_string(this, out); }
+    pub unsafe fn StartElement(this: *mut Self, out: *mut basic_string<i8>) {
+        Self::StartElementTmpl_string(this, out);
+    }
 
     #[inline]
-    pub unsafe fn StartElementTmpl_string(this: *mut Self, out: *mut string) {
+    pub unsafe fn StartElementTmpl_string(this: *mut Self, out: *mut basic_string<i8>) {
         if (*this).size_ != 0 {
             let delim: i8 = if ((*this).size_ & 1) == 0 || (*this).container_ == container::ARRAY {
                 b',' as i8
             } else {
                 b':' as i8
             };
-            string::push_back(out, delim);
+            <basic_string<i8>>::push_back(out, delim);
         }
         (*this).size_ = (*this).size_.wrapping_add(1);
     }
@@ -111,7 +112,7 @@ impl State {
 pub static kBase64Table: rt::Const<[i8; 65]> =
     rt::Const::new(rt::chars(b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"));
 
-pub unsafe fn Base64Encode_string(in_: *const __Cr_span_af3c9<u8, *const u8>, out: *mut string) {
+pub unsafe fn Base64Encode_string(in_: *const __Cr_span_af3c9<u8, *const u8>, out: *mut basic_string<i8>) {
     // The following three cases are based on the tables in the example
     // section in https://en.wikipedia.org/wiki/Base64. We process three
     // input bytes at a time, emitting 4 output bytes at a time.
@@ -121,29 +122,44 @@ pub unsafe fn Base64Encode_string(in_: *const __Cr_span_af3c9<u8, *const u8>, ou
         let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
             | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8)
             | *(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(2)) as u32;
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize));
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize));
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize));
+        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
+        <basic_string<i8>>::push_back(
+            out,
+            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
+        );
+        <basic_string<i8>>::push_back(
+            out,
+            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize),
+        );
+        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits & 0x3f) as isize));
         ii = ii.wrapping_add(3);
     }
     if ii.wrapping_add(2) <= (*in_).size() {
         // Process two input bytes.
         let twentyfour_bits = ((*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16)
             | ((*(*in_).__Cr_op_index_usize_const_0f167(ii.wrapping_add(1)) as u32) << 8);
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize));
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize));
-        string::push_back(out, b'=' as i8); // Emit padding.
+        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
+        <basic_string<i8>>::push_back(
+            out,
+            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
+        );
+        <basic_string<i8>>::push_back(
+            out,
+            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 6) & 0x3f) as isize),
+        );
+        <basic_string<i8>>::push_back(out, b'=' as i8); // Emit padding.
         return;
     }
     if ii.wrapping_add(1) <= (*in_).size() {
         // Process a single input byte.
         let twentyfour_bits = (*(*in_).__Cr_op_index_usize_const_0f167(ii) as u32) << 16;
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
-        string::push_back(out, *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize));
-        string::push_back(out, b'=' as i8); // Emit padding.
-        string::push_back(out, b'=' as i8); // Emit padding.
+        <basic_string<i8>>::push_back(out, *(kBase64Table.p() as *const i8).offset((twentyfour_bits >> 18) as isize));
+        <basic_string<i8>>::push_back(
+            out,
+            *(kBase64Table.p() as *const i8).offset(((twentyfour_bits >> 12) & 0x3f) as isize),
+        );
+        <basic_string<i8>>::push_back(out, b'=' as i8); // Emit padding.
+        <basic_string<i8>>::push_back(out, b'=' as i8); // Emit padding.
     }
 }
 
@@ -217,7 +233,7 @@ pub struct JSONEncoder<C> {
     pub base: ParserHandler,
     pub out_: *mut C,
     pub status_: *mut Status,
-    pub state_: stack<State, deque_State>,
+    pub state_: __Cr_stack_State_7d893,
 }
 
 #[repr(C)]
@@ -239,48 +255,48 @@ pub struct JSONEncoder_vtable<C> {
     pub HandleError: unsafe fn(*mut JSONEncoder<C>, Status),
 }
 
-pub static JSONEncoder_string_VTABLE: rt::Const<(rt::VTable<JSONEncoder_vtable<string>>,)> =
+pub static JSONEncoder_string_VTABLE: rt::Const<(rt::VTable<JSONEncoder_vtable<basic_string<i8>>>,)> =
     rt::Const::new((rt::VTable {
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: JSONEncoder_vtable::<string> {
-            destroy: JSONEncoder::<string>::local_dtor_8046e,
+        slots: JSONEncoder_vtable::<basic_string<i8>> {
+            destroy: JSONEncoder::<basic_string<i8>>::local_dtor_8046e,
             delete: |p0| unsafe {
-                JSONEncoder::<string>::local_dtor_8046e(p0);
+                JSONEncoder::<basic_string<i8>>::local_dtor_8046e(p0);
                 rt::operator_delete(p0 as *mut rt::c_void);
             },
-            HandleMapBegin: JSONEncoder::<string>::local_HandleMapBegin_46fe8,
-            HandleMapEnd: JSONEncoder::<string>::local_HandleMapEnd_e76ce,
-            HandleArrayBegin: JSONEncoder::<string>::local_HandleArrayBegin_ca6af,
-            HandleArrayEnd: JSONEncoder::<string>::local_HandleArrayEnd_3ce88,
-            HandleString8: JSONEncoder::<string>::local_HandleString8_span_const_u8_bd122,
-            HandleString16: JSONEncoder::<string>::local_HandleString16_span_const_u16_0f61f,
-            HandleBinary: JSONEncoder::<string>::local_HandleBinary_span_const_u8_8fbaf,
-            HandleDouble: JSONEncoder::<string>::local_HandleDouble_f64_c8e31,
-            HandleInt32: JSONEncoder::<string>::local_HandleInt32_i32_17e8b,
-            HandleBool: JSONEncoder::<string>::local_HandleBool_bool_0ce82,
-            HandleNull: JSONEncoder::<string>::local_HandleNull_e1362,
-            HandleError: JSONEncoder::<string>::local_HandleError_Status_45627,
+            HandleMapBegin: JSONEncoder::<basic_string<i8>>::local_HandleMapBegin_46fe8,
+            HandleMapEnd: JSONEncoder::<basic_string<i8>>::local_HandleMapEnd_e76ce,
+            HandleArrayBegin: JSONEncoder::<basic_string<i8>>::local_HandleArrayBegin_ca6af,
+            HandleArrayEnd: JSONEncoder::<basic_string<i8>>::local_HandleArrayEnd_3ce88,
+            HandleString8: JSONEncoder::<basic_string<i8>>::local_HandleString8_span_const_u8_bd122,
+            HandleString16: JSONEncoder::<basic_string<i8>>::local_HandleString16_span_const_u16_0f61f,
+            HandleBinary: JSONEncoder::<basic_string<i8>>::local_HandleBinary_span_const_u8_8fbaf,
+            HandleDouble: JSONEncoder::<basic_string<i8>>::local_HandleDouble_f64_c8e31,
+            HandleInt32: JSONEncoder::<basic_string<i8>>::local_HandleInt32_i32_17e8b,
+            HandleBool: JSONEncoder::<basic_string<i8>>::local_HandleBool_bool_0ce82,
+            HandleNull: JSONEncoder::<basic_string<i8>>::local_HandleNull_e1362,
+            HandleError: JSONEncoder::<basic_string<i8>>::local_HandleError_Status_45627,
         },
     },));
 
-impl JSONEncoder<string> {
+impl JSONEncoder<basic_string<i8>> {
     #[inline]
     pub unsafe fn local_dtor_8046e(this: *mut Self) {
         (*this).base.vptr = &raw const JSONEncoder_string_VTABLE.0.0.slots as *const rt::Table;
-        stack::<State, deque_State>::__Cr_dtor_1f129::<64, 64>(&raw mut (*this).state_);
+        __Cr_stack_State_7d893::__Cr_dtor_1f129::<64, 64>(&raw mut (*this).state_);
         ParserHandler::dtor(this as *mut ParserHandler);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, out: *mut string, status: *mut Status) {
+    pub unsafe fn ctor(this: *mut Self, out: *mut basic_string<i8>, status: *mut Status) {
         *(this as *mut ParserHandler) = ParserHandler::new();
         (*this).base.vptr = &raw const JSONEncoder_string_VTABLE.0.0.slots as *const rt::Table;
         (*this).out_ = out;
         (*this).status_ = status;
-        (*this).state_ = stack::<State, deque_State>::new();
+        (*this).state_ = __Cr_stack_State_7d893::new();
         *(*this).status_ = Status::new();
-        stack::<State, deque_State>::emplace_Container(&raw mut (*this).state_, &mut container::NONE);
+        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::NONE);
     }
 
     #[inline]
@@ -288,8 +304,8 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        stack::<State, deque_State>::emplace_Container(&raw mut (*this).state_, &mut container::MAP);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::MAP);
         Self::local_Emit_i8_a8569(this, b'{' as i8);
     }
 
@@ -298,7 +314,7 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        stack::<State, deque_State>::__Cr_pop_60571::<64>(&raw mut (*this).state_);
+        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
         Self::local_Emit_i8_a8569(this, b'}' as i8);
     }
 
@@ -307,8 +323,8 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
-        stack::<State, deque_State>::emplace_Container(&raw mut (*this).state_, &mut container::ARRAY);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::ARRAY);
         Self::local_Emit_i8_a8569(this, b'[' as i8);
     }
 
@@ -317,7 +333,7 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        stack::<State, deque_State>::__Cr_pop_60571::<64>(&raw mut (*this).state_);
+        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
         Self::local_Emit_i8_a8569(this, b']' as i8);
     }
 
@@ -326,7 +342,7 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         Self::local_Emit_i8_a8569(this, b'"' as i8);
         for ch in rt::values(chars.begin().__i_, chars.__Cr_end_const_2c54d().__i_) {
             if ch == b'"' as u16 {
@@ -366,13 +382,13 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         Self::local_Emit_i8_a8569(this, b'"' as i8);
         // Fast path for input strings that can be emitted as-is.
-        if all_of___wrap_iter_const_u8_ptr::<string>(
+        if all_of___wrap_iter_const_u8_ptr::<basic_string<i8>>(
             chars.begin(),
             chars.__Cr_end_const_2c54d(),
-            JSONEncoder_HandleString8_Lambda::<string> { _empty: 0, _of: std::marker::PhantomData },
+            JSONEncoder_HandleString8_Lambda::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData },
         ) {
             Self::local_Emit_span_const_u8_ref_b2958(this, chars);
             Self::local_Emit_i8_a8569(this, b'"' as i8);
@@ -491,7 +507,7 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         Self::local_Emit_i8_a8569(this, b'"' as i8);
         Base64Encode_string(&raw const bytes, (*this).out_);
         Self::local_Emit_i8_a8569(this, b'"' as i8);
@@ -502,7 +518,7 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         // JSON cannot represent NaN or Infinity. So, for compatibility,
         // we behave like the JSON object in web browsers: emit 'null'.
         if !isfinite_f64(value) {
@@ -513,13 +529,13 @@ impl JSONEncoder<string> {
         // Chromium.
         if value < isize::MAX as f64 && value >= isize::MIN as f64 && rt::math::floor(value) == value {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_isize(t_1.p(), rt::f64_to_isize(value));
                 Self::local_Emit_string_ref_d0b48(this, t_1.live());
             }
             return;
         }
-        rt::local!(str_value, string);
+        rt::local!(str_value, basic_string<i8>);
         DToStr(str_value, value);
         let _str_value = rt::guard(str_value);
         // The following is somewhat paranoid, but also taken from json_writer.cc
@@ -527,27 +543,27 @@ impl JSONEncoder<string> {
         // Ensure that the number has a .0 if there's no decimal or 'e'.  This
         // makes sure that when we read the JSON back, it's interpreted as a
         // real rather than an int.
-        if string::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
-            string::append(str_value, c".0".as_ptr());
+        if <basic_string<i8>>::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
+            <basic_string<i8>>::append(str_value, c".0".as_ptr());
         }
         // DToStr may fail to emit a 0 before the decimal dot. E.g. this is
         // the case in base::NumberToString in Chromium (which is based on
         // dmg_fp). So, much like
         // https://cs.chromium.org/chromium/src/base/json/json_writer.cc
         // we probe for this and emit the leading 0 anyway if necessary.
-        if *string::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'.' {
+        if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'.' {
             Self::local_Emit_i8_a8569(this, b'0' as i8);
             Self::local_Emit_string_ref_d0b48(this, str_value);
-        } else if *string::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
-            && *string::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
+        } else if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
+            && *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
         {
             Self::local_Emit_i8_array_ref_380_8eac7::<3>(this, c"-0".as_ptr() as *const [i8; 3]);
             // Skip the '-' from the original string and emit the rest.
-            string::insert___wrap_iter_i8_ptr_0(
+            <basic_string<i8>>::insert___wrap_iter_i8_ptr_0(
                 (*this).out_,
-                __wrap_iter::<*const i8>::new_T_56(string::end((*this).out_)),
-                string::__Cr_begin_97e26(str_value).__Cr_op_add_isize_const_972f5(1),
-                string::end(str_value),
+                __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
+                <basic_string<i8>>::__Cr_begin_97e26(str_value).__Cr_op_add_isize_const_972f5(1),
+                <basic_string<i8>>::end(str_value),
             );
         } else {
             Self::local_Emit_string_ref_d0b48(this, str_value);
@@ -559,9 +575,9 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             to_string_i32(t_1.p(), value);
             Self::local_Emit_string_ref_d0b48(this, t_1.live());
         }
@@ -572,7 +588,7 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         if value {
             Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, c"true".as_ptr() as *const [i8; 5]);
         } else {
@@ -585,34 +601,34 @@ impl JSONEncoder<string> {
         if !(*(*this).status_).ok() {
             return;
         }
-        State::StartElement(stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
+        State::StartElement(__Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_), (*this).out_);
         Self::local_Emit_i8_array_ref_380_8eac7::<5>(this, c"null".as_ptr() as *const [i8; 5]);
     }
 
     #[inline]
     pub unsafe fn local_HandleError_Status_45627(this: *mut Self, error: Status) {
         *(*this).status_ = error;
-        string::clear((*this).out_);
+        <basic_string<i8>>::clear((*this).out_);
     }
 
     #[inline]
-    pub unsafe fn local_Emit_i8_a8569(this: *mut Self, c: i8) { string::push_back((*this).out_, c); }
+    pub unsafe fn local_Emit_i8_a8569(this: *mut Self, c: i8) { <basic_string<i8>>::push_back((*this).out_, c); }
 
     #[inline]
-    pub unsafe fn local_Emit_string_ref_d0b48(this: *mut Self, str_: *const string) {
-        string::insert___wrap_iter_const_i8_ptr_0(
+    pub unsafe fn local_Emit_string_ref_d0b48(this: *mut Self, str_: *const basic_string<i8>) {
+        <basic_string<i8>>::insert___wrap_iter_const_i8_ptr_0(
             (*this).out_,
-            __wrap_iter::<*const i8>::new_T_56(string::end((*this).out_)),
-            string::__Cr_begin_const_a7072(str_),
-            string::__Cr_end_const_83253(str_),
+            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
+            <basic_string<i8>>::__Cr_begin_const_a7072(str_),
+            <basic_string<i8>>::__Cr_end_const_83253(str_),
         );
     }
 
     #[inline]
     pub unsafe fn local_Emit_span_const_u8_ref_b2958(this: *mut Self, bytes: __Cr_span_af3c9<u8, *const u8>) {
-        string::insert___wrap_iter_const_u8_ptr_0(
+        <basic_string<i8>>::insert___wrap_iter_const_u8_ptr_0(
             (*this).out_,
-            __wrap_iter::<*const i8>::new_T_56(string::end((*this).out_)),
+            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
             bytes.begin(),
             bytes.__Cr_end_const_2c54d(),
         );
@@ -648,7 +664,7 @@ impl JSONEncoder<vector_JsType> {
     #[inline]
     pub unsafe fn local_dtor_d5101(this: *mut Self) {
         (*this).base.vptr = &raw const JSONEncoder_vector_u8_VTABLE.0.0.slots as *const rt::Table;
-        stack::<State, deque_State>::__Cr_dtor_1f129::<64, 64>(&raw mut (*this).state_);
+        __Cr_stack_State_7d893::__Cr_dtor_1f129::<64, 64>(&raw mut (*this).state_);
         ParserHandler::dtor(this as *mut ParserHandler);
     }
 
@@ -658,9 +674,9 @@ impl JSONEncoder<vector_JsType> {
         (*this).base.vptr = &raw const JSONEncoder_vector_u8_VTABLE.0.0.slots as *const rt::Table;
         (*this).out_ = out;
         (*this).status_ = status;
-        (*this).state_ = stack::<State, deque_State>::new();
+        (*this).state_ = __Cr_stack_State_7d893::new();
         *(*this).status_ = Status::new();
-        stack::<State, deque_State>::emplace_Container(&raw mut (*this).state_, &mut container::NONE);
+        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::NONE);
     }
 
     #[inline]
@@ -669,10 +685,10 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
-        stack::<State, deque_State>::emplace_Container(&raw mut (*this).state_, &mut container::MAP);
+        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::MAP);
         Self::local_Emit_i8_a15d7(this, b'{' as i8);
     }
 
@@ -681,7 +697,7 @@ impl JSONEncoder<vector_JsType> {
         if !(*(*this).status_).ok() {
             return;
         }
-        stack::<State, deque_State>::__Cr_pop_60571::<64>(&raw mut (*this).state_);
+        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
         Self::local_Emit_i8_a15d7(this, b'}' as i8);
     }
 
@@ -691,10 +707,10 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
-        stack::<State, deque_State>::emplace_Container(&raw mut (*this).state_, &mut container::ARRAY);
+        __Cr_stack_State_7d893::emplace_Container(&raw mut (*this).state_, &mut container::ARRAY);
         Self::local_Emit_i8_a15d7(this, b'[' as i8);
     }
 
@@ -703,7 +719,7 @@ impl JSONEncoder<vector_JsType> {
         if !(*(*this).status_).ok() {
             return;
         }
-        stack::<State, deque_State>::__Cr_pop_60571::<64>(&raw mut (*this).state_);
+        __Cr_stack_State_7d893::__Cr_pop_60571::<64>(&raw mut (*this).state_);
         Self::local_Emit_i8_a15d7(this, b']' as i8);
     }
 
@@ -713,7 +729,7 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         Self::local_Emit_i8_a15d7(this, b'"' as i8);
@@ -756,7 +772,7 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         Self::local_Emit_i8_a15d7(this, b'"' as i8);
@@ -884,7 +900,7 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         Self::local_Emit_i8_a15d7(this, b'"' as i8);
@@ -898,7 +914,7 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         // JSON cannot represent NaN or Infinity. So, for compatibility,
@@ -911,13 +927,13 @@ impl JSONEncoder<vector_JsType> {
         // Chromium.
         if value < isize::MAX as f64 && value >= isize::MIN as f64 && rt::math::floor(value) == value {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 to_string_isize(t_1.p(), rt::f64_to_isize(value));
                 Self::local_Emit_string_ref_f1f5f(this, t_1.live());
             }
             return;
         }
-        rt::local!(str_value, string);
+        rt::local!(str_value, basic_string<i8>);
         DToStr(str_value, value);
         let _str_value = rt::guard(str_value);
         // The following is somewhat paranoid, but also taken from json_writer.cc
@@ -925,27 +941,27 @@ impl JSONEncoder<vector_JsType> {
         // Ensure that the number has a .0 if there's no decimal or 'e'.  This
         // makes sure that when we read the JSON back, it's interpreted as a
         // real rather than an int.
-        if string::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
-            string::append(str_value, c".0".as_ptr());
+        if <basic_string<i8>>::find_first_of(str_value, c".eE".as_ptr(), 0) == usize::MAX {
+            <basic_string<i8>>::append(str_value, c".0".as_ptr());
         }
         // DToStr may fail to emit a 0 before the decimal dot. E.g. this is
         // the case in base::NumberToString in Chromium (which is based on
         // dmg_fp). So, much like
         // https://cs.chromium.org/chromium/src/base/json/json_writer.cc
         // we probe for this and emit the leading 0 anyway if necessary.
-        if *string::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'.' {
+        if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'.' {
             Self::local_Emit_i8_a15d7(this, b'0' as i8);
             Self::local_Emit_string_ref_f1f5f(this, str_value);
-        } else if *string::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
-            && *string::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
+        } else if *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 0) as u8 == b'-'
+            && *<basic_string<i8>>::__Cr_op_index_usize_7901d(str_value, 1) as u8 == b'.'
         {
             Self::local_Emit_i8_array_ref_380_3cdc9::<3>(this, c"-0".as_ptr() as *const [i8; 3]);
             // Skip the '-' from the original string and emit the rest.
             vector_JsType::insert___wrap_iter_i8_ptr_0(
                 (*this).out_,
                 __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
-                string::__Cr_begin_97e26(str_value).__Cr_op_add_isize_const_972f5(1),
-                string::end(str_value),
+                <basic_string<i8>>::__Cr_begin_97e26(str_value).__Cr_op_add_isize_const_972f5(1),
+                <basic_string<i8>>::end(str_value),
             );
         } else {
             Self::local_Emit_string_ref_f1f5f(this, str_value);
@@ -958,11 +974,11 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             to_string_i32(t_1.p(), value);
             Self::local_Emit_string_ref_f1f5f(this, t_1.live());
         }
@@ -974,7 +990,7 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         if value {
@@ -990,7 +1006,7 @@ impl JSONEncoder<vector_JsType> {
             return;
         }
         State::StartElement_vector_u8_ptr(
-            stack::<State, deque_State>::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
+            __Cr_stack_State_7d893::__Cr_top_f4e57::<64>(&raw mut (*this).state_),
             (*this).out_,
         );
         Self::local_Emit_i8_array_ref_380_3cdc9::<5>(this, c"null".as_ptr() as *const [i8; 5]);
@@ -1008,12 +1024,12 @@ impl JSONEncoder<vector_JsType> {
     }
 
     #[inline]
-    pub unsafe fn local_Emit_string_ref_f1f5f(this: *mut Self, str_: *const string) {
+    pub unsafe fn local_Emit_string_ref_f1f5f(this: *mut Self, str_: *const basic_string<i8>) {
         vector_JsType::insert___wrap_iter_const_i8_ptr_0(
             (*this).out_,
             __wrap_iter::<*const u8>::new_T_56(vector_JsType::end((*this).out_)),
-            string::__Cr_begin_const_a7072(str_),
-            string::__Cr_end_const_83253(str_),
+            <basic_string<i8>>::__Cr_begin_const_a7072(str_),
+            <basic_string<i8>>::__Cr_end_const_83253(str_),
         );
     }
 
@@ -1040,12 +1056,12 @@ impl<C: Copy> JSONEncoder_HandleString8_Lambda<C> {
     pub unsafe fn call(this: *const Self, c: u8) -> bool { c != b'"' && c != 92 && c >= 32 && c <= 127 }
 }
 
-impl JSONEncoder<string> {
+impl JSONEncoder<basic_string<i8>> {
     #[inline]
     pub unsafe fn local_Emit_i8_array_ref_380_8eac7<const N: usize>(this: *mut Self, str_: *const [i8; N]) {
-        string::insert_const_i8_ptr_0(
+        <basic_string<i8>>::insert_const_i8_ptr_0(
             (*this).out_,
-            __wrap_iter::<*const i8>::new_T_56(string::end((*this).out_)),
+            __wrap_iter::<*const i8>::new_T_56(<basic_string<i8>>::end((*this).out_)),
             str_ as *const i8,
             (str_ as *const i8).add(N).sub(1),
         );
@@ -1080,9 +1096,9 @@ pub unsafe fn NewJSONEncoder_vector_u8_ptr(out: *mut vector_JsType, status: *mut
     unique_ptr_ParserHandler::new_165(p_1 as *mut ParserHandler)
 }
 
-pub unsafe fn NewJSONEncoder(out: *mut string, status: *mut Status) -> unique_ptr_ParserHandler {
-    let p_1 = rt::operator_new(size_of::<JSONEncoder<string>>()) as *mut JSONEncoder<string>;
-    JSONEncoder::<string>::ctor(p_1, out, status);
+pub unsafe fn NewJSONEncoder(out: *mut basic_string<i8>, status: *mut Status) -> unique_ptr_ParserHandler {
+    let p_1 = rt::operator_new(size_of::<JSONEncoder<basic_string<i8>>>()) as *mut JSONEncoder<basic_string<i8>>;
+    JSONEncoder::<basic_string<i8>>::ctor(p_1, out, status);
     unique_ptr_ParserHandler::new_165(p_1 as *mut ParserHandler)
 }
 
@@ -1156,10 +1172,10 @@ impl JsonParser<u8> {
 
     #[inline]
     pub unsafe fn CharsToDouble(this: *mut Self, chars: *const u8, length: usize, result: *mut f64) -> bool {
-        rt::local!(buffer, string);
-        string::ctor_i8_ptr(buffer, chars as *const i8, length, rt::zeroed!(allocator<i8>));
+        rt::local!(buffer, basic_string<i8>);
+        <basic_string<i8>>::ctor_i8_ptr(buffer, chars as *const i8, length, rt::zeroed!(allocator<i8>));
         let _buffer = rt::guard(buffer);
-        StrToD(string::__Cr_c_str_const_e0295(buffer), result)
+        StrToD(<basic_string<i8>>::__Cr_c_str_const_e0295(buffer), result)
     }
 
     #[inline]
@@ -1760,18 +1776,18 @@ impl JsonParser<u16> {
 
     #[inline]
     pub unsafe fn CharsToDouble_u16_ptr(this: *mut Self, chars: *const u16, length: usize, result: *mut f64) -> bool {
-        rt::local!(buffer, string);
-        string::ctor(buffer);
+        rt::local!(buffer, basic_string<i8>);
+        <basic_string<i8>>::ctor(buffer);
         let _buffer = rt::guard(buffer);
-        string::__Cr_reserve_usize_7eeac(buffer, length.wrapping_add(1));
+        <basic_string<i8>>::__Cr_reserve_usize_7eeac(buffer, length.wrapping_add(1));
         for ii in 0..length {
             let is_ascii = (*chars.add(ii) as i32 & !0x7F) == 0;
             if !is_ascii {
                 return false;
             }
-            string::push_back(buffer, *chars.add(ii) as i8);
+            <basic_string<i8>>::push_back(buffer, *chars.add(ii) as i8);
         }
-        StrToD(string::__Cr_c_str_const_e0295(buffer), result)
+        StrToD(<basic_string<i8>>::__Cr_c_str_const_e0295(buffer), result)
     }
 
     #[inline]
@@ -2384,7 +2400,10 @@ pub unsafe fn ParseJSON_span_const_u16(chars: __Cr_span_af3c9<u16, *const u16>, 
 /// =============================================================================
 /// json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
 /// =============================================================================
-pub unsafe fn ConvertCBORToJSONTmpl_string(cbor: __Cr_span_af3c9<u8, *const u8>, json: *mut string) -> Status {
+pub unsafe fn ConvertCBORToJSONTmpl_string(
+    cbor: __Cr_span_af3c9<u8, *const u8>,
+    json: *mut basic_string<i8>,
+) -> Status {
     let mut status = Status::new();
     let mut json_writer = NewJSONEncoder(json, &raw mut status);
     let _json_writer = rt::guard(&raw mut json_writer);
@@ -2414,7 +2433,7 @@ pub unsafe fn ConvertCBORToJSON_vector_u8_ptr(
 // json::ConvertCBORToJSON, json::ConvertJSONToCBOR - for transcoding
 // =============================================================================
 
-pub unsafe fn ConvertCBORToJSON(cbor: __Cr_span_af3c9<u8, *const u8>, json: *mut string) -> Status {
+pub unsafe fn ConvertCBORToJSON(cbor: __Cr_span_af3c9<u8, *const u8>, json: *mut basic_string<i8>) -> Status {
     ConvertCBORToJSONTmpl_string(cbor, json)
 }
 

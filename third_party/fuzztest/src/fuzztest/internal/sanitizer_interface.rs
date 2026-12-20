@@ -20,7 +20,7 @@ use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__optional_storage_base_string_view, optional_string_view};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 use crate::lib::third_party::abseil_cpp::absl::log::internal::log_message::LogMessage;
 use crate::lib::third_party::abseil_cpp::absl::log::internal::voidify::Voidify;
@@ -215,7 +215,7 @@ pub unsafe fn ParseCrashTypeFromSanitizerSummary(
         {
             let mut t_3 = rt::room!(AlphaNum);
             let mut t_4 = rt::room!(AlphaNum);
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, Status);
             InvalidArgumentError_string_void(
                 t_1.p(),
@@ -248,7 +248,7 @@ pub unsafe fn ParseCrashTypeFromSanitizerSummary(
         {
             let mut t_7 = rt::room!(AlphaNum);
             let mut t_8 = rt::room!(AlphaNum);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, Status);
             InvalidArgumentError_string_void(
                 t_5.p(),

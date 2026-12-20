@@ -16,7 +16,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_Benchmark;
 use crate::lib::__ostream::basic_ostream::endl_i8_char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::heap::cppgc_internal::object_allocator::AllocationHandle;
 use crate::test_::benchmarks::cpp::cppgc::benchmark_utils::BenchmarkWithHeap;
 use crate::test_::benchmarks::cpp::cppgc::copies::include::cppgc::allocation::MakeGarbageCollected_TreeNode;
@@ -275,8 +275,8 @@ impl BinaryTrees_V1_Benchmark {
         BinaryTrees::ctor(this as *mut BinaryTrees);
         *(this as *mut *const rt::Table) = &raw const BinaryTrees_V1_Benchmark_VTABLE.0.0.slots as *const rt::Table;
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BinaryTrees/V1".as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::SetName(this as *mut Benchmark, t_1.live());
         }
     }

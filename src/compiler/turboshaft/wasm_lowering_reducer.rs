@@ -25,8 +25,8 @@ use crate::src::compiler::globals::{MemoryAccessKind, kMinusZeroBits, memory_acc
 use crate::src::compiler::turboshaft::assembler::{
     AssemblerOpInterface, AssemblerOpInterface_ControlFlowHelper_IfState, Assembler_GraphVisitor_bef9,
     Assembler_GraphVisitor_c47c, ConditionWithHint, EmitProjectionReducer_3688, GraphEmitter_60e2, GraphEmitter_f57e,
-    Label_Object_Word32_Word32, Label_Object_Word64_Word32, LoopLabel_Object_Word32_Word32, ReducerBase, kUnknown,
-    turboshaft_Label_12b82, turboshaft_Label_6dde7,
+    Label_Object_Word64_Word32, LoopLabel_Object_Word32_Word32, ReducerBase, kUnknown, turboshaft_Label_12b82,
+    turboshaft_Label_6dde7, turboshaft_Label_91739,
 };
 use crate::src::compiler::turboshaft::builtin_call_descriptors::builtin_WasmRefFunc_Arguments;
 use crate::src::compiler::turboshaft::copying_phase::{GraphVisitor, GraphVisitor_f667};
@@ -59,8 +59,8 @@ use crate::src::copies::lib::tuple::{
 use crate::src::execution::isolate_data::IsolateData;
 use crate::src::flags::flags::v8_flags;
 use crate::src::heap::memory_chunk::MemoryChunk;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::instance_type::{
@@ -1158,8 +1158,8 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         // string
         // instance type
         // offset
-        rt::local!(direct_string, Label_Object_Word32_Word32);
-        Label_Object_Word32_Word32::ctor_c468(
+        rt::local!(direct_string, turboshaft_Label_91739<WordWithBits<32>>);
+        <turboshaft_Label_91739<WordWithBits<32>>>::ctor_c468(
             direct_string,
             Self::Asm::<Assembler_GraphVisitor_c47c>(this),
             kUnknown,
@@ -2614,7 +2614,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
         if is_mutable && (*global).imported {
             let buffers = V::<FixedArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kImportedMutableGlobalsBuffersOffset as i32));
             let offsets = V::<FixedArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kImportedMutableGlobalsOffsetsOffset as i32));
-            let buffer = V_Union_ByteArray_FixedArray::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, buffers.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::AnyTagged(), TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049((*global).mutable_imported_global_index as i32)));
+            let buffer = V_Union_ByteArray_FixedArray::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, buffers.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::AnyTagged(), <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049((*global).mutable_imported_global_index as i32)));
             let offset_from_tagged_buffer = AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_ChangeUint32ToUintPtr_V_Word32_1ba6f(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_90297(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, offsets.base, OptionalOpIndex::new_OpIndex(OpIndex::Invalid()), LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint32(), FixedIntegerArrayBase::<u32, ByteArray>::internal_OffsetOfElementAt_i32_4446f((*global).mutable_imported_global_index as i32), 0)));
             // Note: We need to use `{Load,Store}Op::Kind::TaggedBase()` below for
             // correct typing, but that automatically subtracts `kHeapObjectTag` so we
@@ -2628,7 +2628,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             OpIndex::Invalid()
         } else if (*global).type_.base.is_ref() {
             let buffer = V::<FixedArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kTaggedGlobalsBufferOffset as i32));
-            let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            let offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 *(*global).index_in_buffer() as i32,
             );
             if mode == wasm_lowering_reducer_global_mode::kLoad {
@@ -2645,7 +2645,7 @@ impl WasmLoweringReducer<MachineOptimizationReducer<EmitProjectionReducer_3688>>
             }
         } else {
             let buffer = V::<ByteArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_60e2>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_0aad5(&raw mut (*Self::Asm::<Assembler_GraphVisitor_c47c>(this)).base_GraphVisitor_f667.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kUntaggedGlobalsBufferOffset as i32));
-            let offset = PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(
+            let offset = <PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(
                 *(*global).index_in_buffer() as i32,
             );
             if mode == wasm_lowering_reducer_global_mode::kLoad {
@@ -3863,8 +3863,8 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         // string
         // instance type
         // offset
-        rt::local!(direct_string, Label_Object_Word32_Word32);
-        Label_Object_Word32_Word32::ctor_859f(
+        rt::local!(direct_string, turboshaft_Label_91739<WordWithBits<32>>);
+        <turboshaft_Label_91739<WordWithBits<32>>>::ctor_859f(
             direct_string,
             Self::Asm::<Assembler_GraphVisitor_bef9>(this),
             kUnknown,
@@ -5248,7 +5248,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
         if is_mutable && (*global).imported {
             let buffers = V::<FixedArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kImportedMutableGlobalsBuffersOffset as i32));
             let offsets = V::<FixedArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kImportedMutableGlobalsOffsetsOffset as i32));
-            let buffer = V_Union_ByteArray_FixedArray::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, buffers.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::AnyTagged(), TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049((*global).mutable_imported_global_index as i32)));
+            let buffer = V_Union_ByteArray_FixedArray::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, buffers.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::AnyTagged(), <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049((*global).mutable_imported_global_index as i32)));
             let offset_from_tagged_buffer = AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_ChangeUint32ToUintPtr_V_Word32_d3098(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, V::<WordWithBits<32>>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_OptionalOpIndex_Kind_MemoryRepresentati_b2e17(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, offsets.base, OptionalOpIndex::new_OpIndex(OpIndex::Invalid()), LoadOp_Kind::TaggedBase(), MemoryRepresentation::Uint32(), FixedIntegerArrayBase::<u32, ByteArray>::internal_OffsetOfElementAt_i32_4446f((*global).mutable_imported_global_index as i32), 0)));
             // Note: We need to use `{Load,Store}Op::Kind::TaggedBase()` below for
             // correct typing, but that automatically subtracts `kHeapObjectTag` so we
@@ -5262,7 +5262,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             OpIndex::Invalid()
         } else if (*global).type_.base.is_ref() {
             let buffer = V::<FixedArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kTaggedGlobalsBufferOffset as i32));
-            let offset = TaggedArrayBase_FixedArray_Object::internal_OffsetOfElementAt_i32_c9049(
+            let offset = <TaggedArrayBase<FixedArray, Object>>::internal_OffsetOfElementAt_i32_c9049(
                 *(*global).index_in_buffer() as i32,
             );
             if mode == wasm_lowering_reducer_global_mode::kLoad {
@@ -5279,7 +5279,7 @@ impl WasmLoweringReducer<StringEscapeAnalysisReducer_6c3f> {
             }
         } else {
             let buffer = V::<ByteArray>::new_OpIndex(AssemblerOpInterface::<ReducerBase<GraphEmitter_f57e>>::turboshaft_Load_OpIndex_Kind_MemoryRepresentation_i32_f6f79(&raw mut (*Self::Asm::<Assembler_GraphVisitor_bef9>(this)).base_GraphVisitor_cc5f.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base.base, instance.base, LoadOp_Kind::TaggedBase().Immutable(), MemoryRepresentation::TaggedPointer(), WasmTrustedInstanceData::kUntaggedGlobalsBufferOffset as i32));
-            let offset = PrimitiveArrayBase_ByteArray_u8::internal_OffsetOfElementAt_i32_f163e(
+            let offset = <PrimitiveArrayBase<ByteArray, u8>>::internal_OffsetOfElementAt_i32_f163e(
                 *(*global).index_in_buffer() as i32,
             );
             if mode == wasm_lowering_reducer_global_mode::kLoad {

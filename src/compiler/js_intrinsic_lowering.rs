@@ -118,7 +118,7 @@ impl JSIntrinsicLowering {
 
     pub unsafe fn ReduceCopyDataPropertiesWithExcludedPropertiesOnStack(this: *mut Self, node: *mut Node) -> Reduction {
         let input_count = (*CallRuntimeParametersOf(Node::op(node))).arity() as i32;
-        let flags = Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
+        let flags = <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNeedsFrameState);
         let callable = Builtins::CallableFor(Self::isolate(this), builtin::CopyDataPropertiesWithExcludedProperties);
         let call_descriptor = Linkage::GetStubCallDescriptor(
             TFGraph::zone(Self::graph(this)),
@@ -677,7 +677,7 @@ impl JSIntrinsicLowering {
         stack_parameter_count: i32,
         frame_state_flag: JSIntrinsicLowering_FrameStateFlag,
     ) -> Reduction {
-        let flags = Flags::<u32, u32>::base_new_T_a7beb(if frame_state_flag == Self::kNeedsFrameState {
+        let flags = <Flags<u32>>::base_new_T_a7beb(if frame_state_flag == Self::kNeedsFrameState {
             CallDescriptor::kNeedsFrameState
         } else {
             CallDescriptor::kNoFlags

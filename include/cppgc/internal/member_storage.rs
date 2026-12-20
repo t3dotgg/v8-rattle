@@ -8,9 +8,7 @@ use crate::include::cppgc::internal::api_constants::{
     kCachelineSize, kCagedHeapReservationAlignment, kPointerCompressionShift,
 };
 use crate::include::cppgc::sentinel_pointer::SentinelPointer;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_ForceState_0, __atomic_base_const_void_ptr_0,
-};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __atomic_base_const_void_ptr_0, atomic_u32};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::src::heap::cppgc_internal::member_storage::CageBaseGlobal_g_base_;
 use crate::src::heap::cppgc_internal::visitor::{
@@ -78,20 +76,16 @@ impl CompressedPointer {
 
     #[inline(always)]
     pub unsafe fn LoadAtomic(this: *const Self) -> *const rt::c_void {
-        Self::Decompress(__atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
-            &raw const (*(&raw const (*this).value_ as *const __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>))
-                .base
-                .base,
+        Self::Decompress(<__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*(&raw const (*this).value_ as *const atomic_u32)).base.base,
             memory_order_relaxed,
         ))
     }
 
     #[inline(always)]
     pub unsafe fn StoreAtomic(this: *mut Self, value: *const rt::c_void) {
-        __atomic_base_ForceState_0::store(
-            &raw mut (*(&raw mut (*this).value_ as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>))
-                .base
-                .base,
+        <__Cr___atomic_base_65f19<u32>>::store(
+            &raw mut (*(&raw mut (*this).value_ as *mut atomic_u32)).base.base,
             Self::Compress(value),
             memory_order_relaxed,
         );
@@ -113,6 +107,12 @@ pub unsafe fn op_eq_CompressedPointer(a: CompressedPointer, b: CompressedPointer
 impl CompressedPointer {
     #[inline(always)]
     pub unsafe fn Compress(ptr: *const rt::c_void) -> u32 {
+        const {
+            assert!(
+                SentinelPointer::kSentinelValue == (1i32 << kPointerCompressionShift) as isize,
+                "The compression scheme relies on the sentinel encoded as 1 << kPointerCompressionShift"
+            )
+        };
         let uptr = ptr as usize;
         // Shift the pointer and truncate.
         let compressed = uptr.wrapping_shr(kPointerCompressionShift) as u32;

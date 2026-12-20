@@ -6,10 +6,10 @@
 // From src/objects/js-collection-iterator-inl.h, src/objects/js-collection-iterator.h
 
 use crate::src::objects::js_objects::JSObject;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Object;
-use crate::src::objects::tagged_field::TaggedMember_Object;
+use crate::src::objects::tagged_field::TaggedMember;
 
 impl JSCollectionIterator {
     // Include the non-inl header before the rest of the headers.
@@ -21,7 +21,12 @@ impl JSCollectionIterator {
 
     #[inline]
     pub unsafe fn set_table(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).table_, &raw mut (*this).base.base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(
+            &raw mut (*this).table_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 
     #[inline]
@@ -29,7 +34,12 @@ impl JSCollectionIterator {
 
     #[inline]
     pub unsafe fn set_index(this: *mut Self, value: Tagged_Object, mode: WriteBarrierMode) {
-        TaggedMember_Object::store_Tagged_Object(&raw mut (*this).index_, &raw mut (*this).base.base.base, value, mode);
+        <TaggedMember<Object>>::store_Tagged_Object(
+            &raw mut (*this).index_,
+            &raw mut (*this).base.base.base,
+            value,
+            mode,
+        );
     }
 }
 
@@ -37,8 +47,8 @@ impl JSCollectionIterator {
 #[derive(Clone, Copy)]
 pub struct JSCollectionIterator {
     pub base: JSObject,
-    pub table_: TaggedMember_Object,
-    pub index_: TaggedMember_Object,
+    pub table_: TaggedMember<Object>,
+    pub index_: TaggedMember<Object>,
 }
 
 impl JSCollectionIterator {

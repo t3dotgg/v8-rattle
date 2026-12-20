@@ -840,7 +840,7 @@ impl BlockInstrumentationReducer_813f {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         // Those operations must be skipped here because we want to keep them at the

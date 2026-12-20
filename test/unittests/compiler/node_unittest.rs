@@ -14,8 +14,8 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_bc9a, unique_ptr_d6e7, unique_ptr_df25, unique_ptr_e0a1, unique_ptr_e1a3,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::set::multiset_Node_ptr;
-use crate::lib::string::string;
+use crate::lib::set::multiset;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{
     __Cr_tuple_39ed7, tuple_Node_ptr_458a, tuple_Node_ptr_96ef, tuple_Node_ptr_9e96, tuple_Node_ptr_Node_ptr,
@@ -123,7 +123,7 @@ pub unsafe fn start_kOp0() {
     Operator::ctor(
         kOp0.start(),
         kOpcode0 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Op0".as_ptr(),
         0,
         0,
@@ -140,7 +140,7 @@ pub unsafe fn start_kOp1() {
     Operator::ctor(
         kOp1.start(),
         kOpcode1 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Op1".as_ptr(),
         1,
         0,
@@ -157,7 +157,7 @@ pub unsafe fn start_kOp2() {
     Operator::ctor(
         kOp2.start(),
         kOpcode2 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Op2".as_ptr(),
         2,
         0,
@@ -174,7 +174,7 @@ pub unsafe fn start_kOp3() {
     Operator::ctor(
         kOp3.start(),
         kOpcode3 as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"Op3".as_ptr(),
         3,
         0,
@@ -294,7 +294,7 @@ impl NodeTest_New_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -307,7 +307,7 @@ impl NodeTest_New_Test {
                             _of: std::marker::PhantomData,
                         },
                         44,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -358,7 +358,7 @@ impl NodeTest_New_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -371,7 +371,7 @@ impl NodeTest_New_Test {
                             _of: std::marker::PhantomData,
                         },
                         46,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -447,11 +447,11 @@ pub static NodeTest_New_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zer
 
 pub unsafe fn start_NodeTest_New_Test_test_info_() {
     *NodeTest_New_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6fcc);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"New".as_ptr(),
@@ -461,7 +461,7 @@ pub unsafe fn start_NodeTest_New_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -923,11 +923,11 @@ pub static NodeTest_NewWithInputs_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_NodeTest_NewWithInputs_Test_test_info_() {
     *NodeTest_NewWithInputs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e79);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NewWithInputs".as_ptr(),
@@ -937,7 +937,7 @@ pub unsafe fn start_NodeTest_NewWithInputs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1054,11 +1054,11 @@ pub static NodeTest_InputIteratorEmpty_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_NodeTest_InputIteratorEmpty_Test_test_info_() {
     *NodeTest_InputIteratorEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bc9a);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InputIteratorEmpty".as_ptr(),
@@ -1068,7 +1068,7 @@ pub unsafe fn start_NodeTest_InputIteratorEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1202,11 +1202,11 @@ pub static NodeTest_InputIteratorOne_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NodeTest_InputIteratorOne_Test_test_info_() {
     *NodeTest_InputIteratorOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6ddd_66ddd);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InputIteratorOne".as_ptr(),
@@ -1216,7 +1216,7 @@ pub unsafe fn start_NodeTest_InputIteratorOne_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1354,11 +1354,11 @@ pub static NodeTest_InputIteratorTwo_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NodeTest_InputIteratorTwo_Test_test_info_() {
     *NodeTest_InputIteratorTwo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9387);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InputIteratorTwo".as_ptr(),
@@ -1368,7 +1368,7 @@ pub unsafe fn start_NodeTest_InputIteratorTwo_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1485,11 +1485,11 @@ pub static NodeTest_UseIteratorEmpty_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NodeTest_UseIteratorEmpty_Test_test_info_() {
     *NodeTest_UseIteratorEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d6e7);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UseIteratorEmpty".as_ptr(),
@@ -1499,7 +1499,7 @@ pub unsafe fn start_NodeTest_UseIteratorEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1632,11 +1632,11 @@ pub static NodeTest_UseIteratorOne_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_NodeTest_UseIteratorOne_Test_test_info_() {
     *NodeTest_UseIteratorOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0094);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UseIteratorOne".as_ptr(),
@@ -1646,7 +1646,7 @@ pub unsafe fn start_NodeTest_UseIteratorOne_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1783,11 +1783,11 @@ pub static NodeTest_UseIteratorTwo_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_NodeTest_UseIteratorTwo_Test_test_info_() {
     *NodeTest_UseIteratorTwo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_df25);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UseIteratorTwo".as_ptr(),
@@ -1797,7 +1797,7 @@ pub unsafe fn start_NodeTest_UseIteratorTwo_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1894,7 +1894,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1907,7 +1907,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         119,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1941,7 +1941,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1954,7 +1954,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1978,7 +1978,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -1991,7 +1991,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         122,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2015,7 +2015,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2028,7 +2028,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         123,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2063,7 +2063,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2076,7 +2076,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         126,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2100,7 +2100,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2113,7 +2113,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         127,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2137,7 +2137,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -2150,7 +2150,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         128,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2174,7 +2174,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -2187,7 +2187,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         129,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2211,7 +2211,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -2224,7 +2224,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         130,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2248,7 +2248,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -2261,7 +2261,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         131,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2285,7 +2285,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -2298,7 +2298,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         132,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2323,7 +2323,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -2336,7 +2336,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         134,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2360,7 +2360,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -2373,7 +2373,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         135,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2398,7 +2398,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -2411,7 +2411,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2435,7 +2435,7 @@ impl NodeTest_OwnedBy_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -2448,7 +2448,7 @@ impl NodeTest_OwnedBy_Test {
                             _of: std::marker::PhantomData,
                         },
                         138,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2470,11 +2470,11 @@ pub static NodeTest_OwnedBy_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_NodeTest_OwnedBy_Test_test_info_() {
     *NodeTest_OwnedBy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5f30_05f30);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OwnedBy".as_ptr(),
@@ -2484,7 +2484,7 @@ pub unsafe fn start_NodeTest_OwnedBy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2613,7 +2613,7 @@ impl NodeTest_ReplaceUsesNone_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2626,7 +2626,7 @@ impl NodeTest_ReplaceUsesNone_Test {
                             _of: std::marker::PhantomData,
                         },
                         148,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2651,7 +2651,7 @@ impl NodeTest_ReplaceUsesNone_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2664,7 +2664,7 @@ impl NodeTest_ReplaceUsesNone_Test {
                             _of: std::marker::PhantomData,
                         },
                         150,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2689,7 +2689,7 @@ impl NodeTest_ReplaceUsesNone_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2702,7 +2702,7 @@ impl NodeTest_ReplaceUsesNone_Test {
                             _of: std::marker::PhantomData,
                         },
                         152,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2727,7 +2727,7 @@ impl NodeTest_ReplaceUsesNone_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2740,7 +2740,7 @@ impl NodeTest_ReplaceUsesNone_Test {
                             _of: std::marker::PhantomData,
                         },
                         154,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2762,11 +2762,11 @@ pub static NodeTest_ReplaceUsesNone_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_NodeTest_ReplaceUsesNone_Test_test_info_() {
     *NodeTest_ReplaceUsesNone_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e0a1);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceUsesNone".as_ptr(),
@@ -2776,7 +2776,7 @@ pub unsafe fn start_NodeTest_ReplaceUsesNone_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2893,7 +2893,7 @@ impl NodeTest_AppendInput_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2906,7 +2906,7 @@ impl NodeTest_AppendInput_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2937,7 +2937,7 @@ impl NodeTest_AppendInput_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2950,7 +2950,7 @@ impl NodeTest_AppendInput_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3112,11 +3112,11 @@ pub static NodeTest_AppendInput_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_NodeTest_AppendInput_Test_test_info_() {
     *NodeTest_AppendInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_10ed_610ed);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendInput".as_ptr(),
@@ -3126,7 +3126,7 @@ pub unsafe fn start_NodeTest_AppendInput_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3323,7 +3323,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3336,7 +3336,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         190,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3367,7 +3367,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3380,7 +3380,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         193,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3433,7 +3433,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_12, Message);
-                    rt::temp!(t_15, string);
+                    rt::temp!(t_15, basic_string<i8>);
                     rt::temp!(t_14, AssertHelper);
                     Message::ctor(t_12.p());
                     let a_13 = t_12.live() as *const Message;
@@ -3446,7 +3446,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         197,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_15.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3477,7 +3477,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -3490,7 +3490,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3549,7 +3549,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -3562,7 +3562,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3608,7 +3608,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_30, Message);
-                    rt::temp!(t_33, string);
+                    rt::temp!(t_33, basic_string<i8>);
                     rt::temp!(t_32, AssertHelper);
                     Message::ctor(t_30.p());
                     let a_31 = t_30.live() as *const Message;
@@ -3621,7 +3621,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         208,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_33.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3680,7 +3680,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -3693,7 +3693,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         212,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3745,7 +3745,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_44, Message);
-                    rt::temp!(t_47, string);
+                    rt::temp!(t_47, basic_string<i8>);
                     rt::temp!(t_46, AssertHelper);
                     Message::ctor(t_44.p());
                     let a_45 = t_44.live() as *const Message;
@@ -3758,7 +3758,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         216,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_47.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3810,7 +3810,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_51, Message);
-                    rt::temp!(t_54, string);
+                    rt::temp!(t_54, basic_string<i8>);
                     rt::temp!(t_53, AssertHelper);
                     Message::ctor(t_51.p());
                     let a_52 = t_51.live() as *const Message;
@@ -3823,7 +3823,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         220,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_54.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3875,7 +3875,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_58, Message);
-                    rt::temp!(t_61, string);
+                    rt::temp!(t_61, basic_string<i8>);
                     rt::temp!(t_60, AssertHelper);
                     Message::ctor(t_58.p());
                     let a_59 = t_58.live() as *const Message;
@@ -3888,7 +3888,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         224,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_61.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3940,7 +3940,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_65, Message);
-                    rt::temp!(t_68, string);
+                    rt::temp!(t_68, basic_string<i8>);
                     rt::temp!(t_67, AssertHelper);
                     Message::ctor(t_65.p());
                     let a_66 = t_65.live() as *const Message;
@@ -3953,7 +3953,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         228,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_68.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4027,7 +4027,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_75, Message);
-                    rt::temp!(t_78, string);
+                    rt::temp!(t_78, basic_string<i8>);
                     rt::temp!(t_77, AssertHelper);
                     Message::ctor(t_75.p());
                     let a_76 = t_75.live() as *const Message;
@@ -4040,7 +4040,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         235,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_78.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4092,7 +4092,7 @@ impl NodeTest_TrimThenAppend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_82, Message);
-                    rt::temp!(t_85, string);
+                    rt::temp!(t_85, basic_string<i8>);
                     rt::temp!(t_84, AssertHelper);
                     Message::ctor(t_82.p());
                     let a_83 = t_82.live() as *const Message;
@@ -4105,7 +4105,7 @@ impl NodeTest_TrimThenAppend_Test {
                             _of: std::marker::PhantomData,
                         },
                         239,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_85.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4148,11 +4148,11 @@ pub static NodeTest_TrimThenAppend_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_NodeTest_TrimThenAppend_Test_test_info_() {
     *NodeTest_TrimThenAppend_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a4ec);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrimThenAppend".as_ptr(),
@@ -4162,7 +4162,7 @@ pub unsafe fn start_NodeTest_TrimThenAppend_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4412,11 +4412,11 @@ pub static NodeTest_BigNodes_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late
 
 pub unsafe fn start_NodeTest_BigNodes_Test_test_info_() {
     *NodeTest_BigNodes_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9577);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BigNodes".as_ptr(),
@@ -4426,7 +4426,7 @@ pub unsafe fn start_NodeTest_BigNodes_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4492,23 +4492,23 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
     let _cmp = base_CmpEQImpl_T_T_424_52daf(use_count, Node::UseCount(node));
     rt::check!(_cmp, V8_Fatal, c"use_count == node->UseCount()");
     // Build the expectation set.
-    rt::local!(expect_set, multiset_Node_ptr);
-    multiset_Node_ptr::ctor(expect_set);
+    rt::local!(expect_set, multiset<*mut Node>);
+    <multiset<*mut Node>>::ctor(expect_set);
     let _expect_set = rt::guard(expect_set);
     for i in 0..use_count {
-        multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(expect_set, *uses.offset(i as isize));
+        <multiset<*mut Node>>::__Cr_insert_Node_ptr_ref_61a45(expect_set, *uses.offset(i as isize));
     }
     {
         // Check that iterating over the uses gives the right counts.
-        rt::local!(use_set, multiset_Node_ptr);
-        multiset_Node_ptr::ctor(use_set);
+        rt::local!(use_set, multiset<*mut Node>);
+        <multiset<*mut Node>>::ctor(use_set);
         let _use_set = rt::guard(use_set);
         let range_1 = Node::uses(node);
         let mut begin_1 = range_1.begin();
         let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             let use_ = begin_1.op_deref();
-            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_61a45(use_set, use_);
+            <multiset<*mut Node>>::__Cr_insert_Node_ptr_ref_61a45(use_set, use_);
             Node_Uses_const_iterator::op_inc(&raw mut begin_1);
         }
         rt::check!(op_eq_Node_ptr_b462(expect_set, use_set), V8_Fatal, c"expect_set == use_set");
@@ -4516,8 +4516,8 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
     {
         // Check that iterating over the use edges gives the right counts,
         // input indices, from(), and to() pointers.
-        rt::local!(use_set, multiset_Node_ptr);
-        multiset_Node_ptr::ctor(use_set);
+        rt::local!(use_set, multiset<*mut Node>);
+        <multiset<*mut Node>>::ctor(use_set);
         let _use_set_2 = rt::guard(use_set);
         let range_2 = Node::use_edges(node);
         let mut begin_2 = range_2.begin();
@@ -4528,7 +4528,7 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
             rt::check!(_cmp, V8_Fatal, c"node == edge.to()");
             let _cmp = base_CmpEQImpl_T_T_424_a67a9::<Node>(node, Node::InputAt(edge.from(), edge.index()));
             rt::check!(_cmp, V8_Fatal, c"node == edge.from()->InputAt(edge.index())");
-            multiset_Node_ptr::__Cr_insert_Node_ptr_ref_a089d(use_set, edge.from());
+            <multiset<*mut Node>>::__Cr_insert_Node_ptr_ref_a089d(use_set, edge.from());
             Node_UseEdges_iterator::op_inc(&raw mut begin_2);
         }
         rt::check!(op_eq_Node_ptr_b462(expect_set, use_set), V8_Fatal, c"expect_set == use_set");
@@ -4550,7 +4550,7 @@ pub unsafe fn CheckUseChain(node: *mut Node, uses: *mut *mut Node, use_count: i3
             }
             Node_Inputs_const_iterator::op_inc(&raw mut begin_4);
         }
-        let _cmp = CmpEQImpl_usize_usize(count, multiset_Node_ptr::count(expect_set, &raw const use_));
+        let _cmp = CmpEQImpl_usize_usize(count, <multiset<*mut Node>>::count(expect_set, &raw const use_));
         rt::check!(_cmp, V8_Fatal, c"count == expect_set.count(use)");
         Node_Uses_const_iterator::op_inc(&raw mut begin_3);
     }
@@ -4721,11 +4721,11 @@ pub static NodeTest_NodeUseIteratorReplaceUses_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_NodeTest_NodeUseIteratorReplaceUses_Test_test_info_() {
     *NodeTest_NodeUseIteratorReplaceUses_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7f44);
-            string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NodeUseIteratorReplaceUses".as_ptr(),
@@ -4735,7 +4735,7 @@ pub unsafe fn start_NodeTest_NodeUseIteratorReplaceUses_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4866,11 +4866,11 @@ pub static NodeTest_NodeUseIteratorReplaceUsesSelf_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_NodeTest_NodeUseIteratorReplaceUsesSelf_Test_test_info_() {
     *NodeTest_NodeUseIteratorReplaceUsesSelf_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84b9);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NodeUseIteratorReplaceUsesSelf".as_ptr(),
@@ -4880,7 +4880,7 @@ pub unsafe fn start_NodeTest_NodeUseIteratorReplaceUsesSelf_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5020,11 +5020,11 @@ pub static NodeTest_ReplaceInput_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_NodeTest_ReplaceInput_Test_test_info_() {
     *NodeTest_ReplaceInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f94);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceInput".as_ptr(),
@@ -5034,7 +5034,7 @@ pub unsafe fn start_NodeTest_ReplaceInput_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5159,11 +5159,11 @@ pub static NodeTest_OwnedByGraph_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_NodeTest_OwnedByGraph_Test_test_info_() {
     *NodeTest_OwnedByGraph_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_949a);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OwnedByGraph".as_ptr(),
@@ -5173,7 +5173,7 @@ pub unsafe fn start_NodeTest_OwnedByGraph_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5297,11 +5297,11 @@ pub static NodeTest_Uses_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_NodeTest_Uses_Test_test_info_() {
     *NodeTest_Uses_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4c4b);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Uses".as_ptr(),
@@ -5311,7 +5311,7 @@ pub unsafe fn start_NodeTest_Uses_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5439,11 +5439,11 @@ pub static NodeTest_Inputs_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_NodeTest_Inputs_Test_test_info_() {
     *NodeTest_Inputs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5600);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Inputs".as_ptr(),
@@ -5453,7 +5453,7 @@ pub unsafe fn start_NodeTest_Inputs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5628,11 +5628,11 @@ pub static NodeTest_InsertInputs_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_NodeTest_InsertInputs_Test_test_info_() {
     *NodeTest_InsertInputs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aca9);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InsertInputs".as_ptr(),
@@ -5642,7 +5642,7 @@ pub unsafe fn start_NodeTest_InsertInputs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5803,11 +5803,11 @@ pub static NodeTest_RemoveInput_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_NodeTest_RemoveInput_Test_test_info_() {
     *NodeTest_RemoveInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7a88_e7a88);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemoveInput".as_ptr(),
@@ -5817,7 +5817,7 @@ pub unsafe fn start_NodeTest_RemoveInput_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5944,11 +5944,11 @@ pub static NodeTest_AppendInputsAndIterator_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_NodeTest_AppendInputsAndIterator_Test_test_info_() {
     *NodeTest_AppendInputsAndIterator_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34ee);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendInputsAndIterator".as_ptr(),
@@ -5958,7 +5958,7 @@ pub unsafe fn start_NodeTest_AppendInputsAndIterator_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6095,11 +6095,11 @@ pub static NodeTest_NullInputsSimple_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NodeTest_NullInputsSimple_Test_test_info_() {
     *NodeTest_NullInputsSimple_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_e533_4e533);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullInputsSimple".as_ptr(),
@@ -6109,7 +6109,7 @@ pub unsafe fn start_NodeTest_NullInputsSimple_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6237,11 +6237,11 @@ pub static NodeTest_NullInputsAppended_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_NodeTest_NullInputsAppended_Test_test_info_() {
     *NodeTest_NullInputsAppended_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7517);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullInputsAppended".as_ptr(),
@@ -6251,7 +6251,7 @@ pub unsafe fn start_NodeTest_NullInputsAppended_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6395,11 +6395,11 @@ pub static NodeTest_ReplaceUsesFromAppendedInputs_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_NodeTest_ReplaceUsesFromAppendedInputs_Test_test_info_() {
     *NodeTest_ReplaceUsesFromAppendedInputs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b2c2);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReplaceUsesFromAppendedInputs".as_ptr(),
@@ -6409,7 +6409,7 @@ pub unsafe fn start_NodeTest_ReplaceUsesFromAppendedInputs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6517,11 +6517,11 @@ pub static NodeTest_ReplaceInputMultipleUses_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_NodeTest_ReplaceInputMultipleUses_Test_test_info_() {
     *NodeTest_ReplaceInputMultipleUses_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_7184);
-            string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ReplaceInputMultipleUses".as_ptr(),
@@ -6531,7 +6531,7 @@ pub unsafe fn start_NodeTest_ReplaceInputMultipleUses_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6739,11 +6739,11 @@ pub static NodeTest_TrimInputCountInline_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_NodeTest_TrimInputCountInline_Test_test_info_() {
     *NodeTest_TrimInputCountInline_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_09e2_709e2);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TrimInputCountInline".as_ptr(),
@@ -6753,7 +6753,7 @@ pub unsafe fn start_NodeTest_TrimInputCountInline_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7040,11 +7040,11 @@ pub static NodeTest_TrimInputCountOutOfLine1_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_NodeTest_TrimInputCountOutOfLine1_Test_test_info_() {
     *NodeTest_TrimInputCountOutOfLine1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_113f);
-            string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TrimInputCountOutOfLine1".as_ptr(),
@@ -7054,7 +7054,7 @@ pub unsafe fn start_NodeTest_TrimInputCountOutOfLine1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7296,11 +7296,11 @@ pub static NodeTest_TrimInputCountOutOfLine2_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_NodeTest_TrimInputCountOutOfLine2_Test_test_info_() {
     *NodeTest_TrimInputCountOutOfLine2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_5d50);
-            string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TrimInputCountOutOfLine2".as_ptr(),
@@ -7310,7 +7310,7 @@ pub unsafe fn start_NodeTest_TrimInputCountOutOfLine2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7515,11 +7515,11 @@ pub static NodeTest_NullAllInputs_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_NodeTest_NullAllInputs_Test_test_info_() {
     *NodeTest_NullAllInputs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e1a3);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NullAllInputs".as_ptr(),
@@ -7529,7 +7529,7 @@ pub unsafe fn start_NodeTest_NullAllInputs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7692,11 +7692,11 @@ pub static NodeTest_AppendAndTrim_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_NodeTest_AppendAndTrim_Test_test_info_() {
     *NodeTest_AppendAndTrim_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_380a);
-        string::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NodeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AppendAndTrim".as_ptr(),
@@ -7706,7 +7706,7 @@ pub unsafe fn start_NodeTest_AppendAndTrim_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/node-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

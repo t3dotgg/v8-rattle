@@ -14,7 +14,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__tree::{__Cr___tree_node_c55ed, __Cr_op_ne_T_T_76893, __tree_const_iterator_AddressRegion_518b};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::set::set_AddressRegion_StartAddressLess;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::address_region::AddressRegion;
 use crate::src::wasm::wasm_code_manager::DisjointAllocationPool;
@@ -246,7 +246,7 @@ impl DisjointAllocationPoolTest_ConstructEmpty_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -259,7 +259,7 @@ impl DisjointAllocationPoolTest_ConstructEmpty_Test {
                             _of: std::marker::PhantomData,
                         },
                         54,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -295,11 +295,11 @@ pub static DisjointAllocationPoolTest_ConstructEmpty_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_DisjointAllocationPoolTest_ConstructEmpty_Test_test_info_() {
     *DisjointAllocationPoolTest_ConstructEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1cff_d1cff);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructEmpty".as_ptr(),
@@ -309,7 +309,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_ConstructEmpty_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -401,7 +401,7 @@ impl DisjointAllocationPoolTest_ConstructWithRange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -414,7 +414,7 @@ impl DisjointAllocationPoolTest_ConstructWithRange_Test {
                             _of: std::marker::PhantomData,
                         },
                         62,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -444,11 +444,11 @@ pub static DisjointAllocationPoolTest_ConstructWithRange_Test_test_info_: rt::La
 
 pub unsafe fn start_DisjointAllocationPoolTest_ConstructWithRange_Test_test_info_() {
     *DisjointAllocationPoolTest_ConstructWithRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_57a1);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructWithRange".as_ptr(),
@@ -458,7 +458,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_ConstructWithRange_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -668,11 +668,11 @@ pub static DisjointAllocationPoolTest_SimpleExtract_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DisjointAllocationPoolTest_SimpleExtract_Test_test_info_() {
     *DisjointAllocationPoolTest_SimpleExtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc04);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleExtract".as_ptr(),
@@ -682,7 +682,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_SimpleExtract_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -779,7 +779,7 @@ impl DisjointAllocationPoolTest_ExtractAll_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -792,7 +792,7 @@ impl DisjointAllocationPoolTest_ExtractAll_Test {
                             _of: std::marker::PhantomData,
                         },
                         82,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -823,11 +823,11 @@ pub static DisjointAllocationPoolTest_ExtractAll_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_DisjointAllocationPoolTest_ExtractAll_Test_test_info_() {
     *DisjointAllocationPoolTest_ExtractAll_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4c2);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtractAll".as_ptr(),
@@ -837,7 +837,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_ExtractAll_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -944,7 +944,7 @@ impl DisjointAllocationPoolTest_FailToExtract_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -957,7 +957,7 @@ impl DisjointAllocationPoolTest_FailToExtract_Test {
                             _of: std::marker::PhantomData,
                         },
                         91,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -979,11 +979,11 @@ pub static DisjointAllocationPoolTest_FailToExtract_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_DisjointAllocationPoolTest_FailToExtract_Test_test_info_() {
     *DisjointAllocationPoolTest_FailToExtract_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0a91);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailToExtract".as_ptr(),
@@ -993,7 +993,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_FailToExtract_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1103,7 +1103,7 @@ impl DisjointAllocationPoolTest_FailToExtractExact_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1116,7 +1116,7 @@ impl DisjointAllocationPoolTest_FailToExtractExact_Test {
                             _of: std::marker::PhantomData,
                         },
                         98,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1138,11 +1138,11 @@ pub static DisjointAllocationPoolTest_FailToExtractExact_Test_test_info_: rt::La
 
 pub unsafe fn start_DisjointAllocationPoolTest_FailToExtractExact_Test_test_info_() {
     *DisjointAllocationPoolTest_FailToExtractExact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_59fc);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailToExtractExact".as_ptr(),
@@ -1152,7 +1152,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_FailToExtractExact_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1263,11 +1263,11 @@ pub static DisjointAllocationPoolTest_ExtractExact_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DisjointAllocationPoolTest_ExtractExact_Test_test_info_() {
     *DisjointAllocationPoolTest_ExtractExact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a486);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ExtractExact".as_ptr(),
@@ -1277,7 +1277,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_ExtractExact_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1384,11 +1384,11 @@ pub static DisjointAllocationPoolTest_Merging_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_DisjointAllocationPoolTest_Merging_Test_test_info_() {
     *DisjointAllocationPoolTest_Merging_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1ade);
-            string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Merging".as_ptr(),
@@ -1398,7 +1398,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_Merging_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1505,11 +1505,11 @@ pub static DisjointAllocationPoolTest_MergingFirst_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DisjointAllocationPoolTest_MergingFirst_Test_test_info_() {
     *DisjointAllocationPoolTest_MergingFirst_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a6dd);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergingFirst".as_ptr(),
@@ -1519,7 +1519,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_MergingFirst_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1626,11 +1626,11 @@ pub static DisjointAllocationPoolTest_MergingAbove_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_DisjointAllocationPoolTest_MergingAbove_Test_test_info_() {
     *DisjointAllocationPoolTest_MergingAbove_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad8a);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergingAbove".as_ptr(),
@@ -1640,7 +1640,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_MergingAbove_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1750,11 +1750,11 @@ pub static DisjointAllocationPoolTest_MergingMore_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DisjointAllocationPoolTest_MergingMore_Test_test_info_() {
     *DisjointAllocationPoolTest_MergingMore_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_726a);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergingMore".as_ptr(),
@@ -1764,7 +1764,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_MergingMore_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1874,11 +1874,11 @@ pub static DisjointAllocationPoolTest_MergingSkip_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_DisjointAllocationPoolTest_MergingSkip_Test_test_info_() {
     *DisjointAllocationPoolTest_MergingSkip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cd11);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergingSkip".as_ptr(),
@@ -1888,7 +1888,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_MergingSkip_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2001,11 +2001,11 @@ pub static DisjointAllocationPoolTest_MergingSkipLargerSrc_Test_test_info_: rt::
 
 pub unsafe fn start_DisjointAllocationPoolTest_MergingSkipLargerSrc_Test_test_info_() {
     *DisjointAllocationPoolTest_MergingSkipLargerSrc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9e85);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergingSkipLargerSrc".as_ptr(),
@@ -2015,7 +2015,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_MergingSkipLargerSrc_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2132,11 +2132,11 @@ pub static DisjointAllocationPoolTest_MergingSkipLargerSrcWithGap_Test_test_info
 
 pub unsafe fn start_DisjointAllocationPoolTest_MergingSkipLargerSrcWithGap_Test_test_info_() {
     *DisjointAllocationPoolTest_MergingSkipLargerSrcWithGap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed80);
-        string::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DisjointAllocationPoolTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MergingSkipLargerSrcWithGap".as_ptr(),
@@ -2146,7 +2146,7 @@ pub unsafe fn start_DisjointAllocationPoolTest_MergingSkipLargerSrcWithGap_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/wasm/wasm-code-manager-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

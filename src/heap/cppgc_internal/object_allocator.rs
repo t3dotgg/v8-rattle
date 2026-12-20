@@ -20,7 +20,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::source_location::{
     __Cr_source_location___impl_value_7f1f7, __Cr_source_location___impl_value_f36a2, source_location,
 };
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8, string};
+use crate::lib::string::{basic_string, op_add_i8_char_traits_i8_allocator_i8};
 use crate::src::base::bounded_page_allocator::BoundedPageAllocator;
 use crate::src::base::functional::function_ref::FunctionRef;
 use crate::src::base::logging::{CmpEQImpl_usize_usize, V8_Fatal};
@@ -254,15 +254,15 @@ impl ObjectAllocator {
             if result.is_null() {
                 let last_alloc_status =
                     BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::Instance()));
-                rt::local!(suffix, string);
-                string::ctor_0(
+                rt::local!(suffix, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     suffix,
                     BoundedPageAllocator::AllocationStatusToString(last_alloc_status),
                     rt::zeroed!(allocator<i8>),
                 );
                 let _suffix = rt::guard(suffix);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     FatalOutOfMemoryHandler::call(
                         (*this).oom_handler_,
                         {
@@ -317,15 +317,15 @@ impl ObjectAllocator {
         if !success {
             let last_alloc_status =
                 BoundedPageAllocator::get_last_allocation_status(CagedHeap::page_allocator(CagedHeap::Instance()));
-            rt::local!(suffix, string);
-            string::ctor_0(
+            rt::local!(suffix, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
                 suffix,
                 BoundedPageAllocator::AllocationStatusToString(last_alloc_status),
                 rt::zeroed!(allocator<i8>),
             );
             let _suffix_2 = rt::guard(suffix);
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 FatalOutOfMemoryHandler::call(
                     (*this).oom_handler_,
                     {
@@ -806,6 +806,7 @@ impl ObjectAllocator {
     /// on. Returns the largest regular object size bucket for large objects.
     #[inline]
     pub unsafe fn GetInitialSpaceIndexForSize(size: usize) -> RawHeap_RegularSpaceType {
+        const { assert!(Self::kSmallestSpaceSize == 32, "should be half the next larger size") };
         if size < 64 {
             if size < Self::kSmallestSpaceSize {
                 return raw_heap_regular_space_type::kNormal1;

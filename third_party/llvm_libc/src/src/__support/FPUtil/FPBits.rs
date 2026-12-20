@@ -42,12 +42,12 @@ impl FPLayout_2 {
 /// FPStorage derives useful constants from the FPLayout above.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPStorage<const FP_TYPE: i32, T> {
+pub struct FPStorage<const FP_TYPE: i32, T = u32> {
     /// The floating point number representation as an unsigned integer.
     pub bits: T,
 }
 
-impl FPStorage<1, u32> {
+impl FPStorage<1> {
     /// The exponent bias. Always positive.
     pub const internal_EXP_BIAS_9ae97: i32 = ((1u32 << (FPLayout_1::EXP_LEN as u32 - 1)) - 1) as i32;
 
@@ -318,17 +318,17 @@ pub unsafe fn op_or(a: FPStorage_2_Significand, b: FPStorage_2_Significand) -> F
 /// of values manipulated as 'StorageType'.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPRepSem<const FP_TYPE: i32, RetT, T> {
+pub struct FPRepSem<const FP_TYPE: i32, RetT, T = u32> {
     pub base: FPStorage<FP_TYPE, T>,
     pub _of: std::marker::PhantomData<RetT>,
 }
 
-pub type FPRepSem_1_FPBits_f32 = FPRepSem<1, FPBits_f32, u32>;
+pub type FPRepSem_1_FPBits_f32 = FPRepSem<1, FPBits<f32>>;
 
 impl FPRepSem_1_FPBits_f32 {
     #[inline]
     pub unsafe fn internal_new_957a0() -> Self {
-        Self { base: FPStorage::<1, u32>::internal_new_d6720(), _of: std::marker::PhantomData }
+        Self { base: <FPStorage<1>>::internal_new_d6720(), _of: std::marker::PhantomData }
     }
 
     /// Observers
@@ -338,11 +338,11 @@ impl FPRepSem_1_FPBits_f32 {
     #[inline]
     pub unsafe fn internal_is_subnormal_const_b2366(self) -> bool {
         self.base.internal_exp_bits_const_3e3b6()
-            == FPStorage::<1, u32>::internal_encode_BiasedExponent_67322(FPStorage_BiasedExponent::<1>::new_Exponent::<
-                { FPStorage::<1, u32>::internal_EXP_BIAS_9ae97 },
-            >(
-                FPStorage_Exponent::<1>::subnormal::<{ FPStorage::<1, u32>::internal_EXP_BIAS_9ae97 }>(),
-            ))
+            == <FPStorage<1>>::internal_encode_BiasedExponent_67322(FPStorage_BiasedExponent::<1>::new_Exponent::<
+                { <FPStorage<1>>::internal_EXP_BIAS_9ae97 },
+            >(FPStorage_Exponent::<1>::subnormal::<
+                { <FPStorage<1>>::internal_EXP_BIAS_9ae97 },
+            >()))
     }
 
     /// Returns the mantissa with the implicit bit set iff the current
@@ -522,12 +522,12 @@ impl FPRepSem_2_FPBits_f64 {
 /// FPRep<FPType::IEEE754_Binary32:>::zero() // returns an FPRep<>
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPRepImpl<const FP_TYPE: i32, RetT, T> {
+pub struct FPRepImpl<const FP_TYPE: i32, RetT, T = u32> {
     pub base: FPRepSem<FP_TYPE, RetT, T>,
     pub _of: std::marker::PhantomData<RetT>,
 }
 
-pub type FPRepImpl_1_FPBits_f32 = FPRepImpl<1, FPBits_f32, u32>;
+pub type FPRepImpl_1_FPBits_f32 = FPRepImpl<1, FPBits<f32>>;
 
 pub type FPRepImpl_2_FPBits_f64 = FPRepImpl<2, FPBits_f64, usize>;
 
@@ -550,15 +550,15 @@ impl FPRepImpl_1_FPBits_f32 {
             .base
             .base
             .internal_biased_exponent_const_faaad()
-            .to_Exponent::<{ FPStorage::<1, u32>::internal_EXP_BIAS_9ae97 }>();
+            .to_Exponent::<{ <FPStorage<1>>::internal_EXP_BIAS_9ae97 }>();
         if self.base.internal_is_zero_const_4b248() {
             exponent = FPStorage_Exponent::<1>::zero();
         }
         if op_eq::<1>(
             exponent.base,
-            FPStorage_Exponent::<1>::subnormal::<{ FPStorage::<1, u32>::internal_EXP_BIAS_9ae97 }>().base,
+            FPStorage_Exponent::<1>::subnormal::<{ <FPStorage<1>>::internal_EXP_BIAS_9ae97 }>().base,
         ) {
-            exponent = FPStorage_Exponent::<1>::min::<{ FPStorage::<1, u32>::internal_EXP_BIAS_9ae97 }>();
+            exponent = FPStorage_Exponent::<1>::min::<{ <FPStorage<1>>::internal_EXP_BIAS_9ae97 }>();
         }
         exponent.base.to_i32()
     }
@@ -674,14 +674,12 @@ pub unsafe fn op_eq_FPRepImpl_2_FPBits_f64(a: FPRepImpl_2_FPBits_f64, b: FPRepIm
 /// It derives its functionality to FPRepImpl above.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct FPBits<T, const N: i32, U> {
+pub struct FPBits<T, const N: i32 = 1, U = u32> {
     pub base: FPRepImpl<N, FPBits<T, N, U>, U>,
     pub _of: std::marker::PhantomData<T>,
 }
 
 pub type FPBits_f64 = FPBits<f64, 2, usize>;
-
-pub type FPBits_f32 = FPBits<f32, 1, u32>;
 
 impl FPBits_f64 {
     #[inline]
@@ -701,7 +699,7 @@ impl FPBits_f64 {
     pub unsafe fn get_val(this: *const Self) -> f64 { bit_cast::<usize, f64>(&raw const (*this).base.base.base.bits) }
 }
 
-impl FPBits_f32 {
+impl FPBits<f32> {
     #[inline]
     pub unsafe fn new_f32_0(x: f32) -> Self {
         let mut this = Self { base: FPRepImpl_1_FPBits_f32::internal_new_01cb6(), _of: std::marker::PhantomData };

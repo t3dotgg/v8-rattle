@@ -11,8 +11,8 @@
 
 use crate::lib::__algorithm::unwrap_iter::{__Cr___rewrap_iter_T_T_75_3dc93, __Cr___unwrap_iter_T_62_5a597};
 use crate::lib::__algorithm::unwrap_range::__Cr___unwrap_range_T_T_35_8a49b;
-use crate::lib::__hash_table::{__hash_iterator, __hash_node_53bb};
-use crate::lib::__memory::allocator::{allocator, allocator_pair_string_Counter_ptr};
+use crate::lib::__hash_table::__hash_iterator_9f7a;
+use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::allocator_traits::allocator_traits;
 use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_50d9, _AllocatorDestroyRangeReverse_673d, _AllocatorDestroyRangeReverse_8ad0,
@@ -20,8 +20,8 @@ use crate::lib::__memory::uninitialized_algorithms::{
     _AllocatorDestroyRangeReverse_b120,
 };
 use crate::lib::__utility::exception_guard::{__Cr___make_exception_guard_T_135_366b1, __exception_guard_noexceptions};
-use crate::lib::__utility::pair::{pair, pair_Global_String__Global_Module};
-use crate::lib::string::string;
+use crate::lib::__utility::pair::{pair_Global_String__Global_Module, pair_const_string_Counter_ptr};
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_Global_Promise_67ea;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_95895, __hash_map_iterator};
 use crate::src::d8::copies::lib::__memory::destroy::{
@@ -36,20 +36,24 @@ use crate::src::d8::d8::{BundlePart, Counter, Realm, TryExecuteBundle_ExecutionI
 /// already copied elements are destroyed in reverse order of their construction.
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_impl_6892(
-    __alloc: *mut allocator_pair_string_Counter_ptr,
-    mut __first1: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-    __last1: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-    mut __first2: *mut pair<string, *mut Counter>,
-) -> *mut pair<string, *mut Counter> {
+    __alloc: *mut allocator<pair_const_string_Counter_ptr>,
+    mut __first1: __hash_map_iterator<__hash_iterator_9f7a>,
+    __last1: __hash_map_iterator<__hash_iterator_9f7a>,
+    mut __first2: *mut pair_const_string_Counter_ptr,
+) -> *mut pair_const_string_Counter_ptr {
     let mut destruct_first = __first2;
     let mut guard = rt::room!(__exception_guard_noexceptions<_AllocatorDestroyRangeReverse_a10d>);
     __Cr___make_exception_guard_T_135_366b1::<_AllocatorDestroyRangeReverse_a10d>(
         &raw mut guard,
         _AllocatorDestroyRangeReverse_a10d::new(__alloc, &raw mut destruct_first, &raw mut __first2),
     );
-    while !__Cr_op_eq_T_T_95895::<string, *mut Counter>(__first1, __last1) {
-        allocator_traits::<allocator_pair_string_Counter_ptr>::construct_1b25(*__alloc, __first2, __first1.op_deref());
-        __hash_map_iterator::<__hash_iterator<*mut __hash_node_53bb>>::op_inc(&raw mut __first1);
+    while !__Cr_op_eq_T_T_95895::<basic_string<i8>, *mut Counter>(__first1, __last1) {
+        allocator_traits::<allocator<pair_const_string_Counter_ptr>>::construct_1b25(
+            *__alloc,
+            __first2,
+            __first1.op_deref(),
+        );
+        __hash_map_iterator::<__hash_iterator_9f7a>::op_inc(&raw mut __first1);
         __first2 = __first2.add(1);
     }
     __exception_guard_noexceptions::<_AllocatorDestroyRangeReverse_a10d>::__complete(&raw mut guard);
@@ -58,21 +62,20 @@ pub unsafe fn __uninitialized_allocator_copy_impl_6892(
 
 #[inline]
 pub unsafe fn __uninitialized_allocator_copy_49dd(
-    __alloc: *mut allocator_pair_string_Counter_ptr,
-    __first1: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-    __last1: __hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>,
-    __first2: *mut pair<string, *mut Counter>,
-) -> *mut pair<string, *mut Counter> {
-    let unwrapped_range = __Cr___unwrap_range_T_T_35_8a49b::<__hash_map_iterator<__hash_iterator<*mut __hash_node_53bb>>>(
-        __first1, __last1,
-    );
+    __alloc: *mut allocator<pair_const_string_Counter_ptr>,
+    __first1: __hash_map_iterator<__hash_iterator_9f7a>,
+    __last1: __hash_map_iterator<__hash_iterator_9f7a>,
+    __first2: *mut pair_const_string_Counter_ptr,
+) -> *mut pair_const_string_Counter_ptr {
+    let unwrapped_range =
+        __Cr___unwrap_range_T_T_35_8a49b::<__hash_map_iterator<__hash_iterator_9f7a>>(__first1, __last1);
     let result = __uninitialized_allocator_copy_impl_6892(
         __alloc,
         unwrapped_range.first,
         unwrapped_range.second,
-        __Cr___unwrap_iter_T_62_5a597::<*mut pair<string, *mut Counter>>(__first2),
+        __Cr___unwrap_iter_T_62_5a597::<*mut pair_const_string_Counter_ptr>(__first2),
     );
-    __Cr___rewrap_iter_T_T_75_3dc93::<pair<string, *mut Counter>>(__first2, result)
+    __Cr___rewrap_iter_T_T_75_3dc93::<pair_const_string_Counter_ptr>(__first2, result)
 }
 
 /// __uninitialized_allocator_relocate relocates the objects in [__first, __last) into __result.

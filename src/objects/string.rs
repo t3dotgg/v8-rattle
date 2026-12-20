@@ -10,7 +10,7 @@ use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::imports::{utf8_length_from_latin1, utf8_length_from_utf16, validate_ascii, validate_utf16};
 use crate::include::cppgc::allocation::MakeGarbageCollected_ExternalStringResourceWrapper;
 use crate::include::v8_cppgc::CppHeap;
-use crate::include::v8_internal::{TagRange, kNullAddress, kUintptrAllBitsSet};
+use crate::include::v8_internal::{Internals, TagRange, kNullAddress, kUintptrAllBitsSet};
 use crate::include::v8_maybe::kNullMaybe;
 use crate::include::v8_primitive::{
     String__ExternalOneByteStringResource, String__ExternalOneByteStringResource_vtable,
@@ -30,7 +30,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::nullopt_t::{nullopt, nullopt_t};
 use crate::lib::__optional::optional::{
     __Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_FlatContent_0, __optional_storage_base_FlatContent,
-    optional_MutexGuard, optional_Tagged_ConsString,
+    optional_MutexGuard,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{pair, pair_Tagged_String__i32};
@@ -38,7 +38,7 @@ use crate::lib::ctype::isprint;
 use crate::lib::deque::__Cr_deque_04573;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::stack::stack_pair_Tagged_String__i32;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::functional::overload::{
     Overload_Lambda_Lambda_08a6, Overload_Lambda_Lambda_2a24, Overload_Lambda_Lambda_2ae9, Overload_Lambda_Lambda_3b7c,
@@ -68,7 +68,7 @@ use crate::src::base::unique_array::UniqueArray;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::assert_scope::internal_PerThreadAssertScopeEmpty_a2f5d;
 use crate::src::common::globals::{
-    AcquireLoadTag, AllocationHint, AllocationType, ReleaseStoreTag, allocation_type, kAcquireLoad, kCharSize,
+    AcquireLoadTag, AllocationHint, AllocationType, ReleaseStoreTag, allocation_type, kAcquireLoad, kCharSize, kMaxInt,
     kObjectAlignment, kObjectAlignmentMask, kRelaxedStore, kReleaseStore, kShortSize, kThrowOnError, kUIntptrSize,
     string_transition_strategy,
 };
@@ -112,7 +112,7 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_d4b93, internal_Is_T_202_cc3fb, internal_UncheckedCast_T_244_a5e81,
     internal_UncheckedCast_T_244_a746d, internal_UncheckedCast_Tagged_HeapObject_244_eea31,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::{
     HeapObject, IsInternalizedString_Tagged_HeapObject, IsSeqOneByteString_Tagged_HeapObject,
     IsThinString_Tagged_HeapObject, op_eq_TaggedImpl_1_usize,
@@ -137,7 +137,7 @@ use crate::src::objects::string_comparator::{StringComparator, StringComparator_
 use crate::src::objects::string_forwarding_table::StringForwardingTable;
 use crate::src::objects::string_table::StringTableKey;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_351e1, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedMember_InternalizedString, TaggedMember_Smi, TaggedMember_String_};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::union::Union_JSObject_bc8a;
 use crate::src::objects::visitors::{ObjectVisitor, ObjectVisitor_vtable, RootVisitor};
 use crate::src::roots::roots::{GetReadOnlyRoots, ReadOnlyRoots};
@@ -212,7 +212,7 @@ impl SharedStringAccessGuardIfNeeded {
 
     /// Slow version which gets the isolate from the String.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) {
+    pub unsafe fn ctor(this: *mut Self, str_: internal_Tagged_c3d49<String_>) {
         (*this).mutex_guard = optional_MutexGuard::__Cr_new_5e35f();
         let isolate = Self::GetIsolateIfNeeded(str_);
         if !isolate.is_null() {
@@ -226,7 +226,7 @@ impl SharedStringAccessGuardIfNeeded {
     #[inline]
     pub unsafe fn ctor_Tagged_String__LocalIsolate_ptr(
         this: *mut Self,
-        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<String_>,
         local_isolate: *mut LocalIsolate,
     ) {
         (*this).mutex_guard = optional_MutexGuard::__Cr_new_5e35f();
@@ -243,17 +243,14 @@ impl SharedStringAccessGuardIfNeeded {
 
     #[inline]
     pub unsafe fn IsNeeded_Tagged_String__LocalIsolate_ptr(
-        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<String_>,
         local_isolate: *mut LocalIsolate,
     ) -> bool {
         Self::IsNeeded(local_isolate) && Self::IsNeeded_Tagged_String__bool(str_, false)
     }
 
     #[inline]
-    pub unsafe fn IsNeeded_Tagged_String__bool(
-        str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        check_local_heap: bool,
-    ) -> bool {
+    pub unsafe fn IsNeeded_Tagged_String__bool(str_: internal_Tagged_c3d49<String_>, check_local_heap: bool) -> bool {
         if check_local_heap {
             let current = LocalHeap::TryGetCurrent();
             if current.is_null() {
@@ -285,7 +282,7 @@ impl SharedStringAccessGuardIfNeeded {
 
     /// Returns the Isolate from the String if we need it for the lock.
     #[inline]
-    pub unsafe fn GetIsolateIfNeeded(str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> *mut Isolate {
+    pub unsafe fn GetIsolateIfNeeded(str_: internal_Tagged_c3d49<String_>) -> *mut Isolate {
         if !Self::IsNeeded_Tagged_String__bool(str_, true) {
             return std::ptr::null_mut::<Isolate>();
         }
@@ -321,15 +318,15 @@ impl String_ {
 
 impl StringShape {
     #[inline(always)]
-    pub unsafe fn new_Tagged_String_(str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> Self {
+    pub unsafe fn new_Tagged_String_(str_: internal_Tagged_c3d49<String_>) -> Self {
         Self::new(HeapObject::map_AcquireLoadTag(str_.op_arrow() as *const HeapObject, kAcquireLoad))
     }
 
     #[inline(always)]
-    pub unsafe fn new(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>) -> Self { Self { map_: map } }
+    pub unsafe fn new(map: internal_Tagged_c3d49<Map>) -> Self { Self { map_: map } }
 
     #[inline]
-    pub unsafe fn map_or_type(self) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> { self.map_ }
+    pub unsafe fn map_or_type(self) -> internal_Tagged_c3d49<Map> { self.map_ }
 
     #[inline(always)]
     pub unsafe fn IsOneByte(self) -> bool { IsOneByteString(self.map_or_type()) }
@@ -370,10 +367,7 @@ impl StringShape {
 
 /// V8_NOINLINE to disable inlining, inline to allow multiple definitions.
 #[inline(never)]
-pub unsafe fn TryReportUnreachable(
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-) -> bool {
+pub unsafe fn TryReportUnreachable(string: internal_Tagged_c3d49<String_>, map: internal_Tagged_c3d49<Map>) -> bool {
     if *TryReportUnreachable_recursion.p() > 0 {
         // On a recursive failure, dispatch onto the empty string. This will
         // likely cause out-of-bounds reads or potentially some other failure, but
@@ -399,7 +393,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_Lambda(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut String__GetImpl_Lambda,
     ) -> i32 {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -468,7 +462,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_5458(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_2a24,
     ) -> FastJsonStringifierResult {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -520,7 +514,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_688b(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_6b78,
     ) -> FastJsonStringifierResult {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -572,7 +566,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_Overload_Lambda_Lambda_Lambda(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_Lambda,
     ) -> bool {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -592,7 +586,7 @@ impl StringShape {
             } else {
                 return IsFastKey_Lambda_590::call(
                     dispatcher as *const IsFastKey_Lambda_590,
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<SeqTwoByteString>(
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<SeqTwoByteString>(
                         internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string),
                     ),
                 );
@@ -607,16 +601,16 @@ impl StringShape {
             } else {
                 return IsFastKey_Lambda_590::call(
                     dispatcher as *const IsFastKey_Lambda_590,
-                    internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        ExternalTwoByteString,
-                    >(internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)),
+                    <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ExternalTwoByteString>(
+                        internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string),
+                    ),
                 );
             }
         }
         if map <= kUniqueMapRangeOfStringType::kConsString.second {
             return IsFastKey_Lambda_590::call(
                 dispatcher as *const IsFastKey_Lambda_590,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ConsString>(
                     internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
                 ),
             );
@@ -624,7 +618,7 @@ impl StringShape {
         if map <= kUniqueMapRangeOfStringType::kSlicedString.second {
             return IsFastKey_Lambda_590::call(
                 dispatcher as *const IsFastKey_Lambda_590,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<SlicedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<SlicedString>(
                     internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
                 ),
             );
@@ -632,7 +626,7 @@ impl StringShape {
         if map <= kUniqueMapRangeOfStringType::kThinString.second {
             return IsFastKey_Lambda_590::call(
                 dispatcher as *const IsFastKey_Lambda_590,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ThinString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ThinString>(
                     internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
                 ),
             );
@@ -652,7 +646,7 @@ impl StringShape {
     pub unsafe fn DispatchToSpecificType_2fc4(
         ret: *mut __Cr_optional_695cf<String__FlatContent, __optional_move_base_FlatContent_0>,
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_3d9e,
     ) {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -722,15 +716,15 @@ impl StringShape {
             }
         }
         if map <= kUniqueMapRangeOfStringType::kConsString.second {
-            *ret = __Cr_optional_695cf::<String__FlatContent, __optional_move_base_FlatContent_0>::__Cr_new_nullopt_t_77985(String__TryGetFlatContentFromDirectString_Lambda_1040::call(dispatcher as *const String__TryGetFlatContentFromDirectString_Lambda_1040, internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string))));
+            *ret = __Cr_optional_695cf::<String__FlatContent, __optional_move_base_FlatContent_0>::__Cr_new_nullopt_t_77985(String__TryGetFlatContentFromDirectString_Lambda_1040::call(dispatcher as *const String__TryGetFlatContentFromDirectString_Lambda_1040, <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ConsString>(internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string))));
             return;
         }
         if map <= kUniqueMapRangeOfStringType::kSlicedString.second {
-            *ret = __Cr_optional_695cf::<String__FlatContent, __optional_move_base_FlatContent_0>::__Cr_new_nullopt_t_77985(String__TryGetFlatContentFromDirectString_Lambda_1040::call(dispatcher as *const String__TryGetFlatContentFromDirectString_Lambda_1040, internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<SlicedString>(internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string))));
+            *ret = __Cr_optional_695cf::<String__FlatContent, __optional_move_base_FlatContent_0>::__Cr_new_nullopt_t_77985(String__TryGetFlatContentFromDirectString_Lambda_1040::call(dispatcher as *const String__TryGetFlatContentFromDirectString_Lambda_1040, <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<SlicedString>(internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string))));
             return;
         }
         if map <= kUniqueMapRangeOfStringType::kThinString.second {
-            *ret = __Cr_optional_695cf::<String__FlatContent, __optional_move_base_FlatContent_0>::__Cr_new_nullopt_t_77985(String__TryGetFlatContentFromDirectString_Lambda_1040::call(dispatcher as *const String__TryGetFlatContentFromDirectString_Lambda_1040, internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ThinString>(internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string))));
+            *ret = __Cr_optional_695cf::<String__FlatContent, __optional_move_base_FlatContent_0>::__Cr_new_nullopt_t_77985(String__TryGetFlatContentFromDirectString_Lambda_1040::call(dispatcher as *const String__TryGetFlatContentFromDirectString_Lambda_1040, <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ThinString>(internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string))));
             return;
         }
         if !TryReportUnreachable(string, (*this).map_) {
@@ -755,9 +749,9 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_2125(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_3b7c,
-    ) -> optional_Tagged_ConsString {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> {
         // Figure out a common return type from the possible dispatcher overloads.
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
@@ -768,52 +762,44 @@ impl StringShape {
         let map = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject((*this).map_.base.base.ptr());
         if map <= kUniqueMapRangeOfStringType::kSeqString.second {
             if (map & kStringMapEncodingMask) == kOneByteStringMapBit {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_SeqOneByteString_const_0f08b(dispatcher as *const String__VisitFlat_Lambda_1225<ContainsOnlyOneByteHelper, *mut u32>, internal_UncheckedCast_T_244_a746d::<String_, SeqOneByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_SeqOneByteString_const_0f08b(dispatcher as *const String__VisitFlat_Lambda_1225<ContainsOnlyOneByteHelper, *mut u32>, internal_UncheckedCast_T_244_a746d::<String_, SeqOneByteString>(string)));
             } else {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1231::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_SeqTwoByteString_const_8d2a1(&raw const (*dispatcher).base_Lambda_, internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1231::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_SeqTwoByteString_const_8d2a1(&raw const (*dispatcher).base_Lambda_, internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string)));
             }
         }
         if map <= kUniqueMapRangeOfStringType::kExternalString.second {
             if (map & kStringMapEncodingMask) == kOneByteStringMapBit {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1237::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_ExternalOneByteString_const_b7b2e(&raw const (*dispatcher).base_Lambda__, internal_UncheckedCast_T_244_a746d::<String_, ExternalOneByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1237::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_ExternalOneByteString_const_b7b2e(&raw const (*dispatcher).base_Lambda__, internal_UncheckedCast_T_244_a746d::<String_, ExternalOneByteString>(string)));
             } else {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1242::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_ExternalTwoByteString_const_179fa(&raw const (*dispatcher).base_Lambda___, internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1242::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_ExternalTwoByteString_const_179fa(&raw const (*dispatcher).base_Lambda___, internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)));
             }
         }
         if map <= kUniqueMapRangeOfStringType::kConsString.second {
-            return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1256::<
-                ContainsOnlyOneByteHelper,
-            >::call(
-                dispatcher as *const String__VisitFlat_Lambda_1256<ContainsOnlyOneByteHelper>,
-                internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(
+                String__VisitFlat_Lambda_1256::<ContainsOnlyOneByteHelper>::call(
+                    dispatcher as *const String__VisitFlat_Lambda_1256<ContainsOnlyOneByteHelper>,
+                    internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
+                ),
+            );
         }
         if map <= kUniqueMapRangeOfStringType::kSlicedString.second {
-            return optional_Tagged_ConsString::__Cr_new_nullopt_t_7c9c5(String__VisitFlat_Lambda_1247::<
-                ContainsOnlyOneByteHelper,
-            >::call(
-                &raw const (*dispatcher).base_Lambda____,
-                internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_nullopt_t_7c9c5(
+                String__VisitFlat_Lambda_1247::<ContainsOnlyOneByteHelper>::call(
+                    &raw const (*dispatcher).base_Lambda____,
+                    internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
+                ),
+            );
         }
         if map <= kUniqueMapRangeOfStringType::kThinString.second {
-            return optional_Tagged_ConsString::__Cr_new_nullopt_t_7c9c5(String__VisitFlat_Lambda_1252::<
-                ContainsOnlyOneByteHelper,
-            >::call(
-                &raw const (*dispatcher).base_Lambda_____,
-                internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_nullopt_t_7c9c5(
+                String__VisitFlat_Lambda_1252::<ContainsOnlyOneByteHelper>::call(
+                    &raw const (*dispatcher).base_Lambda_____,
+                    internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
+                ),
+            );
         }
         if !TryReportUnreachable(string, (*this).map_) {
-            return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<
-                ContainsOnlyOneByteHelper,
-                *mut u32,
-            >::internal_call_Tagged_SeqOneByteString_const_0f08b(
-                dispatcher as *const String__VisitFlat_Lambda_1225<ContainsOnlyOneByteHelper, *mut u32>,
-                internal_UncheckedCast_T_244_a5e81::<InternalizedString, SeqOneByteString>(
-                    GetReadOnlyRoots().empty_string(),
-                ),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<ContainsOnlyOneByteHelper, *mut u32>::internal_call_Tagged_SeqOneByteString_const_0f08b(dispatcher as *const String__VisitFlat_Lambda_1225<ContainsOnlyOneByteHelper, *mut u32>, internal_UncheckedCast_T_244_a5e81::<InternalizedString, SeqOneByteString>(GetReadOnlyRoots().empty_string())));
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -821,9 +807,9 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_7d38(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_08a6,
-    ) -> optional_Tagged_ConsString {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> {
         // Figure out a common return type from the possible dispatcher overloads.
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
@@ -834,52 +820,44 @@ impl StringShape {
         let map = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject((*this).map_.base.base.ptr());
         if map <= kUniqueMapRangeOfStringType::kSeqString.second {
             if (map & kStringMapEncodingMask) == kOneByteStringMapBit {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<StringCharacterStream, *const u32>::internal_call_Tagged_SeqOneByteString_const_e63d9(dispatcher as *const String__VisitFlat_Lambda_1225<StringCharacterStream, *const u32>, internal_UncheckedCast_T_244_a746d::<String_, SeqOneByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1225<StringCharacterStream>>::internal_call_Tagged_SeqOneByteString_const_e63d9(dispatcher as *const String__VisitFlat_Lambda_1225<StringCharacterStream>, internal_UncheckedCast_T_244_a746d::<String_, SeqOneByteString>(string)));
             } else {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1231::<StringCharacterStream, *const u32>::internal_call_Tagged_SeqTwoByteString_const_cbc98(&raw const (*dispatcher).base_Lambda_, internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1231<StringCharacterStream>>::internal_call_Tagged_SeqTwoByteString_const_cbc98(&raw const (*dispatcher).base_Lambda_, internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string)));
             }
         }
         if map <= kUniqueMapRangeOfStringType::kExternalString.second {
             if (map & kStringMapEncodingMask) == kOneByteStringMapBit {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1237::<StringCharacterStream, *const u32>::internal_call_Tagged_ExternalOneByteString_const_00b0f(&raw const (*dispatcher).base_Lambda__, internal_UncheckedCast_T_244_a746d::<String_, ExternalOneByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1237<StringCharacterStream>>::internal_call_Tagged_ExternalOneByteString_const_00b0f(&raw const (*dispatcher).base_Lambda__, internal_UncheckedCast_T_244_a746d::<String_, ExternalOneByteString>(string)));
             } else {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1242::<StringCharacterStream, *const u32>::internal_call_Tagged_ExternalTwoByteString_const_6b242(&raw const (*dispatcher).base_Lambda___, internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1242<StringCharacterStream>>::internal_call_Tagged_ExternalTwoByteString_const_6b242(&raw const (*dispatcher).base_Lambda___, internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)));
             }
         }
         if map <= kUniqueMapRangeOfStringType::kConsString.second {
-            return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1256::<
-                StringCharacterStream,
-            >::call(
-                dispatcher as *const String__VisitFlat_Lambda_1256<StringCharacterStream>,
-                internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(
+                String__VisitFlat_Lambda_1256::<StringCharacterStream>::call(
+                    dispatcher as *const String__VisitFlat_Lambda_1256<StringCharacterStream>,
+                    internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
+                ),
+            );
         }
         if map <= kUniqueMapRangeOfStringType::kSlicedString.second {
-            return optional_Tagged_ConsString::__Cr_new_nullopt_t_7c9c5(String__VisitFlat_Lambda_1247::<
-                StringCharacterStream,
-            >::call(
-                &raw const (*dispatcher).base_Lambda____,
-                internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_nullopt_t_7c9c5(
+                String__VisitFlat_Lambda_1247::<StringCharacterStream>::call(
+                    &raw const (*dispatcher).base_Lambda____,
+                    internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
+                ),
+            );
         }
         if map <= kUniqueMapRangeOfStringType::kThinString.second {
-            return optional_Tagged_ConsString::__Cr_new_nullopt_t_7c9c5(String__VisitFlat_Lambda_1252::<
-                StringCharacterStream,
-            >::call(
-                &raw const (*dispatcher).base_Lambda_____,
-                internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_nullopt_t_7c9c5(
+                String__VisitFlat_Lambda_1252::<StringCharacterStream>::call(
+                    &raw const (*dispatcher).base_Lambda_____,
+                    internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
+                ),
+            );
         }
         if !TryReportUnreachable(string, (*this).map_) {
-            return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<
-                StringCharacterStream,
-                *const u32,
-            >::internal_call_Tagged_SeqOneByteString_const_e63d9(
-                dispatcher as *const String__VisitFlat_Lambda_1225<StringCharacterStream, *const u32>,
-                internal_UncheckedCast_T_244_a5e81::<InternalizedString, SeqOneByteString>(
-                    GetReadOnlyRoots().empty_string(),
-                ),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1225<StringCharacterStream>>::internal_call_Tagged_SeqOneByteString_const_e63d9(dispatcher as *const String__VisitFlat_Lambda_1225<StringCharacterStream>, internal_UncheckedCast_T_244_a5e81::<InternalizedString, SeqOneByteString>(GetReadOnlyRoots().empty_string())));
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -887,9 +865,9 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_bec9(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_e500,
-    ) -> optional_Tagged_ConsString {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> {
         // Figure out a common return type from the possible dispatcher overloads.
         // The following code inlines the dispatcher calls with V8_INLINE_STATEMENT.
         // This is so that this behaves, as far as the caller is concerned, like an
@@ -900,52 +878,44 @@ impl StringShape {
         let map = V8HeapCompressionSchemeImpl::<MainCage>::CompressObject((*this).map_.base.base.ptr());
         if map <= kUniqueMapRangeOfStringType::kSeqString.second {
             if (map & kStringMapEncodingMask) == kOneByteStringMapBit {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<StringComparator_State, *const u32>::internal_call_Tagged_SeqOneByteString_const_47001(dispatcher as *const String__VisitFlat_Lambda_1225<StringComparator_State, *const u32>, internal_UncheckedCast_T_244_a746d::<String_, SeqOneByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1225<StringComparator_State>>::internal_call_Tagged_SeqOneByteString_const_47001(dispatcher as *const String__VisitFlat_Lambda_1225<StringComparator_State>, internal_UncheckedCast_T_244_a746d::<String_, SeqOneByteString>(string)));
             } else {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1231::<StringComparator_State, *const u32>::internal_call_Tagged_SeqTwoByteString_const_92383(&raw const (*dispatcher).base_Lambda_, internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1231<StringComparator_State>>::internal_call_Tagged_SeqTwoByteString_const_92383(&raw const (*dispatcher).base_Lambda_, internal_UncheckedCast_T_244_a746d::<String_, SeqTwoByteString>(string)));
             }
         }
         if map <= kUniqueMapRangeOfStringType::kExternalString.second {
             if (map & kStringMapEncodingMask) == kOneByteStringMapBit {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1237::<StringComparator_State, *const u32>::internal_call_Tagged_ExternalOneByteString_const_93cca(&raw const (*dispatcher).base_Lambda__, internal_UncheckedCast_T_244_a746d::<String_, ExternalOneByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1237<StringComparator_State>>::internal_call_Tagged_ExternalOneByteString_const_93cca(&raw const (*dispatcher).base_Lambda__, internal_UncheckedCast_T_244_a746d::<String_, ExternalOneByteString>(string)));
             } else {
-                return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1242::<StringComparator_State, *const u32>::internal_call_Tagged_ExternalTwoByteString_const_b6e3b(&raw const (*dispatcher).base_Lambda___, internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)));
+                return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1242<StringComparator_State>>::internal_call_Tagged_ExternalTwoByteString_const_b6e3b(&raw const (*dispatcher).base_Lambda___, internal_UncheckedCast_T_244_a746d::<String_, ExternalTwoByteString>(string)));
             }
         }
         if map <= kUniqueMapRangeOfStringType::kConsString.second {
-            return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1256::<
-                StringComparator_State,
-            >::call(
-                dispatcher as *const String__VisitFlat_Lambda_1256<StringComparator_State>,
-                internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(
+                String__VisitFlat_Lambda_1256::<StringComparator_State>::call(
+                    dispatcher as *const String__VisitFlat_Lambda_1256<StringComparator_State>,
+                    internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
+                ),
+            );
         }
         if map <= kUniqueMapRangeOfStringType::kSlicedString.second {
-            return optional_Tagged_ConsString::__Cr_new_nullopt_t_7c9c5(String__VisitFlat_Lambda_1247::<
-                StringComparator_State,
-            >::call(
-                &raw const (*dispatcher).base_Lambda____,
-                internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_nullopt_t_7c9c5(
+                String__VisitFlat_Lambda_1247::<StringComparator_State>::call(
+                    &raw const (*dispatcher).base_Lambda____,
+                    internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
+                ),
+            );
         }
         if map <= kUniqueMapRangeOfStringType::kThinString.second {
-            return optional_Tagged_ConsString::__Cr_new_nullopt_t_7c9c5(String__VisitFlat_Lambda_1252::<
-                StringComparator_State,
-            >::call(
-                &raw const (*dispatcher).base_Lambda_____,
-                internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_nullopt_t_7c9c5(
+                String__VisitFlat_Lambda_1252::<StringComparator_State>::call(
+                    &raw const (*dispatcher).base_Lambda_____,
+                    internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
+                ),
+            );
         }
         if !TryReportUnreachable(string, (*this).map_) {
-            return optional_Tagged_ConsString::__Cr_new_T_389_124fd(String__VisitFlat_Lambda_1225::<
-                StringComparator_State,
-                *const u32,
-            >::internal_call_Tagged_SeqOneByteString_const_47001(
-                dispatcher as *const String__VisitFlat_Lambda_1225<StringComparator_State, *const u32>,
-                internal_UncheckedCast_T_244_a5e81::<InternalizedString, SeqOneByteString>(
-                    GetReadOnlyRoots().empty_string(),
-                ),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_new_T_389_124fd(<String__VisitFlat_Lambda_1225<StringComparator_State>>::internal_call_Tagged_SeqOneByteString_const_47001(dispatcher as *const String__VisitFlat_Lambda_1225<StringComparator_State>, internal_UncheckedCast_T_244_a5e81::<InternalizedString, SeqOneByteString>(GetReadOnlyRoots().empty_string())));
         }
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
@@ -953,7 +923,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn internal_DispatchToSpecificType_Tagged_String__T_const_333_ed841<const N: i32>(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut absl_Overload_66449<
             String__IsEqualToImpl_Lambda_771<N, u16>,
             String__IsEqualToImpl_Lambda_775<N, u16>,
@@ -1046,7 +1016,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn internal_DispatchToSpecificType_Tagged_String__T_const_333_0d4c5<const N: i32>(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut absl_Overload_66449<
             String__IsEqualToImpl_Lambda_771<N, i8>,
             String__IsEqualToImpl_Lambda_775<N, i8>,
@@ -1139,7 +1109,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn internal_DispatchToSpecificType_Tagged_String__T_const_333_56b3b<const N: i32>(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut absl_Overload_66449<
             String__IsEqualToImpl_Lambda_771<N, u8>,
             String__IsEqualToImpl_Lambda_775<N, u8>,
@@ -1232,7 +1202,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_7ca6(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_984f,
     ) -> *const u8 {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -1272,7 +1242,7 @@ impl StringShape {
         if map <= kUniqueMapRangeOfStringType::kConsString.second {
             return String__AddressOfCharacterAt_Lambda_2469::call(
                 dispatcher as *const String__AddressOfCharacterAt_Lambda_2469,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ConsString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ConsString>(
                     internal_UncheckedCast_T_244_a746d::<String_, ConsString>(string),
                 ),
             );
@@ -1280,7 +1250,7 @@ impl StringShape {
         if map <= kUniqueMapRangeOfStringType::kSlicedString.second {
             return String__AddressOfCharacterAt_Lambda_2469::call(
                 dispatcher as *const String__AddressOfCharacterAt_Lambda_2469,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<SlicedString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<SlicedString>(
                     internal_UncheckedCast_T_244_a746d::<String_, SlicedString>(string),
                 ),
             );
@@ -1288,7 +1258,7 @@ impl StringShape {
         if map <= kUniqueMapRangeOfStringType::kThinString.second {
             return String__AddressOfCharacterAt_Lambda_2469::call(
                 dispatcher as *const String__AddressOfCharacterAt_Lambda_2469,
-                internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<ThinString>(
+                <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<ThinString>(
                     internal_UncheckedCast_T_244_a746d::<String_, ThinString>(string),
                 ),
             );
@@ -1307,7 +1277,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_f852(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_2ae9,
     ) -> bool {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -1376,7 +1346,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_5487(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_9449,
     ) -> bool {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -1445,7 +1415,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_7876(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_6273,
     ) -> *mut u8 {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -1514,7 +1484,7 @@ impl StringShape {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_050a(
         this: *const Self,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         dispatcher: *mut Overload_Lambda_Lambda_4747,
     ) -> *mut u16 {
         // Figure out a common return type from the possible dispatcher overloads.
@@ -1607,8 +1577,8 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_Lambda(this: *const Self, dispatcher: *mut String__GetImpl_Lambda) -> i32 {
         StringShape::DispatchToSpecificType_Lambda(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1619,8 +1589,8 @@ impl String_ {
         dispatcher: *mut Overload_Lambda_Lambda_2a24,
     ) -> FastJsonStringifierResult {
         StringShape::DispatchToSpecificType_5458(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1631,8 +1601,8 @@ impl String_ {
         dispatcher: *mut Overload_Lambda_Lambda_6b78,
     ) -> FastJsonStringifierResult {
         StringShape::DispatchToSpecificType_688b(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1643,8 +1613,8 @@ impl String_ {
         dispatcher: *mut Overload_Lambda_Lambda_Lambda,
     ) -> bool {
         StringShape::DispatchToSpecificType_Overload_Lambda_Lambda_Lambda(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1657,8 +1627,8 @@ impl String_ {
     ) {
         StringShape::DispatchToSpecificType_2fc4(
             ret,
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         );
     }
@@ -1667,10 +1637,10 @@ impl String_ {
     pub unsafe fn DispatchToSpecificType_74a5(
         this: *const Self,
         dispatcher: *mut Overload_Lambda_Lambda_3b7c,
-    ) -> optional_Tagged_ConsString {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> {
         StringShape::DispatchToSpecificType_2125(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1679,10 +1649,10 @@ impl String_ {
     pub unsafe fn DispatchToSpecificType_27c0(
         this: *const Self,
         dispatcher: *mut Overload_Lambda_Lambda_08a6,
-    ) -> optional_Tagged_ConsString {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> {
         StringShape::DispatchToSpecificType_7d38(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1691,10 +1661,10 @@ impl String_ {
     pub unsafe fn DispatchToSpecificType_4930(
         this: *const Self,
         dispatcher: *mut Overload_Lambda_Lambda_e500,
-    ) -> optional_Tagged_ConsString {
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> {
         StringShape::DispatchToSpecificType_bec9(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1713,8 +1683,8 @@ impl String_ {
         >,
     ) -> __Cr_optional_15d95<bool> {
         StringShape::internal_DispatchToSpecificType_Tagged_String__T_const_333_ed841::<N>(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1733,8 +1703,8 @@ impl String_ {
         >,
     ) -> __Cr_optional_15d95<bool> {
         StringShape::internal_DispatchToSpecificType_Tagged_String__T_const_333_0d4c5::<N>(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1753,8 +1723,8 @@ impl String_ {
         >,
     ) -> __Cr_optional_15d95<bool> {
         StringShape::internal_DispatchToSpecificType_Tagged_String__T_const_333_56b3b::<N>(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -1807,7 +1777,7 @@ impl String_ {
         }
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut slice_offset: u32 = 0;
-        let mut string = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let mut string = <internal_Tagged_c3d49<Self>>::new_T(this);
         let mut data = str_.data();
         loop {
             let mut ret_: __Cr_optional_15d95<bool> = {
@@ -1900,7 +1870,7 @@ impl String_ {
         }
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut slice_offset: u32 = 0;
-        let mut string = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let mut string = <internal_Tagged_c3d49<Self>>::new_T(this);
         let mut data = str_.data();
         loop {
             let mut ret_: __Cr_optional_15d95<bool> = {
@@ -1993,7 +1963,7 @@ impl String_ {
         }
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut slice_offset: u32 = 0;
-        let mut string = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let mut string = <internal_Tagged_c3d49<Self>>::new_T(this);
         let mut data = str_.data();
         loop {
             let mut ret_: __Cr_optional_15d95<bool> = {
@@ -2110,7 +2080,7 @@ impl String_ {
         );
         let forwarding_index = StringForwardingTable::AddExternalResourceAndHash::<T, N>(
             Isolate::string_forwarding_table(isolate),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             resource,
             raw_hash,
         );
@@ -2125,8 +2095,8 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_5bc0(this: *const Self, dispatcher: *mut Overload_Lambda_Lambda_2ae9) -> bool {
         StringShape::DispatchToSpecificType_f852(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -2134,8 +2104,8 @@ impl String_ {
     #[inline(always)]
     pub unsafe fn DispatchToSpecificType_a650(this: *const Self, dispatcher: *mut Overload_Lambda_Lambda_9449) -> bool {
         StringShape::DispatchToSpecificType_5487(
-            &StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            &StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dispatcher,
         )
     }
@@ -2159,11 +2129,10 @@ impl String_ {
     /// This function is static because that helps it get inlined.
     /// Requires: string.IsFlat()
     #[inline]
-    pub unsafe fn IsOneByteRepresentationUnderneath(
-        mut string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsOneByteRepresentationUnderneath(mut string: internal_Tagged_c3d49<Self>) -> bool {
         loop {
             let type_ = Map::instance_type(HeapObject::map(string.op_arrow() as *const HeapObject).op_arrow()) as u32;
+            const { assert!((kIsIndirectStringMask & kStringEncodingMask) == 0) };
             match type_ & (kIsIndirectStringMask | kStringEncodingMask) {
                 kOneByteStringTag => return true,
                 kTwoByteStringTag => return false,
@@ -2216,8 +2185,7 @@ pub struct SequentialStringKey_vtable<Char> {
     pub destroy: unsafe fn(*mut SequentialStringKey<Char>),
     pub delete: unsafe fn(*mut SequentialStringKey<Char>),
     pub IsThinString: unsafe fn(*mut SequentialStringKey<Char>) -> bool,
-    pub UnwrapThinString:
-        unsafe fn(*mut SequentialStringKey<Char>) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    pub UnwrapThinString: unsafe fn(*mut SequentialStringKey<Char>) -> internal_Tagged_c3d49<InternalizedString>,
 }
 
 pub static OneByteStringKey_VTABLE: rt::Const<(rt::VTable<SequentialStringKey_vtable<u8>>,)> =
@@ -2271,7 +2239,7 @@ impl SequentialStringKey<u8> {
     pub unsafe fn internal_IsMatch_Isolate_Isolate_ptr_Tagged_String__583_1e65e(
         this: *mut Self,
         isolate: *mut Isolate,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<String_>,
     ) -> bool {
         String_::IsEqualTo_2_u8(s.op_arrow(), (*this).chars_, isolate)
     }
@@ -2280,7 +2248,7 @@ impl SequentialStringKey<u8> {
     pub unsafe fn internal_IsMatch_LocalIsolate_LocalIsolate_ptr_Tagged_String__583_9966f(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<String_>,
     ) -> bool {
         String_::IsEqualTo_2_u8_LocalIsolate_ptr(s.op_arrow(), (*this).chars_, isolate)
     }
@@ -2362,7 +2330,7 @@ impl SequentialStringKey<u16> {
     pub unsafe fn internal_IsMatch_Isolate_Isolate_ptr_Tagged_String__583_5bd2c(
         this: *mut Self,
         isolate: *mut Isolate,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<String_>,
     ) -> bool {
         String_::IsEqualTo_2_u16(s.op_arrow(), (*this).chars_, isolate)
     }
@@ -2371,7 +2339,7 @@ impl SequentialStringKey<u16> {
     pub unsafe fn internal_IsMatch_LocalIsolate_LocalIsolate_ptr_Tagged_String__583_d45fb(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<String_>,
     ) -> bool {
         String_::IsEqualTo_2_u16_LocalIsolate_ptr(s.op_arrow(), (*this).chars_, isolate)
     }
@@ -2449,8 +2417,7 @@ pub struct SeqSubStringKey_vtable<SeqString> {
     pub destroy: unsafe fn(*mut SeqSubStringKey<SeqString>),
     pub delete: unsafe fn(*mut SeqSubStringKey<SeqString>),
     pub IsThinString: unsafe fn(*mut SeqSubStringKey<SeqString>) -> bool,
-    pub UnwrapThinString:
-        unsafe fn(*mut SeqSubStringKey<SeqString>) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+    pub UnwrapThinString: unsafe fn(*mut SeqSubStringKey<SeqString>) -> internal_Tagged_c3d49<InternalizedString>,
     pub _of: std::marker::PhantomData<SeqString>,
 }
 
@@ -2504,7 +2471,7 @@ impl SeqSubStringKey<SeqOneByteString> {
     pub unsafe fn internal_IsMatch_Isolate_ptr_Tagged_String__d2844(
         this: *mut Self,
         isolate: *mut Isolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
     ) -> bool {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         String_::IsEqualTo_2_u8(
@@ -2622,7 +2589,7 @@ impl SeqSubStringKey<SeqTwoByteString> {
     pub unsafe fn internal_IsMatch_Isolate_ptr_Tagged_String__75e2d(
         this: *mut Self,
         isolate: *mut Isolate,
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
     ) -> bool {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         String_::IsEqualTo_2_u16(
@@ -2712,7 +2679,7 @@ impl<SeqString: Copy> SeqSubStringKey<SeqString> {
 impl String_ {
     /// String equality operations.
     #[inline]
-    pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+    pub unsafe fn Equals(this: *const Self, other: internal_Tagged_c3d49<Self>) -> bool {
         if op_eq_TaggedImpl_1_usize(other.base.base, &raw const (*this).base.base.base) {
             return true;
         }
@@ -2841,7 +2808,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_771<kEqType, i8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_29f57(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> bool {
         CompareCharsEqual_u8_i8(
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -2860,7 +2827,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_771<kEqType, u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_5b0c5(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> bool {
         CompareCharsEqual_u8_u8(
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -2879,7 +2846,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_771<kEqType, u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_12f91(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> bool {
         CompareCharsEqual_u8_u16(
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -2908,7 +2875,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_775<kEqType, i8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_7a4f7(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> bool {
         CompareCharsEqual_u16_i8(
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -2927,7 +2894,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_775<kEqType, u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_684e9(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> bool {
         CompareCharsEqual_u16_u8(
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -2946,7 +2913,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_775<kEqType, u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_4eca3(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> bool {
         CompareCharsEqual_u16_u16(
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -2973,7 +2940,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_779<kEqType, i8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_54f5d(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> bool {
         CompareCharsEqual_u8_i8(
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
@@ -2987,7 +2954,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_779<kEqType, u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_4df21(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> bool {
         CompareCharsEqual_u8_u8(
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
@@ -3001,7 +2968,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_779<kEqType, u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_22be3(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> bool {
         CompareCharsEqual_u8_u16(
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
@@ -3023,7 +2990,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_782<kEqType, i8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_9e033(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> bool {
         CompareCharsEqual_u16_i8(
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
@@ -3037,7 +3004,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_782<kEqType, u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_dfd4b(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> bool {
         CompareCharsEqual_u16_u8(
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
@@ -3051,7 +3018,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_782<kEqType, u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_13cd7(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> bool {
         CompareCharsEqual_u16_u16(
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
@@ -3065,13 +3032,13 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_782<kEqType, u16> {
 #[derive(Clone, Copy)]
 pub struct String__IsEqualToImpl_Lambda_785<const kEqType: i32, Char> {
     pub slice_offset: *mut u32,
-    pub string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub string: *mut internal_Tagged_c3d49<String_>,
     pub _of: std::marker::PhantomData<Char>,
 }
 
 impl<const kEqType: i32, Char: Copy> String__IsEqualToImpl_Lambda_785<kEqType, Char> {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>) -> nullopt_t {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SlicedString>) -> nullopt_t {
         *(*this).slice_offset = (*(*this).slice_offset).wrapping_add(SlicedString::offset(s.op_arrow()) as u32);
         *(*this).string = SlicedString::parent(s.op_arrow());
         nullopt
@@ -3089,7 +3056,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, i8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ConsString_const_af2ff(
         this: *const Self,
-        s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ConsString>,
     ) -> bool {
         // The ConsString path is more complex and rare, so call out to an
         // out-of-line handler.
@@ -3103,7 +3070,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ConsString_const_c1fab(
         this: *const Self,
-        s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ConsString>,
     ) -> bool {
         // The ConsString path is more complex and rare, so call out to an
         // out-of-line handler.
@@ -3117,7 +3084,7 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ConsString_const_0121d(
         this: *const Self,
-        s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ConsString>,
     ) -> bool {
         // The ConsString path is more complex and rare, so call out to an
         // out-of-line handler.
@@ -3130,14 +3097,14 @@ impl<const kEqType: i32> String__IsEqualToImpl_Lambda_790<kEqType, u16> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__IsEqualToImpl_Lambda_798<const kEqType: i32, Char> {
-    pub string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub string: *mut internal_Tagged_c3d49<String_>,
     pub _of: std::marker::PhantomData<Char>,
 }
 
 impl<const kEqType: i32, Char: Copy> String__IsEqualToImpl_Lambda_798<kEqType, Char> {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>) -> nullopt_t {
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ThinString>) -> nullopt_t {
+        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
             (*this).string,
             ThinString::actual(s.op_arrow()),
         );
@@ -3149,7 +3116,7 @@ impl String_ {
     /// Out-of-line IsEqualToImpl for ConsString.
     #[inline(never)]
     pub unsafe fn IsConsStringEqualToImpl_i8(
-        string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<ConsString>,
         str_: base_Vector_d161b<i8>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
@@ -3188,7 +3155,7 @@ impl String_ {
 
     #[inline(never)]
     pub unsafe fn IsConsStringEqualToImpl_u8(
-        string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<ConsString>,
         str_: base_Vector_d161b<u8>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
@@ -3227,7 +3194,7 @@ impl String_ {
 
     #[inline(never)]
     pub unsafe fn IsConsStringEqualToImpl_u16(
-        string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<ConsString>,
         str_: base_Vector_d161b<u16>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
@@ -3278,7 +3245,7 @@ impl String_ {
     ) -> *const u8 {
         Self::GetDirectStringChars_u8_StringShape(
             this,
-            StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
+            StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
             *no_gc,
             access_guard,
         )
@@ -3292,7 +3259,7 @@ impl String_ {
     ) -> *const u16 {
         Self::GetDirectStringChars_u16_StringShape(
             this,
-            StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)),
+            StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)),
             *no_gc,
             access_guard,
         )
@@ -3364,7 +3331,7 @@ impl String_ {
                 ConsString::set_first(raw_cons.op_arrow(), second, UPDATE_WRITE_BARRIER);
                 ConsString::set_second(
                     raw_cons.op_arrow(),
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                    <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<InternalizedString>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -3413,14 +3380,14 @@ impl String_ {
             }
             ConsString::set_first(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<SeqOneByteString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<SeqOneByteString>(
                     flat.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<InternalizedString>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -3457,14 +3424,14 @@ impl String_ {
             }
             ConsString::set_first(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<SeqTwoByteString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<SeqTwoByteString>(
                     flat.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<InternalizedString>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -3490,7 +3457,7 @@ impl String_ {
                 ConsString::set_first(raw_cons.op_arrow(), second, UPDATE_WRITE_BARRIER);
                 ConsString::set_second(
                     raw_cons.op_arrow(),
-                    internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                    <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<InternalizedString>(
                         ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                     ),
                     UPDATE_WRITE_BARRIER,
@@ -3537,14 +3504,14 @@ impl String_ {
             }
             ConsString::set_first(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<SeqOneByteString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<SeqOneByteString>(
                     flat.internal_op_deref_const_a21ff(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<InternalizedString>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -3579,14 +3546,14 @@ impl String_ {
             }
             ConsString::set_first(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<SeqTwoByteString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<SeqTwoByteString>(
                     flat.internal_op_deref_const_a21ff(),
                 ),
                 UPDATE_WRITE_BARRIER,
             );
             ConsString::set_second(
                 raw_cons.op_arrow(),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_ad19d::<InternalizedString>(
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_ad19d::<InternalizedString>(
                     ReadOnlyRoots::new_Isolate_ptr(isolate).empty_string(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -3646,7 +3613,7 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(s);
         }
         if shape.IsThin() {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut s,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(s, SourceLocation::CurrentIfDebug())
@@ -3687,7 +3654,7 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(s);
         }
         if shape.IsThin() {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut s,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(s, SourceLocation::CurrentIfDebug())
@@ -3712,7 +3679,7 @@ impl String_ {
     pub unsafe fn TryGetFlatContentFromDirectString(
         ret: *mut __Cr_optional_695cf<String__FlatContent, __optional_move_base_FlatContent_0>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
-        string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<Self>,
         mut offset: u32,
         mut length: u32,
         access_guard: *const SharedStringAccessGuardIfNeeded,
@@ -3760,11 +3727,7 @@ pub struct String__TryGetFlatContentFromDirectString_Lambda_1026 {
 
 impl String__TryGetFlatContentFromDirectString_Lambda_1026 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut String__FlatContent,
-        this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn call(ret: *mut String__FlatContent, this: *const Self, s: internal_Tagged_c3d49<SeqOneByteString>) {
         *ret = String__FlatContent::new_u8_ptr(
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                 s.op_arrow(),
@@ -3789,11 +3752,7 @@ pub struct String__TryGetFlatContentFromDirectString_Lambda_1030 {
 
 impl String__TryGetFlatContentFromDirectString_Lambda_1030 {
     #[inline]
-    pub unsafe fn call(
-        ret: *mut String__FlatContent,
-        this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn call(ret: *mut String__FlatContent, this: *const Self, s: internal_Tagged_c3d49<SeqTwoByteString>) {
         *ret = String__FlatContent::new_u16_ptr(
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
                 s.op_arrow(),
@@ -3820,7 +3779,7 @@ impl String__TryGetFlatContentFromDirectString_Lambda_1034 {
     pub unsafe fn call(
         ret: *mut String__FlatContent,
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
     ) {
         *ret = String__FlatContent::new_u8_ptr(
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).offset as isize),
@@ -3843,7 +3802,7 @@ impl String__TryGetFlatContentFromDirectString_Lambda_1037 {
     pub unsafe fn call(
         ret: *mut String__FlatContent,
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) {
         *ret = String__FlatContent::new_u16_ptr(
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).offset as isize),
@@ -3861,7 +3820,7 @@ pub struct String__TryGetFlatContentFromDirectString_Lambda_1040 {
 
 impl String__TryGetFlatContentFromDirectString_Lambda_1040 {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> nullopt_t { nullopt }
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<String_>) -> nullopt_t { nullopt }
 }
 
 impl String_ {
@@ -3915,7 +3874,7 @@ impl String_ {
         Self::TryGetFlatContentFromDirectString(
             &raw mut flat_content,
             no_gc,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             0,
             Self::length(this),
             access_guard,
@@ -4089,17 +4048,14 @@ pub struct String__GetImpl_Lambda {
 
 impl String__GetImpl_Lambda {
     #[inline]
-    pub unsafe fn call_Tagged_ConsString(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    ) -> u16 {
+    pub unsafe fn call_Tagged_ConsString(this: *const Self, str_: internal_Tagged_c3d49<ConsString>) -> u16 {
         ConsString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
 
     #[inline]
     pub unsafe fn call_Tagged_ExternalOneByteString(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> u8 {
         ExternalOneByteString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
@@ -4107,40 +4063,31 @@ impl String__GetImpl_Lambda {
     #[inline]
     pub unsafe fn call_Tagged_ExternalTwoByteString(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> u16 {
         ExternalTwoByteString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
 
     #[inline]
-    pub unsafe fn call_Tagged_SeqOneByteString(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
-    ) -> u8 {
+    pub unsafe fn call_Tagged_SeqOneByteString(this: *const Self, str_: internal_Tagged_c3d49<SeqOneByteString>) -> u8 {
         SeqOneByteString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
 
     #[inline]
     pub unsafe fn call_Tagged_SeqTwoByteString(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> u16 {
         SeqTwoByteString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
 
     #[inline]
-    pub unsafe fn call_Tagged_SlicedString(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>,
-    ) -> u16 {
+    pub unsafe fn call_Tagged_SlicedString(this: *const Self, str_: internal_Tagged_c3d49<SlicedString>) -> u16 {
         SlicedString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
 
     #[inline]
-    pub unsafe fn call_Tagged_ThinString(
-        this: *const Self,
-        str_: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>,
-    ) -> u16 {
+    pub unsafe fn call_Tagged_ThinString(this: *const Self, str_: internal_Tagged_c3d49<ThinString>) -> u16 {
         ThinString::Get(str_.op_arrow(), *(*this).index, (*this).access_guard)
     }
 }
@@ -4148,7 +4095,7 @@ impl String__GetImpl_Lambda {
 impl String_ {
     #[inline]
     pub unsafe fn IsFlat(this: *const Self) -> bool {
-        if !StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)).IsCons() {
+        if !StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)).IsCons() {
             return true;
         }
         ConsString::IsFlat(Cast_569::<Self, ConsString>(this, SourceLocation::CurrentIfDebug()).op_arrow())
@@ -4156,17 +4103,18 @@ impl String_ {
 
     #[inline]
     pub unsafe fn IsShared(this: *const Self) -> bool {
-        let result =
-            StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)).IsShared();
+        let result = StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)).IsShared();
         result
     }
 
     /// Returns the parent of a sliced string or first part of a flat cons string.
     /// Requires: StringShape(this).IsIndirect() && this->IsFlat()
     #[inline]
-    pub unsafe fn GetUnderlying(this: *const Self) -> internal_Tagged_c3d49<Self, Tagged_HeapObject> {
+    pub unsafe fn GetUnderlying(this: *const Self) -> internal_Tagged_c3d49<Self> {
         // Giving direct access to underlying string only makes sense if the
         // wrapping string is already flattened.
+        const { assert!(offset_of!(ConsString, first_) == offset_of!(SlicedString, parent_)) };
+        const { assert!(offset_of!(ConsString, first_) == offset_of!(ThinString, actual_)) };
         SlicedString::parent(this as *const SlicedString)
     }
 
@@ -4175,9 +4123,9 @@ impl String_ {
     #[inline]
     pub unsafe fn VisitFlat_ContainsOnlyOneByteHelper(
         visitor: *mut ContainsOnlyOneByteHelper,
-        string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<Self>,
         offset: u32,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<ConsString> {
         rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::NotNeeded(t_1.p());
         Self::VisitFlat_ContainsOnlyOneByteHelper_SharedStringAccessGuardIfNeeded_ref(
@@ -4191,15 +4139,15 @@ impl String_ {
     #[inline]
     pub unsafe fn VisitFlat_ContainsOnlyOneByteHelper_SharedStringAccessGuardIfNeeded_ref(
         mut visitor: *mut ContainsOnlyOneByteHelper,
-        mut string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mut string: internal_Tagged_c3d49<Self>,
         mut offset: u32,
         access_guard: *const SharedStringAccessGuardIfNeeded,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<ConsString> {
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut slice_offset = offset;
         let length = Self::length(string.op_arrow());
         loop {
-            let mut ret_: optional_Tagged_ConsString = {
+            let mut ret_: __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> = {
                 let mut t_1 = rt::room!(Overload_Lambda_Lambda_3b7c);
                 Self::DispatchToSpecificType_74a5(string.op_arrow(), {
                     Overload_Lambda_Lambda_3b7c::ctor(
@@ -4250,7 +4198,7 @@ impl String_ {
                 })
             };
             if ret_.__Cr_to_bool_const_b2e93() {
-                return *optional_Tagged_ConsString::__Cr_value_f7c19(&raw mut ret_);
+                return *__Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_value_f7c19(&raw mut ret_);
             }
         }
     }
@@ -4258,15 +4206,15 @@ impl String_ {
     #[inline]
     pub unsafe fn VisitFlat_StringCharacterStream(
         mut visitor: *mut StringCharacterStream,
-        mut string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mut string: internal_Tagged_c3d49<Self>,
         offset: u32,
         access_guard: *const SharedStringAccessGuardIfNeeded,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<ConsString> {
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut slice_offset = offset;
         let length = Self::length(string.op_arrow());
         loop {
-            let mut ret_: optional_Tagged_ConsString = {
+            let mut ret_: __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> = {
                 let mut t_1 = rt::room!(Overload_Lambda_Lambda_08a6);
                 Self::DispatchToSpecificType_27c0(string.op_arrow(), {
                     Overload_Lambda_Lambda_08a6::ctor(
@@ -4317,7 +4265,7 @@ impl String_ {
                 })
             };
             if ret_.__Cr_to_bool_const_b2e93() {
-                return *optional_Tagged_ConsString::__Cr_value_f7c19(&raw mut ret_);
+                return *__Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_value_f7c19(&raw mut ret_);
             }
         }
     }
@@ -4325,15 +4273,15 @@ impl String_ {
     #[inline]
     pub unsafe fn VisitFlat_State(
         mut visitor: *mut StringComparator_State,
-        mut string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mut string: internal_Tagged_c3d49<Self>,
         offset: u32,
         access_guard: *const SharedStringAccessGuardIfNeeded,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+    ) -> internal_Tagged_c3d49<ConsString> {
         let mut no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         let mut slice_offset = offset;
         let length = Self::length(string.op_arrow());
         loop {
-            let mut ret_: optional_Tagged_ConsString = {
+            let mut ret_: __Cr_optional_15d95<internal_Tagged_c3d49<ConsString>> = {
                 let mut t_1 = rt::room!(Overload_Lambda_Lambda_e500);
                 Self::DispatchToSpecificType_4930(string.op_arrow(), {
                     Overload_Lambda_Lambda_e500::ctor(
@@ -4384,7 +4332,7 @@ impl String_ {
                 })
             };
             if ret_.__Cr_to_bool_const_b2e93() {
-                return *optional_Tagged_ConsString::__Cr_value_f7c19(&raw mut ret_);
+                return *__Cr_optional_15d95::<internal_Tagged_c3d49<ConsString>>::__Cr_value_f7c19(&raw mut ret_);
             }
         }
     }
@@ -4392,7 +4340,7 @@ impl String_ {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct String__VisitFlat_Lambda_1225<Visitor, T> {
+pub struct String__VisitFlat_Lambda_1225<Visitor, T = *const u32> {
     pub visitor: *mut *mut Visitor,
     pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub access_guard: *const SharedStringAccessGuardIfNeeded,
@@ -4405,18 +4353,18 @@ impl String__VisitFlat_Lambda_1225<ContainsOnlyOneByteHelper, *mut u32> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_0f08b(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        s: internal_Tagged_c3d49<SeqOneByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1225<StringCharacterStream, *const u32> {
+impl String__VisitFlat_Lambda_1225<StringCharacterStream> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_e63d9(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<SeqOneByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringCharacterStream::VisitOneByteString(
             *(*this).visitor,
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -4427,16 +4375,16 @@ impl String__VisitFlat_Lambda_1225<StringCharacterStream, *const u32> {
             .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1225<StringComparator_State, *const u32> {
+impl String__VisitFlat_Lambda_1225<StringComparator_State> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_47001(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<SeqOneByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringComparator_State::VisitOneByteString(
             *(*this).visitor,
             SeqOneByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -4447,13 +4395,13 @@ impl String__VisitFlat_Lambda_1225<StringComparator_State, *const u32> {
             .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct String__VisitFlat_Lambda_1231<Visitor, T> {
+pub struct String__VisitFlat_Lambda_1231<Visitor, T = *const u32> {
     pub visitor: *mut *mut Visitor,
     pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     pub access_guard: *const SharedStringAccessGuardIfNeeded,
@@ -4466,8 +4414,8 @@ impl String__VisitFlat_Lambda_1231<ContainsOnlyOneByteHelper, *mut u32> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_8d2a1(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         ContainsOnlyOneByteHelper::VisitTwoByteString(
             *(*this).visitor,
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -4478,16 +4426,16 @@ impl String__VisitFlat_Lambda_1231<ContainsOnlyOneByteHelper, *mut u32> {
             .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1231<StringCharacterStream, *const u32> {
+impl String__VisitFlat_Lambda_1231<StringCharacterStream> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_cbc98(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringCharacterStream::VisitTwoByteString(
             *(*this).visitor,
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -4498,16 +4446,16 @@ impl String__VisitFlat_Lambda_1231<StringCharacterStream, *const u32> {
             .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1231<StringComparator_State, *const u32> {
+impl String__VisitFlat_Lambda_1231<StringComparator_State> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_92383(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringComparator_State::VisitTwoByteString(
             *(*this).visitor,
             SeqTwoByteString::GetChars_SharedStringAccessGuardIfNeeded_ref(
@@ -4518,13 +4466,13 @@ impl String__VisitFlat_Lambda_1231<StringComparator_State, *const u32> {
             .offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct String__VisitFlat_Lambda_1237<Visitor, T> {
+pub struct String__VisitFlat_Lambda_1237<Visitor, T = *const u32> {
     pub visitor: *mut *mut Visitor,
     pub slice_offset: *mut u32,
     pub length: *const u32,
@@ -4535,50 +4483,50 @@ impl String__VisitFlat_Lambda_1237<ContainsOnlyOneByteHelper, *mut u32> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_b7b2e(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         ContainsOnlyOneByteHelper::VisitOneByteString(
             *(*this).visitor,
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1237<StringCharacterStream, *const u32> {
+impl String__VisitFlat_Lambda_1237<StringCharacterStream> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_00b0f(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringCharacterStream::VisitOneByteString(
             *(*this).visitor,
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1237<StringComparator_State, *const u32> {
+impl String__VisitFlat_Lambda_1237<StringComparator_State> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_93cca(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringComparator_State::VisitOneByteString(
             *(*this).visitor,
             ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct String__VisitFlat_Lambda_1242<Visitor, T> {
+pub struct String__VisitFlat_Lambda_1242<Visitor, T = *const u32> {
     pub visitor: *mut *mut Visitor,
     pub slice_offset: *mut u32,
     pub length: *const u32,
@@ -4589,44 +4537,44 @@ impl String__VisitFlat_Lambda_1242<ContainsOnlyOneByteHelper, *mut u32> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_179fa(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         ContainsOnlyOneByteHelper::VisitTwoByteString(
             *(*this).visitor,
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1242<StringCharacterStream, *const u32> {
+impl String__VisitFlat_Lambda_1242<StringCharacterStream> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_6b242(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringCharacterStream::VisitTwoByteString(
             *(*this).visitor,
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
-impl String__VisitFlat_Lambda_1242<StringComparator_State, *const u32> {
+impl String__VisitFlat_Lambda_1242<StringComparator_State> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_b6e3b(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
+    ) -> internal_Tagged_c3d49<ConsString> {
         StringComparator_State::VisitTwoByteString(
             *(*this).visitor,
             ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).slice_offset as isize),
             (*(*this).length).wrapping_sub(*(*this).offset) as i32,
         );
-        internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new()
+        <internal_Tagged_c3d49<ConsString>>::new()
     }
 }
 
@@ -4634,13 +4582,13 @@ impl String__VisitFlat_Lambda_1242<StringComparator_State, *const u32> {
 #[derive(Clone, Copy)]
 pub struct String__VisitFlat_Lambda_1247<Visitor> {
     pub slice_offset: *mut u32,
-    pub string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub string: *mut internal_Tagged_c3d49<String_>,
     pub _of: std::marker::PhantomData<Visitor>,
 }
 
 impl<Visitor: Copy> String__VisitFlat_Lambda_1247<Visitor> {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>) -> nullopt_t {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SlicedString>) -> nullopt_t {
         *(*this).slice_offset = (*(*this).slice_offset).wrapping_add(SlicedString::offset(s.op_arrow()) as u32);
         *(*this).string = SlicedString::parent(s.op_arrow());
         nullopt
@@ -4650,14 +4598,14 @@ impl<Visitor: Copy> String__VisitFlat_Lambda_1247<Visitor> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__VisitFlat_Lambda_1252<Visitor> {
-    pub string: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub string: *mut internal_Tagged_c3d49<String_>,
     pub _of: std::marker::PhantomData<Visitor>,
 }
 
 impl<Visitor: Copy> String__VisitFlat_Lambda_1252<Visitor> {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>) -> nullopt_t {
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ThinString>) -> nullopt_t {
+        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
             (*this).string,
             ThinString::actual(s.op_arrow()),
         );
@@ -4674,10 +4622,7 @@ pub struct String__VisitFlat_Lambda_1256<Visitor> {
 
 impl<Visitor: Copy> String__VisitFlat_Lambda_1256<Visitor> {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        s: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<ConsString, Tagged_HeapObject> {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ConsString>) -> internal_Tagged_c3d49<ConsString> {
         s
     }
 }
@@ -4890,17 +4835,13 @@ impl SeqTwoByteString {
 
 impl SlicedString {
     #[inline]
-    pub unsafe fn parent(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn parent(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).parent_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_parent(
-        this: *mut Self,
-        parent: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_parent(this: *mut Self, parent: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).parent_,
             &raw mut (*this).base.base.base.base,
             parent,
@@ -4913,7 +4854,7 @@ impl SlicedString {
 
     #[inline]
     pub unsafe fn set_offset(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).offset_,
             &raw mut (*this).base.base.base.base,
             Smi::FromInt(value),
@@ -4924,17 +4865,13 @@ impl SlicedString {
 
 impl ConsString {
     #[inline]
-    pub unsafe fn first(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn first(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).first_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_first(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_first(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).first_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -4943,17 +4880,13 @@ impl ConsString {
     }
 
     #[inline]
-    pub unsafe fn second(this: *const Self) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn second(this: *const Self) -> internal_Tagged_c3d49<String_> {
         (*this).second_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_second(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_String_::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_second(this: *mut Self, value: internal_Tagged_c3d49<String_>, mode: WriteBarrierMode) {
+        <TaggedMember<String_>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).second_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -4973,7 +4906,7 @@ impl ConsString {
     #[inline]
     pub unsafe fn unchecked_second(this: *const Self) -> Tagged_Object {
         Tagged_Object::new_TaggedImpl_1_usize(
-            TaggedMember_String_::internal_Relaxed_Load_const_4fbeb(&raw const (*this).second_).base.base,
+            <TaggedMember<String_>>::internal_Relaxed_Load_const_4fbeb(&raw const (*this).second_).base.base,
         )
     }
 
@@ -4983,17 +4916,17 @@ impl ConsString {
 
 impl ThinString {
     #[inline]
-    pub unsafe fn actual(this: *const Self) -> internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject> {
+    pub unsafe fn actual(this: *const Self) -> internal_Tagged_c3d49<InternalizedString> {
         (*this).actual_.internal_load_const_2c95f()
     }
 
     #[inline]
     pub unsafe fn set_actual(
         this: *mut Self,
-        value: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<InternalizedString>,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_InternalizedString::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+        <TaggedMember<InternalizedString>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).actual_,
             &raw mut (*this).base.base.base.base,
             value,
@@ -5093,8 +5026,8 @@ impl ExternalString {
         // cppgc-young-generation, as the string added to the remembered set might
         // become a thin string by the time of the GC.
         WriteBarrier::ForCppHeapPointer(
-            internal_Tagged_351e1::<Union_JSObject_bc8a, Tagged_HeapObject>::internal_new_T_674_418ab::<Self>(
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_351e1<Union_JSObject_bc8a>>::internal_new_T_674_418ab::<Self>(
+                <internal_Tagged_c3d49<Self>>::new_T(this),
             ),
             CppHeapPointerSlot::new_CppHeapPointerMember_ptr(&raw mut (*this).base.resource_),
             wrapper as *mut rt::c_void,
@@ -5249,17 +5182,17 @@ impl ConsStringIterator {
     pub unsafe fn OffsetForDepth(depth: i32) -> i32 { depth & Self::kDepthMask }
 
     #[inline]
-    pub unsafe fn PushLeft(this: *mut Self, string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>) {
+    pub unsafe fn PushLeft(this: *mut Self, string: internal_Tagged_c3d49<ConsString>) {
         let v_1 = (*this).depth_;
         (*this).depth_ = v_1.wrapping_add(1);
-        *(&raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>)
+        *(&raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString>)
             .offset((v_1 & Self::kDepthMask) as isize) = string;
     }
 
     #[inline]
-    pub unsafe fn PushRight(this: *mut Self, string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>) {
+    pub unsafe fn PushRight(this: *mut Self, string: internal_Tagged_c3d49<ConsString>) {
         // Inplace update.
-        *(&raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>)
+        *(&raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString>)
             .offset(((*this).depth_.wrapping_sub(1) & Self::kDepthMask) as isize) = string;
     }
 
@@ -5320,7 +5253,7 @@ impl StringCharacterStream {
     /// Isolate/LocalIsolate and pipe them through, instead of using the slow
     /// version of the SharedStringAccessGuardIfNeeded.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, string: internal_Tagged_c3d49<String_, Tagged_HeapObject>, offset: u32) {
+    pub unsafe fn ctor(this: *mut Self, string: internal_Tagged_c3d49<String_>, offset: u32) {
         ConsStringIterator::ctor(&raw mut (*this).iter_);
         (*this).is_one_byte_ = false;
         SharedStringAccessGuardIfNeeded::ctor(&raw mut (*this).access_guard_, string);
@@ -5328,11 +5261,7 @@ impl StringCharacterStream {
     }
 
     #[inline]
-    pub unsafe fn Reset(
-        this: *mut Self,
-        mut string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        mut offset: u32,
-    ) {
+    pub unsafe fn Reset(this: *mut Self, mut string: internal_Tagged_c3d49<String_>, mut offset: u32) {
         (*this).buffer8_ = std::ptr::null::<u8>();
         (*this).end_ = std::ptr::null::<u8>();
         let cons_string =
@@ -5512,7 +5441,7 @@ impl Name {
 impl SubStringRange {
     #[inline]
     pub unsafe fn new(
-        string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        string: internal_Tagged_c3d49<String_>,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
         first: i32,
         length: i32,
@@ -5553,7 +5482,7 @@ impl SubStringRange_iterator {
 
     #[inline]
     pub unsafe fn new(
-        from: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<String_>,
         offset: i32,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> Self {
@@ -5610,9 +5539,7 @@ impl String_ {
     /// the string is inserted into the string table and its map is changed to an
     /// internalized equivalent.
     #[inline]
-    pub unsafe fn IsInPlaceInternalizable_Tagged_String_(
-        string: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsInPlaceInternalizable_Tagged_String_(string: internal_Tagged_c3d49<Self>) -> bool {
         Self::IsInPlaceInternalizable(Map::instance_type(
             HeapObject::map(string.op_arrow() as *const HeapObject).op_arrow(),
         ))
@@ -5647,7 +5574,7 @@ pub struct SeqOneByteString_BodyDescriptor {
 
 impl SeqOneByteString_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         SeqOneByteString::AllocatedSize(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<SeqOneByteString>(raw_object).op_arrow(),
         )
@@ -5662,7 +5589,7 @@ pub struct SeqTwoByteString_BodyDescriptor {
 
 impl SeqTwoByteString_BodyDescriptor {
     #[inline]
-    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map, Tagged_HeapObject>, raw_object: Tagged_HeapObject) -> i32 {
+    pub unsafe fn SizeOf(map: internal_Tagged_c3d49<Map>, raw_object: Tagged_HeapObject) -> i32 {
         SeqTwoByteString::AllocatedSize(
             internal_UncheckedCast_Tagged_HeapObject_244_eea31::<SeqTwoByteString>(raw_object).op_arrow(),
         )
@@ -5787,15 +5714,15 @@ impl String_ {
 
 pub unsafe fn MigrateExternalString(
     isolate: *mut Isolate,
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-    internalized: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
+    internalized: internal_Tagged_c3d49<String_>,
 ) {
     let from_wrapper = ExternalString::resource_wrapper(
         internal_Cast_T_SourceLocation_520_d1ea1::<String_, ExternalString>(string, SourceLocation::CurrentIfDebug())
             .op_arrow(),
         isolate,
     );
-    let mut to = internal_Tagged_c3d49::<ExternalString, Tagged_HeapObject>::new();
+    let mut to = <internal_Tagged_c3d49<ExternalString>>::new();
     if !TryCast_ExternalString_String__Tagged(internalized, &raw mut to) {
         // Duped into an existing non-external string.
         return;
@@ -5811,7 +5738,7 @@ pub unsafe fn MigrateExternalString(
 impl ExternalString {
     pub unsafe fn InitPointerTableFieldsDuringExternalization(
         this: *mut Self,
-        new_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        new_map: internal_Tagged_c3d49<Map>,
         isolate: *mut Isolate,
     ) {
         CppHeapPointerMember::SetupLazilyInitialized(&raw mut (*this).base.resource_);
@@ -5832,7 +5759,7 @@ impl String_ {
     pub unsafe fn MakeThin_Isolate(
         this: *mut Self,
         isolate: *mut Isolate,
-        internalized: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        internalized: internal_Tagged_c3d49<InternalizedString>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         SynchronizationPointSupport::BlockIfRequested(
@@ -5853,15 +5780,13 @@ impl String_ {
         // freshly built cons or sliced string that gets internalized has often never
         // been promoted.
         if may_contain_recorded_slots
-            && HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base,
-            )
+            && HeapLayout::InYoungGeneration_Tagged_HeapObject(<internal_Tagged_c3d49<Self>>::new_T(this).base)
         {
             may_contain_recorded_slots = false;
         }
         let old_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, initial_map);
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
-        let target_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let target_map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             if Self::IsOneByteRepresentation(internalized.op_arrow() as *const Self) {
                 roots.thin_one_byte_string_map()
             } else {
@@ -5877,7 +5802,7 @@ impl String_ {
             // main-thread.
             Heap::NotifyObjectLayoutChange(
                 Isolate::heap(Isolate::AsIsolate(isolate)),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base,
+                <internal_Tagged_c3d49<Self>>::new_T(this).base,
                 &raw const no_gc,
                 StrongAlias::<InvalidateRecordedSlotsTag, bool>::base_new_T_68e01(true),
                 StrongAlias::<InvalidateExternalPointerSlotsTag, bool>::base_new_T_68e01(true),
@@ -5885,19 +5810,14 @@ impl String_ {
             );
             MigrateExternalString(
                 Isolate::AsIsolate(isolate),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    internalized,
-                ),
+                <internal_Tagged_c3d49<Self>>::new_T(this),
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<InternalizedString>(internalized),
             );
         }
         // Update actual first and then do release store on the map word. This ensures
         // that the concurrent marker will read the pointer when visiting a
         // ThinString.
-        let thin = internal_UncheckedCast_T_244_a746d::<Self, ThinString>(internal_Tagged_c3d49::<
-            Self,
-            Tagged_HeapObject,
-        >::new_T(this));
+        let thin = internal_UncheckedCast_T_244_a746d::<Self, ThinString>(<internal_Tagged_c3d49<Self>>::new_T(this));
         ThinString::set_actual(thin.op_arrow(), internalized, UPDATE_WRITE_BARRIER);
         let size_delta = old_size.wrapping_sub(size_of::<ThinString>() as i32);
         if size_delta != 0 {
@@ -5939,7 +5859,7 @@ impl String_ {
     pub unsafe fn MakeThin_LocalIsolate(
         this: *mut Self,
         isolate: *mut LocalIsolate,
-        internalized: internal_Tagged_c3d49<InternalizedString, Tagged_HeapObject>,
+        internalized: internal_Tagged_c3d49<InternalizedString>,
     ) {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
         SynchronizationPointSupport::BlockIfRequested(
@@ -5960,15 +5880,13 @@ impl String_ {
         // freshly built cons or sliced string that gets internalized has often never
         // been promoted.
         if may_contain_recorded_slots
-            && HeapLayout::InYoungGeneration_Tagged_HeapObject(
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base,
-            )
+            && HeapLayout::InYoungGeneration_Tagged_HeapObject(<internal_Tagged_c3d49<Self>>::new_T(this).base)
         {
             may_contain_recorded_slots = false;
         }
         let old_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, initial_map);
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
-        let target_map = internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+        let target_map = <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
             if Self::IsOneByteRepresentation(internalized.op_arrow() as *const Self) {
                 roots.thin_one_byte_string_map()
             } else {
@@ -5984,7 +5902,7 @@ impl String_ {
             // main-thread.
             Heap::NotifyObjectLayoutChange(
                 Isolate::heap(LocalIsolate::AsIsolate(isolate)),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base,
+                <internal_Tagged_c3d49<Self>>::new_T(this).base,
                 &raw const no_gc,
                 StrongAlias::<InvalidateRecordedSlotsTag, bool>::base_new_T_68e01(true),
                 StrongAlias::<InvalidateExternalPointerSlotsTag, bool>::base_new_T_68e01(true),
@@ -5992,19 +5910,14 @@ impl String_ {
             );
             MigrateExternalString(
                 LocalIsolate::AsIsolate(isolate),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-                    internalized,
-                ),
+                <internal_Tagged_c3d49<Self>>::new_T(this),
+                <internal_Tagged_c3d49<Self>>::internal_new_T_768_2b277::<InternalizedString>(internalized),
             );
         }
         // Update actual first and then do release store on the map word. This ensures
         // that the concurrent marker will read the pointer when visiting a
         // ThinString.
-        let thin = internal_UncheckedCast_T_244_a746d::<Self, ThinString>(internal_Tagged_c3d49::<
-            Self,
-            Tagged_HeapObject,
-        >::new_T(this));
+        let thin = internal_UncheckedCast_T_244_a746d::<Self, ThinString>(<internal_Tagged_c3d49<Self>>::new_T(this));
         ThinString::set_actual(thin.op_arrow(), internalized, UPDATE_WRITE_BARRIER);
         let size_delta = old_size.wrapping_sub(size_of::<ThinString>() as i32);
         if size_delta != 0 {
@@ -6046,31 +5959,29 @@ impl String_ {
 
 pub unsafe fn ComputeExternalStringMap_0(
     isolate: *mut Isolate,
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     size: i32,
-) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Map> {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let shape = StringShape::new_Tagged_String_(string);
     let is_internalized = shape.IsInternalized();
     let is_shared = shape.IsShared();
     if size < size_of::<ExternalString>() as i32 {
         if is_internalized {
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 roots.uncached_external_internalized_two_byte_string_map(),
             )
         } else {
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(if is_shared {
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(if is_shared {
                 roots.shared_uncached_external_two_byte_string_map()
             } else {
                 roots.uncached_external_two_byte_string_map()
             })
         }
     } else if is_internalized {
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-            roots.external_internalized_two_byte_string_map(),
-        )
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.external_internalized_two_byte_string_map())
     } else {
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(if is_shared {
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(if is_shared {
             roots.shared_external_two_byte_string_map()
         } else {
             roots.external_two_byte_string_map()
@@ -6080,31 +5991,29 @@ pub unsafe fn ComputeExternalStringMap_0(
 
 pub unsafe fn ComputeExternalStringMap_1(
     isolate: *mut Isolate,
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     size: i32,
-) -> internal_Tagged_c3d49<Map, Tagged_HeapObject> {
+) -> internal_Tagged_c3d49<Map> {
     let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
     let shape = StringShape::new_Tagged_String_(string);
     let is_internalized = shape.IsInternalized();
     let is_shared = shape.IsShared();
     if size < size_of::<ExternalString>() as i32 {
         if is_internalized {
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(
                 roots.uncached_external_internalized_one_byte_string_map(),
             )
         } else {
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(if is_shared {
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(if is_shared {
                 roots.shared_uncached_external_one_byte_string_map()
             } else {
                 roots.uncached_external_one_byte_string_map()
             })
         }
     } else if is_internalized {
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-            roots.external_internalized_one_byte_string_map(),
-        )
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(roots.external_internalized_one_byte_string_map())
     } else {
-        internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(if is_shared {
+        <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(if is_shared {
             roots.shared_external_one_byte_string_map()
         } else {
             roots.external_one_byte_string_map()
@@ -6126,8 +6035,7 @@ impl String_ {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map =
-            ComputeExternalStringMap_1(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), size);
+        let new_map = ComputeExternalStringMap_1(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, new_map);
         // Shared strings are never indirect.
@@ -6152,10 +6060,7 @@ impl String_ {
         ExternalStringResourceWrapper::SetResource(wrapper, resource as *mut String__ExternalStringResourceBase);
         let self_ = Cast_569::<Self, ExternalOneByteString>(this, SourceLocation::CurrentIfDebug());
         ExternalString::SetResourceWrapper(self_.op_arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::RegisterExternalString(
-            Isolate::heap(isolate),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-        );
+        Heap::RegisterExternalString(Isolate::heap(isolate), <internal_Tagged_c3d49<Self>>::new_T(this));
     }
 
     pub unsafe fn MakeExternalDuringGC_ExternalStringResource(
@@ -6170,8 +6075,7 @@ impl String_ {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map =
-            ComputeExternalStringMap_0(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), size);
+        let new_map = ComputeExternalStringMap_0(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, new_map);
         // Shared strings are never indirect.
@@ -6196,10 +6100,7 @@ impl String_ {
         ExternalStringResourceWrapper::SetResource(wrapper, resource as *mut String__ExternalStringResourceBase);
         let self_ = Cast_569::<Self, ExternalTwoByteString>(this, SourceLocation::CurrentIfDebug());
         ExternalString::SetResourceWrapper(self_.op_arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::RegisterExternalString(
-            Isolate::heap(isolate),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-        );
+        Heap::RegisterExternalString(Isolate::heap(isolate), <internal_Tagged_c3d49<Self>>::new_T(this));
     }
 
     pub unsafe fn MakeExternal(
@@ -6269,8 +6170,7 @@ impl String_ {
             );
         }
         let is_internalized = Is_InternalizedString(&raw const (*this).base.base.base);
-        let has_pointers =
-            StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)).IsIndirect();
+        let has_pointers = StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)).IsIndirect();
         rt::local!(mutex_guard, MutexGuardIf);
         MutexGuardIf::ctor(mutex_guard, Isolate::internalized_string_access(isolate), is_internalized);
         let _mutex_guard = rt::guard(mutex_guard);
@@ -6280,8 +6180,7 @@ impl String_ {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map =
-            ComputeExternalStringMap_0(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), size);
+        let new_map = ComputeExternalStringMap_0(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), size);
         // Byte size of the external String object.
         let new_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, new_map);
         if has_pointers {
@@ -6327,10 +6226,7 @@ impl String_ {
         let self_ = Cast_569::<Self, ExternalTwoByteString>(this, SourceLocation::CurrentIfDebug());
         ExternalStringResourceWrapper::SetResource(wrapper, resource as *mut String__ExternalStringResourceBase);
         ExternalString::SetResourceWrapper(self_.op_arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::RegisterExternalString(
-            Isolate::heap(isolate),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-        );
+        Heap::RegisterExternalString(Isolate::heap(isolate), <internal_Tagged_c3d49<Self>>::new_T(this));
         // Force regeneration of the hash value.
         if is_internalized {
             Name::EnsureHash(self_.op_arrow() as *mut Name);
@@ -6372,8 +6268,7 @@ impl String_ {
             );
         }
         let is_internalized = Is_InternalizedString(&raw const (*this).base.base.base);
-        let has_pointers =
-            StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this)).IsIndirect();
+        let has_pointers = StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this)).IsIndirect();
         rt::local!(mutex_guard, MutexGuardIf);
         MutexGuardIf::ctor(mutex_guard, Isolate::internalized_string_access(isolate), is_internalized);
         let _mutex_guard = rt::guard(mutex_guard);
@@ -6383,8 +6278,7 @@ impl String_ {
         // resort to an uncached external string instead, omitting the field caching
         // the address of the backing store.  When we encounter uncached external
         // strings in generated code, we need to bailout to runtime.
-        let new_map =
-            ComputeExternalStringMap_1(isolate, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), size);
+        let new_map = ComputeExternalStringMap_1(isolate, <internal_Tagged_c3d49<Self>>::new_T(this), size);
         if !HeapLayout::InAnyLargeSpace(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base)) {
             // Byte size of the external String object.
             let new_size = HeapObject::SizeFromMap(&raw const (*this).base.base.base, new_map);
@@ -6430,10 +6324,7 @@ impl String_ {
         let self_ = Cast_569::<Self, ExternalOneByteString>(this, SourceLocation::CurrentIfDebug());
         ExternalStringResourceWrapper::SetResource(wrapper, resource as *mut String__ExternalStringResourceBase);
         ExternalString::SetResourceWrapper(self_.op_arrow() as *mut ExternalString, isolate, wrapper);
-        Heap::RegisterExternalString(
-            Isolate::heap(isolate),
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-        );
+        Heap::RegisterExternalString(Isolate::heap(isolate), <internal_Tagged_c3d49<Self>>::new_T(this));
         // Force regeneration of the hash value.
         if is_internalized {
             Name::EnsureHash(self_.op_arrow() as *mut Name);
@@ -6456,21 +6347,18 @@ impl String_ {
         if HeapLayout::InReadOnlySpace(Tagged_HeapObject::new_HeapObject_ptr(&raw const (*this).base.base.base)) {
             return false;
         }
-        let shape = StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+        let shape = StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this));
         // Already an external string.
         if shape.IsExternal() {
             return false;
         }
         // Only strings in old space can be externalized.
-        if HeapLayout::InYoungGeneration_Tagged_HeapObject(
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this).base,
-        ) {
+        if HeapLayout::InYoungGeneration_Tagged_HeapObject(<internal_Tagged_c3d49<Self>>::new_T(this).base) {
             return false;
         }
-        let page = MemoryChunk::MetadataNoIsolateCheck(MemoryChunk::FromHeapObject::<Self>(internal_Tagged_c3d49::<
+        let page = MemoryChunk::MetadataNoIsolateCheck(MemoryChunk::FromHeapObject::<Self>(<internal_Tagged_c3d49<
             Self,
-            Tagged_HeapObject,
-        >::new_T(this)));
+        >>::new_T(this)));
         if BasePage::is_writable_shared(page) {
             return false;
         }
@@ -6482,6 +6370,9 @@ impl String_ {
             return false;
         }
         // Encoding changes are not supported.
+        const { assert!(kStringEncodingMask == 1 << 3) };
+        const { assert!(crate::include::v8_primitive::String_::ONE_BYTE_ENCODING as i32 == 1 << 3) };
+        const { assert!(crate::include::v8_primitive::String_::TWO_BYTE_ENCODING as i32 == 0) };
         (shape.IsOneByte() as u32) << 3 == encoding
     }
 
@@ -6493,7 +6384,7 @@ impl String_ {
     ///   prefix and suffix depending on the string kind, may add other information
     ///   such as the string heap object address, may truncate long strings, etc.
     pub unsafe fn PrefixForDebugPrint(this: *const Self) -> *const i8 {
-        let shape = StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+        let shape = StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this));
         if Self::IsTwoByteRepresentation(this) {
             if shape.IsInternalized() {
                 c"u#".as_ptr()
@@ -6520,7 +6411,7 @@ impl String_ {
     }
 
     pub unsafe fn SuffixForDebugPrint(this: *const Self) -> *const i8 {
-        let shape = StringShape::new_Tagged_String_(internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this));
+        let shape = StringShape::new_Tagged_String_(<internal_Tagged_c3d49<Self>>::new_T(this));
         if shape.IsInternalized() {
             return rt::EMPTY.as_ptr();
         }
@@ -6571,11 +6462,7 @@ impl String_ {
             end = Self::length(this) as i32;
         }
         rt::local!(stream, StringCharacterStream);
-        StringCharacterStream::ctor(
-            stream,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            start as u32,
-        );
+        StringCharacterStream::ctor(stream, <internal_Tagged_c3d49<Self>>::new_T(this), start as u32);
         let _stream = rt::guard(stream);
         let mut i = start;
         while i < end && StringCharacterStream::HasMore(stream) {
@@ -6594,11 +6481,7 @@ impl String_ {
             end = Self::length(this) as i32;
         }
         rt::local!(stream, StringCharacterStream);
-        StringCharacterStream::ctor(
-            stream,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            start as u32,
-        );
+        StringCharacterStream::ctor(stream, <internal_Tagged_c3d49<Self>>::new_T(this), start as u32);
         let _stream = rt::guard(stream);
         let mut i = start;
         while i < end && StringCharacterStream::HasMore(stream) {
@@ -6658,7 +6541,7 @@ impl String_ {
     /// if val < 0 or val > INT_MAX, returns -1
     /// if 0 <= val <= INT_MAX, returns val
     pub unsafe fn ToArrayIndex(addr: usize) -> i32 {
-        let key = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_new_usize_70aa1(addr);
+        let key = <internal_Tagged_c3d49<Self>>::internal_new_usize_70aa1(addr);
         let mut index: u32 = 0;
         if !Self::AsArrayIndex(key.op_arrow(), &raw mut index) {
             return -1;
@@ -6695,7 +6578,7 @@ impl String_ {
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) {
-        let mut string = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let mut string = <internal_Tagged_c3d49<Self>>::new_T(this);
         let mut shape = StringShape::new_Tagged_String_(string);
         let mut offset: u32 = 0;
         // Extract cons- and sliced strings.
@@ -6721,7 +6604,7 @@ impl String_ {
         if shape.IsThin() {
             let thin =
                 internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(string, SourceLocation::CurrentIfDebug());
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut string,
                 ThinString::actual(thin.op_arrow()),
             );
@@ -6752,7 +6635,7 @@ impl String_ {
         let _cmp = CmpLEImpl_u32_u32(length, Self::kMaxLength);
         rt::check!(_cmp, V8_Fatal, c"length <= String::kMaxLength");
         rt::local!(stream, StringCharacterStream);
-        StringCharacterStream::ctor(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), offset);
+        StringCharacterStream::ctor(stream, <internal_Tagged_c3d49<Self>>::new_T(this), offset);
         let _stream = rt::guard(stream);
         // First, compute the required size of the output buffer.
         let utf8_bytes = StringCharacterStream::CountUtf8Bytes(stream, length);
@@ -6763,7 +6646,7 @@ impl String_ {
         let capacity = utf8_bytes.wrapping_add(1);
         let result = NewArray::<i8>(capacity);
         // Third, encode the string into the output buffer.
-        StringCharacterStream::Reset(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), offset);
+        StringCharacterStream::Reset(stream, <internal_Tagged_c3d49<Self>>::new_T(this), offset);
         let pos = StringCharacterStream::WriteUtf8Bytes(stream, length, result, utf8_bytes);
         // Add an explicit null terminator
         *result.add(pos) = 0;
@@ -6774,29 +6657,24 @@ impl String_ {
         Self::ToCString_u32(this, 0, Self::length(this), length_return)
     }
 
-    pub unsafe fn ToStdString(ret: *mut string, this: *mut Self) {
+    pub unsafe fn ToStdString(ret: *mut basic_string<i8>, this: *mut Self) {
         let length = Self::length(this);
         let _cmp = CmpLEImpl_u32_u32(length, Self::kMaxLength);
         rt::check!(_cmp, V8_Fatal, c"length <= String::kMaxLength");
         rt::local!(stream, StringCharacterStream);
-        StringCharacterStream::ctor(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), 0);
+        StringCharacterStream::ctor(stream, <internal_Tagged_c3d49<Self>>::new_T(this), 0);
         let _stream = rt::guard(stream);
         let utf8_bytes = StringCharacterStream::CountUtf8Bytes(stream, length);
-        string::ctor(ret);
+        <basic_string<i8>>::ctor(ret);
         let _result = rt::guard(ret);
-        string::__Cr_resize_usize_e5ae4(ret, utf8_bytes);
-        StringCharacterStream::Reset(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), 0);
-        StringCharacterStream::WriteUtf8Bytes(stream, length, string::__Cr_data_2ff9e(ret), utf8_bytes);
+        <basic_string<i8>>::__Cr_resize_usize_e5ae4(ret, utf8_bytes);
+        StringCharacterStream::Reset(stream, <internal_Tagged_c3d49<Self>>::new_T(this), 0);
+        StringCharacterStream::WriteUtf8Bytes(stream, length, <basic_string<i8>>::__Cr_data_2ff9e(ret), utf8_bytes);
         core::mem::forget(_result);
     }
 
     /// Helper function for flattening strings.
-    pub unsafe fn WriteToFlat_u8(
-        source: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        sink: *mut u8,
-        start: u32,
-        length: u32,
-    ) {
+    pub unsafe fn WriteToFlat_u8(source: internal_Tagged_c3d49<Self>, sink: *mut u8, start: u32, length: u32) {
         {
             rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
             SharedStringAccessGuardIfNeeded::NotNeeded(t_1.p());
@@ -6804,12 +6682,7 @@ impl String_ {
         }
     }
 
-    pub unsafe fn WriteToFlat_u16(
-        source: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-        sink: *mut u16,
-        start: u32,
-        length: u32,
-    ) {
+    pub unsafe fn WriteToFlat_u16(source: internal_Tagged_c3d49<Self>, sink: *mut u16, start: u32, length: u32) {
         {
             rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
             SharedStringAccessGuardIfNeeded::NotNeeded(t_1.p());
@@ -6818,7 +6691,7 @@ impl String_ {
     }
 
     pub unsafe fn WriteToFlat_u8_SharedStringAccessGuardIfNeeded_ref(
-        mut source: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<Self>,
         mut sink: *mut u8,
         mut start: u32,
         mut length: u32,
@@ -6882,7 +6755,7 @@ impl String_ {
     }
 
     pub unsafe fn WriteToFlat_u16_SharedStringAccessGuardIfNeeded_ref(
-        mut source: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<Self>,
         mut sink: *mut u16,
         mut start: u32,
         mut length: u32,
@@ -6963,7 +6836,7 @@ impl String__WriteToFlat_Lambda_821<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_0e9f1(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -6991,7 +6864,7 @@ impl String__WriteToFlat_Lambda_821<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqOneByteString_const_1a858(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7029,7 +6902,7 @@ impl String__WriteToFlat_Lambda_828<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_5be19(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7057,7 +6930,7 @@ impl String__WriteToFlat_Lambda_828<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_SeqTwoByteString_const_6ba72(
         this: *const Self,
-        str_: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7093,7 +6966,7 @@ impl String__WriteToFlat_Lambda_835<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_a5b3d(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7116,7 +6989,7 @@ impl String__WriteToFlat_Lambda_835<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalOneByteString_const_6fcb0(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7147,7 +7020,7 @@ impl String__WriteToFlat_Lambda_841<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_57c58(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7170,7 +7043,7 @@ impl String__WriteToFlat_Lambda_841<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ExternalTwoByteString_const_a7952(
         this: *const Self,
-        str_: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        str_: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7196,7 +7069,7 @@ pub struct String__WriteToFlat_Lambda_847<SinkCharT> {
     pub length: *mut u32,
     pub sink: *mut *mut SinkCharT,
     pub access_guard: *const SharedStringAccessGuardIfNeeded,
-    pub source: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub source: *mut internal_Tagged_c3d49<String_>,
     pub no_gc: *mut internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 }
 
@@ -7204,7 +7077,7 @@ impl String__WriteToFlat_Lambda_847<u8> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ConsString_const_9782a(
         this: *const Self,
-        cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        cons_string: internal_Tagged_c3d49<ConsString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7292,7 +7165,7 @@ impl String__WriteToFlat_Lambda_847<u16> {
     #[inline]
     pub unsafe fn internal_call_Tagged_ConsString_const_1227c(
         this: *const Self,
-        cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        cons_string: internal_Tagged_c3d49<ConsString>,
     ) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
@@ -7378,14 +7251,14 @@ impl String__WriteToFlat_Lambda_847<u16> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__WriteToFlat_Lambda_910<SinkCharT> {
-    pub source: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub source: *mut internal_Tagged_c3d49<String_>,
     pub start: *mut u32,
     pub _of: std::marker::PhantomData<SinkCharT>,
 }
 
 impl<SinkCharT: Copy> String__WriteToFlat_Lambda_910<SinkCharT> {
     #[inline]
-    pub unsafe fn call(this: *const Self, slice: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>) -> bool {
+    pub unsafe fn call(this: *const Self, slice: internal_Tagged_c3d49<SlicedString>) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             basic_string_view::<i8, char_traits_i8> {
@@ -7404,13 +7277,13 @@ impl<SinkCharT: Copy> String__WriteToFlat_Lambda_910<SinkCharT> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct String__WriteToFlat_Lambda_917<SinkCharT> {
-    pub source: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub source: *mut internal_Tagged_c3d49<String_>,
     pub _of: std::marker::PhantomData<SinkCharT>,
 }
 
 impl<SinkCharT: Copy> String__WriteToFlat_Lambda_917<SinkCharT> {
     #[inline]
-    pub unsafe fn call(this: *const Self, thin_string: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>) -> bool {
+    pub unsafe fn call(this: *const Self, thin_string: internal_Tagged_c3d49<ThinString>) -> bool {
         SynchronizationPointSupport::BlockIfRequested(
             SynchronizationPointSupport::Get(),
             basic_string_view::<i8, char_traits_i8> {
@@ -7419,7 +7292,7 @@ impl<SinkCharT: Copy> String__WriteToFlat_Lambda_917<SinkCharT> {
                 _of: std::marker::PhantomData,
             },
         );
-        internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+        <internal_Tagged_c3d49<String_>>::internal_op_assign_T_758_80109::<InternalizedString>(
             (*this).source,
             ThinString::actual(thin_string.op_arrow()),
         );
@@ -7428,7 +7301,7 @@ impl<SinkCharT: Copy> String__WriteToFlat_Lambda_917<SinkCharT> {
 }
 
 pub unsafe fn WriteNonConsToFlat2_u8(
-    mut src: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    mut src: internal_Tagged_c3d49<String_>,
     shape: StringShape,
     mut dst: *mut u8,
     mut src_index: u32,
@@ -7486,7 +7359,7 @@ pub unsafe fn WriteNonConsToFlat2_u8(
 }
 
 pub unsafe fn WriteNonConsToFlat2_u16(
-    mut src: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    mut src: internal_Tagged_c3d49<String_>,
     shape: StringShape,
     mut dst: *mut u16,
     mut src_index: u32,
@@ -7557,7 +7430,7 @@ impl WriteNonConsToFlat2_Lambda_940<u8> {
     #[inline]
     pub unsafe fn local_call_Tagged_SeqOneByteString_const_81b09(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> *mut u8 {
         CopyChars_u8_u8(
             *(*this).dst,
@@ -7577,7 +7450,7 @@ impl WriteNonConsToFlat2_Lambda_940<u16> {
     #[inline]
     pub unsafe fn local_call_Tagged_SeqOneByteString_const_6a50c(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqOneByteString>,
     ) -> *mut u16 {
         internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
             *(*this).dst,
@@ -7607,7 +7480,7 @@ impl WriteNonConsToFlat2_Lambda_944<u8> {
     #[inline]
     pub unsafe fn local_call_Tagged_SeqTwoByteString_const_88b6a(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> *mut u8 {
         CopyChars_u16_u8(
             *(*this).dst,
@@ -7627,7 +7500,7 @@ impl WriteNonConsToFlat2_Lambda_944<u16> {
     #[inline]
     pub unsafe fn local_call_Tagged_SeqTwoByteString_const_276e7(
         this: *const Self,
-        s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SeqTwoByteString>,
     ) -> *mut u16 {
         CopyChars_u16_u16(
             *(*this).dst,
@@ -7655,7 +7528,7 @@ impl WriteNonConsToFlat2_Lambda_948<u8> {
     #[inline]
     pub unsafe fn local_call_Tagged_ExternalOneByteString_const_7b7a9(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> *mut u8 {
         CopyChars_u8_u8(
             *(*this).dst,
@@ -7670,7 +7543,7 @@ impl WriteNonConsToFlat2_Lambda_948<u16> {
     #[inline]
     pub unsafe fn local_call_Tagged_ExternalOneByteString_const_a52f8(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalOneByteString>,
     ) -> *mut u16 {
         internal_CopyChars_u8_u16_u16_ptr_u8_ptr_usize_92_07df9(
             *(*this).dst,
@@ -7693,7 +7566,7 @@ impl WriteNonConsToFlat2_Lambda_952<u8> {
     #[inline]
     pub unsafe fn local_call_Tagged_ExternalTwoByteString_const_89a0e(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> *mut u8 {
         CopyChars_u16_u8(
             *(*this).dst,
@@ -7708,7 +7581,7 @@ impl WriteNonConsToFlat2_Lambda_952<u16> {
     #[inline]
     pub unsafe fn local_call_Tagged_ExternalTwoByteString_const_d11e7(
         this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ExternalTwoByteString>,
     ) -> *mut u16 {
         CopyChars_u16_u16(
             *(*this).dst,
@@ -7733,7 +7606,7 @@ impl WriteNonConsToFlat2_Lambda_956<u8> {
     #[inline]
     pub unsafe fn local_call_Tagged_SlicedString_const_1b882(
         this: *const Self,
-        s: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SlicedString>,
     ) -> *mut u8 {
         let parent = SlicedString::parent(s.op_arrow());
         WriteNonConsToFlat2_u8(
@@ -7752,7 +7625,7 @@ impl WriteNonConsToFlat2_Lambda_956<u16> {
     #[inline]
     pub unsafe fn local_call_Tagged_SlicedString_const_f9296(
         this: *const Self,
-        s: internal_Tagged_c3d49<SlicedString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<SlicedString>,
     ) -> *mut u16 {
         let parent = SlicedString::parent(s.op_arrow());
         WriteNonConsToFlat2_u16(
@@ -7770,7 +7643,7 @@ impl WriteNonConsToFlat2_Lambda_956<u16> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WriteNonConsToFlat2_Lambda_962<SinkCharT> {
-    pub src: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub src: *mut internal_Tagged_c3d49<String_>,
     pub dst: *mut *mut SinkCharT,
     pub src_index: *mut u32,
     pub length: *mut u32,
@@ -7782,17 +7655,16 @@ impl WriteNonConsToFlat2_Lambda_962<u8> {
     #[inline]
     pub unsafe fn local_call_Tagged_ThinString_const_5f814(
         this: *const Self,
-        s: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ThinString>,
     ) -> *mut u8 {
-        let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-            ThinString::actual(
+        let actual =
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
                 internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
                     *(*this).src,
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
-            ),
-        );
+            ));
         WriteNonConsToFlat2_u8(
             actual,
             StringShape::new_Tagged_String_(actual),
@@ -7809,17 +7681,16 @@ impl WriteNonConsToFlat2_Lambda_962<u16> {
     #[inline]
     pub unsafe fn local_call_Tagged_ThinString_const_6cd5b(
         this: *const Self,
-        s: internal_Tagged_c3d49<ThinString, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<ThinString>,
     ) -> *mut u16 {
-        let actual = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::internal_new_T_768_2b277::<InternalizedString>(
-            ThinString::actual(
+        let actual =
+            <internal_Tagged_c3d49<String_>>::internal_new_T_768_2b277::<InternalizedString>(ThinString::actual(
                 internal_Cast_T_SourceLocation_520_d1ea1::<String_, ThinString>(
                     *(*this).src,
                     SourceLocation::CurrentIfDebug(),
                 )
                 .op_arrow(),
-            ),
-        );
+            ));
         WriteNonConsToFlat2_u16(
             actual,
             StringShape::new_Tagged_String_(actual),
@@ -7841,16 +7712,16 @@ pub struct WriteNonConsToFlat2_Lambda_967<SinkCharT> {
 
 impl<SinkCharT: Copy> WriteNonConsToFlat2_Lambda_967<SinkCharT> {
     #[inline]
-    pub unsafe fn call(this: *const Self, p1: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>) -> *mut SinkCharT {
+    pub unsafe fn call(this: *const Self, p1: internal_Tagged_c3d49<ConsString>) -> *mut SinkCharT {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
 
 #[inline(always)]
 pub unsafe fn wtf_push(
-    top: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    top: *mut internal_Tagged_c3d49<String_>,
     stack: *mut SmallVector_Tagged_String__32,
-    value: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    value: internal_Tagged_c3d49<String_>,
 ) {
     if !(*top).base.is_null() {
         SmallVector_Tagged_String__32::push_back(stack, *top);
@@ -7860,13 +7731,13 @@ pub unsafe fn wtf_push(
 
 #[inline(always)]
 pub unsafe fn wtf_try_pop(
-    top: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    top: *mut internal_Tagged_c3d49<String_>,
     stack: *mut SmallVector_Tagged_String__32,
-    value: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    value: *mut internal_Tagged_c3d49<String_>,
 ) -> bool {
     if !(*top).base.is_null() {
         *value = *top;
-        *top = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+        *top = <internal_Tagged_c3d49<String_>>::new();
         return true;
     }
     if !SmallVector_Tagged_String__32::empty(stack) {
@@ -7919,17 +7790,13 @@ impl<SinkCharT: Copy> WriteToFlat_RepeatOptimizer<SinkCharT> {
     }
 
     #[inline(always)]
-    pub unsafe fn RecordFirstOccurrence(
-        this: *mut Self,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        position: *const SinkCharT,
-    ) where
+    pub unsafe fn RecordFirstOccurrence(this: *mut Self, s: internal_Tagged_c3d49<String_>, position: *const SinkCharT)
+    where
         __Cr_unique_ptr_b539b<
             __hash_node<__hash_value_type<usize, *const SinkCharT>, pair<usize, *const SinkCharT>>,
             __hash_node_destructor<
                 allocator<__hash_node<__hash_value_type<usize, *const SinkCharT>, pair<usize, *const SinkCharT>>>,
             >,
-            __hash_node<__hash_value_type<usize, *const SinkCharT>, pair<usize, *const SinkCharT>>,
         >: rt::Destroy,
     {
         (*this).enabled_ = true;
@@ -7945,11 +7812,7 @@ impl<SinkCharT: Copy> WriteToFlat_RepeatOptimizer<SinkCharT> {
 
 impl WriteToFlat_RepeatOptimizer<u8> {
     #[inline(always)]
-    pub unsafe fn TryApply(
-        this: *mut Self,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
-        current_position: *mut *mut u8,
-    ) -> bool {
+    pub unsafe fn TryApply(this: *mut Self, s: internal_Tagged_c3d49<String_>, current_position: *mut *mut u8) -> bool {
         if (*this).enabled_ {
             let it = unordered_map_usize_const_u8_ptr::__Cr_find_usize_ref_ddded(
                 &raw mut (*this).first_occurrence_,
@@ -7977,7 +7840,7 @@ impl WriteToFlat_RepeatOptimizer<u16> {
     #[inline(always)]
     pub unsafe fn TryApply_u16_ptr_ptr(
         this: *mut Self,
-        s: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+        s: internal_Tagged_c3d49<String_>,
         current_position: *mut *mut u16,
     ) -> bool {
         if (*this).enabled_ {
@@ -8006,13 +7869,13 @@ impl WriteToFlat_RepeatOptimizer<u16> {
 #[inline(always)]
 pub unsafe fn WriteToFlat2Impl_1_u8(
     rdst: *mut *mut u8,
-    top: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    top: *mut internal_Tagged_c3d49<String_>,
     stack: *mut SmallVector_Tagged_String__32,
     ropt: *mut WriteToFlat_RepeatOptimizer<u8>,
     aguard: *const SharedStringAccessGuardIfNeeded,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
-    let mut s = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+    let mut s = <internal_Tagged_c3d49<String_>>::new();
     while wtf_try_pop(top, stack, &raw mut s) {
         let mut shape = StringShape::new_Tagged_String_(s);
         if WriteToFlat_RepeatOptimizer::<u8>::TryApply(ropt, s, rdst) {
@@ -8045,13 +7908,13 @@ pub unsafe fn WriteToFlat2Impl_1_u8(
 #[inline(always)]
 pub unsafe fn WriteToFlat2Impl_1_u16(
     rdst: *mut *mut u16,
-    top: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    top: *mut internal_Tagged_c3d49<String_>,
     stack: *mut SmallVector_Tagged_String__32,
     ropt: *mut WriteToFlat_RepeatOptimizer<u16>,
     aguard: *const SharedStringAccessGuardIfNeeded,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
-    let mut s = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+    let mut s = <internal_Tagged_c3d49<String_>>::new();
     while wtf_try_pop(top, stack, &raw mut s) {
         let mut shape = StringShape::new_Tagged_String_(s);
         if WriteToFlat_RepeatOptimizer::<u16>::TryApply_u16_ptr_ptr(ropt, s, rdst) {
@@ -8084,13 +7947,13 @@ pub unsafe fn WriteToFlat2Impl_1_u16(
 #[inline(always)]
 pub unsafe fn WriteToFlat2Impl_0_u8(
     rdst: *mut *mut u8,
-    top: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    top: *mut internal_Tagged_c3d49<String_>,
     stack: *mut SmallVector_Tagged_String__32,
     ropt: *mut WriteToFlat_RepeatOptimizer<u8>,
     aguard: *const SharedStringAccessGuardIfNeeded,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
-    let mut s = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+    let mut s = <internal_Tagged_c3d49<String_>>::new();
     while wtf_try_pop(top, stack, &raw mut s) {
         let mut shape = StringShape::new_Tagged_String_(s);
         // Descend into the rightmost leaf and push left branches onto the stack.
@@ -8132,13 +7995,13 @@ pub unsafe fn WriteToFlat2Impl_0_u8(
 #[inline(always)]
 pub unsafe fn WriteToFlat2Impl_0_u16(
     rdst: *mut *mut u16,
-    top: *mut internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    top: *mut internal_Tagged_c3d49<String_>,
     stack: *mut SmallVector_Tagged_String__32,
     ropt: *mut WriteToFlat_RepeatOptimizer<u16>,
     aguard: *const SharedStringAccessGuardIfNeeded,
     no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
-    let mut s = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+    let mut s = <internal_Tagged_c3d49<String_>>::new();
     while wtf_try_pop(top, stack, &raw mut s) {
         let mut shape = StringShape::new_Tagged_String_(s);
         // Descend into the rightmost leaf and push left branches onto the stack.
@@ -8191,7 +8054,7 @@ impl String_ {
     /// starting at index 0.
     pub unsafe fn WriteToFlat2_u8(
         dst: *mut u8,
-        src: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<ConsString>,
         src_index: u32,
         length: u32,
         aguard: *const SharedStringAccessGuardIfNeeded,
@@ -8220,13 +8083,12 @@ impl String_ {
         rt::local!(stack, SmallVector_Tagged_String__32);
         SmallVector_Tagged_String__32::base_ctor_T_T_d881b::<{ base_kInlineSize_ac348 }>(
             stack,
-            initializer_list::<internal_Tagged_c3d49<Self, Tagged_HeapObject>> {
-                __begin_: &[ConsString::first(src.op_arrow())]
-                    as *const [internal_Tagged_c3d49<Self, Tagged_HeapObject>; 1]
-                    as *const internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+            initializer_list::<internal_Tagged_c3d49<Self>> {
+                __begin_: &[ConsString::first(src.op_arrow())] as *const [internal_Tagged_c3d49<Self>; 1]
+                    as *const internal_Tagged_c3d49<Self>,
                 __size_: 1,
             },
-            rt::zeroed!(allocator<internal_Tagged_c3d49<Self, Tagged_HeapObject>>),
+            rt::zeroed!(allocator<internal_Tagged_c3d49<Self>>),
         );
         let _stack = rt::guard(stack);
         let mut top = ConsString::second(src.op_arrow());
@@ -8238,7 +8100,7 @@ impl String_ {
 
     pub unsafe fn WriteToFlat2_u16(
         dst: *mut u16,
-        src: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<ConsString>,
         src_index: u32,
         length: u32,
         aguard: *const SharedStringAccessGuardIfNeeded,
@@ -8267,13 +8129,12 @@ impl String_ {
         rt::local!(stack, SmallVector_Tagged_String__32);
         SmallVector_Tagged_String__32::base_ctor_T_T_d881b::<{ base_kInlineSize_ac348 }>(
             stack,
-            initializer_list::<internal_Tagged_c3d49<Self, Tagged_HeapObject>> {
-                __begin_: &[ConsString::first(src.op_arrow())]
-                    as *const [internal_Tagged_c3d49<Self, Tagged_HeapObject>; 1]
-                    as *const internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+            initializer_list::<internal_Tagged_c3d49<Self>> {
+                __begin_: &[ConsString::first(src.op_arrow())] as *const [internal_Tagged_c3d49<Self>; 1]
+                    as *const internal_Tagged_c3d49<Self>,
                 __size_: 1,
             },
-            rt::zeroed!(allocator<internal_Tagged_c3d49<Self, Tagged_HeapObject>>),
+            rt::zeroed!(allocator<internal_Tagged_c3d49<Self>>),
         );
         let _stack = rt::guard(stack);
         let mut top = ConsString::second(src.op_arrow());
@@ -8288,7 +8149,7 @@ impl String_ {
         mut string: DirectHandle<Self>,
         buffer: *mut i8,
         capacity: usize,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         processed_characters_return: *mut usize,
     ) -> usize {
         string = Self::Flatten_String__DirectHandle(isolate, string, allocation_type::kYoung);
@@ -8324,7 +8185,7 @@ impl String_ {
 
     /// LINT.IfChange(StringDoesNotContainEscapeCharacters)
     /// static
-    pub unsafe fn DoesNotContainEscapeCharacters(string: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+    pub unsafe fn DoesNotContainEscapeCharacters(string: internal_Tagged_c3d49<Self>) -> bool {
         // This method is not optimized. It is only meant to be used in verification
         // code.
         let mut requires_escape = false;
@@ -8452,7 +8313,7 @@ impl String_ {
     /// off-heap buffer.
     pub unsafe fn CalculateLineEndsVector(
         ret: *mut SmallVector_i32_32,
-        src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<Self>,
         include_ending_line: bool,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) {
@@ -8483,29 +8344,23 @@ impl String_ {
         } else if Self::IsOneByteRepresentation(src.op_arrow()) {
             // Copy the non-flat string into an off-heap buffer to avoid allocating on
             // the V8 heap.
-            let mut buffer = rt::room!(UniqueArray<u8, *mut u8>);
-            UniqueArray::<u8, *mut u8>::base_NewForOverwrite_usize_e4919(&raw mut buffer, length as usize);
+            let mut buffer = rt::room!(UniqueArray<u8>);
+            <UniqueArray<u8>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, length as usize);
             let _buffer = rt::guard(&raw mut buffer);
-            Self::WriteToFlat_u8(src, UniqueArray::<u8, *mut u8>::begin(&raw const buffer), 0, length);
+            Self::WriteToFlat_u8(src, <UniqueArray<u8>>::begin(&raw const buffer), 0, length);
             CalculateLineEndsImpl_u8(
                 ret,
-                base_Vector_d161b::<u8>::new_T_usize(
-                    UniqueArray::<u8, *mut u8>::begin(&raw const buffer),
-                    length as usize,
-                ),
+                base_Vector_d161b::<u8>::new_T_usize(<UniqueArray<u8>>::begin(&raw const buffer), length as usize),
                 include_ending_line,
             );
         } else {
-            let mut buffer = rt::room!(UniqueArray<u16, *mut u16>);
-            UniqueArray::<u16, *mut u16>::base_NewForOverwrite_usize_e4919(&raw mut buffer, length as usize);
+            let mut buffer = rt::room!(UniqueArray<u16>);
+            <UniqueArray<u16>>::base_NewForOverwrite_usize_e4919(&raw mut buffer, length as usize);
             let _buffer_2 = rt::guard(&raw mut buffer);
-            Self::WriteToFlat_u16(src, UniqueArray::<u16, *mut u16>::begin(&raw const buffer), 0, length);
+            Self::WriteToFlat_u16(src, <UniqueArray<u16>>::begin(&raw const buffer), 0, length);
             CalculateLineEndsImpl_u16(
                 ret,
-                base_Vector_d161b::<u16>::new_T_usize(
-                    UniqueArray::<u16, *mut u16>::begin(&raw const buffer),
-                    length as usize,
-                ),
+                base_Vector_d161b::<u16>::new_T_usize(<UniqueArray<u16>>::begin(&raw const buffer), length as usize),
                 include_ending_line,
             );
         }
@@ -8529,8 +8384,8 @@ impl String_ {
         );
         let raw_array = array.internal_op_deref_const_a21ff();
         for i in 0..line_count {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Smi::FromInt(*SmallVector_i32_32::op_index(line_ends, i as usize)),
             );
@@ -8555,8 +8410,8 @@ impl String_ {
         );
         let raw_array = array.internal_op_deref_const_a21ff();
         for i in 0..line_count {
-            TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                raw_array.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                raw_array.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Smi::FromInt(*SmallVector_i32_32::op_index(line_ends, i as usize)),
             );
@@ -8564,7 +8419,7 @@ impl String_ {
         array
     }
 
-    pub unsafe fn SlowEquals(this: *const Self, other: internal_Tagged_c3d49<Self, Tagged_HeapObject>) -> bool {
+    pub unsafe fn SlowEquals(this: *const Self, other: internal_Tagged_c3d49<Self>) -> bool {
         rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::NotNeeded(t_1.p());
         Self::SlowEquals_SharedStringAccessGuardIfNeeded_ref(this, other, t_1.live())
@@ -8572,7 +8427,7 @@ impl String_ {
 
     pub unsafe fn SlowEquals_SharedStringAccessGuardIfNeeded_ref(
         this: *const Self,
-        mut other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        mut other: internal_Tagged_c3d49<Self>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
         // Fast check: negative check with lengths.
@@ -8587,7 +8442,7 @@ impl String_ {
         // and restart.
         if Is_ThinString(&raw const (*this).base.base.base) || Is_ThinString_String_(other) {
             if Is_ThinString_String_(other) {
-                internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+                <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                     &raw mut other,
                     ThinString::actual(
                         internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(
@@ -8622,11 +8477,7 @@ impl String_ {
         Self::SlowEqualsNonThinSameLength_SharedStringAccessGuardIfNeeded_ref(this, len, other, access_guard)
     }
 
-    pub unsafe fn SlowEqualsNonThinSameLength(
-        this: *const Self,
-        len: u32,
-        other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn SlowEqualsNonThinSameLength(this: *const Self, len: u32, other: internal_Tagged_c3d49<Self>) -> bool {
         rt::temp!(t_1, SharedStringAccessGuardIfNeeded);
         SharedStringAccessGuardIfNeeded::NotNeeded(t_1.p());
         Self::SlowEqualsNonThinSameLength_SharedStringAccessGuardIfNeeded_ref(this, len, other, t_1.live())
@@ -8635,7 +8486,7 @@ impl String_ {
     pub unsafe fn SlowEqualsNonThinSameLength_SharedStringAccessGuardIfNeeded_ref(
         this: *const Self,
         len: u32,
-        other: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        other: internal_Tagged_c3d49<Self>,
         access_guard: *const SharedStringAccessGuardIfNeeded,
     ) -> bool {
         let no_gc = internal_PerThreadAssertScopeEmpty_a2f5d::<false>::new();
@@ -8665,12 +8516,7 @@ impl String_ {
         }
         rt::local!(comparator, StringComparator);
         StringComparator::ctor(comparator);
-        StringComparator::Equals(
-            comparator,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
-            other,
-            access_guard,
-        )
+        StringComparator::Equals(comparator, <internal_Tagged_c3d49<Self>>::new_T(this), other, access_guard)
     }
 
     pub unsafe fn SlowEquals_Isolate_ptr(
@@ -8868,7 +8714,7 @@ impl String_ {
     }
 }
 
-pub unsafe fn ToValidIndex(str_: internal_Tagged_c3d49<String_, Tagged_HeapObject>, number: Tagged_Object) -> u32 {
+pub unsafe fn ToValidIndex(str_: internal_Tagged_c3d49<String_>, number: Tagged_Object) -> u32 {
     let index = PositiveNumberToUint32(number);
     let length = String_::length(str_.op_arrow());
     if index > length {
@@ -8886,12 +8732,11 @@ impl String_ {
         mut position: DirectHandle<Object>,
     ) -> Tagged_Object {
         if IsNullOrUndefined(receiver.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             return Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Self>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCalledOnNullOrUndefined,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -8908,28 +8753,25 @@ impl String_ {
             );
         }
         let mut receiver_string = DirectHandle::<Self>::new();
-        let isolate_3 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, receiver)
             .internal_To_T_const_289_0bbc7(&raw mut receiver_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let mut search_string = DirectHandle::<Self>::new();
-        let isolate_4 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, search).internal_To_T_const_289_0bbc7(&raw mut search_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_5 = isolate;
         if !Object::ToInteger_Object_DirectHandle(isolate, position)
             .internal_To_T_const_289_76f8d::<Object>(&raw mut position)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let index =
@@ -9331,12 +9173,11 @@ impl String_ {
         mut position: DirectHandle<Object>,
     ) -> Tagged_Object {
         if IsNullOrUndefined(receiver.internal_op_deref_const_1a7e3()) {
-            let isolate_2 = isolate;
             return Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Self>(
-                        Isolate::factory(isolate_2),
+                        Isolate::factory(isolate),
                         message_template::kCalledOnNullOrUndefined,
                         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
@@ -9353,39 +9194,35 @@ impl String_ {
             );
         }
         let mut receiver_string = DirectHandle::<Self>::new();
-        let isolate_3 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, receiver)
             .internal_To_T_const_289_0bbc7(&raw mut receiver_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let mut search_string = DirectHandle::<Self>::new();
-        let isolate_4 = isolate;
         if !Object::ToString_Object_DirectHandle(isolate, search).internal_To_T_const_289_0bbc7(&raw mut search_string)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
-        let isolate_5 = isolate;
         if !Object::ToNumber_Object_DirectHandle(isolate, position)
             .internal_To_T_const_289_76f8d::<Object>(&raw mut position)
         {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_5).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
         let mut start_index: u32 = if IsNaN(position.internal_op_deref_const_1a7e3()) {
             Self::length(receiver_string.op_arrow().internal_op_arrow_const_e867b().op_arrow())
         } else {
-            let isolate_6 = isolate;
             if !Object::ToInteger_Object_DirectHandle(isolate, position)
                 .internal_To_T_const_289_76f8d::<Object>(&raw mut position)
             {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_6).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             ToValidIndex(receiver_string.internal_op_deref_const_6bcd5(), position.internal_op_deref_const_1a7e3())
@@ -9502,7 +9339,7 @@ impl String_ {
 }
 
 pub unsafe fn HashString_u8(
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     start: usize,
     length: u32,
     seed: HashSeed,
@@ -9529,7 +9366,7 @@ pub unsafe fn HashString_u8(
 }
 
 pub unsafe fn HashString_u16(
-    string: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    string: internal_Tagged_c3d49<String_>,
     start: usize,
     length: u32,
     seed: HashSeed,
@@ -9614,7 +9451,7 @@ impl String_ {
             .base,
         );
         let mut start: usize = 0;
-        let mut string = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let mut string = <internal_Tagged_c3d49<Self>>::new_T(this);
         let mut shape = StringShape::new_Tagged_String_(string);
         if shape.IsSliced() {
             let sliced = internal_Cast_T_SourceLocation_520_d1ea1::<Self, SlicedString>(
@@ -9633,7 +9470,7 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(string);
         }
         if shape.IsThin() {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut string,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(
@@ -9685,7 +9522,7 @@ impl String_ {
             return false;
         }
         rt::local!(stream, StringCharacterStream);
-        StringCharacterStream::ctor(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), 0);
+        StringCharacterStream::ctor(stream, <internal_Tagged_c3d49<Self>>::new_T(this), 0);
         let _stream = rt::guard(stream);
         StringToIndex_StringCharacterStream_u32_0(stream, index)
     }
@@ -9712,7 +9549,7 @@ impl String_ {
             return false;
         }
         rt::local!(stream, StringCharacterStream);
-        StringCharacterStream::ctor(stream, internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this), 0);
+        StringCharacterStream::ctor(stream, <internal_Tagged_c3d49<Self>>::new_T(this), 0);
         let _stream = rt::guard(stream);
         StringToIndex_StringCharacterStream_usize_1(stream, index)
     }
@@ -9927,6 +9764,8 @@ impl ExternalStringResourceWrapper {
     /// Allocates a wrapper that doesn't own a resource yet.
     pub unsafe fn New(isolate: *mut Isolate) -> *mut Self {
         // The inline API fast paths rely on this layout.
+        const { assert!(offset_of!(Self, resource_) == Internals::kExternalStringResourceWrapperResourceOffset as usize) };
+        const { assert!(size_of::<*mut String__ExternalStringResourceBase>() == size_of::<usize>()) };
         MakeGarbageCollected_ExternalStringResourceWrapper(CppHeap::GetAllocationHandle(Heap::cpp_heap(Isolate::heap(
             isolate,
         ))))
@@ -9988,11 +9827,7 @@ impl FlatStringReader {
 }
 
 impl ConsStringIterator {
-    pub unsafe fn Initialize(
-        this: *mut Self,
-        cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-        offset: u32,
-    ) {
+    pub unsafe fn Initialize(this: *mut Self, cons_string: internal_Tagged_c3d49<ConsString>, offset: u32) {
         (*this).root_ = cons_string;
         (*this).consumed_ = offset;
         // Force stack blown condition to trigger restart.
@@ -10000,9 +9835,9 @@ impl ConsStringIterator {
         (*this).maximum_depth_ = Self::kStackSize.wrapping_add((*this).depth_);
     }
 
-    pub unsafe fn Continue(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn Continue(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_> {
         let mut blew_stack = Self::StackBlown(this);
-        let mut string = internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+        let mut string = <internal_Tagged_c3d49<String_>>::new();
         // Get the next leaf if there is one.
         if !blew_stack {
             string = Self::NextLeaf(this, &raw mut blew_stack);
@@ -10013,12 +9848,12 @@ impl ConsStringIterator {
         }
         // Ensure future calls return null immediately.
         if string.base.is_null() {
-            Self::Reset(this, internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new(), 0);
+            Self::Reset(this, <internal_Tagged_c3d49<ConsString>>::new(), 0);
         }
         string
     }
 
-    pub unsafe fn Search(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn Search(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_> {
         let mut cons_string = (*this).root_;
         // Reset the stack, pushing the root string.
         (*this).depth_ = 1;
@@ -10066,8 +9901,8 @@ impl ConsStringIterator {
                 // This happens only if we have asked for an offset outside the string.
                 if length == 0 {
                     // Reset so future operations will return null immediately.
-                    Self::Reset(this, internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new(), 0);
-                    return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+                    Self::Reset(this, <internal_Tagged_c3d49<ConsString>>::new(), 0);
+                    return <internal_Tagged_c3d49<String_>>::new();
                 }
                 // Tell the stack we're done descending.
                 Self::AdjustMaximumDepth(this);
@@ -10081,24 +9916,20 @@ impl ConsStringIterator {
         }
     }
 
-    pub unsafe fn NextLeaf(
-        this: *mut Self,
-        blew_stack: *mut bool,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn NextLeaf(this: *mut Self, blew_stack: *mut bool) -> internal_Tagged_c3d49<String_> {
         loop {
             // Tree traversal complete.
             if (*this).depth_ == 0 {
                 *blew_stack = false;
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+                return <internal_Tagged_c3d49<String_>>::new();
             }
             // We've lost track of higher nodes.
             if Self::StackBlown(this) {
                 *blew_stack = true;
-                return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+                return <internal_Tagged_c3d49<String_>>::new();
             }
             // Go right.
-            let mut cons_string = *(&raw mut (*this).frames_
-                as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>)
+            let mut cons_string = *(&raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString>)
                 .offset(Self::OffsetForDepth((*this).depth_.wrapping_sub(1)) as isize);
             let mut string = ConsString::second(cons_string.op_arrow());
             let mut type_ =
@@ -10152,7 +9983,7 @@ impl String_ {
         mut start_index: u32,
         no_gc: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
     ) -> *const u8 {
-        let mut subject = internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this);
+        let mut subject = <internal_Tagged_c3d49<Self>>::new_T(this);
         let mut shape = StringShape::new_Tagged_String_(subject);
         if shape.IsCons() {
             subject = ConsString::first(
@@ -10178,7 +10009,7 @@ impl String_ {
             shape = StringShape::new_Tagged_String_(subject);
         }
         if shape.IsThin() {
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::internal_op_assign_T_758_80109::<InternalizedString>(
+            <internal_Tagged_c3d49<Self>>::internal_op_assign_T_758_80109::<InternalizedString>(
                 &raw mut subject,
                 ThinString::actual(
                     internal_Cast_T_SourceLocation_520_d1ea1::<Self, ThinString>(
@@ -10217,7 +10048,7 @@ pub struct String__AddressOfCharacterAt_Lambda_2453 {
 
 impl String__AddressOfCharacterAt_Lambda_2453 {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SeqOneByteString, Tagged_HeapObject>) -> *const u8 {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SeqOneByteString>) -> *const u8 {
         SeqOneByteString::GetChars(s.op_arrow(), *(*this).no_gc).offset(*(*this).start_index as isize)
     }
 }
@@ -10231,7 +10062,7 @@ pub struct String__AddressOfCharacterAt_Lambda_2457 {
 
 impl String__AddressOfCharacterAt_Lambda_2457 {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SeqTwoByteString, Tagged_HeapObject>) -> *const u8 {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<SeqTwoByteString>) -> *const u8 {
         SeqTwoByteString::GetChars(s.op_arrow(), *(*this).no_gc).offset(*(*this).start_index as isize) as *const u8
     }
 }
@@ -10244,10 +10075,7 @@ pub struct String__AddressOfCharacterAt_Lambda_2461 {
 
 impl String__AddressOfCharacterAt_Lambda_2461 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        s: internal_Tagged_c3d49<ExternalOneByteString, Tagged_HeapObject>,
-    ) -> *const u8 {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ExternalOneByteString>) -> *const u8 {
         ExternalOneByteString::GetChars(s.op_arrow()).offset(*(*this).start_index as isize)
     }
 }
@@ -10260,10 +10088,7 @@ pub struct String__AddressOfCharacterAt_Lambda_2465 {
 
 impl String__AddressOfCharacterAt_Lambda_2465 {
     #[inline]
-    pub unsafe fn call(
-        this: *const Self,
-        s: internal_Tagged_c3d49<ExternalTwoByteString, Tagged_HeapObject>,
-    ) -> *const u8 {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<ExternalTwoByteString>) -> *const u8 {
         ExternalTwoByteString::GetChars(s.op_arrow()).offset(*(*this).start_index as isize) as *const u8
     }
 }
@@ -10276,7 +10101,7 @@ pub struct String__AddressOfCharacterAt_Lambda_2469 {
 
 impl String__AddressOfCharacterAt_Lambda_2469 {
     #[inline]
-    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<String_, Tagged_HeapObject>) -> *const u8 {
+    pub unsafe fn call(this: *const Self, s: internal_Tagged_c3d49<String_>) -> *const u8 {
         rt::fatal!(V8_Fatal, c"unreachable code")
     }
 }
@@ -10295,7 +10120,7 @@ impl String__AddressOfCharacterAt_Lambda_2469 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct StringShape {
-    pub map_: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+    pub map_: internal_Tagged_c3d49<Map>,
 }
 
 #[repr(C)]
@@ -10304,6 +10129,7 @@ pub struct String_ {
     pub base: Name,
     pub length_: u32,
 }
+const _: () = assert!(String_::kMaxLength <= kMaxInt as u32);
 
 pub type String__Encoding = u32;
 impl String_ {
@@ -10518,6 +10344,7 @@ impl String_ {
                 chars = chars.add(1);
             }
             // Check aligned words.
+            const { assert!(Latin1::kMaxChar as i32 == 0xFF) };
             let non_one_byte_mask = kUintptrAllBitsSet / 0xFFFF * 0xFF00;
             while chars.add(size_of::<usize>()) <= limit {
                 if (*(chars as *const usize) & non_one_byte_mask) != 0 {
@@ -10545,7 +10372,7 @@ impl String_ {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SubStringRange {
-    pub string_: internal_Tagged_c3d49<String_, Tagged_HeapObject>,
+    pub string_: internal_Tagged_c3d49<String_>,
     pub first_: i32,
     pub length_: i32,
     pub no_gc_: *const internal_PerThreadAssertScopeEmpty_a2f5d<false>,
@@ -10625,8 +10452,8 @@ impl SeqTwoByteString {
 #[derive(Clone, Copy)]
 pub struct ConsString {
     pub base: String_,
-    pub first_: TaggedMember_String_,
-    pub second_: TaggedMember_String_,
+    pub first_: TaggedMember<String_>,
+    pub second_: TaggedMember<String_>,
 }
 
 impl ConsString {
@@ -10638,15 +10465,15 @@ impl ConsString {
 #[derive(Clone, Copy)]
 pub struct ThinString {
     pub base: String_,
-    pub actual_: TaggedMember_InternalizedString,
+    pub actual_: TaggedMember<InternalizedString>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SlicedString {
     pub base: String_,
-    pub parent_: TaggedMember_String_,
-    pub offset_: TaggedMember_Smi,
+    pub parent_: TaggedMember<String_>,
+    pub offset_: TaggedMember<Smi>,
 }
 
 impl SlicedString {
@@ -10769,8 +10596,8 @@ impl FlatStringReader {
 pub struct ConsStringIterator {
     /// Stack must always contain only frames for which right traversal
     /// has not yet been performed.
-    pub frames_: [internal_Tagged_c3d49<ConsString, Tagged_HeapObject>; ConsStringIterator::kStackSize as usize],
-    pub root_: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+    pub frames_: [internal_Tagged_c3d49<ConsString>; ConsStringIterator::kStackSize as usize],
+    pub root_: internal_Tagged_c3d49<ConsString>,
     pub depth_: i32,
     pub maximum_depth_: i32,
     pub consumed_: u32,
@@ -10780,34 +10607,26 @@ impl ConsStringIterator {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         rt::construct_array(
-            &raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+            &raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString>,
             rt::len(&raw const (*this).frames_),
-            |e_1| *e_1 = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new(),
+            |e_1| *e_1 = <internal_Tagged_c3d49<ConsString>>::new(),
         );
-        (*this).root_ = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new();
+        (*this).root_ = <internal_Tagged_c3d49<ConsString>>::new();
     }
 
     #[inline]
-    pub unsafe fn ctor_Tagged_ConsString(
-        this: *mut Self,
-        cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-        offset: u32,
-    ) {
+    pub unsafe fn ctor_Tagged_ConsString(this: *mut Self, cons_string: internal_Tagged_c3d49<ConsString>, offset: u32) {
         rt::construct_array(
-            &raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
+            &raw mut (*this).frames_ as *mut internal_Tagged_c3d49<ConsString>,
             rt::len(&raw const (*this).frames_),
-            |e_1| *e_1 = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new(),
+            |e_1| *e_1 = <internal_Tagged_c3d49<ConsString>>::new(),
         );
-        (*this).root_ = internal_Tagged_c3d49::<ConsString, Tagged_HeapObject>::new();
+        (*this).root_ = <internal_Tagged_c3d49<ConsString>>::new();
         Self::Reset(this, cons_string, offset);
     }
 
     #[inline]
-    pub unsafe fn Reset(
-        this: *mut Self,
-        cons_string: internal_Tagged_c3d49<ConsString, Tagged_HeapObject>,
-        offset: u32,
-    ) {
+    pub unsafe fn Reset(this: *mut Self, cons_string: internal_Tagged_c3d49<ConsString>, offset: u32) {
         (*this).depth_ = 0;
         // Next will always return nullptr.
         if cons_string.base.is_null() {
@@ -10822,10 +10641,10 @@ impl ConsStringIterator {
     /// be non-zero immediately after construction or Reset, and only if those had
     /// a non-zero offset.
     #[inline]
-    pub unsafe fn Next(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn Next(this: *mut Self, offset_out: *mut u32) -> internal_Tagged_c3d49<String_> {
         *offset_out = 0;
         if (*this).depth_ == 0 {
-            return internal_Tagged_c3d49::<String_, Tagged_HeapObject>::new();
+            return <internal_Tagged_c3d49<String_>>::new();
         }
         Self::Continue(this, offset_out)
     }

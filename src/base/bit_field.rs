@@ -68,7 +68,7 @@ pub unsafe fn bitfield_detail_to_value_T_21_b27c1<T: Copy>(mut value: StrongAlia
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct BitField<T, const SHIFT: i32, const SIZE: i32, U> {
+pub struct BitField<T, const SHIFT: i32, const SIZE: i32, U = u32> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(T, U)>,
 }
@@ -77,7 +77,7 @@ pub type BitField_Operation_53_5_usize = BitField<Operation, 53, 5, usize>;
 
 pub type BitField_bool_0_1_u8 = BitField<bool, 0, 1, u8>;
 
-pub type BitField_bool_0_1 = BitField<bool, 0, 1, u32>;
+pub type BitField_bool_0_1 = BitField<bool, 0, 1>;
 
 pub type BitField_bool_0_1_usize = BitField<bool, 0, 1, usize>;
 
@@ -85,83 +85,83 @@ pub type BitField_bool_0_1_u16 = BitField<bool, 0, 1, u16>;
 
 pub type BitField_bool_1_1_u8 = BitField<bool, 1, 1, u8>;
 
-pub type BitField_bool_1_1 = BitField<bool, 1, 1, u32>;
+pub type BitField_bool_1_1 = BitField<bool, 1, 1>;
 
 pub type BitField_bool_1_1_usize = BitField<bool, 1, 1, usize>;
 
 pub type BitField_bool_1_1_u16 = BitField<bool, 1, 1, u16>;
 
-pub type BitField_bool_10_1 = BitField<bool, 10, 1, u32>;
+pub type BitField_bool_10_1 = BitField<bool, 10, 1>;
 
 pub type BitField_bool_10_1_u16 = BitField<bool, 10, 1, u16>;
 
-pub type BitField_bool_11_1 = BitField<bool, 11, 1, u32>;
+pub type BitField_bool_11_1 = BitField<bool, 11, 1>;
 
 pub type BitField_bool_11_1_u16 = BitField<bool, 11, 1, u16>;
 
-pub type BitField_bool_12_1 = BitField<bool, 12, 1, u32>;
+pub type BitField_bool_12_1 = BitField<bool, 12, 1>;
 
-pub type BitField_bool_13_1 = BitField<bool, 13, 1, u32>;
+pub type BitField_bool_13_1 = BitField<bool, 13, 1>;
 
 pub type BitField_bool_13_1_usize = BitField<bool, 13, 1, usize>;
 
-pub type BitField_bool_14_1 = BitField<bool, 14, 1, u32>;
+pub type BitField_bool_14_1 = BitField<bool, 14, 1>;
 
-pub type BitField_bool_15_1 = BitField<bool, 15, 1, u32>;
+pub type BitField_bool_15_1 = BitField<bool, 15, 1>;
 
 pub type BitField_bool_15_1_u16 = BitField<bool, 15, 1, u16>;
 
-pub type BitField_bool_16_1 = BitField<bool, 16, 1, u32>;
+pub type BitField_bool_16_1 = BitField<bool, 16, 1>;
 
-pub type BitField_bool_17_1 = BitField<bool, 17, 1, u32>;
+pub type BitField_bool_17_1 = BitField<bool, 17, 1>;
 
-pub type BitField_bool_18_1 = BitField<bool, 18, 1, u32>;
+pub type BitField_bool_18_1 = BitField<bool, 18, 1>;
 
-pub type BitField_bool_19_1 = BitField<bool, 19, 1, u32>;
+pub type BitField_bool_19_1 = BitField<bool, 19, 1>;
 
 pub type BitField_bool_2_1_u8 = BitField<bool, 2, 1, u8>;
 
-pub type BitField_bool_2_1 = BitField<bool, 2, 1, u32>;
+pub type BitField_bool_2_1 = BitField<bool, 2, 1>;
 
 pub type BitField_bool_2_1_u16 = BitField<bool, 2, 1, u16>;
 
-pub type BitField_bool_20_1 = BitField<bool, 20, 1, u32>;
+pub type BitField_bool_20_1 = BitField<bool, 20, 1>;
 
-pub type BitField_bool_21_1 = BitField<bool, 21, 1, u32>;
+pub type BitField_bool_21_1 = BitField<bool, 21, 1>;
 
-pub type BitField_bool_22_1 = BitField<bool, 22, 1, u32>;
+pub type BitField_bool_22_1 = BitField<bool, 22, 1>;
 
-pub type BitField_bool_23_1 = BitField<bool, 23, 1, u32>;
+pub type BitField_bool_23_1 = BitField<bool, 23, 1>;
 
-pub type BitField_bool_24_1 = BitField<bool, 24, 1, u32>;
+pub type BitField_bool_24_1 = BitField<bool, 24, 1>;
 
-pub type BitField_bool_25_1 = BitField<bool, 25, 1, u32>;
+pub type BitField_bool_25_1 = BitField<bool, 25, 1>;
 
-pub type BitField_bool_26_1 = BitField<bool, 26, 1, u32>;
+pub type BitField_bool_26_1 = BitField<bool, 26, 1>;
 
-pub type BitField_bool_27_1 = BitField<bool, 27, 1, u32>;
+pub type BitField_bool_27_1 = BitField<bool, 27, 1>;
 
-pub type BitField_bool_28_1 = BitField<bool, 28, 1, u32>;
+pub type BitField_bool_28_1 = BitField<bool, 28, 1>;
 
-pub type BitField_bool_29_1 = BitField<bool, 29, 1, u32>;
+pub type BitField_bool_29_1 = BitField<bool, 29, 1>;
 
 pub type BitField_bool_3_1_u8 = BitField<bool, 3, 1, u8>;
 
-pub type BitField_bool_3_1 = BitField<bool, 3, 1, u32>;
+pub type BitField_bool_3_1 = BitField<bool, 3, 1>;
 
-pub type BitField_bool_30_1 = BitField<bool, 30, 1, u32>;
+pub type BitField_bool_30_1 = BitField<bool, 30, 1>;
 
-pub type BitField_bool_31_1 = BitField<bool, 31, 1, u32>;
+pub type BitField_bool_31_1 = BitField<bool, 31, 1>;
 
 pub type BitField_bool_4_1_u8 = BitField<bool, 4, 1, u8>;
 
-pub type BitField_bool_4_1 = BitField<bool, 4, 1, u32>;
+pub type BitField_bool_4_1 = BitField<bool, 4, 1>;
 
 pub type BitField_bool_40_1_usize = BitField<bool, 40, 1, usize>;
 
 pub type BitField_bool_5_1_u8 = BitField<bool, 5, 1, u8>;
 
-pub type BitField_bool_5_1 = BitField<bool, 5, 1, u32>;
+pub type BitField_bool_5_1 = BitField<bool, 5, 1>;
 
 pub type BitField_bool_51_1_usize = BitField<bool, 51, 1, usize>;
 
@@ -177,71 +177,71 @@ pub type BitField_bool_57_1_usize = BitField<bool, 57, 1, usize>;
 
 pub type BitField_bool_6_1_u8 = BitField<bool, 6, 1, u8>;
 
-pub type BitField_bool_6_1 = BitField<bool, 6, 1, u32>;
+pub type BitField_bool_6_1 = BitField<bool, 6, 1>;
 
 pub type BitField_bool_7_1_u8 = BitField<bool, 7, 1, u8>;
 
-pub type BitField_bool_7_1 = BitField<bool, 7, 1, u32>;
+pub type BitField_bool_7_1 = BitField<bool, 7, 1>;
 
-pub type BitField_bool_8_1 = BitField<bool, 8, 1, u32>;
+pub type BitField_bool_8_1 = BitField<bool, 8, 1>;
 
 pub type BitField_bool_8_1_u16 = BitField<bool, 8, 1, u16>;
 
-pub type BitField_bool_9_1 = BitField<bool, 9, 1, u32>;
+pub type BitField_bool_9_1 = BitField<bool, 9, 1>;
 
 pub type BitField_bool_9_1_u16 = BitField<bool, 9, 1, u16>;
 
-pub type BitField_i32_0_10 = BitField<i32, 0, 10, u32>;
+pub type BitField_i32_0_10 = BitField<i32, 0, 10>;
 
-pub type BitField_i32_0_11 = BitField<i32, 0, 11, u32>;
+pub type BitField_i32_0_11 = BitField<i32, 0, 11>;
 
 pub type BitField_i32_0_13_usize = BitField<i32, 0, 13, usize>;
 
-pub type BitField_i32_0_2 = BitField<i32, 0, 2, u32>;
+pub type BitField_i32_0_2 = BitField<i32, 0, 2>;
 
-pub type BitField_i32_0_29 = BitField<i32, 0, 29, u32>;
+pub type BitField_i32_0_29 = BitField<i32, 0, 29>;
 
 pub type BitField_i32_0_5_u8 = BitField<i32, 0, 5, u8>;
 
-pub type BitField_i32_0_5 = BitField<i32, 0, 5, u32>;
+pub type BitField_i32_0_5 = BitField<i32, 0, 5>;
 
 pub type BitField_i32_1_20_usize = BitField<i32, 1, 20, usize>;
 
-pub type BitField_i32_1_3 = BitField<i32, 1, 3, u32>;
+pub type BitField_i32_1_3 = BitField<i32, 1, 3>;
 
 pub type BitField_i32_1_30_usize = BitField<i32, 1, 30, usize>;
 
-pub type BitField_i32_1_31 = BitField<i32, 1, 31, u32>;
+pub type BitField_i32_1_31 = BitField<i32, 1, 31>;
 
-pub type BitField_i32_10_10 = BitField<i32, 10, 10, u32>;
+pub type BitField_i32_10_10 = BitField<i32, 10, 10>;
 
-pub type BitField_i32_10_11 = BitField<i32, 10, 11, u32>;
+pub type BitField_i32_10_11 = BitField<i32, 10, 11>;
 
-pub type BitField_i32_10_20 = BitField<i32, 10, 20, u32>;
+pub type BitField_i32_10_20 = BitField<i32, 10, 20>;
 
-pub type BitField_i32_10_4 = BitField<i32, 10, 4, u32>;
+pub type BitField_i32_10_4 = BitField<i32, 10, 4>;
 
-pub type BitField_i32_11_19 = BitField<i32, 11, 19, u32>;
+pub type BitField_i32_11_19 = BitField<i32, 11, 19>;
 
 pub type BitField_i32_16_10_usize = BitField<i32, 16, 10, usize>;
 
-pub type BitField_i32_2_28 = BitField<i32, 2, 28, u32>;
+pub type BitField_i32_2_28 = BitField<i32, 2, 28>;
 
 pub type BitField_i32_21_10_usize = BitField<i32, 21, 10, usize>;
 
-pub type BitField_i32_23_2 = BitField<i32, 23, 2, u32>;
+pub type BitField_i32_23_2 = BitField<i32, 23, 2>;
 
-pub type BitField_i32_23_9 = BitField<i32, 23, 9, u32>;
+pub type BitField_i32_23_9 = BitField<i32, 23, 9>;
 
-pub type BitField_i32_25_7 = BitField<i32, 25, 7, u32>;
+pub type BitField_i32_25_7 = BitField<i32, 25, 7>;
 
 pub type BitField_i32_26_8_usize = BitField<i32, 26, 8, usize>;
 
-pub type BitField_i32_29_3 = BitField<i32, 29, 3, u32>;
+pub type BitField_i32_29_3 = BitField<i32, 29, 3>;
 
-pub type BitField_i32_3_23 = BitField<i32, 3, 23, u32>;
+pub type BitField_i32_3_23 = BitField<i32, 3, 23>;
 
-pub type BitField_i32_3_29 = BitField<i32, 3, 29, u32>;
+pub type BitField_i32_3_29 = BitField<i32, 3, 29>;
 
 pub type BitField_i32_31_16_usize = BitField<i32, 31, 16, usize>;
 
@@ -251,41 +251,41 @@ pub type BitField_i32_32_32_usize = BitField<i32, 32, 32, usize>;
 
 pub type BitField_i32_36_28_usize = BitField<i32, 36, 28, usize>;
 
-pub type BitField_i32_4_20 = BitField<i32, 4, 20, u32>;
+pub type BitField_i32_4_20 = BitField<i32, 4, 20>;
 
-pub type BitField_i32_4_27 = BitField<i32, 4, 27, u32>;
+pub type BitField_i32_4_27 = BitField<i32, 4, 27>;
 
-pub type BitField_i32_4_28 = BitField<i32, 4, 28, u32>;
+pub type BitField_i32_4_28 = BitField<i32, 4, 28>;
 
-pub type BitField_i32_4_3 = BitField<i32, 4, 3, u32>;
+pub type BitField_i32_4_3 = BitField<i32, 4, 3>;
 
 pub type BitField_i32_41_6_usize = BitField<i32, 41, 6, usize>;
 
 pub type BitField_i32_47_3_usize = BitField<i32, 47, 3, usize>;
 
-pub type BitField_i32_5_4 = BitField<i32, 5, 4, u32>;
+pub type BitField_i32_5_4 = BitField<i32, 5, 4>;
 
-pub type BitField_i32_5_5 = BitField<i32, 5, 5, u32>;
+pub type BitField_i32_5_5 = BitField<i32, 5, 5>;
 
 pub type BitField_i32_50_3_usize = BitField<i32, 50, 3, usize>;
 
-pub type BitField_i32_6_6 = BitField<i32, 6, 6, u32>;
+pub type BitField_i32_6_6 = BitField<i32, 6, 6>;
 
 pub type BitField_i32_61_3_usize = BitField<i32, 61, 3, usize>;
 
-pub type BitField_i32_7_3 = BitField<i32, 7, 3, u32>;
+pub type BitField_i32_7_3 = BitField<i32, 7, 3>;
 
-pub type BitField_i32_8_6 = BitField<i32, 8, 6, u32>;
+pub type BitField_i32_8_6 = BitField<i32, 8, 6>;
 
-pub type BitField_Utf8Variant_0_3 = BitField<Utf8Variant, 0, 3, u32>;
+pub type BitField_Utf8Variant_0_3 = BitField<Utf8Variant, 0, 3>;
 
 pub type BitField_u8_0_1_usize = BitField<u8, 0, 1, usize>;
 
 pub type BitField_u8_0_8_u16 = BitField<u8, 0, 8, u16>;
 
-pub type BitField_u8_14_6 = BitField<u8, 14, 6, u32>;
+pub type BitField_u8_14_6 = BitField<u8, 14, 6>;
 
-pub type BitField_u8_26_6 = BitField<u8, 26, 6, u32>;
+pub type BitField_u8_26_6 = BitField<u8, 26, 6>;
 
 pub type BitField_u8_3_5_u8 = BitField<u8, 3, 5, u8>;
 
@@ -401,53 +401,53 @@ pub type BitField_u32_9_10 = BitField<u32, 9, 10, u32>;
 
 pub type BitField_u32_9_21 = BitField<u32, 9, 21, u32>;
 
-pub type BitField_usize_0_15 = BitField<usize, 0, 15, u32>;
+pub type BitField_usize_0_15 = BitField<usize, 0, 15>;
 
-pub type BitField_usize_0_16 = BitField<usize, 0, 16, u32>;
+pub type BitField_usize_0_16 = BitField<usize, 0, 16>;
 
-pub type BitField_usize_0_26 = BitField<usize, 0, 26, u32>;
+pub type BitField_usize_0_26 = BitField<usize, 0, 26>;
 
 pub type BitField_usize_0_48_usize = BitField<usize, 0, 48, usize>;
 
-pub type BitField_usize_0_8 = BitField<usize, 0, 8, u32>;
+pub type BitField_usize_0_8 = BitField<usize, 0, 8>;
 
 pub type BitField_usize_1_15_u16 = BitField<usize, 1, 15, u16>;
 
 pub type BitField_usize_16_16_usize = BitField<usize, 16, 16, usize>;
 
-pub type BitField_usize_2_30 = BitField<usize, 2, 30, u32>;
+pub type BitField_usize_2_30 = BitField<usize, 2, 30>;
 
 pub type BitField_usize_2_62_usize = BitField<usize, 2, 62, usize>;
 
-pub type BitField_usize_24_6 = BitField<usize, 24, 6, u32>;
+pub type BitField_usize_24_6 = BitField<usize, 24, 6>;
 
 pub type BitField_usize_3_61_usize = BitField<usize, 3, 61, usize>;
 
-pub type BitField_usize_8_16 = BitField<usize, 8, 16, u32>;
+pub type BitField_usize_8_16 = BitField<usize, 8, 16>;
 
-pub type BitField_usize_8_24 = BitField<usize, 8, 24, u32>;
+pub type BitField_usize_8_24 = BitField<usize, 8, 24>;
 
 pub type BitField_u16_0_14_u16 = BitField<u16, 0, 14, u16>;
 
-pub type BitField_u16_19_11 = BitField<u16, 19, 11, u32>;
+pub type BitField_u16_19_11 = BitField<u16, 19, 11>;
 
-pub type BitField_u16_2_16 = BitField<u16, 2, 16, u32>;
+pub type BitField_u16_2_16 = BitField<u16, 2, 16>;
 
 pub type BitField_PromiseState_0_2 = BitField<u32, 0, 2, u32>;
 
-pub type BitField_SideEffectType_2_2 = BitField<i32, 2, 2, u32>;
+pub type BitField_SideEffectType_2_2 = BitField<i32, 2, 2>;
 
-pub type BitField_SideEffectType_4_2 = BitField<i32, 4, 2, u32>;
+pub type BitField_SideEffectType_4_2 = BitField<i32, 4, 2>;
 
-pub type BitField_ImmutableFlag_5_1 = BitField<StrongAlias<ImmutableFlagTag, bool>, 5, 1, u32>;
+pub type BitField_ImmutableFlag_5_1 = BitField<StrongAlias<ImmutableFlagTag, bool>, 5, 1>;
 
-pub type BitField_ResizableFlag_4_1 = BitField<StrongAlias<ResizableFlagTag, bool>, 4, 1, u32>;
+pub type BitField_ResizableFlag_4_1 = BitField<StrongAlias<ResizableFlagTag, bool>, 4, 1>;
 
-pub type BitField_SharedFlag_29_1 = BitField<StrongAlias<SharedFlagTag, bool>, 29, 1, u32>;
+pub type BitField_SharedFlag_29_1 = BitField<StrongAlias<SharedFlagTag, bool>, 29, 1>;
 
-pub type BitField_SharedFlag_3_1 = BitField<StrongAlias<SharedFlagTag, bool>, 3, 1, u32>;
+pub type BitField_SharedFlag_3_1 = BitField<StrongAlias<SharedFlagTag, bool>, 3, 1>;
 
-pub type BitField_SharedFlag_5_1 = BitField<StrongAlias<SharedFlagTag, bool>, 5, 1, u32>;
+pub type BitField_SharedFlag_5_1 = BitField<StrongAlias<SharedFlagTag, bool>, 5, 1>;
 
 pub type EscapeKindField = BitField<u8, 0, 3, u8>;
 
@@ -455,113 +455,113 @@ pub type BitField_AbortReason_53_7_usize = BitField<u8, 53, 7, usize>;
 
 pub type BitField_AllocationType_53_4_usize = BitField<u8, 53, 4, usize>;
 
-pub type BitField_NodeType_0_6 = BitField<u8, 0, 6, u32>;
+pub type BitField_NodeType_0_6 = BitField<u8, 0, 6>;
 
-pub type BitField_AtomicMemoryOrder_27_1 = BitField<AtomicMemoryOrder, 27, 1, u32>;
+pub type BitField_AtomicMemoryOrder_27_1 = BitField<AtomicMemoryOrder, 27, 1>;
 
-pub type BitField_BailoutReason_18_4 = BitField<BailoutReason, 18, 4, u32>;
+pub type BitField_BailoutReason_18_4 = BitField<BailoutReason, 18, 4>;
 
-pub type BitField_Builtin_8_20 = BitField<Builtin, 8, 20, u32>;
+pub type BitField_Builtin_8_20 = BitField<Builtin, 8, 20>;
 
 pub type BitField_CachedTieringDecision_4_3_u8 = BitField<CachedTieringDecision, 4, 3, u8>;
 
 pub type BitField_SpreadPosition_7_2 = BitField<CallBase_SpreadPosition, 7, 2, u32>;
 
-pub type BitField_CallFeedbackContent_2_1 = BitField<i32, 2, 1, u32>;
+pub type BitField_CallFeedbackContent_2_1 = BitField<i32, 2, 1>;
 
-pub type BitField_CodeType_29_2 = BitField<CodeEntry_CodeType, 29, 2, u32>;
+pub type BitField_CodeType_29_2 = BitField<CodeEntry_CodeType, 29, 2>;
 
-pub type BitField_CodeKind_0_4 = BitField<u8, 0, 4, u32>;
+pub type BitField_CodeKind_0_4 = BitField<u8, 0, 4>;
 
-pub type BitField_FastIterableState_0_2 = BitField<u8, 0, 2, u32>;
+pub type BitField_FastIterableState_0_2 = BitField<u8, 0, 2>;
 
-pub type BitField_DisposableStackState_0_1 = BitField<i32, 0, 1, u32>;
+pub type BitField_DisposableStackState_0_1 = BitField<i32, 0, 1>;
 
-pub type DisposeHintBit = BitField<i32, 1, 1, u32>;
+pub type DisposeHintBit = BitField<i32, 1, 1>;
 
 pub type BitField_ElementsKind_2_6_u8 = BitField<ElementsKind, 2, 6, u8>;
 
-pub type BitField_ElementsKind_4_3 = BitField<ElementsKind, 4, 3, u32>;
+pub type BitField_ElementsKind_4_3 = BitField<ElementsKind, 4, 3>;
 
-pub type BitField_ElementsKind_9_8 = BitField<ElementsKind, 9, 8, u32>;
+pub type BitField_ElementsKind_9_8 = BitField<ElementsKind, 9, 8>;
 
 pub type BitField_ExternalArrayType_53_4_usize = BitField<ExternalArrayType, 53, 4, usize>;
 
 pub type BitField_Encoding_14_2_usize = BitField<FieldIndex_Encoding, 14, 2, usize>;
 
-pub type BitField_FunctionKind_0_5 = BitField<u8, 0, 5, u32>;
+pub type BitField_FunctionKind_0_5 = BitField<u8, 0, 5>;
 
-pub type BitField_FunctionKind_16_5 = BitField<FunctionKind, 16, 5, u32>;
+pub type BitField_FunctionKind_16_5 = BitField<FunctionKind, 16, 5>;
 
-pub type BitField_FunctionSyntaxKind_7_3 = BitField<FunctionSyntaxKind, 7, 3, u32>;
+pub type BitField_FunctionSyntaxKind_7_3 = BitField<FunctionSyntaxKind, 7, 3>;
 
 pub type BitField_State_0_2_u8 = BitField<GlobalHandles_Node_State, 0, 2, u8>;
 
 pub type BitField_CatchPrediction_0_3 = BitField<u32, 0, 3, u32>;
 
-pub type BitField_HoleCheckMode_12_1 = BitField<HoleCheckMode, 12, 1, u32>;
+pub type BitField_HoleCheckMode_12_1 = BitField<HoleCheckMode, 12, 1>;
 
 pub type BitField_InitializationFlag_12_1_u16 = BitField<InitializationFlag, 12, 1, u16>;
 
-pub type BitField_InitializationFlag_4_1 = BitField<InitializationFlag, 4, 1, u32>;
+pub type BitField_InitializationFlag_4_1 = BitField<InitializationFlag, 4, 1>;
 
-pub type BitField_InstanceType_20_12 = BitField<InstanceType, 20, 12, u32>;
+pub type BitField_InstanceType_20_12 = BitField<InstanceType, 20, 12>;
 
-pub type BitField_InstanceType_8_12 = BitField<InstanceType, 8, 12, u32>;
+pub type BitField_InstanceType_8_12 = BitField<InstanceType, 8, 12>;
 
 pub type BitField_IsStaticFlag_14_1_u16 = BitField<IsStaticFlag, 14, 1, u16>;
 
-pub type BitField_IsStaticFlag_23_1 = BitField<IsStaticFlag, 23, 1, u32>;
+pub type BitField_IsStaticFlag_23_1 = BitField<IsStaticFlag, 23, 1>;
 
-pub type BitField_DateTimeStyle_3_3 = BitField<JSDateTimeFormat_DateTimeStyle, 3, 3, u32>;
+pub type BitField_DateTimeStyle_3_3 = BitField<JSDateTimeFormat_DateTimeStyle, 3, 3>;
 
-pub type BitField_DateTimeStyle_6_3 = BitField<JSDateTimeFormat_DateTimeStyle, 6, 3, u32>;
+pub type BitField_DateTimeStyle_6_3 = BitField<JSDateTimeFormat_DateTimeStyle, 6, 3>;
 
-pub type BitField_HourCycle_0_3 = BitField<i32, 0, 3, u32>;
+pub type BitField_HourCycle_0_3 = BitField<i32, 0, 3>;
 
-pub type BitField_LanguageDisplay_3_1 = BitField<i32, 3, 1, u32>;
+pub type BitField_LanguageDisplay_3_1 = BitField<i32, 3, 1>;
 
-pub type BitField_Display_4_1 = BitField<JSDurationFormat_Display, 4, 1, u32>;
+pub type BitField_Display_4_1 = BitField<JSDurationFormat_Display, 4, 1>;
 
-pub type BitField_Display_5_1 = BitField<i32, 5, 1, u32>;
+pub type BitField_Display_5_1 = BitField<i32, 5, 1>;
 
-pub type BitField_Display_6_1 = BitField<JSDurationFormat_Display, 6, 1, u32>;
+pub type BitField_Display_6_1 = BitField<JSDurationFormat_Display, 6, 1>;
 
-pub type BitField_Display_7_1 = BitField<JSDurationFormat_Display, 7, 1, u32>;
+pub type BitField_Display_7_1 = BitField<JSDurationFormat_Display, 7, 1>;
 
-pub type BitField_Display_8_1 = BitField<JSDurationFormat_Display, 8, 1, u32>;
+pub type BitField_Display_8_1 = BitField<JSDurationFormat_Display, 8, 1>;
 
-pub type BitField_Display_9_1 = BitField<JSDurationFormat_Display, 9, 1, u32>;
+pub type BitField_Display_9_1 = BitField<JSDurationFormat_Display, 9, 1>;
 
-pub type BitField_FieldStyle_10_3 = BitField<JSDurationFormat_FieldStyle, 10, 3, u32>;
+pub type BitField_FieldStyle_10_3 = BitField<JSDurationFormat_FieldStyle, 10, 3>;
 
-pub type BitField_FieldStyle_13_3 = BitField<JSDurationFormat_FieldStyle, 13, 3, u32>;
+pub type BitField_FieldStyle_13_3 = BitField<JSDurationFormat_FieldStyle, 13, 3>;
 
-pub type BitField_FieldStyle_16_3 = BitField<JSDurationFormat_FieldStyle, 16, 3, u32>;
+pub type BitField_FieldStyle_16_3 = BitField<JSDurationFormat_FieldStyle, 16, 3>;
 
-pub type BitField_FieldStyle_19_3 = BitField<JSDurationFormat_FieldStyle, 19, 3, u32>;
+pub type BitField_FieldStyle_19_3 = BitField<JSDurationFormat_FieldStyle, 19, 3>;
 
-pub type BitField_FieldStyle_22_3 = BitField<JSDurationFormat_FieldStyle, 22, 3, u32>;
+pub type BitField_FieldStyle_22_3 = BitField<JSDurationFormat_FieldStyle, 22, 3>;
 
-pub type BitField_FieldStyle_25_3 = BitField<JSDurationFormat_FieldStyle, 25, 3, u32>;
+pub type BitField_FieldStyle_25_3 = BitField<JSDurationFormat_FieldStyle, 25, 3>;
 
-pub type BitField_FieldStyle_6_2 = BitField<JSDurationFormat_FieldStyle, 6, 2, u32>;
+pub type BitField_FieldStyle_6_2 = BitField<JSDurationFormat_FieldStyle, 6, 2>;
 
-pub type BitField_FieldStyle_8_2 = BitField<JSDurationFormat_FieldStyle, 8, 2, u32>;
+pub type BitField_FieldStyle_8_2 = BitField<JSDurationFormat_FieldStyle, 8, 2>;
 
-pub type BitField_Separator_28_2 = BitField<i32, 28, 2, u32>;
+pub type BitField_Separator_28_2 = BitField<i32, 28, 2>;
 
-pub type BitField_KeyedAccessStoreMode_6_2 = BitField<KeyedAccessStoreMode, 6, 2, u32>;
+pub type BitField_KeyedAccessStoreMode_6_2 = BitField<KeyedAccessStoreMode, 6, 2>;
 
 pub type BitField_Type_7_4 = BitField<Literal_Type, 7, 4, u32>;
 
-pub type BitField_Kind_0_4 = BitField<i32, 0, 4, u32>;
+pub type BitField_Kind_0_4 = BitField<i32, 0, 4>;
 
 pub type BitField_MachineRepresentation_4_8_usize = BitField<MachineRepresentation, 4, 8, usize>;
 
 pub type BitField_MaybeAssignedFlag_13_1_u16 = BitField<MaybeAssignedFlag, 13, 1, u16>;
 
-pub type BitField_MaybeAssignedFlag_5_1 = BitField<MaybeAssignedFlag, 5, 1, u32>;
+pub type BitField_MaybeAssignedFlag_5_1 = BitField<MaybeAssignedFlag, 5, 1>;
 
 pub type BitField_MaybeAssignedFlag_53_1_usize = BitField<MaybeAssignedFlag, 53, 1, usize>;
 
@@ -569,11 +569,11 @@ pub type BitField_MaybeAssignedFlag_55_1_usize = BitField<MaybeAssignedFlag, 55,
 
 pub type BitField_ExpressionType_4_4 = BitField<PreParserExpression_ExpressionType, 4, 4, u32>;
 
-pub type BitField_Type_4_8 = BitField<PreParserIdentifier_Type, 4, 8, u32>;
+pub type BitField_Type_4_8 = BitField<PreParserIdentifier_Type, 4, 8>;
 
 pub type BitField_PropertyAttributes_2_3 = BitField<PropertyAttributes, 2, 3, u32>;
 
-pub type BitField_PropertyCellType_5_3 = BitField<PropertyCellType, 5, 3, u32>;
+pub type BitField_PropertyCellType_5_3 = BitField<PropertyCellType, 5, 3>;
 
 pub type BitField_PropertyConstness_53_1_usize = BitField<i32, 53, 1, usize>;
 
@@ -581,21 +581,21 @@ pub type BitField_Kind_17_3 = BitField<Representation_Kind, 17, 3, u32>;
 
 pub type BitField_Type_6_2 = BitField<ReturnStatement_Type, 6, 2, u32>;
 
-pub type BitField_SlotType_29_3 = BitField<SlotType, 29, 3, u32>;
+pub type BitField_SlotType_29_3 = BitField<SlotType, 29, 3>;
 
-pub type BitField_Value_6_8 = BitField<Token_Value, 6, 8, u32>;
+pub type BitField_Value_6_8 = BitField<Token_Value, 6, 8>;
 
-pub type BitField_Value_7_7 = BitField<Token_Value, 7, 7, u32>;
+pub type BitField_Value_7_7 = BitField<Token_Value, 7, 7>;
 
-pub type BitField_Value_8_7 = BitField<Token_Value, 8, 7, u32>;
+pub type BitField_Value_8_7 = BitField<Token_Value, 8, 7>;
 
 pub type BitField_dd00 = BitField<Variable_ForceHoleInitializationFlag, 8, 2, u16>;
 
 pub type BitField_HoleCheckState_10_2_u16 = BitField<Variable_HoleCheckState, 10, 2, u16>;
 
-pub type BitField_VariableAllocationInfo_12_2 = BitField<VariableAllocationInfo, 12, 2, u32>;
+pub type BitField_VariableAllocationInfo_12_2 = BitField<VariableAllocationInfo, 12, 2>;
 
-pub type BitField_VariableAllocationInfo_7_2 = BitField<VariableAllocationInfo, 7, 2, u32>;
+pub type BitField_VariableAllocationInfo_7_2 = BitField<VariableAllocationInfo, 7, 2>;
 
 pub type BitField_VariableKind_4_3_u16 = BitField<VariableKind, 4, 3, u16>;
 
@@ -607,31 +607,31 @@ pub type BitField_VariableMode_4_4_u16 = BitField<VariableMode, 4, 4, u16>;
 
 pub type BitField_WeaknessType_3_2_u8 = BitField<WeaknessType, 3, 2, u8>;
 
-pub type AddressingModeField = BitField<AddressingMode, 10, 5, u32>;
+pub type AddressingModeField = BitField<AddressingMode, 10, 5>;
 
 pub type ArchOpcodeField = BitField<ArchOpcode, 0, 10, u32>;
 
-pub type AtomicWidthField = BitField<AtomicWidth, 26, 1, u32>;
+pub type AtomicWidthField = BitField<AtomicWidth, 26, 1>;
 
-pub type BitField_CallFeedbackRelation_26_2 = BitField<CallFeedbackRelation, 26, 2, u32>;
+pub type BitField_CallFeedbackRelation_26_2 = BitField<CallFeedbackRelation, 26, 2>;
 
-pub type FlagsConditionField = BitField<FlagsCondition, 18, 5, u32>;
+pub type FlagsConditionField = BitField<FlagsCondition, 18, 5>;
 
 pub type FlagsModeField = BitField<FlagsMode, 15, 3, u32>;
 
 pub type BitField_ImmediateType_3_2_usize = BitField<ImmediateOperand_ImmediateType, 3, 2, usize>;
 
-pub type LaneSizeField = BitField<u8, 23, 2, u32>;
+pub type LaneSizeField = BitField<u8, 23, 2>;
 
 pub type BitField_LocationKind_3_1_usize = BitField<LocationOperand_LocationKind, 3, 1, usize>;
 
 pub type AccessModeField = BitField<MemoryAccessMode, 28, 1, u32>;
 
-pub type RecordWriteModeField = BitField<RecordWriteMode, 23, 3, u32>;
+pub type RecordWriteModeField = BitField<RecordWriteMode, 23, 3>;
 
 pub type BitField_SlotUseKind_20_2 = BitField<TopLevelLiveRange_SlotUseKind, 20, 2, u32>;
 
-pub type BitField_SpillType_24_2 = BitField<TopLevelLiveRange_SpillType, 24, 2, u32>;
+pub type BitField_SpillType_24_2 = BitField<TopLevelLiveRange_SpillType, 24, 2>;
 
 pub type BitField_BasicPolicy_35_1_usize = BitField<UnallocatedOperand_BasicPolicy, 35, 1, usize>;
 
@@ -639,9 +639,9 @@ pub type BitField_ExtendedPolicy_36_3_usize = BitField<UnallocatedOperand_Extend
 
 pub type BitField_Lifetime_39_1_usize = BitField<UnallocatedOperand_Lifetime, 39, 1, usize>;
 
-pub type BitField_UsePositionHintType_2_3 = BitField<UsePositionHintType, 2, 3, u32>;
+pub type BitField_UsePositionHintType_2_3 = BitField<UsePositionHintType, 2, 3>;
 
-pub type VectorLengthField = BitField<VectorLength, 25, 2, u32>;
+pub type VectorLengthField = BitField<VectorLength, 25, 2>;
 
 pub type BitField_AssertCondition_60_4_usize = BitField<AssertCondition, 60, 4, usize>;
 
@@ -655,11 +655,11 @@ pub type BitField_OpProperties_32_16_usize = BitField<OpProperties, 32, 16, usiz
 
 pub type BitField_Opcode_0_16_usize = BitField<Opcode, 0, 16, usize>;
 
-pub type BitField_ValueRepresentation_9_4 = BitField<ValueRepresentation, 9, 4, u32>;
+pub type BitField_ValueRepresentation_9_4 = BitField<ValueRepresentation, 9, 4>;
 
 pub type BitField_Type_1_1 = BitField<Lookaround_Type, 1, 1, u32>;
 
-pub type BitField_ParkedGrant_3_2 = BitField<ParkedGrant, 3, 2, u32>;
+pub type BitField_ParkedGrant_3_2 = BitField<ParkedGrant, 3, 2>;
 
 pub type BitField_Kind_60_3_usize = BitField<ConstantExpression_Kind, 60, 3, usize>;
 
@@ -673,14 +673,14 @@ pub type BitField_ExecutionTier_4_2_u8 = BitField<ExecutionTier, 4, 2, u8>;
 
 pub type BitField_ForDebugging_5_2_u8 = BitField<ForDebugging, 5, 2, u8>;
 
-pub type RefTypeKindField = BitField<RefTypeKind, 6, 3, u32>;
+pub type RefTypeKindField = BitField<RefTypeKind, 6, 3>;
 
 impl<T: Copy, const SHIFT: i32, const SIZE: i32, U: Copy> BitField<T, SHIFT, SIZE, U> {
     #[inline]
     pub unsafe fn base_to_value_T_14a03(value: T) -> T { bitfield_detail_to_value_T_21_c601f::<T>(value) }
 }
 
-impl<T: Copy, const SHIFT: i32> BitField<StrongAlias<T, bool>, SHIFT, 1, u32> {
+impl<T: Copy, const SHIFT: i32> BitField<StrongAlias<T, bool>, SHIFT, 1> {
     #[inline]
     pub unsafe fn base_to_value_T_02937(value: StrongAlias<T, bool>) -> bool {
         bitfield_detail_to_value_T_21_b27c1::<T>(value)
@@ -2823,7 +2823,7 @@ impl BitField_usize_8_24 {
     pub const base_kMax_a7ad1: u32 = Self::base_kNumValues_9bfc0 - 1;
 }
 
-impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<i32, SHIFT, SIZE> {
     #[inline]
     pub unsafe fn base_is_valid_i32_66427<const N: u32>(value: i32) -> bool {
         (Self::base_to_value_T_14a03(value) as u32 & !N) == 0
@@ -2947,7 +2947,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, usize> {
     }
 }
 
-impl<const SHIFT: i32> BitField<u8, SHIFT, 6, u32> {
+impl<const SHIFT: i32> BitField<u8, SHIFT, 6> {
     #[inline]
     pub unsafe fn base_is_valid_u8_69f0b<const N: u32>(value: u8) -> bool {
         (Self::base_to_value_T_14a03(value) as u32 & !N) == 0
@@ -3077,7 +3077,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u32, SHIFT, SIZE, usize> {
     }
 }
 
-impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<usize, SHIFT, SIZE> {
     #[inline]
     pub unsafe fn base_is_valid_usize_6a083<const N: u32>(value: usize) -> bool {
         (Self::base_to_value_T_14a03(value) as u32 & !N) == 0
@@ -3149,7 +3149,7 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u8> {
     pub unsafe fn base_decode_u8_9a98b<const N: u8>(value: u8) -> bool { (value & N) != 0 }
 }
 
-impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u32> {
+impl<const SHIFT: i32> BitField<bool, SHIFT, 1> {
     #[inline]
     pub unsafe fn base_encode_bool_2f93b<const N: i32>(value: bool) -> u32 {
         // For enums, we trust that they are within the valid range, since they
@@ -3215,7 +3215,7 @@ impl<const SHIFT: i32> BitField<bool, SHIFT, 1, u16> {
     pub unsafe fn base_decode_u16_f6653<const N: u16>(value: u16) -> bool { (value & N) != 0 }
 }
 
-impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE> {
     #[inline]
     pub unsafe fn base_encode_T_32665<const N: i32>(value: u8) -> u32 {
         // For enums, we trust that they are within the valid range, since they
@@ -3263,7 +3263,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u16> {
     }
 }
 
-impl<const SHIFT: i32, const SIZE: i32> BitField<u16, SHIFT, SIZE, u32> {
+impl<const SHIFT: i32, const SIZE: i32> BitField<u16, SHIFT, SIZE> {
     #[inline]
     pub unsafe fn base_encode_T_e2733<const N: i32>(value: u16) -> u32 {
         // For enums, we trust that they are within the valid range, since they
@@ -3330,7 +3330,7 @@ impl<const SHIFT: i32, const SIZE: i32> BitField<u8, SHIFT, SIZE, u8> {
     }
 }
 
-impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1, u32> {
+impl<const SHIFT: i32> BitField<LanguageMode, SHIFT, 1> {
     #[inline]
     pub unsafe fn base_encode_LanguageMode_dc14f<const N: i32>(value: LanguageMode) -> u32 {
         // For enums, we trust that they are within the valid range, since they
@@ -3368,7 +3368,7 @@ impl<const SHIFT: i32> BitField<i8, SHIFT, 2, u8> {
     }
 }
 
-impl<const SHIFT: i32> BitField<InstanceType, SHIFT, 12, u32> {
+impl<const SHIFT: i32> BitField<InstanceType, SHIFT, 12> {
     #[inline]
     pub unsafe fn update_u32_InstanceType<const N: u32, const M: i32>(previous: u32, value: InstanceType) -> u32 {
         (previous & !N) | Self::base_encode_T_e2733::<M>(value)

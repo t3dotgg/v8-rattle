@@ -11,7 +11,8 @@
 
 use crate::lib::__iterator::distance::ranges___distance;
 use crate::lib::__ranges::iota_view::{iota_view_i32_i32___iterator, op_sub};
-use crate::src::base::threaded_list::ThreadedListBase_Variable_EmptyBase_Iterator_;
+use crate::src::ast::variables::Variable;
+use crate::src::base::threaded_list::ThreadedListBase_Iterator_;
 use crate::src::codegen::handler_table::HandlerTable_LookupReturn_Iterator_;
 use crate::src::compiler::bytecode_analysis::LoopInfo;
 use crate::src::heap::normal_page::NormalPage;
@@ -27,26 +28,26 @@ pub unsafe fn __distance_Iterator__0(
 
 #[inline]
 pub unsafe fn __distance_Iterator__Iterator_(
-    mut __first: ThreadedListBase_Variable_EmptyBase_Iterator_,
-    __last: ThreadedListBase_Variable_EmptyBase_Iterator_,
+    mut __first: ThreadedListBase_Iterator_<Variable>,
+    __last: ThreadedListBase_Iterator_<Variable>,
 ) -> isize {
     let mut r: isize = 0;
     while !__first.op_eq(__last) {
         r = r.wrapping_add(1);
-        ThreadedListBase_Variable_EmptyBase_Iterator_::base_op_inc_b3c1c(&raw mut __first);
+        <ThreadedListBase_Iterator_<Variable>>::base_op_inc_b3c1c(&raw mut __first);
     }
     r
 }
 
 #[inline]
 pub unsafe fn __distance_b4e7(
-    mut __first: PageIteratorImpl<NormalPage, *const NormalPage>,
-    __last: PageIteratorImpl<NormalPage, *const NormalPage>,
+    mut __first: PageIteratorImpl<NormalPage>,
+    __last: PageIteratorImpl<NormalPage>,
 ) -> isize {
     let mut r: isize = 0;
     while __first.internal_op_ne_T_const_fff1b(__last) {
         r = r.wrapping_add(1);
-        PageIteratorImpl::<NormalPage, *const NormalPage>::internal_op_inc_91afd(&raw mut __first);
+        <PageIteratorImpl<NormalPage>>::internal_op_inc_91afd(&raw mut __first);
     }
     r
 }
@@ -61,16 +62,16 @@ pub unsafe fn __Cr_distance_Iterator__Iterator__Iterator__73_2cc99(
 
 #[inline]
 pub unsafe fn __Cr_distance_Iterator__Iterator__Iterator__73_ad7c5(
-    __first: ThreadedListBase_Variable_EmptyBase_Iterator_,
-    __last: ThreadedListBase_Variable_EmptyBase_Iterator_,
+    __first: ThreadedListBase_Iterator_<Variable>,
+    __last: ThreadedListBase_Iterator_<Variable>,
 ) -> isize {
     __distance_Iterator__Iterator_(__first, __last)
 }
 
 #[inline]
 pub unsafe fn distance_ConstPageIterator(
-    __first: PageIteratorImpl<NormalPage, *const NormalPage>,
-    __last: PageIteratorImpl<NormalPage, *const NormalPage>,
+    __first: PageIteratorImpl<NormalPage>,
+    __last: PageIteratorImpl<NormalPage>,
 ) -> isize {
     __distance_b4e7(__first, __last)
 }

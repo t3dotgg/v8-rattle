@@ -16,7 +16,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_value::Value;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_tuple_39ed7, tuple_i32_TestCaseData};
 use crate::src::api::api::Utils;
 use crate::src::base::logging::V8_Fatal;
@@ -32,9 +32,7 @@ use crate::test_::unittests::copies::lib::tuple::{
     get_0_i32_TestCaseData_1102, get_1_i32_TestCaseData_1102, make_tuple_5726,
 };
 use crate::test_::unittests::interpreter::source_position_matcher::SourcePositionMatcher;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, Test_Setup_should_be_spelled_SetUp, UnitTest, WithParamInterface, WithParamInterface_vtable,
 };
@@ -84,7 +82,7 @@ pub unsafe fn start_kTestCaseData() {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SourcePositionTest {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub base_WithParamInterface_tuple_i32_TestCaseData: WithParamInterface<tuple_i32_TestCaseData>,
 }
 
@@ -135,9 +133,7 @@ pub static SourcePositionTest_VTABLE: rt::Const<(
 impl SourcePositionTest {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         (*this).base_WithParamInterface_tuple_i32_TestCaseData =
             WithParamInterface::<tuple_i32_TestCaseData>::testing_new_55fe0();
         *(this as *mut *const rt::Table) = &raw const SourcePositionTest_VTABLE.0.0.slots as *const rt::Table;
@@ -150,9 +146,7 @@ impl SourcePositionTest {
         WithParamInterface::<tuple_i32_TestCaseData>::testing_dtor_d4495(
             &raw mut (*this).base_WithParamInterface_tuple_i32_TestCaseData,
         );
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 
     #[inline]
@@ -161,7 +155,7 @@ impl SourcePositionTest {
     }
 
     pub unsafe fn MakeScript(
-        ret: *mut string,
+        ret: *mut basic_string<i8>,
         function_body: *const i8,
         function_decl_params: *const i8,
         function_args: *const i8,
@@ -198,19 +192,17 @@ impl SourcePositionTest {
         function_decl_params: *const i8,
         function_args: *const i8,
     ) -> Handle<BytecodeArray> {
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         Self::MakeScript(source, function_body, function_decl_params, function_args);
         let _source = rt::guard(source);
         Self::SetOptimizationFlags(this, optimization_bitmap);
         let script = MaybeLocal::<Script>::ToLocalChecked(&mut Script::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                string::__Cr_c_str_const_e0295(source),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(source),
                 new_string_type::kNormal,
                 -1,
             )),
@@ -219,28 +211,22 @@ impl SourcePositionTest {
         {
             let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<MaybeLocal<Value>>(&mut Script::Run(
                 Local::<Script>::op_arrow(&raw const script),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ))];
         }
         let api_function = MaybeLocal::<Value>::ToLocalChecked(&mut Object::Get_Local_Context_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
+            Local::<Value>::new_T_373::<String_>(MaybeLocal::<String_>::ToLocalChecked(&mut String_::NewFromUtf8(
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 c"test_function".as_ptr(),
                 new_string_type::kNormal,
                 -1,
@@ -254,13 +240,9 @@ impl SourcePositionTest {
         internal_handle_T_Isolate_ptr_72_3c72b::<BytecodeArray>(
             SharedFunctionInfo::GetBytecodeArray_Isolate(
                 JSFunction::shared(function.op_arrow().internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         )
     }
 
@@ -354,23 +336,23 @@ impl SourcePositionTest_SourcePositionsEquivalent_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SourcePositionTest, tuple_i32_TestCaseData>::AddTestPattern_TestMetaFactoryBase_tuple_i32_TestCaseData_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SourcePositionTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 188);
                 t_2.live()
             }), c"SourcePositionTest".as_ptr(), c"SourcePositionsEquivalent".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, tuple_i32_TestCaseData>>()) as *mut TestMetaFactory<Self, tuple_i32_TestCaseData>, TestMetaFactory::<Self, tuple_i32_TestCaseData>::internal_new_99fc8()) as *mut TestMetaFactoryBase<tuple_i32_TestCaseData>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 188);
                 t_5.live()
@@ -411,7 +393,7 @@ impl SourcePositionTest_SourcePositionsEquivalent_Test {
 }
 
 pub unsafe fn gtest_SourcePositionsEquivalentTestCasesSourcePositionTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<tuple_i32_TestCaseData>,
 ) {
     if AlwaysFalse() {
@@ -456,22 +438,22 @@ pub static gtest_SourcePositionsEquivalentTestCasesSourcePositionTest_dummy_: rt
 
 pub unsafe fn start_gtest_SourcePositionsEquivalentTestCasesSourcePositionTest_dummy_() {
     *gtest_SourcePositionsEquivalentTestCasesSourcePositionTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<SourcePositionTest, tuple_i32_TestCaseData>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SourcePositionTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c"SourcePositionTest".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/interpreter/source-positions-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -484,7 +466,11 @@ pub unsafe fn start_gtest_SourcePositionsEquivalentTestCasesSourcePositionTest_d
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"SourcePositionsEquivalentTestCases".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(
+                    t_4.p(),
+                    c"SourcePositionsEquivalentTestCases".as_ptr(),
+                    rt::zeroed!(allocator<i8>),
+                );
                 t_4.live()
             },
             Some(gtest_SourcePositionsEquivalentTestCasesSourcePositionTest_EvalGenerator_),

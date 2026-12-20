@@ -13,7 +13,7 @@ use crate::src::base::bit_field::{
     base_kShift_41d33, base_kShift_55e82, base_kShift_aba77, base_kShift_e82a8, base_kShift_ef6c2,
 };
 use crate::src::base::logging::V8_Fatal;
-use crate::src::common::globals::kTaggedSize;
+use crate::src::common::globals::{kBitsPerByte, kTaggedSize};
 use crate::src::objects::smi::Smi;
 use crate::src::objects::tagged::Tagged_Smi;
 
@@ -90,6 +90,8 @@ pub mod property_constness {
 pub struct Representation {
     pub kind_: i8,
 }
+// Make sure kind fits in int8.
+const _: () = assert!(Representation::kNumRepresentations as i32 <= 1 << kBitsPerByte);
 
 pub type Representation_Kind = u32;
 impl Representation {
@@ -600,9 +602,8 @@ impl PropertyDetails {
     pub const kPrintOffsetInWords: PropertyDetails_PrintMode = 1 << 1;
     pub const kPrintRepresentation: PropertyDetails_PrintMode = 1 << 2;
     pub const kPrintPointer: PropertyDetails_PrintMode = 1 << 3;
-    pub const kForProperties: PropertyDetails_PrintMode =
-        PropertyDetails::kPrintOffsetInWords | PropertyDetails::kPrintAttributes;
-    pub const kForTransitions: PropertyDetails_PrintMode = PropertyDetails::kPrintAttributes;
+    pub const kForProperties: PropertyDetails_PrintMode = Self::kPrintOffsetInWords | Self::kPrintAttributes;
+    pub const kForTransitions: PropertyDetails_PrintMode = Self::kPrintAttributes;
     pub const kPrintFull: PropertyDetails_PrintMode = -1;
 
     /// Encodes those property details for non-global dictionary properties
@@ -613,6 +614,8 @@ impl PropertyDetails {
         // AttributesField. We've statically asserted earlier that these fields fit
         // into a byte together.
 
+        const { assert!(property_location::kField == 0) };
+        const { assert!(property_cell_type::kNoCell == 0) };
         // Only to be used when the enum index isn't actually maintained
         // by the PropertyDetails:
         (*this).value_ as u8

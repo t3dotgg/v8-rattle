@@ -15,7 +15,7 @@ use crate::include::v8_value::Value;
 use crate::lib::__functional::function::__Cr_function_7c2b3;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::Utils;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
@@ -2455,18 +2455,18 @@ pub unsafe fn TestTestOffHeapSlice() {
     rt::local!(m, TestTorqueAssembler);
     TestTorqueAssembler::ctor(m, CodeAssemblerTester::state(asm_tester));
     let _m = rt::guard(m);
-    rt::local!(data, string);
-    string::ctor_0(data, c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>));
+    rt::local!(data, basic_string<i8>);
+    <basic_string<i8>>::ctor_0(data, c"Hello World!".as_ptr(), rt::zeroed!(allocator<i8>));
     let _data = rt::guard(data);
     TorqueGeneratedExportedMacrosAssembler::TestOffHeapSlice(
         &raw mut (*m).base.base_TorqueGeneratedExportedMacrosAssembler,
         CodeAssembler::PointerConstant(
             &raw mut (*m).base.base_CodeAssembler,
-            string::__Cr_data_2ff9e(data) as *mut rt::c_void,
+            <basic_string<i8>>::__Cr_data_2ff9e(data) as *mut rt::c_void,
         ),
         CodeAssembler::IntPtrConstant(
             &raw mut (*m).base.base_CodeAssembler,
-            string::__Cr_size_const_a6eef(data) as isize,
+            <basic_string<i8>>::__Cr_size_const_a6eef(data) as isize,
         ),
     );
     CodeAssembler::Return_TNode_Object(

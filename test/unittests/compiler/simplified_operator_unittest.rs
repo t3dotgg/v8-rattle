@@ -6,7 +6,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::{op_shl_char_traits_i8_i8_ptr, ostream};
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::{__Cr_make_tuple_T_1148_2ec47, __Cr_tuple_39ed7};
 use crate::src::base::flags::{Flags, base_op_and_T_T_19eff, base_op_or_T_T_62dcf};
 use crate::src::codegen::machine_type::{MachineType, machine_representation, machine_semantic};
@@ -45,7 +45,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::internal::g
 pub struct PureOperator {
     pub constructor: rt::MemberFn,
     pub opcode: IrOpcode_Value,
-    pub properties: Flags<u8, u8>,
+    pub properties: Flags<u8>,
     pub value_input_count: i32,
 }
 
@@ -462,23 +462,23 @@ impl SimplifiedPureOperatorTest_InstancesAreGloballyShared_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::AddTestPattern_TestMetaFactoryBase_PureOperator_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SimplifiedPureOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 81);
                 t_2.live()
             }), c"SimplifiedPureOperatorTest".as_ptr(), c"InstancesAreGloballyShared".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>()) as *mut TestMetaFactory<Self, PureOperator>, TestMetaFactory::<Self, PureOperator>::internal_new_6a71a()) as *mut TestMetaFactoryBase<PureOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 81);
                 t_5.live()
@@ -621,23 +621,23 @@ impl SimplifiedPureOperatorTest_NumberOfInputsAndOutputs_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::AddTestPattern_TestMetaFactoryBase_PureOperator_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SimplifiedPureOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 89);
                 t_2.live()
             }), c"SimplifiedPureOperatorTest".as_ptr(), c"NumberOfInputsAndOutputs".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>()) as *mut TestMetaFactory<Self, PureOperator>, TestMetaFactory::<Self, PureOperator>::internal_new_22966()) as *mut TestMetaFactoryBase<PureOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 89);
                 t_5.live()
@@ -934,23 +934,23 @@ impl SimplifiedPureOperatorTest_OpcodeIsCorrect_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::AddTestPattern_TestMetaFactoryBase_PureOperator_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SimplifiedPureOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 105);
                 t_2.live()
             }), c"SimplifiedPureOperatorTest".as_ptr(), c"OpcodeIsCorrect".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>()) as *mut TestMetaFactory<Self, PureOperator>, TestMetaFactory::<Self, PureOperator>::internal_new_25ccb()) as *mut TestMetaFactoryBase<PureOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 105);
                 t_5.live()
@@ -1084,23 +1084,23 @@ impl SimplifiedPureOperatorTest_Properties_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::AddTestPattern_TestMetaFactoryBase_PureOperator_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SimplifiedPureOperatorTest(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 113);
                 t_2.live()
             }), c"SimplifiedPureOperatorTest".as_ptr(), c"Properties".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, PureOperator>>()) as *mut TestMetaFactory<Self, PureOperator>, TestMetaFactory::<Self, PureOperator>::internal_new_63e33()) as *mut TestMetaFactoryBase<PureOperator>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 113);
                 t_5.live()
@@ -1174,7 +1174,7 @@ impl SimplifiedPureOperatorTest_Properties_Test {
 }
 
 pub unsafe fn gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<PureOperator>,
 ) {
     if AlwaysFalse() {
@@ -1199,22 +1199,26 @@ pub static gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_dummy_: rt::Gl
 
 pub unsafe fn start_gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_dummy_() {
     *gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<SimplifiedPureOperatorTest, PureOperator>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_SimplifiedPureOperatorTest(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(t_1.p(), c"SimplifiedPureOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_1.p(),
+                        c"SimplifiedPureOperatorTest".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_1.live()
                 },
                 {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1227,7 +1231,7 @@ pub unsafe fn start_gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_dummy
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_SimplifiedOperatorTestSimplifiedPureOperatorTest_EvalGenerator_),
@@ -1478,23 +1482,23 @@ impl SimplifiedElementAccessOperatorTest_LoadElement_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::AddTestPattern_TestMetaFactoryBase_ElementAccess_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_7c90(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SimplifiedElementAccessOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedElementAccessOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 175);
                 t_2.live()
             }), c"SimplifiedElementAccessOperatorTest".as_ptr(), c"LoadElement".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ElementAccess>>()) as *mut TestMetaFactory<Self, ElementAccess>, TestMetaFactory::<Self, ElementAccess>::internal_new_fc436()) as *mut TestMetaFactoryBase<ElementAccess>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 175);
                 t_5.live()
@@ -1872,23 +1876,23 @@ impl SimplifiedElementAccessOperatorTest_StoreElement_Test {
     #[inline]
     pub unsafe fn AddToRegistry() -> i32 {
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_6, string);
+            rt::temp!(t_6, basic_string<i8>);
             rt::temp!(t_5, CodeLocation);
             ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::AddTestPattern_TestMetaFactoryBase_ElementAccess_ptr(ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_7c90(UnitTest::parameterized_test_registry(UnitTest::GetInstance()), {
-                string::ctor_0(t_1.p(), c"SimplifiedElementAccessOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"SimplifiedElementAccessOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             }, {
                 CodeLocation::ctor_string(t_2.p(), {
-                    string::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_3.live()
                 }, 196);
                 t_2.live()
             }), c"SimplifiedElementAccessOperatorTest".as_ptr(), c"StoreElement".as_ptr(), rt::new_at(rt::operator_new(size_of::<TestMetaFactory<Self, ElementAccess>>()) as *mut TestMetaFactory<Self, ElementAccess>, TestMetaFactory::<Self, ElementAccess>::internal_new_f1245()) as *mut TestMetaFactoryBase<ElementAccess>, {
                 CodeLocation::ctor_string(t_5.p(), {
-                    string::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_6.p(), c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_6.live()
                 }, 196);
                 t_5.live()
@@ -2205,7 +2209,7 @@ impl SimplifiedElementAccessOperatorTest_StoreElement_Test {
 }
 
 pub unsafe fn gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorTest_EvalGenerateName_(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     info: *const TestParamInfo<ElementAccess>,
 ) {
     if AlwaysFalse() {
@@ -2231,15 +2235,15 @@ pub static gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorTest_dummy
 
 pub unsafe fn start_gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorTest_dummy_() {
     *gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorTest_dummy_.p() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
-        rt::temp!(t_4, string);
+        rt::temp!(t_4, basic_string<i8>);
         ParameterizedTestSuiteInfo::<SimplifiedElementAccessOperatorTest, ElementAccess>::AddTestSuiteInstantiation(
             ParameterizedTestSuiteRegistry::GetTestSuitePatternHolder_7c90(
                 UnitTest::parameterized_test_registry(UnitTest::GetInstance()),
                 {
-                    string::ctor_0(
+                    <basic_string<i8>>::ctor_0(
                         t_1.p(),
                         c"SimplifiedElementAccessOperatorTest".as_ptr(),
                         rt::zeroed!(allocator<i8>),
@@ -2250,7 +2254,7 @@ pub unsafe fn start_gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorT
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/simplified-operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2263,7 +2267,7 @@ pub unsafe fn start_gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorT
                 },
             ),
             {
-                string::ctor_0(t_4.p(), c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_4.p(), c"SimplifiedOperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_4.live()
             },
             Some(gtest_SimplifiedOperatorTestSimplifiedElementAccessOperatorTest_EvalGenerator_),

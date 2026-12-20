@@ -31,7 +31,7 @@ use crate::imports::strcmp;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_b187, unique_ptr_c2e6};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::numbers::fixed_dtoa::FastFixedDtoa;
 use crate::src::base::vector::base_Vector_02473;
@@ -96,13 +96,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
         let mut length: i32 = 0;
         let mut point: i32 = 0;
         rt::check!(
-            FastFixedDtoa(
-                1.0,
-                1,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point
-            ),
+            FastFixedDtoa(1.0, 1, <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), &raw mut length, &raw mut point),
             V8_Fatal,
             c"FastFixedDtoa(1.0, 1, buffer, &length, &point)"
         );
@@ -114,7 +108,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1.0,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -126,13 +120,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(1, point);
         rt::check!(_cmp, V8_Fatal, c"1 == point");
         rt::check!(
-            FastFixedDtoa(
-                1.0,
-                0,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point
-            ),
+            FastFixedDtoa(1.0, 0, <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), &raw mut length, &raw mut point),
             V8_Fatal,
             c"FastFixedDtoa(1.0, 0, buffer, &length, &point)"
         );
@@ -144,7 +132,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 4294967295.0,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -159,7 +147,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 4294967296.0,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -174,7 +162,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e21,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -190,7 +178,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 999999999999999868928.00,
                 2,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -205,7 +193,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 6.9999999999999989514240000e+21,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -217,13 +205,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(22, point);
         rt::check!(_cmp, V8_Fatal, c"22 == point");
         rt::check!(
-            FastFixedDtoa(
-                1.5,
-                5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point
-            ),
+            FastFixedDtoa(1.5, 5, <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), &raw mut length, &raw mut point),
             V8_Fatal,
             c"FastFixedDtoa(1.5, 5, buffer, &length, &point)"
         );
@@ -235,7 +217,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1.55,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -250,7 +232,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1.55,
                 1,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -265,7 +247,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1.00000001,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -280,7 +262,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.1,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -295,7 +277,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.01,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -310,7 +292,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -325,7 +307,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -340,7 +322,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -355,7 +337,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -370,7 +352,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -385,7 +367,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -400,7 +382,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000001,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -415,7 +397,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000001,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -430,7 +412,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000000001,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -445,7 +427,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000001,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -460,7 +442,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000001,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -475,7 +457,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000000000001,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -490,7 +472,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000001,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -505,7 +487,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000000001,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -520,7 +502,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000000000000001,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -535,7 +517,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000001,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -550,7 +532,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000000000001,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -565,7 +547,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000000000000000001,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -580,7 +562,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.10000000004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -595,7 +577,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.01000000004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -610,7 +592,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00100000004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -625,7 +607,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00010000004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -640,7 +622,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00001000004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -655,7 +637,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000100004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -670,7 +652,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000010004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -685,7 +667,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000001004,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -700,7 +682,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000000104,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -715,7 +697,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000001000004,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -730,7 +712,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000100004,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -745,7 +727,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000010004,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -760,7 +742,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000001004,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -775,7 +757,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000000104,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -790,7 +772,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000001000004,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -805,7 +787,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000100004,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -820,7 +802,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000010004,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -835,7 +817,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000001004,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -850,7 +832,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000000104,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -865,7 +847,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000000014,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -880,7 +862,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.10000000006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -895,7 +877,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.01000000006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -910,7 +892,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00100000006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -925,7 +907,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00010000006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -940,7 +922,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00001000006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -955,7 +937,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000100006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -970,7 +952,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000010006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -985,7 +967,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000001006,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1000,7 +982,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000000106,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1015,7 +997,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000001000006,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1030,7 +1012,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000100006,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1045,7 +1027,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000010006,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1060,7 +1042,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000001006,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1075,7 +1057,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000000000000106,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1090,7 +1072,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000001000006,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1105,7 +1087,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000100006,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1120,7 +1102,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000010006,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1135,7 +1117,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000001006,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1150,7 +1132,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000000106,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1165,7 +1147,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000000000000000016,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1177,13 +1159,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(-19, point);
         rt::check!(_cmp, V8_Fatal, c"-19 == point");
         rt::check!(
-            FastFixedDtoa(
-                0.6,
-                0,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point
-            ),
+            FastFixedDtoa(0.6, 0, <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), &raw mut length, &raw mut point),
             V8_Fatal,
             c"FastFixedDtoa(0.6, 0, buffer, &length, &point)"
         );
@@ -1195,7 +1171,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.96,
                 1,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1210,7 +1186,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.996,
                 2,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1225,7 +1201,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.9996,
                 3,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1240,7 +1216,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.99996,
                 4,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1255,7 +1231,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.999996,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1270,7 +1246,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.9999996,
                 6,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1285,7 +1261,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.99999996,
                 7,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1300,7 +1276,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.999999996,
                 8,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1315,7 +1291,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.9999999996,
                 9,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1330,7 +1306,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.99999999996,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1345,7 +1321,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.999999999996,
                 11,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1360,7 +1336,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.9999999999996,
                 12,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1375,7 +1351,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.99999999999996,
                 13,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1390,7 +1366,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.999999999999996,
                 14,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1405,7 +1381,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.9999999999999996,
                 15,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1420,7 +1396,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00999999999999996,
                 16,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1435,7 +1411,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000999999999999996,
                 17,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1450,7 +1426,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.0000999999999999996,
                 18,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1465,7 +1441,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.00000999999999999996,
                 19,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1480,7 +1456,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 0.000000999999999999996,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1495,7 +1471,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 323423.234234,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1510,7 +1486,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 12345678.901234,
                 4,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1525,7 +1501,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 98765.432109,
                 5,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1540,7 +1516,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 42.0,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1552,13 +1528,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
         let _cmp = base_CmpEQImpl_T_T_424_52daf(2, point);
         rt::check!(_cmp, V8_Fatal, c"2 == point");
         rt::check!(
-            FastFixedDtoa(
-                0.5,
-                0,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
-                &raw mut length,
-                &raw mut point
-            ),
+            FastFixedDtoa(0.5, 0, <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer), &raw mut length, &raw mut point),
             V8_Fatal,
             c"FastFixedDtoa(0.5, 0, buffer, &length, &point)"
         );
@@ -1570,7 +1540,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e-23,
                 10,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1585,7 +1555,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e-123,
                 2,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1600,7 +1570,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e-123,
                 0,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1615,7 +1585,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e-23,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1630,7 +1600,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e-21,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1645,7 +1615,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1e-22,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1660,7 +1630,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 6e-21,
                 20,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1675,7 +1645,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 9.1193616301674545152000000e+19,
                 0,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1690,7 +1660,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 4.8184662102767651659096515e-04,
                 19,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1705,7 +1675,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1.9023164229540652612705182e-23,
                 8,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1720,7 +1690,7 @@ impl FixedDtoaTest_FastFixedVariousDoubles_Test {
             FastFixedDtoa(
                 1000000000000000128.0,
                 0,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point
             ),
@@ -1738,11 +1708,11 @@ pub static FixedDtoaTest_FastFixedVariousDoubles_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_FixedDtoaTest_FastFixedVariousDoubles_Test_test_info_() {
     *FixedDtoaTest_FastFixedVariousDoubles_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c2e6);
-        string::ctor_0(t_1.p(), c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FastFixedVariousDoubles".as_ptr(),
@@ -1752,7 +1722,7 @@ pub unsafe fn start_FixedDtoaTest_FastFixedVariousDoubles_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1844,7 +1814,7 @@ impl FixedDtoaTest_FastFixedDtoaGayFixed_Test {
             status = FastFixedDtoa(
                 v,
                 number_digits,
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_465_20c53(buffer),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_465_20c53(buffer),
                 &raw mut length,
                 &raw mut point,
             );
@@ -1865,11 +1835,11 @@ pub static FixedDtoaTest_FastFixedDtoaGayFixed_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_FixedDtoaTest_FastFixedDtoaGayFixed_Test_test_info_() {
     *FixedDtoaTest_FastFixedDtoaGayFixed_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_b187);
-            string::ctor_0(t_1.p(), c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"FixedDtoaTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FastFixedDtoaGayFixed".as_ptr(),
@@ -1879,7 +1849,7 @@ pub unsafe fn start_FixedDtoaTest_FastFixedDtoaGayFixed_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/fixed-dtoa-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

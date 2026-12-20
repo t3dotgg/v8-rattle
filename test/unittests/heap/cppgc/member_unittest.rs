@@ -10,8 +10,7 @@ use crate::include::cppgc::internal::api_constants::{kCagedHeapMaxReservationSiz
 use crate::include::cppgc::internal::caged_heap::CagedHeapBase;
 use crate::include::cppgc::internal::member_storage::CompressedPointer;
 use crate::include::cppgc::internal::pointer_policies::{
-    DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, NoWriteBarrierPolicy, StrongPersistentPolicy,
-    WeakPersistentPolicy,
+    DijkstraWriteBarrierPolicy, NoWriteBarrierPolicy, StrongPersistentPolicy, WeakPersistentPolicy,
 };
 use crate::include::cppgc::member::{
     BasicMember, BasicMember_24a8, BasicMember_DerivedGCed_3618, BasicMember_DerivedGCed_fc00,
@@ -35,7 +34,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_646c;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::{StrongMemberTag, UntracedMemberTag, WeakMemberTag};
 use crate::src::heap::cppgc_internal::globals::{kAllocationGranularity, kPageSize};
@@ -314,7 +313,7 @@ impl MemberTest {
 }
 
 pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
-    let mut empty = BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
+    let mut empty = <BasicMember<GCed, T, U>>::internal_new_0c6a5();
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -322,9 +321,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             c"nullptr".as_ptr(),
             c"empty.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(
-                &raw const empty,
-            ),
+            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(&raw const empty),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -351,9 +348,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             c"nullptr".as_ptr(),
             c"empty.Release()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Release_7b357(
-                &raw mut empty,
-            ),
+            <BasicMember<GCed, T, U>>::internal_Release_7b357(&raw mut empty),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -373,9 +368,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             }
         }
     }
-    let mut empty = BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_new_mutrtcvoid_9c509(
-        std::ptr::null_mut::<rt::c_void>(),
-    );
+    let mut empty = <BasicMember<GCed, T, U>>::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -383,9 +376,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             c"nullptr".as_ptr(),
             c"empty.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(
-                &raw const empty,
-            ),
+            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(&raw const empty),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -412,9 +403,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             c"nullptr".as_ptr(),
             c"empty.Release()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Release_7b357(
-                &raw mut empty,
-            ),
+            <BasicMember<GCed, T, U>>::internal_Release_7b357(&raw mut empty),
         );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -435,9 +424,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
         }
     }
     // Move-constructs empty from another Member that is created from nullptr.
-    let mut empty = BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_new_mutrtcvoid_9c509(
-        std::ptr::null_mut::<rt::c_void>(),
-    );
+    let mut empty = <BasicMember<GCed, T, U>>::internal_new_mutrtcvoid_9c509(std::ptr::null_mut::<rt::c_void>());
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_267d1::<GCed>(
@@ -445,9 +432,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             c"nullptr".as_ptr(),
             c"empty.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_d65c9(
-                &raw const empty,
-            ),
+            <BasicMember<GCed, T, U>>::internal_Get_const_d65c9(&raw const empty),
         );
         let _gtest_ar_5 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -474,9 +459,7 @@ pub unsafe fn EmptyTest<T: Copy, U: Copy>() {
             c"nullptr".as_ptr(),
             c"empty.Release()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Release_5175d(
-                &raw mut empty,
-            ),
+            <BasicMember<GCed, T, U>>::internal_Release_5175d(&raw mut empty),
         );
         let _gtest_ar_6 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -550,11 +533,11 @@ pub static MemberTest_Empty_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_MemberTest_Empty_Test_test_info_() {
     *MemberTest_Empty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_67b9);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Empty".as_ptr(),
@@ -564,7 +547,7 @@ pub unsafe fn start_MemberTest_Empty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -603,8 +586,8 @@ impl MemberTest_Empty_Test {
 pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::ctor_GCed_ptr_AtomicInitializerTag(
+        rt::local!(member, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::ctor_GCed_ptr_AtomicInitializerTag(
             member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
@@ -616,7 +599,7 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -639,8 +622,8 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
     }
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::ctor_GCed_ref(
+        rt::local!(member, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::ctor_GCed_ref(
             member,
             gced,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
@@ -652,7 +635,7 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
                 c"gced".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const gced,
-                &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
             );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -674,30 +657,24 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
         }
     }
     {
-        rt::local!(member, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::ctor_mutrtcvoid(
+        rt::local!(member, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::ctor_mutrtcvoid(
             member,
             std::ptr::null_mut::<rt::c_void>(),
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(BasicMember::<
-                    GCed,
-                    T,
-                    U,
-                    DisabledCheckingPolicy,
-                    CompressedPointer,
-                >::internal_Get_const_8bca7(
-                    member
-                )),
+                assertion_result: AssertionResult::testing_new_T_168_6fdf1::<GCed>(
+                    <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
+                ),
                 expected_result: false,
             };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -710,7 +687,7 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         186,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -728,8 +705,8 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
     }
     {
         let s = rt::room!(SentinelPointer);
-        rt::local!(member, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::ctor_SentinelPointer(
+        rt::local!(member, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::ctor_SentinelPointer(
             member,
             s,
             rt::zeroed!(MemberBase_CompressedPointer_AtomicInitializerTag),
@@ -741,7 +718,7 @@ pub unsafe fn AtomicCtorTest<T: Copy, U: Copy>(heap: *mut Heap) {
                 c"s".as_ptr(),
                 c"member.Get()".as_ptr(),
                 &raw const s,
-                &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
             );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -817,11 +794,11 @@ pub static MemberTest_AtomicCtor_Test_test_info_: rt::Late<*mut TestInfo> = rt::
 
 pub unsafe fn start_MemberTest_AtomicCtor_Test_test_info_() {
     *MemberTest_AtomicCtor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c39b_9c39b);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicCtor".as_ptr(),
@@ -831,7 +808,7 @@ pub unsafe fn start_MemberTest_AtomicCtor_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -869,8 +846,8 @@ impl MemberTest_AtomicCtor_Test {
 }
 
 pub unsafe fn ClearTest<T: Copy, U: Copy>(heap: *mut Heap) {
-    rt::local!(member, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(
+    rt::local!(member, BasicMember<GCed, T, U>);
+    <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
         member,
         cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
     );
@@ -881,7 +858,7 @@ pub unsafe fn ClearTest<T: Copy, U: Copy>(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+            &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -901,7 +878,7 @@ pub unsafe fn ClearTest<T: Copy, U: Copy>(heap: *mut Heap) {
             }
         }
     }
-    BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Clear_57ac1(member);
+    <BasicMember<GCed, T, U>>::internal_Clear_57ac1(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_mutrtcvoid_T_1434_1dfdb::<GCed>(
@@ -909,7 +886,7 @@ pub unsafe fn ClearTest<T: Copy, U: Copy>(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
         );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -984,11 +961,11 @@ pub static MemberTest_Clear_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_MemberTest_Clear_Test_test_info_() {
     *MemberTest_Clear_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_002e);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Clear".as_ptr(),
@@ -998,7 +975,7 @@ pub unsafe fn start_MemberTest_Clear_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1036,8 +1013,8 @@ impl MemberTest_Clear_Test {
 
 pub unsafe fn ReleaseTest<T: Copy, U: Copy>(heap: *mut Heap) {
     let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member, gced);
+    rt::local!(member, BasicMember<GCed, T, U>);
+    <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member, gced);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         internal_CmpHelperNE_i8_ptr_i8_ptr_mutrtcvoid_ref_T_1477_819db::<GCed>(
@@ -1045,7 +1022,7 @@ pub unsafe fn ReleaseTest<T: Copy, U: Copy>(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             &std::ptr::null_mut::<rt::c_void>(),
-            &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+            &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
         );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1065,7 +1042,7 @@ pub unsafe fn ReleaseTest<T: Copy, U: Copy>(heap: *mut Heap) {
             }
         }
     }
-    let raw = BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Release_7b357(member);
+    let raw = <BasicMember<GCed, T, U>>::internal_Release_7b357(member);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
@@ -1100,7 +1077,7 @@ pub unsafe fn ReleaseTest<T: Copy, U: Copy>(heap: *mut Heap) {
             c"nullptr".as_ptr(),
             c"member.Get()".as_ptr(),
             std::ptr::null_mut::<rt::c_void>(),
-            BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member),
+            <BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member),
         );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -1175,11 +1152,11 @@ pub static MemberTest_Release_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_MemberTest_Release_Test_test_info_() {
     *MemberTest_Release_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c956);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Release".as_ptr(),
@@ -1189,7 +1166,7 @@ pub unsafe fn start_MemberTest_Release_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1228,13 +1205,19 @@ impl MemberTest_Release_Test {
 pub unsafe fn internal_SwapTest_Heap_ptr_238_a8119<T: Copy>(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, gced2);
+    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
+    rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member1.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1255,7 +1238,13 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_a8119<T: Copy>(heap: *mut Heap) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced2".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced2, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+        );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1274,10 +1263,16 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_a8119<T: Copy>(heap: *mut Heap) {
             }
         }
     }
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Swap_T_250_74b93(member1, member2);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Swap_T_250_74b93(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced2".as_ptr(), c"member1.Get()".as_ptr(), &raw const gced2, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+        );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1298,7 +1293,13 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_a8119<T: Copy>(heap: *mut Heap) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+        );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1322,13 +1323,19 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_a8119<T: Copy>(heap: *mut Heap) {
 pub unsafe fn internal_SwapTest_Heap_ptr_238_8af81<T: Copy>(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
+    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
     rt::local!(member2, BasicMember_const_GCed_a77d);
     BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member1.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1374,10 +1381,16 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_8af81<T: Copy>(heap: *mut Heap) {
             }
         }
     }
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::Swap_BasicMember_GCed_50b4_ref(member1, member2);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::Swap_BasicMember_GCed_50b4_ref(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced2".as_ptr(), c"member1.Get()".as_ptr(), &raw const gced2, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+        );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1428,13 +1441,19 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_8af81<T: Copy>(heap: *mut Heap) {
 pub unsafe fn internal_SwapTest_Heap_ptr_238_b6483<T: Copy, U: Copy>(heap: *mut Heap) {
     let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember<GCed, U, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, U, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, gced2);
+    rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
+    rt::local!(member2, BasicMember<GCed, U, DijkstraWriteBarrierPolicy>);
+    <BasicMember<GCed, U, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member1.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+        );
         let _gtest_ar = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1455,7 +1474,13 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_b6483<T: Copy, U: Copy>(heap: *mut 
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced2".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced2, &BasicMember::<GCed, U, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, U, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+        );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1474,10 +1499,16 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_b6483<T: Copy, U: Copy>(heap: *mut 
             }
         }
     }
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Swap_T_250_4f249::<U>(member1, member2);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Swap_T_250_4f249::<U>(member1, member2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced2".as_ptr(), c"member1.Get()".as_ptr(), &raw const gced2, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member1.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+        );
         let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1498,7 +1529,13 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_b6483<T: Copy, U: Copy>(heap: *mut 
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, U, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, U, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+        );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1524,8 +1561,8 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_5eccd<T: Copy>(heap: *mut Heap) {
     let gced2 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
     rt::local!(member1, BasicMember_const_GCed_a77d);
     BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member1, gced1);
-    rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-    BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, gced2);
+    rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced2);
     {
         let mut gtest_ar = rt::room!(AssertionResult);
         EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
@@ -1555,7 +1592,13 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_5eccd<T: Copy>(heap: *mut Heap) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced2".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced2, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced2".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced2,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+        );
         let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1604,7 +1647,13 @@ pub unsafe fn internal_SwapTest_Heap_ptr_238_5eccd<T: Copy>(heap: *mut Heap) {
     }
     {
         let mut gtest_ar = rt::room!(AssertionResult);
-        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+        EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+            &raw mut gtest_ar,
+            c"gced1".as_ptr(),
+            c"member2.Get()".as_ptr(),
+            &raw const gced1,
+            &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+        );
         let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
         if !AssertionResult::to_bool(&raw const gtest_ar) {
             {
@@ -1802,11 +1851,11 @@ pub static MemberTest_Swap_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_MemberTest_Swap_Test_test_info_() {
     *MemberTest_Swap_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eecf);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Swap".as_ptr(),
@@ -1816,7 +1865,7 @@ pub unsafe fn start_MemberTest_Swap_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1855,10 +1904,10 @@ impl MemberTest_Swap_Test {
 pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_c2f43(member2, member1);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
+        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_c2f43(member2, member1);
         // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1869,7 +1918,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1882,7 +1931,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1899,7 +1948,13 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1921,10 +1976,10 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
-        let mut member2 = BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_99281(&raw mut member2, member1);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
+        let mut member2 = <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_99281(&raw mut member2, member1);
         // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -1935,7 +1990,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -1948,7 +2003,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1965,7 +2020,13 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -1990,8 +2051,8 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_07291<T: Copy>(heap: *mut Heap) {
 pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::ctor_147::<T, DijkstraWriteBarrierPolicy>(member2, member1);
         // Move-from member must be in empty state.
@@ -2004,7 +2065,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2017,7 +2078,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2062,8 +2123,8 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced1);
         let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
         BasicMember_const_GCed_a77d::internal_op_assign_T_207_79153::<T>(&raw mut member2, member1);
         // Move-from member must be in empty state.
@@ -2076,7 +2137,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2089,7 +2150,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2137,12 +2198,10 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_7ce13<T: Copy>(heap: *mut Heap) {
 pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(heap: *mut Heap) {
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::ctor_147::<T, U>(
-            member2, member1,
-        );
+        rt::local!(member1, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member1, gced1);
+        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::ctor_147::<T, U>(member2, member1);
         // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2153,7 +2212,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2166,7 +2225,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2183,7 +2242,13 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2205,10 +2270,13 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
     }
     {
         let gced1 = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced1);
-        let mut member2 = BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_207_b00e7::<T, U>(&raw mut member2, member1);
+        rt::local!(member1, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member1, gced1);
+        let mut member2 = <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_207_b00e7::<T, U>(
+            &raw mut member2,
+            member1,
+        );
         // Move-from member must be in empty state.
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2219,7 +2287,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2232,7 +2300,7 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2249,7 +2317,13 @@ pub unsafe fn internal_MoveTest_Heap_ptr_265_6dde5<T: Copy, U: Copy, V: Copy>(he
         }
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"gced1".as_ptr(), c"member2.Get()".as_ptr(), &raw const gced1, &BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"gced1".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &raw const gced1,
+                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2290,7 +2364,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2303,7 +2377,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         271,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2364,7 +2438,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_8, Message);
-                    rt::temp!(t_11, string);
+                    rt::temp!(t_11, basic_string<i8>);
                     rt::temp!(t_10, AssertHelper);
                     Message::ctor(t_8.p());
                     let a_9 = t_8.live() as *const Message;
@@ -2377,7 +2451,7 @@ pub unsafe fn MoveTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         280,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_11.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2481,11 +2555,11 @@ pub static MemberTest_Move_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_MemberTest_Move_Test_test_info_() {
     *MemberTest_Move_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1161);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Move".as_ptr(),
@@ -2495,7 +2569,7 @@ pub unsafe fn start_MemberTest_Move_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2533,13 +2607,22 @@ impl MemberTest_Move_Test {
 
 pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_69931<T: Copy>(heap: *mut Heap) {
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_eaf71(member2, member1);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
+        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_eaf71(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2560,16 +2643,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_69931<T: Copy>(h
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)));
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::ctor_130::<
-            T,
-            DijkstraWriteBarrierPolicy,
-        >(member2, member1);
+        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
+        );
+        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::ctor_130::<T, DijkstraWriteBarrierPolicy>(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2590,13 +2679,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_69931<T: Copy>(h
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
-        let mut member2 = BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_585b9(&raw mut member2, member1);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
+        let mut member2 = <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_585b9(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2617,13 +2715,25 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_69931<T: Copy>(h
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)));
-        let mut member2 = BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_184_a3fd9::<T, DijkstraWriteBarrierPolicy>(&raw mut member2, member1);
+        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
+        );
+        let mut member2 = <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_a3fd9::<
+            T,
+            DijkstraWriteBarrierPolicy,
+        >(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2647,13 +2757,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_69931<T: Copy>(h
 
 pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(heap: *mut Heap) {
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::ctor_122::<T, DijkstraWriteBarrierPolicy>(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2674,13 +2793,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(h
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)));
+        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
+        );
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::ctor_130::<T, DijkstraWriteBarrierPolicy>(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2));
+            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2701,13 +2829,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(h
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
         let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
         BasicMember_const_GCed_a77d::internal_op_assign_T_184_fd155::<T>(&raw mut member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2728,8 +2865,11 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(h
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)));
+        rt::local!(member1, BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
+        );
         let mut member2 = BasicMember_const_GCed_a77d::internal_new_0c6a5();
         BasicMember_const_GCed_a77d::internal_op_assign_T_184_e0c11::<T, DijkstraWriteBarrierPolicy>(
             &raw mut member2,
@@ -2737,7 +2877,13 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(h
         );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<DerivedGCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<DerivedGCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member1),
+                &BasicMember_const_GCed_a77d::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2761,18 +2907,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_1467b<T: Copy>(h
 
 pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_90417<T: Copy, U: Copy, V: Copy>(heap: *mut Heap) {
     {
-        rt::local!(member1, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(
+        rt::local!(member1, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
             member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::ctor_122::<T, U>(
-            member2, member1,
-        );
+        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::ctor_122::<T, U>(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2793,18 +2943,22 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_90417<T: Copy, U
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<DerivedGCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(
+        rt::local!(member1, BasicMember<DerivedGCed, T, U>);
+        <BasicMember<DerivedGCed, T, U>>::internal_ctor_T_5f805(
             member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::ctor_130::<T, U>(
-            member2, member1,
-        );
+        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::ctor_130::<T, U>(member2, member1);
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<DerivedGCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member2));
+            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<DerivedGCed, T, U>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+            );
             let _gtest_ar_2 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2825,16 +2979,25 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_90417<T: Copy, U
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(
+        rt::local!(member1, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
             member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_184_ec667::<T, U>(&raw mut member2, member1);
+        let mut member2 = <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_ec667::<T, U>(
+            &raw mut member2,
+            member1,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::internal_Compare_i8_ptr_i8_ptr_T_T_1415_b7b87::<GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<GCed, T, U>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_3 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -2855,16 +3018,25 @@ pub unsafe fn internal_HeterogeneousConversionTest_Heap_ptr_300_90417<T: Copy, U
         }
     }
     {
-        rt::local!(member1, BasicMember<DerivedGCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<DerivedGCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(
+        rt::local!(member1, BasicMember<DerivedGCed, T, U>);
+        <BasicMember<DerivedGCed, T, U>>::internal_ctor_T_5f805(
             member1,
             cppgc_MakeGarbageCollected_DerivedGCed_AllocationHandle_ref_336_a3195(Heap::GetAllocationHandle(heap)),
         );
-        let mut member2 = BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_new_0c6a5();
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_184_a3fd9::<T, U>(&raw mut member2, member1);
+        let mut member2 = <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_new_0c6a5();
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_a3fd9::<T, U>(
+            &raw mut member2,
+            member1,
+        );
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(&raw mut gtest_ar, c"member1.Get()".as_ptr(), c"member2.Get()".as_ptr(), &BasicMember::<DerivedGCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(member1), &BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_Get_const_8bca7(&raw const member2));
+            EqHelper::Compare_DerivedGCed_ptr_ref::<DerivedGCed, GCed>(
+                &raw mut gtest_ar,
+                c"member1.Get()".as_ptr(),
+                c"member2.Get()".as_ptr(),
+                &<BasicMember<DerivedGCed, T, U>>::internal_Get_const_8bca7(member1),
+                &<BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(&raw const member2),
+            );
             let _gtest_ar_4 = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -3112,11 +3284,11 @@ pub static MemberTest_HeterogeneousInterface_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_MemberTest_HeterogeneousInterface_Test_test_info_() {
     *MemberTest_HeterogeneousInterface_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_dcf9);
-            string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HeterogeneousInterface".as_ptr(),
@@ -3126,7 +3298,7 @@ pub unsafe fn start_MemberTest_HeterogeneousInterface_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4185,11 +4357,11 @@ pub static MemberTest_PersistentConversion_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_MemberTest_PersistentConversion_Test_test_info_() {
     *MemberTest_PersistentConversion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fccc_e7985fff2d8ffccc);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PersistentConversion".as_ptr(),
@@ -4199,7 +4371,7 @@ pub unsafe fn start_MemberTest_PersistentConversion_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4239,10 +4411,10 @@ impl MemberTest_PersistentConversion_Test {
 pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced);
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, gced);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced);
+        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq::<
@@ -4257,7 +4429,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4270,7 +4442,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         390,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4296,7 +4468,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4309,7 +4481,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4335,7 +4507,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -4348,7 +4520,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4377,7 +4549,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -4390,7 +4562,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         393,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4416,7 +4588,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -4429,7 +4601,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         394,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4455,7 +4627,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -4468,7 +4640,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4483,7 +4655,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                 }
             }
         }
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_585b9(member2, member1);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_585b9(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq::<
@@ -4498,7 +4670,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -4511,7 +4683,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         398,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4537,7 +4709,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -4550,7 +4722,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         399,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4576,7 +4748,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -4589,7 +4761,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         400,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4618,7 +4790,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -4631,7 +4803,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4657,7 +4829,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -4670,7 +4842,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         402,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4696,7 +4868,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -4709,7 +4881,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         403,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4726,10 +4898,16 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
-        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
+        rt::local!(member2, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member2,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne::<
@@ -4744,7 +4922,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -4757,7 +4935,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         410,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4773,28 +4951,18 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             }
         }
         {
-            let mut gtest_are_ =
-                AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::new_bool_0(
-                            op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
-                                member1,
-                                BasicMember::<
-                                    GCed,
-                                    T,
-                                    DijkstraWriteBarrierPolicy,
-                                    DisabledCheckingPolicy,
-                                    CompressedPointer,
-                                >::internal_Get_const_8bca7(member2),
-                            ),
-                        ),
-                    expected_result: true,
-                };
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, DijkstraWriteBarrierPolicy>(
+                    member1,
+                    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+                )),
+                expected_result: true,
+            };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -4807,7 +4975,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4836,7 +5004,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -4849,7 +5017,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4865,28 +5033,18 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
             }
         }
         {
-            let mut gtest_are_ =
-                AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::new_bool_0(
-                            op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
-                                member1,
-                                BasicMember::<
-                                    GCed,
-                                    T,
-                                    DijkstraWriteBarrierPolicy,
-                                    DisabledCheckingPolicy,
-                                    CompressedPointer,
-                                >::internal_Get_const_8bca7(member2),
-                            ),
-                        ),
-                    expected_result: false,
-                };
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, DijkstraWriteBarrierPolicy>(
+                    member1,
+                    <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+                )),
+                expected_result: false,
+            };
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -4899,7 +5057,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4920,8 +5078,8 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_6d8ed<T: Copy>(heap: *mut Heap)
 pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced);
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member1, gced);
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::internal_ctor_T_5f805(member2, gced);
         {
@@ -4938,7 +5096,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -4951,7 +5109,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         390,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4977,7 +5135,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4990,7 +5148,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5016,7 +5174,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -5029,7 +5187,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5058,7 +5216,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -5071,7 +5229,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         393,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5097,7 +5255,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -5110,7 +5268,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         394,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5136,7 +5294,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -5149,7 +5307,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5179,7 +5337,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -5192,7 +5350,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         398,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5218,7 +5376,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -5231,7 +5389,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         399,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5257,7 +5415,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -5270,7 +5428,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         400,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5299,7 +5457,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -5312,7 +5470,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5338,7 +5496,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -5351,7 +5509,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         402,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5377,7 +5535,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -5390,7 +5548,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         403,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5407,8 +5565,11 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
+        rt::local!(member1, BasicMember<GCed, T, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, T, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member1,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
         rt::local!(member2, BasicMember_const_GCed_a77d);
         BasicMember_const_GCed_a77d::internal_ctor_T_5f805(
             member2,
@@ -5428,7 +5589,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -5441,7 +5602,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         410,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5468,7 +5629,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -5481,7 +5642,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5510,7 +5671,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -5523,7 +5684,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5550,7 +5711,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -5563,7 +5724,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
                             _of: std::marker::PhantomData,
                         },
                         413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5584,10 +5745,10 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_d96af<T: Copy>(heap: *mut Heap)
 pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy>(heap: *mut Heap) {
     {
         let gced = cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap));
-        rt::local!(member1, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member1, gced);
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, gced);
+        rt::local!(member1, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(member1, gced);
+        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(member2, gced);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq::<T, U, V, DijkstraWriteBarrierPolicy>(
@@ -5599,7 +5760,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5612,7 +5773,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         390,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5636,7 +5797,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -5649,7 +5810,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5675,7 +5836,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -5688,7 +5849,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5714,7 +5875,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -5727,7 +5888,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         393,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5751,7 +5912,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -5764,7 +5925,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         394,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5790,7 +5951,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -5803,7 +5964,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5818,7 +5979,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                 }
             }
         }
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_op_assign_T_184_ec667::<T, U>(member2, member1);
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_op_assign_T_184_ec667::<T, U>(member2, member1);
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_eq::<T, U, V, DijkstraWriteBarrierPolicy>(
@@ -5830,7 +5991,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -5843,7 +6004,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         398,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5867,7 +6028,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -5880,7 +6041,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         399,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5906,7 +6067,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -5919,7 +6080,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         400,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5945,7 +6106,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -5958,7 +6119,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5982,7 +6143,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -5995,7 +6156,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         402,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6021,7 +6182,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -6034,7 +6195,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         403,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6051,13 +6212,16 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
         }
     }
     {
-        rt::local!(member1, BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(
+        rt::local!(member1, BasicMember<GCed, T, U>);
+        <BasicMember<GCed, T, U>>::internal_ctor_T_5f805(
             member1,
             cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
         );
-        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>);
-        BasicMember::<GCed, V, DijkstraWriteBarrierPolicy, DisabledCheckingPolicy, CompressedPointer>::internal_ctor_T_5f805(member2, cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)));
+        rt::local!(member2, BasicMember<GCed, V, DijkstraWriteBarrierPolicy>);
+        <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_ctor_T_5f805(
+            member2,
+            cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_49947(Heap::GetAllocationHandle(heap)),
+        );
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(op_ne::<T, U, V, DijkstraWriteBarrierPolicy>(
@@ -6069,7 +6233,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -6082,7 +6246,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         410,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6098,28 +6262,18 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             }
         }
         {
-            let mut gtest_are_ =
-                AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::new_bool_0(
-                            op_ne_401::<GCed, T, U>(
-                                member1,
-                                BasicMember::<
-                                    GCed,
-                                    V,
-                                    DijkstraWriteBarrierPolicy,
-                                    DisabledCheckingPolicy,
-                                    CompressedPointer,
-                                >::internal_Get_const_8bca7(member2),
-                            ),
-                        ),
-                    expected_result: true,
-                };
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(op_ne_401::<GCed, T, U>(
+                    member1,
+                    <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+                )),
+                expected_result: true,
+            };
             let _gtest_are__14 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -6132,7 +6286,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6158,7 +6312,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -6171,7 +6325,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6187,28 +6341,18 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
             }
         }
         {
-            let mut gtest_are_ =
-                AssertionResultExpectation {
-                    assertion_result:
-                        AssertionResult::new_bool_0(
-                            op_eq_380::<GCed, T, U>(
-                                member1,
-                                BasicMember::<
-                                    GCed,
-                                    V,
-                                    DijkstraWriteBarrierPolicy,
-                                    DisabledCheckingPolicy,
-                                    CompressedPointer,
-                                >::internal_Get_const_8bca7(member2),
-                            ),
-                        ),
-                    expected_result: false,
-                };
+            let mut gtest_are_ = AssertionResultExpectation {
+                assertion_result: AssertionResult::new_bool_0(op_eq_380::<GCed, T, U>(
+                    member1,
+                    <BasicMember<GCed, V, DijkstraWriteBarrierPolicy>>::internal_Get_const_8bca7(member2),
+                )),
+                expected_result: false,
+            };
             let _gtest_are__16 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -6221,7 +6365,7 @@ pub unsafe fn internal_EqualityTest_Heap_ptr_385_92871<T: Copy, U: Copy, V: Copy
                             _of: std::marker::PhantomData,
                         },
                         413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6260,7 +6404,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6273,7 +6417,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         390,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6299,7 +6443,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -6312,7 +6456,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         391,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6338,7 +6482,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -6351,7 +6495,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         392,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6380,7 +6524,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -6393,7 +6537,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         393,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6419,7 +6563,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -6432,7 +6576,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         394,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6458,7 +6602,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -6471,7 +6615,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         395,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6501,7 +6645,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -6514,7 +6658,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         398,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6540,7 +6684,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -6553,7 +6697,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         399,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6579,7 +6723,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -6592,7 +6736,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         400,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6621,7 +6765,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -6634,7 +6778,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         401,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6660,7 +6804,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -6673,7 +6817,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         402,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6699,7 +6843,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -6712,7 +6856,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         403,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6753,7 +6897,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_49, Message);
-                    rt::temp!(t_52, string);
+                    rt::temp!(t_52, basic_string<i8>);
                     rt::temp!(t_51, AssertHelper);
                     Message::ctor(t_49.p());
                     let a_50 = t_49.live() as *const Message;
@@ -6766,7 +6910,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         410,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_52.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6795,7 +6939,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_53, Message);
-                    rt::temp!(t_56, string);
+                    rt::temp!(t_56, basic_string<i8>);
                     rt::temp!(t_55, AssertHelper);
                     Message::ctor(t_53.p());
                     let a_54 = t_53.live() as *const Message;
@@ -6808,7 +6952,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         411,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_56.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6837,7 +6981,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_57, Message);
-                    rt::temp!(t_60, string);
+                    rt::temp!(t_60, basic_string<i8>);
                     rt::temp!(t_59, AssertHelper);
                     Message::ctor(t_57.p());
                     let a_58 = t_57.live() as *const Message;
@@ -6850,7 +6994,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         412,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_60.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6879,7 +7023,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_61, Message);
-                    rt::temp!(t_64, string);
+                    rt::temp!(t_64, basic_string<i8>);
                     rt::temp!(t_63, AssertHelper);
                     Message::ctor(t_61.p());
                     let a_62 = t_61.live() as *const Message;
@@ -6892,7 +7036,7 @@ pub unsafe fn EqualityTest_UntracedMember_UntracedMember(heap: *mut Heap) {
                             _of: std::marker::PhantomData,
                         },
                         413,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_64.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6969,11 +7113,11 @@ pub static MemberTest_EqualityTest_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_MemberTest_EqualityTest_Test_test_info_() {
     *MemberTest_EqualityTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_119b);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EqualityTest".as_ptr(),
@@ -6983,7 +7127,7 @@ pub unsafe fn start_MemberTest_EqualityTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7121,7 +7265,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_4, Message);
-                            rt::temp!(t_7, string);
+                            rt::temp!(t_7, basic_string<i8>);
                             rt::temp!(t_6, AssertHelper);
                             Message::ctor(t_4.p());
                             let a_5 = t_4.live() as *const Message;
@@ -7134,7 +7278,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_7.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7162,7 +7306,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_8, Message);
-                            rt::temp!(t_11, string);
+                            rt::temp!(t_11, basic_string<i8>);
                             rt::temp!(t_10, AssertHelper);
                             Message::ctor(t_8.p());
                             let a_9 = t_8.live() as *const Message;
@@ -7175,7 +7319,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_11.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7199,7 +7343,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_12, Message);
-                            rt::temp!(t_15, string);
+                            rt::temp!(t_15, basic_string<i8>);
                             rt::temp!(t_14, AssertHelper);
                             Message::ctor(t_12.p());
                             let a_13 = t_12.live() as *const Message;
@@ -7212,7 +7356,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_15.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7236,7 +7380,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_16, Message);
-                            rt::temp!(t_19, string);
+                            rt::temp!(t_19, basic_string<i8>);
                             rt::temp!(t_18, AssertHelper);
                             Message::ctor(t_16.p());
                             let a_17 = t_16.live() as *const Message;
@@ -7249,7 +7393,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_19.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7277,7 +7421,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_20, Message);
-                            rt::temp!(t_23, string);
+                            rt::temp!(t_23, basic_string<i8>);
                             rt::temp!(t_22, AssertHelper);
                             Message::ctor(t_20.p());
                             let a_21 = t_20.live() as *const Message;
@@ -7290,7 +7434,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_23.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7314,7 +7458,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_24, Message);
-                            rt::temp!(t_27, string);
+                            rt::temp!(t_27, basic_string<i8>);
                             rt::temp!(t_26, AssertHelper);
                             Message::ctor(t_24.p());
                             let a_25 = t_24.live() as *const Message;
@@ -7327,7 +7471,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 450,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_27.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7356,7 +7500,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_28, Message);
-                            rt::temp!(t_31, string);
+                            rt::temp!(t_31, basic_string<i8>);
                             rt::temp!(t_30, AssertHelper);
                             Message::ctor(t_28.p());
                             let a_29 = t_28.live() as *const Message;
@@ -7369,7 +7513,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_31.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7397,7 +7541,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_32, Message);
-                            rt::temp!(t_35, string);
+                            rt::temp!(t_35, basic_string<i8>);
                             rt::temp!(t_34, AssertHelper);
                             Message::ctor(t_32.p());
                             let a_33 = t_32.live() as *const Message;
@@ -7410,7 +7554,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_35.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7434,7 +7578,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_36, Message);
-                            rt::temp!(t_39, string);
+                            rt::temp!(t_39, basic_string<i8>);
                             rt::temp!(t_38, AssertHelper);
                             Message::ctor(t_36.p());
                             let a_37 = t_36.live() as *const Message;
@@ -7447,7 +7591,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_39.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7471,7 +7615,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_40, Message);
-                            rt::temp!(t_43, string);
+                            rt::temp!(t_43, basic_string<i8>);
                             rt::temp!(t_42, AssertHelper);
                             Message::ctor(t_40.p());
                             let a_41 = t_40.live() as *const Message;
@@ -7484,7 +7628,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_43.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7512,7 +7656,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_44, Message);
-                            rt::temp!(t_47, string);
+                            rt::temp!(t_47, basic_string<i8>);
                             rt::temp!(t_46, AssertHelper);
                             Message::ctor(t_44.p());
                             let a_45 = t_44.live() as *const Message;
@@ -7525,7 +7669,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_47.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7549,7 +7693,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_48, Message);
-                            rt::temp!(t_51, string);
+                            rt::temp!(t_51, basic_string<i8>);
                             rt::temp!(t_50, AssertHelper);
                             Message::ctor(t_48.p());
                             let a_49 = t_48.live() as *const Message;
@@ -7562,7 +7706,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 455,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_51.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7592,7 +7736,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_52, Message);
-                            rt::temp!(t_55, string);
+                            rt::temp!(t_55, basic_string<i8>);
                             rt::temp!(t_54, AssertHelper);
                             Message::ctor(t_52.p());
                             let a_53 = t_52.live() as *const Message;
@@ -7605,7 +7749,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_55.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7633,7 +7777,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_56, Message);
-                            rt::temp!(t_59, string);
+                            rt::temp!(t_59, basic_string<i8>);
                             rt::temp!(t_58, AssertHelper);
                             Message::ctor(t_56.p());
                             let a_57 = t_56.live() as *const Message;
@@ -7646,7 +7790,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_59.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7670,7 +7814,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_60, Message);
-                            rt::temp!(t_63, string);
+                            rt::temp!(t_63, basic_string<i8>);
                             rt::temp!(t_62, AssertHelper);
                             Message::ctor(t_60.p());
                             let a_61 = t_60.live() as *const Message;
@@ -7683,7 +7827,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_63.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7707,7 +7851,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_64, Message);
-                            rt::temp!(t_67, string);
+                            rt::temp!(t_67, basic_string<i8>);
                             rt::temp!(t_66, AssertHelper);
                             Message::ctor(t_64.p());
                             let a_65 = t_64.live() as *const Message;
@@ -7720,7 +7864,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_67.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7748,7 +7892,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_68, Message);
-                            rt::temp!(t_71, string);
+                            rt::temp!(t_71, basic_string<i8>);
                             rt::temp!(t_70, AssertHelper);
                             Message::ctor(t_68.p());
                             let a_69 = t_68.live() as *const Message;
@@ -7761,7 +7905,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_71.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7785,7 +7929,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_72, Message);
-                            rt::temp!(t_75, string);
+                            rt::temp!(t_75, basic_string<i8>);
                             rt::temp!(t_74, AssertHelper);
                             Message::ctor(t_72.p());
                             let a_73 = t_72.live() as *const Message;
@@ -7798,7 +7942,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 461,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_75.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7826,7 +7970,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_76, Message);
-                        rt::temp!(t_79, string);
+                        rt::temp!(t_79, basic_string<i8>);
                         rt::temp!(t_78, AssertHelper);
                         Message::ctor(t_76.p());
                         let a_77 = t_76.live() as *const Message;
@@ -7839,7 +7983,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             467,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_79.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7867,7 +8011,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_80, Message);
-                        rt::temp!(t_83, string);
+                        rt::temp!(t_83, basic_string<i8>);
                         rt::temp!(t_82, AssertHelper);
                         Message::ctor(t_80.p());
                         let a_81 = t_80.live() as *const Message;
@@ -7880,7 +8024,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             467,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_83.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7904,7 +8048,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_84, Message);
-                        rt::temp!(t_87, string);
+                        rt::temp!(t_87, basic_string<i8>);
                         rt::temp!(t_86, AssertHelper);
                         Message::ctor(t_84.p());
                         let a_85 = t_84.live() as *const Message;
@@ -7917,7 +8061,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             467,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_87.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7941,7 +8085,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_88, Message);
-                        rt::temp!(t_91, string);
+                        rt::temp!(t_91, basic_string<i8>);
                         rt::temp!(t_90, AssertHelper);
                         Message::ctor(t_88.p());
                         let a_89 = t_88.live() as *const Message;
@@ -7954,7 +8098,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             467,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_91.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -7982,7 +8126,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_92, Message);
-                        rt::temp!(t_95, string);
+                        rt::temp!(t_95, basic_string<i8>);
                         rt::temp!(t_94, AssertHelper);
                         Message::ctor(t_92.p());
                         let a_93 = t_92.live() as *const Message;
@@ -7995,7 +8139,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             467,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_95.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8019,7 +8163,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_96, Message);
-                        rt::temp!(t_99, string);
+                        rt::temp!(t_99, basic_string<i8>);
                         rt::temp!(t_98, AssertHelper);
                         Message::ctor(t_96.p());
                         let a_97 = t_96.live() as *const Message;
@@ -8032,7 +8176,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             467,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_99.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8060,7 +8204,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_100, Message);
-                        rt::temp!(t_103, string);
+                        rt::temp!(t_103, basic_string<i8>);
                         rt::temp!(t_102, AssertHelper);
                         Message::ctor(t_100.p());
                         let a_101 = t_100.live() as *const Message;
@@ -8073,7 +8217,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             474,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_103.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8101,7 +8245,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_104, Message);
-                        rt::temp!(t_107, string);
+                        rt::temp!(t_107, basic_string<i8>);
                         rt::temp!(t_106, AssertHelper);
                         Message::ctor(t_104.p());
                         let a_105 = t_104.live() as *const Message;
@@ -8114,7 +8258,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             474,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_107.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8138,7 +8282,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_108, Message);
-                        rt::temp!(t_111, string);
+                        rt::temp!(t_111, basic_string<i8>);
                         rt::temp!(t_110, AssertHelper);
                         Message::ctor(t_108.p());
                         let a_109 = t_108.live() as *const Message;
@@ -8151,7 +8295,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             474,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_111.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8175,7 +8319,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_112, Message);
-                        rt::temp!(t_115, string);
+                        rt::temp!(t_115, basic_string<i8>);
                         rt::temp!(t_114, AssertHelper);
                         Message::ctor(t_112.p());
                         let a_113 = t_112.live() as *const Message;
@@ -8188,7 +8332,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             474,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_115.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8216,7 +8360,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_116, Message);
-                        rt::temp!(t_119, string);
+                        rt::temp!(t_119, basic_string<i8>);
                         rt::temp!(t_118, AssertHelper);
                         Message::ctor(t_116.p());
                         let a_117 = t_116.live() as *const Message;
@@ -8229,7 +8373,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             474,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_119.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8253,7 +8397,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_120, Message);
-                        rt::temp!(t_123, string);
+                        rt::temp!(t_123, basic_string<i8>);
                         rt::temp!(t_122, AssertHelper);
                         Message::ctor(t_120.p());
                         let a_121 = t_120.live() as *const Message;
@@ -8266,7 +8410,7 @@ impl MemberTest_HeterogeneousEqualityTest_Test {
                                 _of: std::marker::PhantomData,
                             },
                             474,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_123.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8290,11 +8434,11 @@ pub static MemberTest_HeterogeneousEqualityTest_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_MemberTest_HeterogeneousEqualityTest_Test_test_info_() {
     *MemberTest_HeterogeneousEqualityTest_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4b4c);
-            string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"HeterogeneousEqualityTest".as_ptr(),
@@ -8304,7 +8448,7 @@ pub unsafe fn start_MemberTest_HeterogeneousEqualityTest_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8755,11 +8899,11 @@ pub static MemberTest_WriteBarrierTriggered_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_MemberTest_WriteBarrierTriggered_Test_test_info_() {
     *MemberTest_WriteBarrierTriggered_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_979c);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WriteBarrierTriggered".as_ptr(),
@@ -8769,7 +8913,7 @@ pub unsafe fn start_MemberTest_WriteBarrierTriggered_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8904,11 +9048,11 @@ pub static MemberTest_CheckingPolicy_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_MemberTest_CheckingPolicy_Test_test_info_() {
     *MemberTest_CheckingPolicy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_eaa1);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CheckingPolicy".as_ptr(),
@@ -8918,7 +9062,7 @@ pub unsafe fn start_MemberTest_CheckingPolicy_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9182,7 +9326,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_10, Message);
-                        rt::temp!(t_13, string);
+                        rt::temp!(t_13, basic_string<i8>);
                         rt::temp!(t_12, AssertHelper);
                         Message::ctor(t_10.p());
                         let a_11 = t_10.live() as *const Message;
@@ -9195,7 +9339,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
                                 _of: std::marker::PhantomData,
                             },
                             566,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_13.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -9310,7 +9454,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_23, Message);
-                    rt::temp!(t_26, string);
+                    rt::temp!(t_26, basic_string<i8>);
                     rt::temp!(t_25, AssertHelper);
                     Message::ctor(t_23.p());
                     let a_24 = t_23.live() as *const Message;
@@ -9323,7 +9467,7 @@ impl MemberHeapTest_MemberRetainsObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         578,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_26.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9374,11 +9518,11 @@ pub static MemberHeapTest_MemberRetainsObject_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_MemberHeapTest_MemberRetainsObject_Test_test_info_() {
     *MemberHeapTest_MemberRetainsObject_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_209e);
-            string::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MemberRetainsObject".as_ptr(),
@@ -9388,7 +9532,7 @@ pub unsafe fn start_MemberHeapTest_MemberRetainsObject_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9540,7 +9684,7 @@ impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -9553,7 +9697,7 @@ impl MemberHeapTest_WeakMemberDoesNotRetainObject_Test {
                             _of: std::marker::PhantomData,
                         },
                         593,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9575,11 +9719,11 @@ pub static MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_: rt::Lat
 
 pub unsafe fn start_MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_() {
     *MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_80be);
-        string::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakMemberDoesNotRetainObject".as_ptr(),
@@ -9589,7 +9733,7 @@ pub unsafe fn start_MemberHeapTest_WeakMemberDoesNotRetainObject_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9711,7 +9855,7 @@ impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9724,7 +9868,7 @@ impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         619,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9753,7 +9897,7 @@ impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -9766,7 +9910,7 @@ impl MemberHeapTest_ConstWeakRefIsClearedOnGC_Test {
                             _of: std::marker::PhantomData,
                         },
                         620,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9788,11 +9932,11 @@ pub static MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_() {
     *MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1e4);
-        string::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberHeapTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstWeakRefIsClearedOnGC".as_ptr(),
@@ -9802,7 +9946,7 @@ pub unsafe fn start_MemberHeapTest_ConstWeakRefIsClearedOnGC_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9908,7 +10052,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -9921,7 +10065,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         740,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9954,7 +10098,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -9967,7 +10111,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         741,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10000,7 +10144,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -10013,7 +10157,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         742,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10046,7 +10190,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -10059,7 +10203,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         743,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10074,6 +10218,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                 }
             }
         }
+        const { assert!(kCagedHeapMaxReservationSize % kAllocationGranularity == 0) };
         let end_needle = base
             .wrapping_add(MemberTest_CompressedPointerFindCandidates_Test_TestBody_kReservationSize)
             .wrapping_sub(kAllocationGranularity) as *mut rt::c_void;
@@ -10092,7 +10237,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -10105,7 +10250,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         750,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10138,7 +10283,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -10151,7 +10296,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         751,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10184,7 +10329,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -10197,7 +10342,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         752,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10230,7 +10375,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_29, Message);
-                    rt::temp!(t_32, string);
+                    rt::temp!(t_32, basic_string<i8>);
                     rt::temp!(t_31, AssertHelper);
                     Message::ctor(t_29.p());
                     let a_30 = t_29.live() as *const Message;
@@ -10243,7 +10388,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         753,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_32.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10258,6 +10403,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                 }
             }
         }
+        const { assert!(kCagedHeapMaxReservationSize / 2 % kAllocationGranularity == 0) };
         let mid_needle =
             base.wrapping_add(MemberTest_CompressedPointerFindCandidates_Test_TestBody_kMidOffset) as *mut rt::c_void;
         {
@@ -10275,7 +10421,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_33, Message);
-                    rt::temp!(t_36, string);
+                    rt::temp!(t_36, basic_string<i8>);
                     rt::temp!(t_35, AssertHelper);
                     Message::ctor(t_33.p());
                     let a_34 = t_33.live() as *const Message;
@@ -10288,7 +10434,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         758,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_36.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10321,7 +10467,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -10334,7 +10480,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         759,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10367,7 +10513,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_41, Message);
-                    rt::temp!(t_44, string);
+                    rt::temp!(t_44, basic_string<i8>);
                     rt::temp!(t_43, AssertHelper);
                     Message::ctor(t_41.p());
                     let a_42 = t_41.live() as *const Message;
@@ -10380,7 +10526,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         760,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_44.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10413,7 +10559,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_45, Message);
-                    rt::temp!(t_48, string);
+                    rt::temp!(t_48, basic_string<i8>);
                     rt::temp!(t_47, AssertHelper);
                     Message::ctor(t_45.p());
                     let a_46 = t_45.live() as *const Message;
@@ -10426,7 +10572,7 @@ impl MemberTest_CompressedPointerFindCandidates_Test {
                             _of: std::marker::PhantomData,
                         },
                         761,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_48.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10448,11 +10594,11 @@ pub static MemberTest_CompressedPointerFindCandidates_Test_test_info_: rt::Late<
 
 pub unsafe fn start_MemberTest_CompressedPointerFindCandidates_Test_test_info_() {
     *MemberTest_CompressedPointerFindCandidates_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9924_59924);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompressedPointerFindCandidates".as_ptr(),
@@ -10462,7 +10608,7 @@ pub unsafe fn start_MemberTest_CompressedPointerFindCandidates_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -10661,7 +10807,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -10674,7 +10820,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                             _of: std::marker::PhantomData,
                         },
                         778,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10756,7 +10902,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_11, Message);
-                    rt::temp!(t_14, string);
+                    rt::temp!(t_14, basic_string<i8>);
                     rt::temp!(t_13, AssertHelper);
                     Message::ctor(t_11.p());
                     let a_12 = t_11.live() as *const Message;
@@ -10769,7 +10915,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                             _of: std::marker::PhantomData,
                         },
                         784,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_14.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10795,7 +10941,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_15, Message);
-                    rt::temp!(t_18, string);
+                    rt::temp!(t_18, basic_string<i8>);
                     rt::temp!(t_17, AssertHelper);
                     Message::ctor(t_15.p());
                     let a_16 = t_15.live() as *const Message;
@@ -10808,7 +10954,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                             _of: std::marker::PhantomData,
                         },
                         785,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_18.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10890,7 +11036,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -10903,7 +11049,7 @@ impl MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test {
                             _of: std::marker::PhantomData,
                         },
                         791,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -10953,11 +11099,11 @@ pub static MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_test_info
 
 pub unsafe fn start_MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_test_info_() {
     *MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fbe7);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TaggedUncompressedMemberSetAsAndStateChange".as_ptr(),
@@ -10967,7 +11113,7 @@ pub unsafe fn start_MemberTest_TaggedUncompressedMemberSetAsAndStateChange_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11234,11 +11380,11 @@ pub static MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_: rt::Late
 
 pub unsafe fn start_MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_() {
     *MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f5d1_bf5d1);
-        string::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"MemberTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TaggedUncompressedMemberTryGetAs".as_ptr(),
@@ -11248,7 +11394,7 @@ pub unsafe fn start_MemberTest_TaggedUncompressedMemberTryGetAs_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/member-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

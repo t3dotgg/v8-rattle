@@ -15,8 +15,7 @@ use crate::lib::__algorithm::fill::{__Cr_fill_T_T_T_57_88c2b, __Cr_fill_T_T_T_57
 use crate::lib::__algorithm::reverse::{__Cr_reverse_T_T_54_b7391, __Cr_reverse_T_T_54_e3b37};
 use crate::lib::__algorithm::sort::sort_AtomicSlot_Lambda;
 use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __Cr_atomic_d82f7,
-    __atomic_base_ForceState_0,
+    __Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, __Cr_atomic_93441, __Cr_atomic_d82f7, atomic_u32,
 };
 use crate::lib::__atomic::memory_order::{memory_order_acquire, memory_order_relaxed};
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
@@ -91,11 +90,11 @@ use crate::src::objects::elements_kind::{
     RAB_GSAB_FLOAT32_ELEMENTS, RAB_GSAB_FLOAT64_ELEMENTS, RAB_GSAB_INT16_ELEMENTS, RAB_GSAB_INT32_ELEMENTS,
     RAB_GSAB_INT8_ELEMENTS, RAB_GSAB_UINT16_ELEMENTS, RAB_GSAB_UINT32_ELEMENTS, RAB_GSAB_UINT8_CLAMPED_ELEMENTS,
     RAB_GSAB_UINT8_ELEMENTS, SLOW_SLOPPY_ARGUMENTS_ELEMENTS, SLOW_STRING_WRAPPER_ELEMENTS, UINT16_ELEMENTS,
-    UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS, WASM_ARRAY_ELEMENTS,
+    UINT32_ELEMENTS, UINT8_CLAMPED_ELEMENTS, UINT8_ELEMENTS, WASM_ARRAY_ELEMENTS, kElementsKindCount,
 };
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object, kDefaultMode};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase_FixedDoubleArray_f64};
+use crate::src::objects::fixed_primitive_array::{FixedDoubleArray, PrimitiveArrayBase};
 use crate::src::objects::hash_table::{HashTable, HashTableBase};
 use crate::src::objects::heap_number::HeapNumber;
 use crate::src::objects::heap_object::{
@@ -136,7 +135,7 @@ use crate::src::objects::slots_atomic::AtomicSlot;
 use crate::src::objects::smi::Smi;
 use crate::src::objects::string::String_;
 use crate::src::objects::tagged::{
-    Tagged_803d, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Union_Smi_Hole, internal_Tagged_c3d49,
+    Tagged_803d, Tagged_MaybeObject, Tagged_Object, Tagged_Union_Smi_Hole, internal_Tagged_c3d49,
 };
 use crate::src::objects::tagged_field::UnalignedDoubleMember;
 use crate::src::objects::union::{JSAny, internal_Union_e13b5};
@@ -191,7 +190,7 @@ impl ElementsAccessor {
     pub unsafe fn HasElement(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
         filter: PropertyFilter,
     ) -> bool {
@@ -623,11 +622,10 @@ impl ElementsKindTraits_17 {
 }
 
 pub unsafe fn ThrowArrayLengthRangeError(isolate: *mut Isolate) -> MaybeDirectHandle<Object> {
-    let isolate_2 = isolate;
     Isolate::Throw(
-        isolate_2,
+        isolate,
         Tagged_Object::new_TaggedImpl_1_usize(
-            Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+            Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                 .internal_op_deref_const_a21ff()
                 .base
                 .base,
@@ -640,7 +638,7 @@ pub unsafe fn ThrowArrayLengthRangeError(isolate: *mut Isolate) -> MaybeDirectHa
 
 pub unsafe fn GetWriteBarrierMode(
     ret: *mut WriteBarrierModeScope,
-    elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    elements: internal_Tagged_c3d49<FixedArrayBase>,
     kind: ElementsKind,
     promise: internal_PerThreadAssertScopeEmpty_a2f5d<false>,
 ) {
@@ -663,10 +661,10 @@ pub const kCopyToEndAndInitializeToHole: u32 = kMaxUInt32;
 
 pub unsafe fn CopyObjectToObjectElements(
     isolate: *mut Isolate,
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     from_kind: ElementsKind,
     from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     to_kind: ElementsKind,
     to_start: u32,
     raw_copy_size: u32,
@@ -687,12 +685,12 @@ pub unsafe fn CopyObjectToObjectElements(
         let length = to_base_len;
         if start < length {
             MemsetTagged_T::<CompressedObjectSlot>(
-                TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+                <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         to_base,
                         SourceLocation::CurrentIfDebug(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     start,
                 )
                 .base,
@@ -722,9 +720,9 @@ pub unsafe fn CopyObjectToObjectElements(
 
 pub unsafe fn CopyDictionaryToObjectElements(
     isolate: *mut Isolate,
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     to_kind: ElementsKind,
     to_start: u32,
     raw_copy_size: u32,
@@ -759,12 +757,12 @@ pub unsafe fn CopyDictionaryToObjectElements(
         let length = to_base_len;
         if start < length {
             MemsetTagged_T::<CompressedObjectSlot>(
-                TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+                <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         to_base,
                         SourceLocation::CurrentIfDebug(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     start,
                 )
                 .base,
@@ -791,7 +789,7 @@ pub unsafe fn CopyDictionaryToObjectElements(
     rt::local!(mode, WriteBarrierModeScope);
     GetWriteBarrierMode(
         mode,
-        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(to),
+        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(to),
         to_kind,
         no_gc,
     );
@@ -812,8 +810,8 @@ pub unsafe fn CopyDictionaryToObjectElements(
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kEntrySize_55820 },
                     { HashTable::<NumberDictionary, NumberDictionaryShape>::internal_kElementsStartIndex_d9bd7 },
                 >(from.op_arrow() as *mut Dictionary<NumberDictionary, NumberDictionaryShape>, entry);
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                to.op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                to.op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(to_start),
                 value,
                 WriteBarrierModeScope::op_deref(mode),
@@ -829,9 +827,9 @@ pub unsafe fn CopyDictionaryToObjectElements(
 /// See ElementsAccessorBase::CopyElements() for details.
 pub unsafe fn CopyDoubleToObjectElements(
     isolate: *mut Isolate,
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     to_start: u32,
     raw_copy_size: u32,
 ) {
@@ -853,12 +851,12 @@ pub unsafe fn CopyDoubleToObjectElements(
         let length = to_base_len;
         if start < length {
             MemsetTagged_T::<CompressedObjectSlot>(
-                TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+                <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         to_base,
                         SourceLocation::CurrentIfDebug(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     start,
                 )
                 .base,
@@ -902,8 +900,8 @@ pub unsafe fn CopyDoubleToObjectElements(
                 i.wrapping_add(from_start),
                 isolate,
             ));
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                to.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                to.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i.wrapping_add(to_start),
                 value.internal_op_deref_const_1a7e3(),
                 UPDATE_WRITE_BARRIER,
@@ -914,9 +912,9 @@ pub unsafe fn CopyDoubleToObjectElements(
 }
 
 pub unsafe fn CopyDoubleToDoubleElements(
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     to_start: u32,
     raw_copy_size: u32,
 ) {
@@ -953,11 +951,11 @@ pub unsafe fn CopyDoubleToDoubleElements(
         to_base,
         SourceLocation::CurrentIfDebug(),
     );
-    let mut to_address = PrimitiveArrayBase_FixedDoubleArray_f64::internal_begin_fff8d(
-        to.op_arrow() as *mut PrimitiveArrayBase_FixedDoubleArray_f64
+    let mut to_address = <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_begin_fff8d(
+        to.op_arrow() as *mut PrimitiveArrayBase<FixedDoubleArray, f64>
     ) as usize;
-    let mut from_address = PrimitiveArrayBase_FixedDoubleArray_f64::internal_begin_fff8d(
-        from.op_arrow() as *mut PrimitiveArrayBase_FixedDoubleArray_f64
+    let mut from_address = <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_begin_fff8d(
+        from.op_arrow() as *mut PrimitiveArrayBase<FixedDoubleArray, f64>
     ) as usize;
     to_address = to_address.wrapping_add((kDoubleSize as u32).wrapping_mul(to_start) as usize);
     from_address = from_address.wrapping_add((kDoubleSize as u32).wrapping_mul(from_start) as usize);
@@ -969,9 +967,9 @@ pub unsafe fn CopyDoubleToDoubleElements(
 }
 
 pub unsafe fn CopySmiToDoubleElements(
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     mut from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     mut to_start: u32,
     raw_copy_size: u32,
 ) {
@@ -1011,8 +1009,8 @@ pub unsafe fn CopySmiToDoubleElements(
     let the_hole = Tagged_Object::new_TaggedImpl_1_usize(GetReadOnlyRoots().the_hole_value().base.base.base);
     let from_end = from_start.wrapping_add(copy_size);
     while from_start < from_end {
-        let hole_or_smi = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            from.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let hole_or_smi = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            from.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             from_start,
         );
         if hole_or_smi.base.op_eq::<1>(the_hole.base) {
@@ -1026,9 +1024,9 @@ pub unsafe fn CopySmiToDoubleElements(
 }
 
 pub unsafe fn CopyPackedSmiToDoubleElements(
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     mut from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     mut to_start: u32,
     packed_size: u32,
     raw_copy_size: u32,
@@ -1070,8 +1068,8 @@ pub unsafe fn CopyPackedSmiToDoubleElements(
     );
     let from_end = from_start.wrapping_add(packed_size);
     while from_start < from_end {
-        let smi = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            from.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let smi = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            from.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             from_start,
         );
         FixedDoubleArray::set(to.op_arrow(), to_start, Smi::ToInt(smi) as f64);
@@ -1081,9 +1079,9 @@ pub unsafe fn CopyPackedSmiToDoubleElements(
 }
 
 pub unsafe fn CopyObjectToDoubleElements(
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     mut from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     mut to_start: u32,
     raw_copy_size: u32,
 ) {
@@ -1120,13 +1118,12 @@ pub unsafe fn CopyObjectToDoubleElements(
         to_base,
         SourceLocation::CurrentIfDebug(),
     );
-    let the_hole = internal_Tagged_c3d49::<TheHole, Tagged_HeapObject>::internal_new_T_768_ad19d::<TheHole>(
-        GetReadOnlyRoots().the_hole_value(),
-    );
+    let the_hole =
+        <internal_Tagged_c3d49<TheHole>>::internal_new_T_768_ad19d::<TheHole>(GetReadOnlyRoots().the_hole_value());
     let from_end = from_start.wrapping_add(copy_size);
     while from_start < from_end {
-        let hole_or_object = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            from.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let hole_or_object = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            from.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             from_start,
         );
         if hole_or_object.base.op_eq::<1>(the_hole.base.base) {
@@ -1147,9 +1144,9 @@ pub unsafe fn CopyObjectToDoubleElements(
 
 pub unsafe fn CopyDictionaryToDoubleElements(
     isolate: *mut Isolate,
-    from_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    from_base: internal_Tagged_c3d49<FixedArrayBase>,
     from_start: u32,
-    to_base: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+    to_base: internal_Tagged_c3d49<FixedArrayBase>,
     to_start: u32,
     raw_copy_size: u32,
 ) {
@@ -1241,8 +1238,8 @@ pub unsafe fn SortIndices(isolate: *mut Isolate, indices: DirectHandle<FixedArra
     // Use AtomicSlot wrapper to ensure that std::sort uses atomic load and
     // store operations that are safe for concurrent marking.
     let start = AtomicSlot::new_CompressedObjectSlot(
-        TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-            indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+            indices.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
         ),
     );
     let end = start.base.internal_op_add_u32_const_32ef9(sort_size);
@@ -1845,9 +1842,9 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_bd6b6(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_f4237(
@@ -1862,9 +1859,9 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_f4237(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         DictionaryElementsAccessor::GetEntryForIndexImpl(isolate, holder, backing_store, index, filter).is_found()
@@ -1874,7 +1871,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     pub unsafe fn local_HasEntry_Isolate_ptr_Tagged_JSObject_InternalIndex_f4bdb(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> bool {
         DictionaryElementsAccessor::HasEntryImpl(isolate, JSObject::elements(holder.op_arrow()), entry)
@@ -1883,7 +1880,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     #[inline]
     pub unsafe fn local_HasAccessors_Tagged_JSObject_73518(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
     ) -> bool {
         DictionaryElementsAccessor::HasAccessorsImpl(holder, JSObject::elements(holder.op_arrow()))
     }
@@ -1969,7 +1966,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_26f38(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         DictionaryElementsAccessor::NumberOfElementsImpl(isolate, receiver, JSObject::elements(receiver.op_arrow()))
             as usize
@@ -2012,11 +2009,10 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -2037,11 +2033,10 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -2302,7 +2297,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     pub unsafe fn local_CopyElements_Isolate_ptr_Tagged_JSObject_u32_ElementsKind_Di_4b234(
         this: *mut Self,
         isolate: *mut Isolate,
-        from_holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        from_holder: internal_Tagged_c3d49<JSObject>,
         from_start: u32,
         from_kind: ElementsKind,
         to: DirectHandle<FixedArrayBase>,
@@ -2428,9 +2423,9 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -2474,9 +2469,9 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -2496,9 +2491,9 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -2549,9 +2544,9 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -2612,11 +2607,10 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -2679,17 +2673,17 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -2701,12 +2695,12 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -2767,8 +2761,8 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_8d52c(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         DictionaryElementsAccessor::GetEntryForIndexImpl(isolate, holder, backing_store, index, ALL_PROPERTIES)
@@ -2777,7 +2771,7 @@ impl ElementsAccessorBase<DictionaryElementsAccessor, ElementsKindTraits_12> {
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_1a5b2(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         DictionaryElementsAccessor::GetDetailsImpl(holder, entry)
@@ -3350,7 +3344,7 @@ impl ElementsAccessorBase<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>
 
     #[inline]
     pub unsafe fn GetDetailsImpl_Tagged_FixedArrayBase(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
@@ -4640,9 +4634,9 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_5c393(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_3b32c(
@@ -4657,9 +4651,9 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_3b32c(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         SloppyArgumentsElementsAccessor_b428::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_3b4a4(isolate, holder, backing_store, index, filter).is_found()
@@ -4669,7 +4663,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_HasEntry_Isolate_ptr_Tagged_JSObject_InternalIndex_0dccc(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> bool {
         SloppyArgumentsElementsAccessor_b428::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_ba4c0(
@@ -4682,7 +4676,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     #[inline]
     pub unsafe fn local_HasAccessors_Tagged_JSObject_82c01(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
     ) -> bool {
         SloppyArgumentsElementsAccessor_b428::local_HasAccessorsImpl_Tagged_JSObject_Tagged_FixedArrayBase_bb380(
             holder,
@@ -4755,7 +4749,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_83b6e(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         SloppyArgumentsElementsAccessor_b428::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_73ef8(isolate, receiver, JSObject::elements(receiver.op_arrow())) as usize
     }
@@ -4797,11 +4791,10 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4822,11 +4815,10 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -4950,7 +4942,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_CopyElements_Isolate_ptr_Tagged_JSObject_u32_ElementsKind_Di_d1dc2(
         this: *mut Self,
         isolate: *mut Isolate,
-        from_holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        from_holder: internal_Tagged_c3d49<JSObject>,
         from_start: u32,
         from_kind: ElementsKind,
         to: DirectHandle<FixedArrayBase>,
@@ -5085,9 +5077,9 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -5129,9 +5121,9 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -5151,9 +5143,9 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -5204,9 +5196,9 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -5263,11 +5255,10 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
         ));
         let nof_elements_szt = SloppyArgumentsElementsAccessor_b428::local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_2b99d(isolate, object.internal_op_deref_const_6bcd5(), backing_store.internal_op_deref_const_6bcd5()) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -5316,17 +5307,17 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -5338,12 +5329,12 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -5404,8 +5395,8 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_ffc81(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         SloppyArgumentsElementsAccessor_b428::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_3b4a4(isolate, holder, backing_store, index, ALL_PROPERTIES)
@@ -5414,7 +5405,7 @@ impl ElementsAccessorBase<FastSloppyArgumentsElementsAccessor, ElementsKindTrait
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_b5e3a(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         SloppyArgumentsElementsAccessor_b428::local_GetDetailsImpl_Tagged_JSObject_InternalIndex_213d6(holder, entry)
@@ -5565,9 +5556,9 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_3b81e(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_48c78(
@@ -5582,9 +5573,9 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_48c78(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         StringWrapperElementsAccessor_479f::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_a0641(isolate, holder, backing_store, index, filter).is_found()
@@ -5653,7 +5644,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_e8bbc(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         StringWrapperElementsAccessor_479f::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_da8aa(isolate, receiver, JSObject::elements(receiver.op_arrow())) as usize
     }
@@ -5738,9 +5729,9 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -5778,9 +5769,9 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -5800,9 +5791,9 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -5853,9 +5844,9 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -5916,8 +5907,8 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                         i,
                         use_cache,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -5930,8 +5921,8 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             i,
                         ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         number.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -5984,11 +5975,10 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6048,17 +6038,17 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -6070,12 +6060,12 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -6112,8 +6102,8 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_9823c(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         StringWrapperElementsAccessor_479f::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_a0641(isolate, holder, backing_store, index, ALL_PROPERTIES)
@@ -6122,7 +6112,7 @@ impl ElementsAccessorBase<FastStringWrapperElementsAccessor, ElementsKindTraits_
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_b96ab(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         StringWrapperElementsAccessor_479f::local_GetDetailsImpl_Tagged_JSObject_InternalIndex_30ab9(holder, entry)
@@ -6273,9 +6263,9 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_a4ef4(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_51b68(
@@ -6290,9 +6280,9 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_51b68(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         SloppyArgumentsElementsAccessor_8d86::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_4d4ac(isolate, holder, backing_store, index, filter).is_found()
@@ -6302,7 +6292,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_HasEntry_Isolate_ptr_Tagged_JSObject_InternalIndex_35f14(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> bool {
         SloppyArgumentsElementsAccessor_8d86::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_e1b3c(
@@ -6315,7 +6305,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     #[inline]
     pub unsafe fn local_HasAccessors_Tagged_JSObject_03a46(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
     ) -> bool {
         SloppyArgumentsElementsAccessor_8d86::local_HasAccessorsImpl_Tagged_JSObject_Tagged_FixedArrayBase_f04b8(
             holder,
@@ -6388,7 +6378,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_7e8e1(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         SloppyArgumentsElementsAccessor_8d86::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_1d2f6(isolate, receiver, JSObject::elements(receiver.op_arrow())) as usize
     }
@@ -6467,9 +6457,9 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -6511,9 +6501,9 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -6533,9 +6523,9 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -6586,9 +6576,9 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -6645,11 +6635,10 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
         ));
         let nof_elements_szt = SloppyArgumentsElementsAccessor_8d86::local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_62570(isolate, object.internal_op_deref_const_6bcd5(), backing_store.internal_op_deref_const_6bcd5()) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -6698,17 +6687,17 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -6720,12 +6709,12 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -6786,8 +6775,8 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_e310f(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         SloppyArgumentsElementsAccessor_8d86::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_4d4ac(isolate, holder, backing_store, index, ALL_PROPERTIES)
@@ -6796,7 +6785,7 @@ impl ElementsAccessorBase<SlowSloppyArgumentsElementsAccessor, ElementsKindTrait
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_15932(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         SloppyArgumentsElementsAccessor_8d86::local_GetDetailsImpl_Tagged_JSObject_InternalIndex_192a6(holder, entry)
@@ -6947,9 +6936,9 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_84790(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_69bec(
@@ -6964,9 +6953,9 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_69bec(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         StringWrapperElementsAccessor_ab1b::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_cc8ce(isolate, holder, backing_store, index, filter).is_found()
@@ -6975,7 +6964,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
     #[inline]
     pub unsafe fn local_HasAccessors_Tagged_JSObject_e0818(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
     ) -> bool {
         SlowStringWrapperElementsAccessor::HasAccessorsImpl(holder, JSObject::elements(holder.op_arrow()))
     }
@@ -7043,7 +7032,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_3356c(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         StringWrapperElementsAccessor_ab1b::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_d2148(isolate, receiver, JSObject::elements(receiver.op_arrow())) as usize
     }
@@ -7112,9 +7101,9 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -7152,9 +7141,9 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -7174,9 +7163,9 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
         )) {
             'next: {
                 let key = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         keys.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     ),
                     isolate,
@@ -7227,9 +7216,9 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                 if get_entries {
                     value = MakeEntryPair(isolate, index as usize, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -7290,8 +7279,8 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                         i,
                         use_cache,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -7304,8 +7293,8 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             i,
                         ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         number.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -7358,11 +7347,10 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -7422,17 +7410,17 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -7444,12 +7432,12 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -7486,8 +7474,8 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_d5648(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         StringWrapperElementsAccessor_ab1b::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_cc8ce(isolate, holder, backing_store, index, ALL_PROPERTIES)
@@ -7496,7 +7484,7 @@ impl ElementsAccessorBase<SlowStringWrapperElementsAccessor, ElementsKindTraits_
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_47226(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         StringWrapperElementsAccessor_ab1b::local_GetDetailsImpl_Tagged_JSObject_InternalIndex_a91fe(holder, entry)
@@ -7813,8 +7801,8 @@ impl ElementsAccessorBase_db52 {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_b4f33(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -8227,8 +8215,8 @@ impl ElementsAccessorBase_4e81 {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_330c1(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -8641,8 +8629,8 @@ impl ElementsAccessorBase_9e2e {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_b8aa2(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -9055,8 +9043,8 @@ impl ElementsAccessorBase_58be {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_4f1c2(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -9469,8 +9457,8 @@ impl ElementsAccessorBase_dc5a {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_157f9(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -10888,8 +10876,8 @@ impl ElementsAccessorBase_e0dd {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_6fd7f(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -11302,8 +11290,8 @@ impl ElementsAccessorBase_0c95 {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_c1a30(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -11716,8 +11704,8 @@ impl ElementsAccessorBase_1224 {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_b8b06(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -12130,8 +12118,8 @@ impl ElementsAccessorBase_6c0a {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_53b17(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -12544,8 +12532,8 @@ impl ElementsAccessorBase_8b6b {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_62e9b(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -14632,8 +14620,8 @@ impl ElementsAccessorBase_9e5c {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_8887c(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -16050,8 +16038,8 @@ impl ElementsAccessorBase_cb9f {
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_8be74(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -16494,7 +16482,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn kind<const N: u8>() -> ElementsKind { N }
 
     #[inline]
-    pub unsafe fn ValidateImpl(isolate: *mut Isolate, holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
+    pub unsafe fn ValidateImpl(isolate: *mut Isolate, holder: internal_Tagged_c3d49<JSObject>) {
         let fixed_array_base = JSObject::elements(holder.op_arrow());
         if !IsHeapObject_Tagged_HeapObject(fixed_array_base.base) {
             return;
@@ -16529,11 +16517,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     }
 
     #[inline]
-    pub unsafe fn Validate(
-        this: *mut Self,
-        isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn Validate(this: *mut Self, isolate: *mut Isolate, holder: internal_Tagged_c3d49<JSObject>) {
         Self::ValidateImpl(isolate, holder);
     }
 
@@ -16541,9 +16525,9 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_e3c29<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_f750b::<N>(
@@ -16559,9 +16543,9 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_52ad1<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_fbacb::<N>(
@@ -16576,9 +16560,9 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_f750b<const N: u8>(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_87cb7::<N>(
@@ -16594,9 +16578,9 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_HasElementImpl_Isolate_ptr_Tagged_JSObject_usize_Tagged_FixedA_fbacb<const N: u8>(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_f6827::<N>(
@@ -16613,7 +16597,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_HasEntry_Isolate_ptr_Tagged_JSObject_InternalIndex_083e3(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> bool {
         FastElementsAccessor::<Subclass, ElementsTraitsParam>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_78463(isolate, JSObject::elements(holder.op_arrow()), entry)
@@ -16623,7 +16607,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_HasEntry_Isolate_ptr_Tagged_JSObject_InternalIndex_a4d49(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> bool {
         FastElementsAccessor::<Subclass, ElementsTraitsParam>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(isolate, JSObject::elements(holder.op_arrow()), entry)
@@ -16633,7 +16617,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_HasEntry_Isolate_ptr_Tagged_JSObject_InternalIndex_304dd(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> bool {
         Self::HasEntryImpl(isolate, JSObject::elements(holder.op_arrow()), entry)
@@ -16642,7 +16626,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn HasEntryImpl(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> bool {
         FatalNoSecurityImpact(*kUnimplementedCodeMessage.p(), rt::va!())
@@ -16651,15 +16635,15 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_HasAccessors_Tagged_JSObject_ab225(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
     ) -> bool {
         Self::HasAccessorsImpl(holder, JSObject::elements(holder.op_arrow()))
     }
 
     #[inline]
     pub unsafe fn HasAccessorsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> bool {
         false
     }
@@ -16709,16 +16693,16 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn GetImpl(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> Handle<Object> {
         handle_Object(
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                     backing_store,
                     SourceLocation::CurrentIfDebug(),
                 )
-                .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                 entry.as_uint32(),
             ),
             isolate,
@@ -17262,15 +17246,16 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn DecreaseLength_Tagged_FixedDoubleArray(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedDoubleArray, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedDoubleArray>,
         old_length: u32,
         length: u32,
     ) {
-        let capacity = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut PrimitiveArrayBase_FixedDoubleArray_f64::capacity(
-                backing_store.op_arrow() as *const PrimitiveArrayBase_FixedDoubleArray_f64
-            ),
-        );
+        let capacity = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut <PrimitiveArrayBase<
+            FixedDoubleArray,
+            f64,
+        >>::capacity(
+            backing_store.op_arrow() as *const PrimitiveArrayBase<FixedDoubleArray, f64>,
+        ));
         // It's possible we got here through left-trimming, which would have reduced
         // the capacity.
         if 2u32.wrapping_mul(length).wrapping_add(JSObject::kMinAddedElementsCapacity) <= capacity {
@@ -17287,15 +17272,16 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn DecreaseLength(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArray>,
         old_length: u32,
         length: u32,
     ) {
-        let capacity = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut TaggedArrayBase_FixedArray_Object::internal_capacity_const_21945(
-                backing_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object
-            ),
-        );
+        let capacity = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut <TaggedArrayBase<
+            FixedArray,
+            Object,
+        >>::internal_capacity_const_21945(
+            backing_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
+        ));
         // It's possible we got here through left-trimming, which would have reduced
         // the capacity.
         if 2u32.wrapping_mul(length).wrapping_add(JSObject::kMinAddedElementsCapacity) <= capacity {
@@ -17413,7 +17399,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         JSArray::set_length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::FromUInt(length));
         JSObject::ValidateElements(
             isolate,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
                 array.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -17524,7 +17510,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         JSArray::set_length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::FromUInt(length));
         JSObject::ValidateElements(
             isolate,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
                 array.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -17635,7 +17621,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         JSArray::set_length(array.op_arrow().internal_op_arrow_const_e867b().op_arrow(), Smi::FromUInt(length));
         JSObject::ValidateElements(
             isolate,
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(
                 array.internal_op_deref_const_6bcd5(),
             ),
         );
@@ -17646,7 +17632,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_fea99<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         FastElementsAccessor::<Subclass, ElementsTraitsParam>::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_afe15::<N>(isolate, receiver, JSObject::elements(receiver.op_arrow())) as usize
     }
@@ -17655,15 +17641,15 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_131eb<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         FastElementsAccessor::<Subclass, ElementsTraitsParam>::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_1bc09::<N>(isolate, receiver, JSObject::elements(receiver.op_arrow())) as usize
     }
 
     #[inline]
     pub unsafe fn local_GetMaxIndex_Tagged_JSObject_Tagged_FixedArrayBase_ac82f(
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         if IsJSArray_Tagged_HeapObject(receiver.base) {
             return Smi::ToUInt(
@@ -17683,8 +17669,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_a6ce7(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         Self::local_GetMaxIndex_Tagged_JSObject_Tagged_FixedArrayBase_ac82f(receiver, elements)
     }
@@ -17792,11 +17778,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17817,11 +17802,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17886,11 +17870,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17911,11 +17894,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -17981,11 +17963,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18006,11 +17987,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18075,11 +18055,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, crate::src::objects::fixed_primitive_array::kMaxLength)
             {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18100,11 +18079,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             if !Isolate::context(isolate).base.is_null()
                 && !base_IsInRange_T_T_T_20_3e54d(capacity, 0, FixedArray::kMaxLength)
             {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewRangeError(Isolate::factory(isolate_3), message_template::kInvalidArrayLength)
+                        Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -18843,9 +18821,9 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn CopyElementsImpl(
         isolate: *mut Isolate,
-        from: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<FixedArrayBase>,
         from_start: u32,
-        to: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<FixedArrayBase>,
         from_kind: ElementsKind,
         to_start: u32,
         packed_size: u32,
@@ -18858,7 +18836,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_CopyElements_Isolate_ptr_Tagged_JSObject_u32_ElementsKind_Di_5de27(
         this: *mut Self,
         isolate: *mut Isolate,
-        from_holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        from_holder: internal_Tagged_c3d49<JSObject>,
         from_start: u32,
         from_kind: ElementsKind,
         to: DirectHandle<FixedArrayBase>,
@@ -18908,7 +18886,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_CopyElements_Isolate_ptr_Tagged_JSObject_u32_ElementsKind_Di_350b1<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        from_holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        from_holder: internal_Tagged_c3d49<JSObject>,
         from_start: u32,
         from_kind: ElementsKind,
         to: DirectHandle<FixedArrayBase>,
@@ -18958,7 +18936,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_CopyElements_Isolate_ptr_Tagged_JSObject_u32_ElementsKind_Di_d2965<T: Copy>(
         this: *mut Self,
         isolate: *mut Isolate,
-        from_holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        from_holder: internal_Tagged_c3d49<JSObject>,
         from_start: u32,
         from_kind: ElementsKind,
         to: DirectHandle<FixedArrayBase>,
@@ -19008,7 +18986,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_CopyElements_Isolate_ptr_Tagged_JSObject_u32_ElementsKind_Di_fe03b(
         this: *mut Self,
         isolate: *mut Isolate,
-        from_holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        from_holder: internal_Tagged_c3d49<JSObject>,
         from_start: u32,
         from_kind: ElementsKind,
         to: DirectHandle<FixedArrayBase>,
@@ -19141,8 +19119,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_42041(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -19151,8 +19129,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
 
     #[inline]
     pub unsafe fn CopyTypedArrayElementsSliceImpl(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -19423,8 +19401,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                         i,
                         use_cache,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -19437,8 +19415,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             i,
                         ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         number.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -19493,8 +19471,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                         i,
                         use_cache,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -19507,8 +19485,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             i,
                         ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         number.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -19581,11 +19559,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -19645,17 +19622,17 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -19667,12 +19644,12 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -19711,11 +19688,10 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
             backing_store.internal_op_deref_const_6bcd5(),
         ) as usize;
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -19775,17 +19751,17 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -19797,12 +19773,12 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -19849,8 +19825,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
 
     #[inline]
     pub unsafe fn GetCapacityImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(backing_store.op_arrow()))
     }
@@ -19858,8 +19834,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_GetCapacity_Tagged_JSObject_Tagged_FixedArrayBase_0df93(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         Self::GetCapacityImpl(holder, backing_store) as usize
     }
@@ -19867,8 +19843,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_GetCapacity_Tagged_JSObject_Tagged_FixedArrayBase_c144b<T: Copy, U: Copy>(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         SloppyArgumentsElementsAccessor::<Subclass, T, ElementsTraitsParam>::GetCapacityImpl::<U>(holder, backing_store)
             as usize
@@ -20043,23 +20019,18 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     }
 
     #[inline]
-    pub unsafe fn ReverseImpl(receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>) {
-        rt::fatal!(V8_Fatal, c"unreachable code")
-    }
+    pub unsafe fn ReverseImpl(receiver: internal_Tagged_c3d49<JSObject>) { rt::fatal!(V8_Fatal, c"unreachable code") }
 
     #[inline]
-    pub unsafe fn local_Reverse_Tagged_JSObject_e9427(
-        this: *mut Self,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn local_Reverse_Tagged_JSObject_e9427(this: *mut Self, receiver: internal_Tagged_c3d49<JSObject>) {
         Self::ReverseImpl(receiver);
     }
 
     #[inline]
     pub unsafe fn local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_87cb7<const N: u8>(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -20091,8 +20062,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_f6827<const N: u8>(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -20125,8 +20096,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_31c99<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_87cb7::<N>(
@@ -20142,8 +20113,8 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_49ebf<const N: u8>(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_f6827::<N>(
@@ -20156,10 +20127,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     }
 
     #[inline]
-    pub unsafe fn GetDetailsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        entry: InternalIndex,
-    ) -> PropertyDetails {
+    pub unsafe fn GetDetailsImpl(holder: internal_Tagged_c3d49<JSObject>, entry: InternalIndex) -> PropertyDetails {
         PropertyDetails::new_PropertyKind_PropertyAttributes_PropertyCellTyp(
             property_kind::kData,
             NONE,
@@ -20171,7 +20139,7 @@ impl<Subclass: Copy, ElementsTraitsParam: Copy> ElementsAccessorBase<Subclass, E
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_0f82b(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         Self::GetDetailsImpl(holder, entry)
@@ -20224,9 +20192,9 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     pub unsafe fn local_HasElement_Isolate_ptr_Tagged_JSObject_u32_Tagged_FixedArr_e4aab(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: u32,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         TypedElementsAccessor::<N, ElementsTraitsParam>::HasElementImpl(
@@ -20241,7 +20209,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_HasAccessors_Tagged_JSObject_b4429(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
     ) -> bool {
         TypedElementsAccessor::<N, ElementsTraitsParam>::HasAccessorsImpl(holder, JSObject::elements(holder.op_arrow()))
     }
@@ -20378,7 +20346,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     pub unsafe fn local_NumberOfElements_Isolate_ptr_Tagged_JSObject_d0557(
         this: *mut Self,
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) -> usize {
         TypedElementsAccessor::<N, ElementsTraitsParam>::NumberOfElementsImpl(
             isolate,
@@ -20389,8 +20357,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
 
     #[inline]
     pub unsafe fn local_GetMaxIndex_Tagged_JSObject_Tagged_FixedArrayBase_637ab(
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         if IsJSArray_Tagged_HeapObject(receiver.base) {
             return Smi::ToUInt(
@@ -20410,8 +20378,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_2d1ed(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        elements: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        elements: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         Self::local_GetMaxIndex_Tagged_JSObject_Tagged_FixedArrayBase_637ab(receiver, elements)
     }
@@ -20583,8 +20551,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_21f59(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -20594,8 +20562,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_7bc4f(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -20605,8 +20573,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_ee1af(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -20616,8 +20584,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_10f97(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -20627,8 +20595,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_70077(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -20638,8 +20606,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSlice_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_7e9eb(
         this: *mut Self,
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -20807,8 +20775,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
                         i,
                         use_cache,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                         kDefaultMode,
@@ -20821,8 +20789,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
                             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
                             i,
                         ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                        list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                         insertion_index,
                         number.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -20875,11 +20843,10 @@ impl<const N: u8, ElementsTraitsParam: Copy>
             backing_store.internal_op_deref_const_6bcd5(),
         );
         if nof_elements_szt > FixedArray::kMaxLength.wrapping_sub(nof_property_keys) as usize {
-            let isolate_2 = isolate;
             Isolate::Throw(
-                isolate_2,
+                isolate,
                 Tagged_Object::new_TaggedImpl_1_usize(
-                    Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength)
+                    Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength)
                         .internal_op_deref_const_a21ff()
                         .base
                         .base,
@@ -20943,17 +20910,17 @@ impl<const N: u8, ElementsTraitsParam: Copy>
                     let index_string = DirectHandle::<Object>::new_T_669::<String_>(Factory::Uint32ToString(
                         Isolate::factory(isolate),
                         rt::f64_to_u32(Object::NumberValue_Tagged_Object(
-                            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                                 combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                                    as *const TaggedArrayBase_FixedArray_Object,
+                                    as *const TaggedArrayBase<FixedArray, Object>,
                                 i,
                             ),
                         )),
                         true,
                     ));
-                    TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                         combined_keys.internal_op_arrow_const_e867b().op_arrow()
-                            as *mut TaggedArrayBase_FixedArray_Object,
+                            as *mut TaggedArrayBase<FixedArray, Object>,
                         i,
                         index_string.internal_op_deref_const_1a7e3(),
                         kDefaultMode,
@@ -20965,12 +20932,12 @@ impl<const N: u8, ElementsTraitsParam: Copy>
         // Copy over the passed-in property keys.
         CopyObjectToObjectElements(
             isolate,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 keys.internal_op_deref_const_6bcd5(),
             ),
             PACKED_ELEMENTS,
             0,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                 combined_keys.internal_op_deref_const_a21ff(),
             ),
             PACKED_ELEMENTS,
@@ -20994,8 +20961,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_GetCapacity_Tagged_JSObject_Tagged_FixedArrayBase_f6a09(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         TypedElementsAccessor::<N, ElementsTraitsParam>::GetCapacityImpl(holder, backing_store)
     }
@@ -21279,7 +21246,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_Reverse_Tagged_JSObject_15483<T: Copy, const M: usize, const K: usize>(
         this: *mut Self,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) {
         TypedElementsAccessor::<N, ElementsTraitsParam>::local_ReverseImpl_Tagged_JSObject_94b81::<T, M, K>(receiver);
     }
@@ -21287,7 +21254,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_Reverse_Tagged_JSObject_5c161<T: Copy, const M: usize, const K: usize>(
         this: *mut Self,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) {
         TypedElementsAccessor::<N, ElementsTraitsParam>::local_ReverseImpl_Tagged_JSObject_0ba45::<T, M, K>(receiver);
     }
@@ -21296,8 +21263,8 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     pub unsafe fn local_GetEntryForIndex_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_2ac63(
         this: *mut Self,
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
     ) -> InternalIndex {
         TypedElementsAccessor::<N, ElementsTraitsParam>::GetEntryForIndexImpl(
@@ -21312,7 +21279,7 @@ impl<const N: u8, ElementsTraitsParam: Copy>
     #[inline]
     pub unsafe fn local_GetDetails_Tagged_JSObject_InternalIndex_d277f(
         this: *mut Self,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         TypedElementsAccessor::<N, ElementsTraitsParam>::GetDetailsImpl(holder, entry)
@@ -21554,8 +21521,8 @@ impl DictionaryElementsAccessor {
     #[inline]
     pub unsafe fn GetMaxNumberOfEntries(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         Self::NumberOfElementsImpl(isolate, receiver, backing_store)
     }
@@ -21563,8 +21530,8 @@ impl DictionaryElementsAccessor {
     #[inline]
     pub unsafe fn NumberOfElementsImpl(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let dict = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
             backing_store,
@@ -21681,9 +21648,9 @@ impl DictionaryElementsAccessor {
     #[inline]
     pub unsafe fn CopyElementsImpl(
         isolate: *mut Isolate,
-        from: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<FixedArrayBase>,
         from_start: u32,
-        to: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<FixedArrayBase>,
         from_kind: ElementsKind,
         to_start: u32,
         packed_size: u32,
@@ -21704,7 +21671,7 @@ impl DictionaryElementsAccessor {
         dict = Dictionary::<NumberDictionary, NumberDictionaryShape>::DeleteEntry_DirectHandle_DirectHandle_NumberDictionary(isolate, dict, entry);
         JSObject::set_elements(
             obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                 dict.internal_op_deref_const_6bcd5(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -21713,8 +21680,8 @@ impl DictionaryElementsAccessor {
 
     #[inline]
     pub unsafe fn HasAccessorsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> bool {
         let dict = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
             backing_store,
@@ -21757,10 +21724,7 @@ impl DictionaryElementsAccessor {
     }
 
     #[inline]
-    pub unsafe fn GetRaw(
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
-        entry: InternalIndex,
-    ) -> Tagged_Object {
+    pub unsafe fn GetRaw(store: internal_Tagged_c3d49<FixedArrayBase>, entry: InternalIndex) -> Tagged_Object {
         let backing_store = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
             store,
             SourceLocation::CurrentIfDebug(),
@@ -21775,7 +21739,7 @@ impl DictionaryElementsAccessor {
     #[inline]
     pub unsafe fn GetImpl(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> Handle<Object> {
         handle_Object(Self::GetRaw(backing_store, entry), isolate)
@@ -21792,7 +21756,7 @@ impl DictionaryElementsAccessor {
 
     #[inline]
     pub unsafe fn SetImpl_Tagged_FixedArrayBase(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
     ) {
@@ -21895,13 +21859,12 @@ impl DictionaryElementsAccessor {
         ) {
             let mut grown = DirectHandle::<NumberDictionary>::new();
             if !HashTable::<NumberDictionary, NumberDictionaryShape>::TryEnsureCapacity_Isolate_DirectHandle_DirectHandle_NumberDictionary(isolate, dictionary, 1, allocation_type::kYoung).internal_To_T_const_289_0bbc7(&raw mut grown) {
-                let isolate_2 = isolate;
-                Isolate::Throw(isolate_2, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate_2), message_template::kInvalidArrayLength).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
+                Isolate::Throw(isolate, Tagged_Object::new_TaggedImpl_1_usize(Factory::NewRangeError(Isolate::factory(isolate), message_template::kInvalidArrayLength).internal_op_deref_const_a21ff().base.base), std::ptr::null_mut::<MessageLocation>(), false);
                 return v8_Nothing_135_9b137();
             }
             JSObject::set_elements(
                 object.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     grown.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -21933,7 +21896,7 @@ impl DictionaryElementsAccessor {
     #[inline]
     pub unsafe fn HasEntryImpl(
         isolate: *mut Isolate,
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> bool {
         let dict = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, NumberDictionary>(
@@ -21950,8 +21913,8 @@ impl DictionaryElementsAccessor {
     #[inline]
     pub unsafe fn GetEntryForIndexImpl(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -21987,16 +21950,13 @@ impl DictionaryElementsAccessor {
     }
 
     #[inline]
-    pub unsafe fn GetDetailsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        entry: InternalIndex,
-    ) -> PropertyDetails {
+    pub unsafe fn GetDetailsImpl(holder: internal_Tagged_c3d49<JSObject>, entry: InternalIndex) -> PropertyDetails {
         Self::GetDetailsImpl_Tagged_FixedArrayBase(JSObject::elements(holder.op_arrow()), entry)
     }
 
     #[inline]
     pub unsafe fn GetDetailsImpl_Tagged_FixedArrayBase(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         Dictionary::<NumberDictionary, NumberDictionaryShape>::internal_DetailsAt_InternalIndex_247d1::<
@@ -22117,9 +22077,9 @@ impl DictionaryElementsAccessor {
                     KeyAccumulator::AddShadowingKey_Tagged_Object(keys, raw_key, &raw mut allow_gc);
                     break 'next;
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     insertion_index,
                     raw_key,
                     kDefaultMode,
@@ -22132,9 +22092,9 @@ impl DictionaryElementsAccessor {
         for i in 0..insertion_index {
             let status_enum_result = KeyAccumulator::AddKey(
                 keys,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 DO_NOT_CONVERT,
@@ -22183,8 +22143,8 @@ impl DictionaryElementsAccessor {
                         key,
                     ),
                 );
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     insertion_index,
                     index.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -22373,7 +22333,7 @@ impl DictionaryElementsAccessor {
                 continue;
             }
             let details = Self::GetDetailsImpl_Tagged_FixedArrayBase(
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     dictionary.internal_op_deref_const_6bcd5(),
                 ),
                 entry,
@@ -22593,7 +22553,7 @@ impl DictionaryElementsAccessor {
                 continue;
             }
             let details = Self::GetDetailsImpl_Tagged_FixedArrayBase(
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     dictionary.internal_op_deref_const_6bcd5(),
                 ),
                 entry,
@@ -24747,7 +24707,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             entry = entry.wrapping_sub(1);
         }
         if entry == 0 {
-            let empty = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            let empty = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
             );
             // Dynamically ask for the elements kind here since we manually redirect
@@ -24767,9 +24727,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             } else {
                 JSObject::set_elements(
                     obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                        empty,
-                    ),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(empty),
                     UPDATE_WRITE_BARRIER,
                 );
             }
@@ -24804,7 +24762,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             entry = entry.wrapping_sub(1);
         }
         if entry == 0 {
-            let empty = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            let empty = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
             );
             // Dynamically ask for the elements kind here since we manually redirect
@@ -24824,9 +24782,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
             } else {
                 JSObject::set_elements(
                     obj.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                        empty,
-                    ),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(empty),
                     UPDATE_WRITE_BARRIER,
                 );
             }
@@ -25196,7 +25152,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
     #[inline]
     pub unsafe fn local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_78463(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> bool {
         !FixedDoubleArray::is_the_hole_Isolate_ptr(
@@ -25213,7 +25169,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
     #[inline]
     pub unsafe fn local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> bool {
         !FixedArray::is_the_hole(
@@ -25230,8 +25186,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
     #[inline]
     pub unsafe fn local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_afe15<const N: u8>(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let max_index =
             ElementsAccessorBase::<Subclass, KindTraits>::local_GetMaxIndex_Tagged_JSObject_Tagged_FixedArrayBase_ac82f(
@@ -25257,8 +25213,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
     #[inline]
     pub unsafe fn local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_1bc09<const N: u8>(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let max_index =
             ElementsAccessorBase::<Subclass, KindTraits>::local_GetMaxIndex_Tagged_JSObject_Tagged_FixedArrayBase_ac82f(
@@ -25615,8 +25571,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     );
                     for k in start_from..length {
                         let uk = k as u32;
-                        let element_k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                            elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                        let element_k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                            elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                             uk,
                         );
                         if element_k.base.op_eq::<1>(the_hole.base) || element_k.base.op_eq::<1>(undefined.base) {
@@ -25659,8 +25615,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 );
                 for k in start_from..length {
                     let uk = k as u32;
-                    let element_k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let element_k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         uk,
                     );
                     if element_k.base.op_eq::<1>(the_hole.base) {
@@ -25704,8 +25660,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 );
                 for k in start_from..length {
                     let uk = k as u32;
-                    let element_k = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let element_k = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         uk,
                     );
                     if IsNumber(element_k) && Object::NumberValue_Tagged_Object(element_k) == search_number {
@@ -25751,8 +25707,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                 );
                 for k in start_from..length {
                     let uk = k as u32;
-                    if IsNaN(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    if IsNaN(<TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         uk,
                     )) {
                         return v8_Just_T_148_b0ff5::<bool>(true);
@@ -25802,8 +25758,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(value, SourceLocation::CurrentIfDebug()),
                 ));
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -25851,8 +25807,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     internal_Cast_T_SourceLocation_520_cef79::<Object, Name>(value, SourceLocation::CurrentIfDebug()),
                 ));
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -25899,18 +25855,16 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     dst_elms = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedDoubleArray>(
                         Heap::LeftTrimFixedArray(
                             Isolate::heap(isolate),
-                            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                                FixedDoubleArray,
-                            >(dst_elms),
+                            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedDoubleArray>(
+                                dst_elms,
+                            ),
                             1,
                         ),
                         SourceLocation::CurrentIfDebug(),
                     );
                     JSObject::set_elements(
                         raw_receiver.op_arrow() as *mut JSObject,
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedDoubleArray,
-                        >(dst_elms),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedDoubleArray>(dst_elms),
                         UPDATE_WRITE_BARRIER,
                     );
                 } else {
@@ -25955,12 +25909,12 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
         let new_length = length.wrapping_sub(1);
         let remove_index: u32 = if remove_position == AT_START { 0 } else { new_length };
         let raw_receiver = receiver.internal_op_deref_const_6bcd5();
-        let result = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+        let result = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
             internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                 JSObject::elements(raw_receiver.op_arrow() as *const JSObject),
                 SourceLocation::CurrentIfDebug(),
             )
-            .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             remove_index,
         );
         // The result is now unhandlified, so we can't allocate anymore.
@@ -25978,18 +25932,14 @@ impl<Subclass: Copy, KindTraits: Copy> FastElementsAccessor<Subclass, KindTraits
                     dst_elms = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         Heap::LeftTrimFixedArray(
                             Isolate::heap(isolate),
-                            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                                FixedArray,
-                            >(dst_elms),
+                            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(dst_elms),
                             1,
                         ),
                         SourceLocation::CurrentIfDebug(),
                     );
                     JSObject::set_elements(
                         raw_receiver.op_arrow() as *mut JSObject,
-                        internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                            FixedArray,
-                        >(dst_elms),
+                        <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(dst_elms),
                         UPDATE_WRITE_BARRIER,
                     );
                 } else {
@@ -28005,16 +27955,16 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
 
     #[inline]
     pub unsafe fn local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_39e7f(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
     ) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                 backing_store,
                 SourceLocation::CurrentIfDebug(),
             )
-            .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             entry.as_uint32(),
             value,
             kDefaultMode,
@@ -28023,17 +27973,17 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
 
     #[inline]
     pub unsafe fn local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_b0417(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
         mode: WriteBarrierMode,
     ) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                 backing_store,
                 SourceLocation::CurrentIfDebug(),
             )
-            .op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            .op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             entry.as_uint32(),
             value,
             mode,
@@ -28041,12 +27991,9 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
     }
 
     #[inline]
-    pub unsafe fn GetRaw(
-        backing_store: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-        entry: InternalIndex,
-    ) -> Tagged_Object {
-        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            backing_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+    pub unsafe fn GetRaw(backing_store: internal_Tagged_c3d49<FixedArray>, entry: InternalIndex) -> Tagged_Object {
+        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+            backing_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             entry.as_uint32(),
         )
     }
@@ -28066,12 +28013,12 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
         }
         if IsSmi_Tagged_Object(obj_value.internal_op_deref_const_1a7e3()) {
             Relaxed_MemsetTagged_CompressedObjectSlot(
-                TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+                <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         JSObject::elements(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     start as u32,
                 )
                 .base,
@@ -28107,12 +28054,12 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
         }
         if IsSmi_Tagged_Object(obj_value.internal_op_deref_const_1a7e3()) {
             Relaxed_MemsetTagged_CompressedObjectSlot(
-                TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
+                <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
                     internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, FixedArray>(
                         JSObject::elements(receiver.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                         SourceLocation::CurrentIfDebug(),
                     )
-                    .op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    .op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     start as u32,
                 )
                 .base,
@@ -28137,9 +28084,9 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
     #[inline]
     pub unsafe fn CopyElementsImpl<const N: u8>(
         isolate: *mut Isolate,
-        from: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<FixedArrayBase>,
         from_start: u32,
-        to: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<FixedArrayBase>,
         from_kind: ElementsKind,
         to_start: u32,
         packed_size: u32,
@@ -28230,7 +28177,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
             ));
             for index in 0..length {
                 let entry = InternalIndex::new(index as usize);
-                if !FastElementsAccessor::<Subclass, KindTraits>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(isolate, internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(elements.internal_op_deref_const_6bcd5()), entry) {
+                if !FastElementsAccessor::<Subclass, KindTraits>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(isolate, <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements.internal_op_deref_const_6bcd5()), entry) {
                     continue;
                 }
                 let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(ElementsAccessorBase::<
@@ -28238,15 +28185,15 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
                     KindTraits,
                 >::GetImpl(
                     isolate,
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(
                         elements.internal_op_deref_const_6bcd5(),
                     ),
                     entry,
                 ));
                 value = MakeEntryPair(isolate, index as usize, value);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -28264,13 +28211,13 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
             ));
             for index in 0..length {
                 let entry = InternalIndex::new(index as usize);
-                if !FastElementsAccessor::<Subclass, KindTraits>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(isolate, internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(elements), entry) {
+                if !FastElementsAccessor::<Subclass, KindTraits>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(isolate, <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(elements), entry) {
                     continue;
                 }
                 let mut value = Self::GetRaw(elements, entry);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value,
                     kDefaultMode,
@@ -28322,8 +28269,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastSmiOrObjectElementsAccessor<Subclass,
             let uk = k as u32;
             if Object::StrictEquals(
                 value,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    elements.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    elements.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     uk,
                 ),
             ) {
@@ -29674,7 +29621,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastNonextensibleObjectElementsAccessor<S
         if !new_element_dictionary.is_null() {
             JSObject::set_elements(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     new_element_dictionary.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -30931,7 +30878,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastSealedObjectElementsAccessor<Subclass
         if !new_element_dictionary.is_null() {
             JSObject::set_elements(
                 array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut JSObject,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<NumberDictionary>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<NumberDictionary>(
                     new_element_dictionary.internal_op_deref_const_6bcd5(),
                 ),
                 UPDATE_WRITE_BARRIER,
@@ -32007,7 +31954,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastFrozenObjectElementsAccessor<Subclass
 
     #[inline]
     pub unsafe fn SetImpl_Tagged_FixedArrayBase(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
         mode: WriteBarrierMode,
@@ -33332,7 +33279,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
     #[inline]
     pub unsafe fn GetImpl(
         isolate: *mut Isolate,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> Handle<Object> {
         FixedDoubleArray::get(
@@ -33356,7 +33303,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
 
     #[inline]
     pub unsafe fn local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_78a65(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
     ) {
@@ -33384,7 +33331,7 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
 
     #[inline]
     pub unsafe fn local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_4e99b(
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
         mode: WriteBarrierMode,
@@ -33425,8 +33372,8 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
         if isnan_f64(value) {
             value = f64::NAN;
         }
-        let data = PrimitiveArrayBase_FixedDoubleArray_f64::internal_begin_fff8d(
-            elements.op_arrow() as *mut PrimitiveArrayBase_FixedDoubleArray_f64
+        let data = <PrimitiveArrayBase<FixedDoubleArray, f64>>::internal_begin_fff8d(
+            elements.op_arrow() as *mut PrimitiveArrayBase<FixedDoubleArray, f64>
         );
         for index in start..end {
             UnalignedDoubleMember::set_value(data.add(index), value);
@@ -33437,9 +33384,9 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
     #[inline]
     pub unsafe fn CopyElementsImpl(
         isolate: *mut Isolate,
-        from: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<FixedArrayBase>,
         from_start: u32,
-        to: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<FixedArrayBase>,
         from_kind: ElementsKind,
         to_start: u32,
         packed_size: u32,
@@ -33529,12 +33476,12 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
         ));
         for index in 0..length {
             let entry = InternalIndex::new(index as usize);
-            if !FastElementsAccessor::<Subclass, KindTraits>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_78463(isolate, internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedDoubleArray>(elements.internal_op_deref_const_6bcd5()), entry) {
+            if !FastElementsAccessor::<Subclass, KindTraits>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_78463(isolate, <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedDoubleArray>(elements.internal_op_deref_const_6bcd5()), entry) {
                 continue;
             }
             let mut value = DirectHandle::<Object>::internal_new_T_674_f08ef(Self::GetImpl(
                 isolate,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedDoubleArray>(
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedDoubleArray>(
                     elements.internal_op_deref_const_6bcd5(),
                 ),
                 entry,
@@ -33542,9 +33489,9 @@ impl<Subclass: Copy, KindTraits: Copy> FastDoubleElementsAccessor<Subclass, Kind
             if get_entries {
                 value = MakeEntryPair(isolate, index as usize, value);
             }
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                 values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                    as *mut TaggedArrayBase_FixedArray_Object,
+                    as *mut TaggedArrayBase<FixedArray, Object>,
                 count,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -34633,9 +34580,9 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -34953,8 +34900,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -34965,8 +34912,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_622b6(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -35207,8 +35154,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_1097c(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -35241,8 +35188,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -35751,9 +35698,9 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_caf0c(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -35794,7 +35741,7 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -35807,8 +35754,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_2221f(Smi::ToInt(elem));
@@ -35837,8 +35784,8 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_2221f(Smi::ToInt(elem));
@@ -35929,10 +35876,9 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -35941,22 +35887,20 @@ impl TypedElementsAccessor<24, ElementsKindTraits_24> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(24) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -36595,9 +36539,9 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -36915,8 +36859,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -36927,8 +36871,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_936ef(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -37169,8 +37113,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_b1315(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -37203,8 +37147,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -37713,9 +37657,9 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_e80c3(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -37756,7 +37700,7 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -37769,8 +37713,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_946d0(Smi::ToInt(elem));
@@ -37799,8 +37743,8 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_946d0(Smi::ToInt(elem));
@@ -37890,10 +37834,9 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -37902,22 +37845,20 @@ impl TypedElementsAccessor<23, ElementsKindTraits_23> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(23) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -38580,9 +38521,9 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -38920,8 +38861,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -38932,8 +38873,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_12d8d(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -39144,8 +39085,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_09483(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -39178,8 +39119,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -39698,9 +39639,9 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_fcfc3(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -39741,7 +39682,7 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -39754,8 +39695,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = fp16_ieee_from_fp32_value(Smi::ToInt(elem) as f32);
@@ -39784,8 +39725,8 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = fp16_ieee_from_fp32_value(Smi::ToInt(elem) as f32);
@@ -39875,10 +39816,9 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -39887,22 +39827,20 @@ impl TypedElementsAccessor<28, ElementsKindTraits_28> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(28) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -40556,9 +40494,9 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -40875,8 +40813,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -40887,8 +40825,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_6f1d6(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -41165,8 +41103,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_1ed43(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -41199,8 +41137,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -41675,9 +41613,9 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_dcaaa(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -41718,7 +41656,7 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -41731,8 +41669,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_c6509(Smi::ToInt(elem));
@@ -41761,8 +41699,8 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_c6509(Smi::ToInt(elem));
@@ -41852,10 +41790,9 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -41864,22 +41801,20 @@ impl TypedElementsAccessor<26, ElementsKindTraits_26> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(26) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -42528,9 +42463,9 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -42846,8 +42781,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -42858,8 +42793,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_48345(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -43132,8 +43067,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_55dea(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -43166,8 +43101,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -43648,9 +43583,9 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_22075(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -43691,7 +43626,7 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -43704,8 +43639,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_b29eb(Smi::ToInt(elem));
@@ -43734,8 +43669,8 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_b29eb(Smi::ToInt(elem));
@@ -43825,10 +43760,9 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -43837,22 +43771,20 @@ impl TypedElementsAccessor<27, ElementsKindTraits_27> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(27) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -44438,9 +44370,9 @@ impl TypedElementsAccessor<20, ElementsKindTraits_20> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -44476,8 +44408,8 @@ impl TypedElementsAccessor<20, ElementsKindTraits_20> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -44889,9 +44821,9 @@ impl TypedElementsAccessor<22, ElementsKindTraits_22> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -44927,8 +44859,8 @@ impl TypedElementsAccessor<22, ElementsKindTraits_22> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -45342,9 +45274,9 @@ impl TypedElementsAccessor<18, ElementsKindTraits_18> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -45380,8 +45312,8 @@ impl TypedElementsAccessor<18, ElementsKindTraits_18> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -45831,9 +45763,9 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -46151,8 +46083,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -46163,8 +46095,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_e8a20(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -46405,8 +46337,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_62e51(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -46439,8 +46371,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -46949,9 +46881,9 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_45e92(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -46992,7 +46924,7 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -47005,8 +46937,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_551cd(Smi::ToInt(elem));
@@ -47035,8 +46967,8 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_551cd(Smi::ToInt(elem));
@@ -47126,10 +47058,9 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -47138,22 +47069,20 @@ impl TypedElementsAccessor<36, ElementsKindTraits_36> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(36) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -47789,9 +47718,9 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -48109,8 +48038,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -48121,8 +48050,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_4b111(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -48363,8 +48292,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_8918f(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -48397,8 +48326,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -48907,9 +48836,9 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_1f358(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -48950,7 +48879,7 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -48963,8 +48892,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_86bb4(Smi::ToInt(elem));
@@ -48993,8 +48922,8 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_86bb4(Smi::ToInt(elem));
@@ -49084,10 +49013,9 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -49096,22 +49024,20 @@ impl TypedElementsAccessor<35, ElementsKindTraits_35> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(35) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -49773,9 +49699,9 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -50113,8 +50039,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -50125,8 +50051,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_3172c(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -50337,8 +50263,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_68b44(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -50371,8 +50297,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -50891,9 +50817,9 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_ddd30(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -50934,7 +50860,7 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -50947,8 +50873,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = fp16_ieee_from_fp32_value(Smi::ToInt(elem) as f32);
@@ -50977,8 +50903,8 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = fp16_ieee_from_fp32_value(Smi::ToInt(elem) as f32);
@@ -51068,10 +50994,9 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -51080,22 +51005,20 @@ impl TypedElementsAccessor<40, ElementsKindTraits_40> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(40) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -51749,9 +51672,9 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -52068,8 +51991,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -52080,8 +52003,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_e0262(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -52358,8 +52281,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_537fd(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -52392,8 +52315,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -52868,9 +52791,9 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_83f81(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -52911,7 +52834,7 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -52924,8 +52847,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_c6509(Smi::ToInt(elem));
@@ -52954,8 +52877,8 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_c6509(Smi::ToInt(elem));
@@ -53045,10 +52968,9 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -53057,22 +52979,20 @@ impl TypedElementsAccessor<38, ElementsKindTraits_38> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(38) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -53721,9 +53641,9 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -54039,8 +53959,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -54051,8 +53971,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_8d73a(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -54325,8 +54245,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_d04fa(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -54359,8 +54279,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -54841,9 +54761,9 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_9732e(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -54884,7 +54804,7 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -54897,8 +54817,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_b29eb(Smi::ToInt(elem));
@@ -54927,8 +54847,8 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_b29eb(Smi::ToInt(elem));
@@ -55018,10 +54938,9 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -55030,22 +54949,20 @@ impl TypedElementsAccessor<39, ElementsKindTraits_39> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(39) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -55631,9 +55548,9 @@ impl TypedElementsAccessor<32, ElementsKindTraits_32> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -55669,8 +55586,8 @@ impl TypedElementsAccessor<32, ElementsKindTraits_32> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -56082,9 +55999,9 @@ impl TypedElementsAccessor<34, ElementsKindTraits_34> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -56120,8 +56037,8 @@ impl TypedElementsAccessor<34, ElementsKindTraits_34> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -56535,9 +56452,9 @@ impl TypedElementsAccessor<30, ElementsKindTraits_30> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -56573,8 +56490,8 @@ impl TypedElementsAccessor<30, ElementsKindTraits_30> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -56986,9 +56903,9 @@ impl TypedElementsAccessor<31, ElementsKindTraits_31> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -57024,8 +56941,8 @@ impl TypedElementsAccessor<31, ElementsKindTraits_31> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -57436,9 +57353,9 @@ impl TypedElementsAccessor<33, ElementsKindTraits_33> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -57474,8 +57391,8 @@ impl TypedElementsAccessor<33, ElementsKindTraits_33> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -57955,9 +57872,9 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -58274,8 +58191,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -58286,8 +58203,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_34154(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -58528,8 +58445,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_3edd2(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -58562,8 +58479,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -59082,9 +58999,9 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_5c388(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -59125,7 +59042,7 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -59138,8 +59055,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_584c9(Smi::ToInt(elem));
@@ -59168,8 +59085,8 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_584c9(Smi::ToInt(elem));
@@ -59259,10 +59176,9 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -59271,22 +59187,20 @@ impl TypedElementsAccessor<37, ElementsKindTraits_37> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(37) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -59898,9 +59812,9 @@ impl TypedElementsAccessor<29, ElementsKindTraits_29> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -59936,8 +59850,8 @@ impl TypedElementsAccessor<29, ElementsKindTraits_29> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -60349,9 +60263,9 @@ impl TypedElementsAccessor<19, ElementsKindTraits_19> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -60387,8 +60301,8 @@ impl TypedElementsAccessor<19, ElementsKindTraits_19> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -60799,9 +60713,9 @@ impl TypedElementsAccessor<21, ElementsKindTraits_21> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -60837,8 +60751,8 @@ impl TypedElementsAccessor<21, ElementsKindTraits_21> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -61318,9 +61232,9 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -61637,8 +61551,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -61649,8 +61563,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_84cb5(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -61891,8 +61805,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_8e209(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -61925,8 +61839,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -62445,9 +62359,9 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_48ea6(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -62488,7 +62402,7 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -62501,8 +62415,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_31300(Smi::ToInt(elem));
@@ -62531,8 +62445,8 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_31300(Smi::ToInt(elem));
@@ -62622,10 +62536,9 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -62634,22 +62547,20 @@ impl TypedElementsAccessor<25, ElementsKindTraits_25> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(25) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -63261,9 +63172,9 @@ impl TypedElementsAccessor<17, ElementsKindTraits_17> {
                 if get_entries {
                     value = MakeEntryPair(isolate, index, value);
                 }
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     values_or_entries.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     count,
                     value.internal_op_deref_const_1a7e3(),
                     kDefaultMode,
@@ -63299,8 +63210,8 @@ impl TypedElementsAccessor<17, ElementsKindTraits_17> {
                     InternalIndex::new(i as usize),
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i,
                 value.internal_op_deref_const_1a7e3(),
                 kDefaultMode,
@@ -63813,9 +63724,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
         // And dynamically check that we indeed have at least four byte alignment.
         // Store as multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
@@ -63826,10 +63737,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         rt::check!(_cmp, V8_Fatal, c"sizeof(words) == sizeof(value)");
         (&raw mut words as *mut U).write_unaligned(value);
         for word in 0..kNumWords {
-            __atomic_base_ForceState_0::store(
-                &raw mut (*(data_ptr as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>).add(word))
-                    .base
-                    .base,
+            <__Cr___atomic_base_65f19<u32>>::store(
+                &raw mut (*(data_ptr as *mut atomic_u32).add(word)).base.base,
                 *(&raw mut words as *mut u32).add(word),
                 memory_order_relaxed,
             );
@@ -63869,9 +63778,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
         // And dynamically check that we indeed have at least four byte alignment.
         // Store as multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
@@ -63882,10 +63791,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         rt::check!(_cmp, V8_Fatal, c"sizeof(words) == sizeof(value)");
         (&raw mut words as *mut U).write_unaligned(value);
         for word in 0..kNumWords {
-            __atomic_base_ForceState_0::store(
-                &raw mut (*(data_ptr as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>).add(word))
-                    .base
-                    .base,
+            <__Cr___atomic_base_65f19<u32>>::store(
+                &raw mut (*(data_ptr as *mut atomic_u32).add(word)).base.base,
                 *(&raw mut words as *mut u32).add(word),
                 memory_order_relaxed,
             );
@@ -63920,9 +63827,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
         // And dynamically check that we indeed have at least four byte alignment.
         // Load in multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
@@ -63930,12 +63837,11 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let kNumWords: usize = N;
         let mut words = rt::room::<[u32; N]>();
         for word in 0..kNumWords {
-            *(&raw mut words as *mut u32).add(word) = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
-                &raw const (*(data_ptr as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>).add(word))
-                    .base
-                    .base,
-                memory_order_relaxed,
-            );
+            *(&raw mut words as *mut u32).add(word) =
+                <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*(data_ptr as *mut atomic_u32).add(word)).base.base,
+                    memory_order_relaxed,
+                );
         }
         let _cmp = CmpEQImpl_usize_usize(size_of::<[u32; N]>(), size_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"sizeof(words) == sizeof(result)");
@@ -63971,9 +63877,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         // {data_ptr} to it.
         let _cmp = CmpLEImpl_i32_usize(kInt32Size, align_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size <= alignof(ElementType)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, align_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == alignof(std::atomic<uint32_t>)");
-        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>());
+        let _cmp = CmpEQImpl_i32_usize(kInt32Size, size_of::<atomic_u32>());
         rt::check!(_cmp, V8_Fatal, c"kInt32Size == sizeof(std::atomic<uint32_t>)");
         // And dynamically check that we indeed have at least four byte alignment.
         // Load in multiple 32-bit words. Make {kNumWords} >= 1 to avoid compiler
@@ -63981,12 +63887,11 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         let kNumWords: usize = N;
         let mut words = rt::room::<[u32; N]>();
         for word in 0..kNumWords {
-            *(&raw mut words as *mut u32).add(word) = __atomic_base_ForceState_0::__Cr_load_memory_order_const_a0a8f(
-                &raw const (*(data_ptr as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>).add(word))
-                    .base
-                    .base,
-                memory_order_relaxed,
-            );
+            *(&raw mut words as *mut u32).add(word) =
+                <__Cr___atomic_base_65f19<u32>>::__Cr_load_memory_order_const_a0a8f(
+                    &raw const (*(data_ptr as *mut atomic_u32).add(word)).base.base,
+                    memory_order_relaxed,
+                );
         }
         let _cmp = CmpEQImpl_usize_usize(size_of::<[u32; N]>(), size_of::<U>());
         rt::check!(_cmp, V8_Fatal, c"sizeof(words) == sizeof(result)");
@@ -63995,10 +63900,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
     }
 
     #[inline]
-    pub unsafe fn GetDetailsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        entry: InternalIndex,
-    ) -> PropertyDetails {
+    pub unsafe fn GetDetailsImpl(holder: internal_Tagged_c3d49<JSObject>, entry: InternalIndex) -> PropertyDetails {
         let typed_array = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSTypedArray>(
             holder,
             SourceLocation::CurrentIfDebug(),
@@ -64026,9 +63928,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
     #[inline]
     pub unsafe fn HasElementImpl(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         index: usize,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         filter: PropertyFilter,
     ) -> bool {
         index < Self::GetCapacityImpl(holder, backing_store)
@@ -64036,8 +63938,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn HasAccessorsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> bool {
         false
     }
@@ -64056,8 +63958,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
     #[inline]
     pub unsafe fn GetEntryForIndexImpl(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -64070,8 +63972,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn GetCapacityImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         let typed_array = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSTypedArray>(
             holder,
@@ -64083,8 +63985,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
     #[inline]
     pub unsafe fn NumberOfElementsImpl(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> usize {
         Self::GetCapacityImpl(receiver, backing_store)
     }
@@ -65905,7 +65807,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_ReverseImpl_Tagged_JSObject_94b81<U: Copy, const N: usize, const M: usize>(
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) {
         let typed_array = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSTypedArray>(
             receiver,
@@ -65949,7 +65851,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_ReverseImpl_Tagged_JSObject_0ba45<U: Copy, const N: usize, const M: usize>(
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
     ) {
         let typed_array = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSTypedArray>(
             receiver,
@@ -65993,8 +65895,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_0bc3d(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -66237,8 +66139,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_0304d(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -66481,8 +66383,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_1cb89(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -66725,8 +66627,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_d03d7(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -66937,8 +66839,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_20b05(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -67181,8 +67083,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyTypedArrayElementsSliceImpl_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_5ecfd(
-        source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        source: internal_Tagged_c3d49<JSTypedArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         start: usize,
         end: usize,
     ) {
@@ -68540,8 +68442,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_c4545(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -68574,8 +68476,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -69046,8 +68948,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_b2eed(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -69080,8 +68982,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -69552,8 +69454,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_42c9b(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -69586,8 +69488,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -70058,8 +69960,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_de27d(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -70092,8 +69994,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -70612,8 +70514,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_a7c1b(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -70646,8 +70548,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -71118,8 +71020,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_CopyElementsFromTypedArray_Tagged_JSTypedArray_Tagged_JSTypedArray_usize_u_91f13(
-        mut source: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
-        mut destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        mut source: internal_Tagged_c3d49<JSTypedArray>,
+        mut destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) {
@@ -71152,8 +71054,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             JSArrayBufferView::buffer(destination.op_arrow() as *const JSArrayBufferView).op_arrow(),
         );
         // Don't read source or destination after reading the fields.
-        source = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
-        destination = internal_Tagged_c3d49::<JSTypedArray, Tagged_HeapObject>::new();
+        source = <internal_Tagged_c3d49<JSTypedArray>>::new();
+        destination = <internal_Tagged_c3d49<JSTypedArray>>::new();
         let same_type = source_type == destination_type;
         let same_size = source_size == destination_size;
         let both_are_simple =
@@ -71673,8 +71575,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
     #[inline]
     pub unsafe fn HoleyPrototypeLookupRequired(
         isolate: *mut Isolate,
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
     ) -> bool {
         rt::local!(no_js, DisallowJavascriptExecution);
         DisallowJavascriptExecution::ctor_Isolate_ptr(no_js, isolate);
@@ -71709,9 +71611,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_85827(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -71752,7 +71654,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -71765,8 +71667,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_30d81(Smi::ToInt(elem));
@@ -71795,8 +71697,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_30d81(Smi::ToInt(elem));
@@ -71865,9 +71767,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_fd369(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -71908,7 +71810,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -71921,8 +71823,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Smi::ToInt(elem);
@@ -71951,8 +71853,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Smi::ToInt(elem);
@@ -72021,9 +71923,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_189f9(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -72064,7 +71966,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -72077,8 +71979,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_bd721(Smi::ToInt(elem));
@@ -72107,8 +72009,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_bd721(Smi::ToInt(elem));
@@ -72177,9 +72079,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_c8787(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -72220,7 +72122,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -72233,8 +72135,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_da6a5(Smi::ToInt(elem));
@@ -72263,8 +72165,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_da6a5(Smi::ToInt(elem));
@@ -72333,9 +72235,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_c8121(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -72376,7 +72278,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -72389,8 +72291,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_d9499(Smi::ToInt(elem));
@@ -72419,8 +72321,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_d9499(Smi::ToInt(elem));
@@ -72489,9 +72391,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
 
     #[inline]
     pub unsafe fn local_TryCopyElementsFastNumber_Tagged_Context_Tagged_JSArray_Tagged_JSTypedArr_c8f17(
-        context: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
-        source: internal_Tagged_c3d49<JSArray, Tagged_HeapObject>,
-        destination: internal_Tagged_c3d49<JSTypedArray, Tagged_HeapObject>,
+        context: internal_Tagged_c3d49<Context>,
+        source: internal_Tagged_c3d49<JSArray>,
+        destination: internal_Tagged_c3d49<JSTypedArray>,
         length: usize,
         offset: usize,
     ) -> bool {
@@ -72532,7 +72434,7 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
         if Self::HoleyPrototypeLookupRequired(isolate, context, source) {
             return false;
         }
-        let undefined = internal_Tagged_c3d49::<Oddball, Tagged_HeapObject>::internal_new_T_768_ad19d::<Undefined>(
+        let undefined = <internal_Tagged_c3d49<Oddball>>::internal_new_T_768_ad19d::<Undefined>(
             ReadOnlyRoots::new_Isolate_ptr(isolate).undefined_value(),
         );
         let dest_data =
@@ -72545,8 +72447,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             );
             let mut i: u32 = 0;
             while (i as usize) < length {
-                let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 );
                 let elem_k = Self::local_FromScalar_i32_b2be5(Smi::ToInt(elem));
@@ -72575,8 +72477,8 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
                         destination_shared,
                     );
                 } else {
-                    let elem = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                        source_store.op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                    let elem = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                        source_store.op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                         i,
                     );
                     let elem_k = Self::local_FromScalar_i32_b2be5(Smi::ToInt(elem));
@@ -72666,10 +72568,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72678,22 +72579,20 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -72760,10 +72659,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72772,22 +72670,20 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -72854,10 +72750,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72866,22 +72761,20 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -72948,10 +72841,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -72960,22 +72852,20 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -73042,10 +72932,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -73054,22 +72943,20 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -73136,10 +73023,9 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // b. Let value be ? Get(src, Pk).
             rt::local!(it, LookupIterator);
             LookupIterator::ctor(it, isolate, source, i, LookupIterator::DEFAULT);
-            let isolate_2 = isolate;
             if !Object::GetProperty(it, false).internal_To_T_const_85_50569(&raw mut elem) {
                 return Tagged_Object::new_TaggedImpl_1_usize(
-                    ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+                    ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                 );
             }
             // c. Let targetIndex be 𝔽(targetOffset + k).
@@ -73148,22 +73034,20 @@ impl<const Kind: u8, T: Copy> TypedElementsAccessor<Kind, T> {
             // Rest of loop body inlines ES#IntegerIndexedElementSet
             if IsBigIntTypedArrayElementsKind(Kind) {
                 // 1. If O.[[ContentType]] is BigInt, let numValue be ? ToBigInt(value).
-                let isolate_3 = isolate;
                 if !BigInt::FromObject_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             } else {
                 // 2. Otherwise, let numValue be ? ToNumber(value).
-                let isolate_4 = isolate;
                 if !Object::ToNumber_Object_DirectHandle(isolate, elem)
                     .internal_To_T_const_289_76f8d::<Object>(&raw mut elem)
                 {
                     return Tagged_Object::new_TaggedImpl_1_usize(
-                        ReadOnlyRoots::new_Isolate_ptr(isolate_4).exception().base.base.base,
+                        ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
                     );
                 }
             }
@@ -81705,7 +81589,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
     #[inline]
     pub unsafe fn local_GetImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_68223(
         isolate: *mut Isolate,
-        parameters: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        parameters: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> Handle<Object> {
         let elements = DirectHandle::<SloppyArgumentsElements>::internal_new_T_Isolate_ptr_439a9(
@@ -81734,7 +81618,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
             // Entry is not context mapped, defer to the arguments.
             let result = ElementsAccessorBase::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::GetImpl(
                 isolate,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
                     internal_Union_e13b5<FixedArray, NumberDictionary>,
                 >(SloppyArgumentsElements::arguments(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -81760,7 +81644,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
 
     #[inline]
     pub unsafe fn local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_ff7c6(
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
     ) {
@@ -81783,7 +81667,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
             Context::SetNoCell(context.op_arrow(), context_entry, value, UPDATE_WRITE_BARRIER);
         } else {
             //  Entry is not context mapped defer to arguments.
-            let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(elements.op_arrow()));
             let current =
@@ -81803,7 +81687,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
                 let context_entry = AliasedArgumentsEntry::aliased_context_slot(alias.op_arrow());
                 Context::SetNoCell(context.op_arrow(), context_entry, value, UPDATE_WRITE_BARRIER);
             } else {
-                FastSmiOrObjectElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_39e7f(internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(arguments), entry.adjust_down(length as usize), value);
+                FastSmiOrObjectElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_39e7f(<internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments), entry.adjust_down(length as usize), value);
             }
         }
     }
@@ -81811,14 +81695,14 @@ impl SloppyArgumentsElementsAccessor_b428 {
     #[inline]
     pub unsafe fn local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_2b99d(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             backing_store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -81831,14 +81715,14 @@ impl SloppyArgumentsElementsAccessor_b428 {
     #[inline]
     pub unsafe fn local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_73ef8(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             backing_store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         let mut nof_elements: u32 = 0;
@@ -81895,7 +81779,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
     #[inline]
     pub unsafe fn local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_ba4c0(
         isolate: *mut Isolate,
-        parameters: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        parameters: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> bool {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
@@ -81908,7 +81792,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
         if entry.raw_value() < length as usize {
             return Self::HasParameterMapArg(isolate, elements, entry.raw_value());
         }
-        let arguments = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         FastElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_db72d(isolate, arguments, entry.adjust_down(length as usize))
@@ -81916,29 +81800,27 @@ impl SloppyArgumentsElementsAccessor_b428 {
 
     #[inline]
     pub unsafe fn local_HasAccessorsImpl_Tagged_JSObject_Tagged_FixedArrayBase_bb380(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> bool {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             backing_store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         ElementsAccessorBase::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::HasAccessorsImpl(
             holder,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                arguments,
-            ),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
         )
     }
 
     #[inline]
     pub unsafe fn local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_3b4a4(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        parameters: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        parameters: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -81949,10 +81831,10 @@ impl SloppyArgumentsElementsAccessor_b428 {
         if Self::HasParameterMapArg(isolate, elements, index) {
             return InternalIndex::new(index);
         }
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
-        let entry = ElementsAccessorBase::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_f6827::<{ ElementsKindTraits_3::Kind }>(isolate, holder, internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(arguments), index, filter);
+        let entry = ElementsAccessorBase::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_f6827::<{ ElementsKindTraits_3::Kind }>(isolate, holder, <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments), index, filter);
         if entry.is_not_found() {
             return entry;
         }
@@ -81965,7 +81847,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
 
     #[inline]
     pub unsafe fn local_GetDetailsImpl_Tagged_JSObject_InternalIndex_213d6(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
@@ -81983,10 +81865,10 @@ impl SloppyArgumentsElementsAccessor_b428 {
                 0,
             );
         }
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
-        ElementsAccessorBase::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::GetDetailsImpl_Tagged_FixedArrayBase(internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(arguments), entry.adjust_down(length as usize))
+        ElementsAccessorBase::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::GetDetailsImpl_Tagged_FixedArrayBase(<internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments), entry.adjust_down(length as usize))
     }
 
     #[inline]
@@ -82055,8 +81937,8 @@ impl SloppyArgumentsElementsAccessor_b428 {
         while i < nof_indices {
             let status_enum_result = KeyAccumulator::AddKey(
                 keys,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    indices.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    indices.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 DO_NOT_CONVERT,
@@ -82101,15 +81983,15 @@ impl SloppyArgumentsElementsAccessor_b428 {
             }
             if convert == get_keys_conversion::kConvertToString {
                 let index_string = Factory::Uint32ToString(Isolate::factory(isolate), i, true);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     insertion_index,
                     Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
             } else {
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     insertion_index,
                     Smi::FromUInt(i),
                 );
@@ -82117,7 +81999,7 @@ impl SloppyArgumentsElementsAccessor_b428 {
             insertion_index = insertion_index.wrapping_add(1);
         }
         let store = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -82151,9 +82033,9 @@ impl SloppyArgumentsElementsAccessor_b428 {
             let entry = Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_3b4a4(
                 isolate,
                 object.internal_op_deref_const_6bcd5(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    SloppyArgumentsElements,
-                >(elements.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                    elements.internal_op_deref_const_6bcd5(),
+                ),
                 k,
                 ALL_PROPERTIES,
             );
@@ -82166,9 +82048,9 @@ impl SloppyArgumentsElementsAccessor_b428 {
             let mut element_k = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 Self::local_GetImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_68223(
                     isolate,
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        SloppyArgumentsElements,
-                    >(elements.internal_op_deref_const_6bcd5()),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                        elements.internal_op_deref_const_6bcd5(),
+                    ),
                     entry,
                 ),
             );
@@ -82231,9 +82113,9 @@ impl SloppyArgumentsElementsAccessor_b428 {
             let entry = Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_3b4a4(
                 isolate,
                 object.internal_op_deref_const_6bcd5(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    SloppyArgumentsElements,
-                >(elements.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                    elements.internal_op_deref_const_6bcd5(),
+                ),
                 k,
                 ALL_PROPERTIES,
             );
@@ -82243,9 +82125,9 @@ impl SloppyArgumentsElementsAccessor_b428 {
             let mut element_k = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 Self::local_GetImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_68223(
                     isolate,
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        SloppyArgumentsElements,
-                    >(elements.internal_op_deref_const_6bcd5()),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                        elements.internal_op_deref_const_6bcd5(),
+                    ),
                     entry,
                 ),
             );
@@ -82447,7 +82329,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
     #[inline]
     pub unsafe fn local_GetImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_5ed89(
         isolate: *mut Isolate,
-        parameters: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        parameters: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> Handle<Object> {
         let elements = DirectHandle::<SloppyArgumentsElements>::internal_new_T_Isolate_ptr_439a9(
@@ -82476,7 +82358,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             // Entry is not context mapped, defer to the arguments.
             let result = DictionaryElementsAccessor::GetImpl(
                 isolate,
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
                     internal_Union_e13b5<FixedArray, NumberDictionary>,
                 >(SloppyArgumentsElements::arguments(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -82511,7 +82393,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
 
     #[inline]
     pub unsafe fn local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_43de1(
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        store: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
         value: Tagged_Object,
     ) {
@@ -82534,13 +82416,11 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             Context::SetNoCell(context.op_arrow(), context_entry, value, UPDATE_WRITE_BARRIER);
         } else {
             //  Entry is not context mapped defer to arguments.
-            let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(elements.op_arrow()));
             let current = DictionaryElementsAccessor::GetRaw(
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                    arguments,
-                ),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
                 entry.adjust_down(length as usize),
             );
             if IsAliasedArgumentsEntry(current) {
@@ -82556,9 +82436,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
                 Context::SetNoCell(context.op_arrow(), context_entry, value, UPDATE_WRITE_BARRIER);
             } else {
                 DictionaryElementsAccessor::SetImpl_Tagged_FixedArrayBase(
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                        arguments,
-                    ),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
                     entry.adjust_down(length as usize),
                     value,
                 );
@@ -82569,14 +82447,14 @@ impl SloppyArgumentsElementsAccessor_8d86 {
     #[inline]
     pub unsafe fn local_GetMaxNumberOfEntries_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_62570(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             backing_store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -82589,14 +82467,14 @@ impl SloppyArgumentsElementsAccessor_8d86 {
     #[inline]
     pub unsafe fn local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_1d2f6(
         isolate: *mut Isolate,
-        receiver: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        receiver: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             backing_store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         let mut nof_elements: u32 = 0;
@@ -82653,7 +82531,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
     #[inline]
     pub unsafe fn local_HasEntryImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_e1b3c(
         isolate: *mut Isolate,
-        parameters: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        parameters: internal_Tagged_c3d49<FixedArrayBase>,
         entry: InternalIndex,
     ) -> bool {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
@@ -82666,7 +82544,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
         if entry.raw_value() < length as usize {
             return Self::HasParameterMapArg(isolate, elements, entry.raw_value());
         }
-        let arguments = internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         DictionaryElementsAccessor::HasEntryImpl(isolate, arguments, entry.adjust_down(length as usize))
@@ -82674,29 +82552,27 @@ impl SloppyArgumentsElementsAccessor_8d86 {
 
     #[inline]
     pub unsafe fn local_HasAccessorsImpl_Tagged_JSObject_Tagged_FixedArrayBase_f04b8(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> bool {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             backing_store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         DictionaryElementsAccessor::HasAccessorsImpl(
             holder,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                arguments,
-            ),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
         )
     }
 
     #[inline]
     pub unsafe fn local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_4d4ac(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        parameters: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        parameters: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -82707,15 +82583,13 @@ impl SloppyArgumentsElementsAccessor_8d86 {
         if Self::HasParameterMapArg(isolate, elements, index) {
             return InternalIndex::new(index);
         }
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         let entry = DictionaryElementsAccessor::GetEntryForIndexImpl(
             isolate,
             holder,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                arguments,
-            ),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
             index,
             filter,
         );
@@ -82731,7 +82605,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
 
     #[inline]
     pub unsafe fn local_GetDetailsImpl_Tagged_JSObject_InternalIndex_192a6(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
@@ -82749,13 +82623,11 @@ impl SloppyArgumentsElementsAccessor_8d86 {
                 0,
             );
         }
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         DictionaryElementsAccessor::GetDetailsImpl_Tagged_FixedArrayBase(
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                arguments,
-            ),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
             entry.adjust_down(length as usize),
         )
     }
@@ -82826,8 +82698,8 @@ impl SloppyArgumentsElementsAccessor_8d86 {
         while i < nof_indices {
             let status_enum_result = KeyAccumulator::AddKey(
                 keys,
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                    indices.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                    indices.internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
                     i,
                 ),
                 DO_NOT_CONVERT,
@@ -82872,15 +82744,15 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             }
             if convert == get_keys_conversion::kConvertToString {
                 let index_string = Factory::Uint32ToString(Isolate::factory(isolate), i, true);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     insertion_index,
                     Tagged_Object::new_TaggedImpl_1_usize(index_string.internal_op_deref_const_6bcd5().base.base),
                     kDefaultMode,
                 );
             } else {
-                TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+                    list.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                     insertion_index,
                     Smi::FromUInt(i),
                 );
@@ -82888,7 +82760,7 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             insertion_index = insertion_index.wrapping_add(1);
         }
         let store = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -82932,9 +82804,9 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             let entry = Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_4d4ac(
                 isolate,
                 object.internal_op_deref_const_6bcd5(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    SloppyArgumentsElements,
-                >(elements.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                    elements.internal_op_deref_const_6bcd5(),
+                ),
                 k,
                 ALL_PROPERTIES,
             );
@@ -82947,9 +82819,9 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             let mut element_k = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 Self::local_GetImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_5ed89(
                     isolate,
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        SloppyArgumentsElements,
-                    >(elements.internal_op_deref_const_6bcd5()),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                        elements.internal_op_deref_const_6bcd5(),
+                    ),
                     entry,
                 ),
             );
@@ -83012,9 +82884,9 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             let entry = Self::local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_4d4ac(
                 isolate,
                 object.internal_op_deref_const_6bcd5(),
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                    SloppyArgumentsElements,
-                >(elements.internal_op_deref_const_6bcd5()),
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                    elements.internal_op_deref_const_6bcd5(),
+                ),
                 k,
                 ALL_PROPERTIES,
             );
@@ -83024,9 +82896,9 @@ impl SloppyArgumentsElementsAccessor_8d86 {
             let mut element_k = DirectHandle::<Object>::internal_new_T_674_f08ef(
                 Self::local_GetImpl_Isolate_ptr_Tagged_FixedArrayBase_InternalIndex_5ed89(
                     isolate,
-                    internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                        SloppyArgumentsElements,
-                    >(elements.internal_op_deref_const_6bcd5()),
+                    <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<SloppyArgumentsElements>(
+                        elements.internal_op_deref_const_6bcd5(),
+                    ),
                     entry,
                 ),
             );
@@ -83092,14 +82964,14 @@ impl<Subclass: Copy, ArgumentsAccessor: Copy, KindTraits: Copy>
 
     #[inline]
     pub unsafe fn GetCapacityImpl<T: Copy>(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             store,
             SourceLocation::CurrentIfDebug(),
         );
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(elements.op_arrow()));
         (*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -83107,16 +82979,14 @@ impl<Subclass: Copy, ArgumentsAccessor: Copy, KindTraits: Copy>
         )))
         .wrapping_add(ElementsAccessorBase::<ArgumentsAccessor, T>::GetCapacityImpl(
             holder,
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(
-                arguments,
-            ),
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments),
         ))
     }
 
     #[inline]
     pub unsafe fn HasParameterMapArg(
         isolate: *mut Isolate,
-        elements: internal_Tagged_c3d49<SloppyArgumentsElements, Tagged_HeapObject>,
+        elements: internal_Tagged_c3d49<SloppyArgumentsElements>,
         index: usize,
     ) -> bool {
         let length = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::ulength(
@@ -83455,7 +83325,7 @@ impl SlowSloppyArgumentsElementsAccessor {
             isolate,
         );
         let old_arguments = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -83592,7 +83462,7 @@ impl SlowSloppyArgumentsElementsAccessor {
             );
         } else {
             let mut arguments = DirectHandle::<FixedArrayBase>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_847ed::<
+                <internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_847ed::<
                     internal_Union_e13b5<FixedArray, NumberDictionary>,
                 >(SloppyArgumentsElements::arguments(
                     elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -83880,14 +83750,14 @@ impl FastSloppyArgumentsElementsAccessor {
     #[inline]
     pub unsafe fn GetArguments(
         isolate: *mut Isolate,
-        store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> DirectHandle<FixedArray> {
         let elements = internal_Cast_T_SourceLocation_520_d1ea1::<FixedArrayBase, SloppyArgumentsElements>(
             store,
             SourceLocation::CurrentIfDebug(),
         );
         DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(elements.op_arrow())),
             isolate,
@@ -83969,7 +83839,7 @@ impl FastSloppyArgumentsElementsAccessor {
             isolate,
         );
         let old_arguments = DirectHandle::<FixedArray>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
                 internal_Union_e13b5<FixedArray, NumberDictionary>,
             >(SloppyArgumentsElements::arguments(
                 elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -83985,7 +83855,7 @@ impl FastSloppyArgumentsElementsAccessor {
                 return v8_Nothing_135_9b137();
             }
         }
-        let arguments = internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_847ed::<
+        let arguments = <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_847ed::<
             internal_Union_e13b5<FixedArray, NumberDictionary>,
         >(SloppyArgumentsElements::arguments(
             elements.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
@@ -83995,7 +83865,7 @@ impl FastSloppyArgumentsElementsAccessor {
         // index to entry explicitly since the slot still contains the hole, so the
         // current EntryForIndex would indicate that it is "absent" by returning
         // kMaxUInt32.
-        FastSmiOrObjectElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_39e7f(internal_Tagged_c3d49::<FixedArrayBase, Tagged_HeapObject>::internal_new_T_768_2b277::<FixedArray>(arguments), InternalIndex::new(index as usize), value.internal_op_deref_const_1a7e3());
+        FastSmiOrObjectElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_SetImpl_Tagged_FixedArrayBase_InternalIndex_Tagged_Obje_39e7f(<internal_Tagged_c3d49<FixedArrayBase>>::internal_new_T_768_2b277::<FixedArray>(arguments), InternalIndex::new(index as usize), value.internal_op_deref_const_1a7e3());
         v8_Just_T_148_b0ff5::<bool>(true)
     }
 
@@ -84022,9 +83892,9 @@ impl FastSloppyArgumentsElementsAccessor {
     #[inline]
     pub unsafe fn CopyElementsImpl(
         isolate: *mut Isolate,
-        from: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<FixedArrayBase>,
         from_start: u32,
-        to: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<FixedArrayBase>,
         from_kind: ElementsKind,
         to_start: u32,
         packed_size: u32,
@@ -84533,7 +84403,7 @@ impl StringWrapperElementsAccessor_479f {
 
     #[inline]
     pub unsafe fn local_GetDetailsImpl_Tagged_JSObject_InternalIndex_30ab9(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         let length = String_::length(Self::GetString(holder).op_arrow());
@@ -84555,8 +84425,8 @@ impl StringWrapperElementsAccessor_479f {
     #[inline]
     pub unsafe fn local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_a0641(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -84709,8 +84579,8 @@ impl StringWrapperElementsAccessor_479f {
     #[inline]
     pub unsafe fn local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_da8aa(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let length = String_::length(Self::GetString(object).op_arrow());
         length.wrapping_add(FastElementsAccessor::<FastHoleyObjectElementsAccessor, ElementsKindTraits_3>::local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_1bc09::<{ ElementsKindTraits_3::Kind }>(isolate, object, backing_store))
@@ -84915,7 +84785,7 @@ impl StringWrapperElementsAccessor_ab1b {
 
     #[inline]
     pub unsafe fn local_GetDetailsImpl_Tagged_JSObject_InternalIndex_a91fe(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
         entry: InternalIndex,
     ) -> PropertyDetails {
         let length = String_::length(Self::GetString(holder).op_arrow());
@@ -84934,8 +84804,8 @@ impl StringWrapperElementsAccessor_ab1b {
     #[inline]
     pub unsafe fn local_GetEntryForIndexImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_cc8ce(
         isolate: *mut Isolate,
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
         index: usize,
         filter: PropertyFilter,
     ) -> InternalIndex {
@@ -85093,8 +84963,8 @@ impl StringWrapperElementsAccessor_ab1b {
     #[inline]
     pub unsafe fn local_NumberOfElementsImpl_Isolate_ptr_Tagged_JSObject_Tagged_FixedArrayBa_d2148(
         isolate: *mut Isolate,
-        object: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> u32 {
         let length = String_::length(Self::GetString(object).op_arrow());
         length.wrapping_add(DictionaryElementsAccessor::NumberOfElementsImpl(isolate, object, backing_store))
@@ -85130,9 +85000,9 @@ impl<Subclass: Copy, BackingStoreAccessor: Copy, KindTraits: Copy>
     #[inline]
     pub unsafe fn CopyElementsImpl(
         isolate: *mut Isolate,
-        from: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        from: internal_Tagged_c3d49<FixedArrayBase>,
         from_start: u32,
-        to: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        to: internal_Tagged_c3d49<FixedArrayBase>,
         from_kind: ElementsKind,
         to_start: u32,
         packed_size: u32,
@@ -85155,9 +85025,7 @@ impl<Subclass: Copy, BackingStoreAccessor: Copy, KindTraits: Copy>
     }
 
     #[inline]
-    pub unsafe fn GetString(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-    ) -> internal_Tagged_c3d49<String_, Tagged_HeapObject> {
+    pub unsafe fn GetString(holder: internal_Tagged_c3d49<JSObject>) -> internal_Tagged_c3d49<String_> {
         let js_value = internal_Cast_T_SourceLocation_520_d1ea1::<JSObject, JSPrimitiveWrapper>(
             holder,
             SourceLocation::CurrentIfDebug(),
@@ -85679,8 +85547,8 @@ impl SlowStringWrapperElementsAccessor {
 
     #[inline]
     pub unsafe fn HasAccessorsImpl(
-        holder: internal_Tagged_c3d49<JSObject, Tagged_HeapObject>,
-        backing_store: internal_Tagged_c3d49<FixedArrayBase, Tagged_HeapObject>,
+        holder: internal_Tagged_c3d49<JSObject>,
+        backing_store: internal_Tagged_c3d49<FixedArrayBase>,
     ) -> bool {
         DictionaryElementsAccessor::HasAccessorsImpl(holder, backing_store)
     }
@@ -85774,9 +85642,9 @@ pub unsafe fn ArrayConstructInitializeElements(
             );
             for entry in 0..number_of_elements {
                 let obj = (*args).op_index(entry as i32);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     smi_elms.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     entry,
                     obj,
                     SKIP_WRITE_BARRIER,
@@ -85798,9 +85666,9 @@ pub unsafe fn ArrayConstructInitializeElements(
             );
             for entry in 0..number_of_elements {
                 let obj = (*args).op_index(entry as i32);
-                TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
                     object_elms.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *mut TaggedArrayBase_FixedArray_Object,
+                        as *mut TaggedArrayBase<FixedArray, Object>,
                     entry,
                     obj,
                     WriteBarrierModeScope::op_deref(&raw mut mode),
@@ -86445,6 +86313,7 @@ impl ElementsAccessor {
             );
             ElementsAccessor_InitializeOncePerProcess_accessor_array_guard.end();
         }
+        const { assert!(size_of::<[*mut Self; 256]>() / size_of::<*mut Self>() >= kElementsKindCount as usize) };
         // Check that the ELEMENTS_LIST macro is in the same order as the ElementsKind
         // enum.
         *ElementsAccessor_elements_accessors_.p() =
@@ -86693,9 +86562,7 @@ impl ElementsAccessor {
             ((**(accessor as *const *const ElementsAccessor_vtable)).CopyElements_3)(
                 accessor,
                 isolate,
-                rt::same_bytes(
-                    internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSArray>(array),
-                ),
+                rt::same_bytes(<internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSArray>(array)),
                 0,
                 from_kind,
                 rt::same_bytes(storage),

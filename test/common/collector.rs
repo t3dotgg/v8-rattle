@@ -25,6 +25,7 @@ pub struct Collector_vtable<T> {
     pub delete: unsafe fn(*mut Collector<T>),
     pub Reset: unsafe fn(*mut Collector<T>),
     pub NewChunk: unsafe fn(*mut Collector<T>, i32),
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
@@ -33,11 +34,12 @@ pub struct Collector<T> {
     pub vptr: *const rt::Table,
     pub chunks_: __Cr_vector_a38e9<Collector_Chunk<T>, allocator<Collector_Chunk<T>>>,
     /// Block of memory currently being written into.
-    pub current_chunk_: UniqueArray<T, *mut T>,
+    pub current_chunk_: UniqueArray<T>,
     /// Current index in current chunk.
     pub index_: i32,
     /// Total number of elements in collector.
     pub size_: i32,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 pub static Collector_i8_VTABLE: rt::Const<(rt::VTable<Collector_vtable<i8>>,)> = rt::Const::new((rt::VTable {
@@ -51,6 +53,7 @@ pub static Collector_i8_VTABLE: rt::Const<(rt::VTable<Collector_vtable<i8>>,)> =
         },
         Reset: Collector::<i8>::internal_Reset_0162d,
         NewChunk: Collector::<i8>::internal_NewChunk_i32_f835e,
+        _of: std::marker::PhantomData,
     },
 },));
 
@@ -60,14 +63,12 @@ impl Collector<i8> {
         let mut this = Self {
             vptr: &raw const Collector_i8_VTABLE.0.0.slots as *const rt::Table,
             chunks_: __Cr_vector_Chunk_8ef84::new(),
-            current_chunk_: rt::room!(UniqueArray<i8, *mut i8>),
+            current_chunk_: rt::room!(UniqueArray<i8>),
             index_: 0,
             size_: 0,
+            _of: std::marker::PhantomData,
         };
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(
-            &raw mut this.current_chunk_,
-            initial_capacity as usize,
-        );
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut this.current_chunk_, initial_capacity as usize);
         this.index_ = 0;
         this.size_ = 0;
         this
@@ -76,7 +77,7 @@ impl Collector<i8> {
     #[inline]
     pub unsafe fn internal_dtor_54dc9(this: *mut Self) {
         (*this).vptr = &raw const Collector_i8_VTABLE.0.0.slots as *const rt::Table;
-        UniqueArray::<i8, *mut i8>::base_dtor_4cf7b(&raw mut (*this).current_chunk_);
+        <UniqueArray<i8>>::base_dtor_4cf7b(&raw mut (*this).current_chunk_);
         __Cr_vector_Chunk_8ef84::__Cr_dtor_de261(&raw mut (*this).chunks_);
     }
 
@@ -94,19 +95,19 @@ impl Collector<i8> {
     /// Returns the initial index of the new chunk (after copied data).
     #[inline]
     pub unsafe fn internal_NewChunk_i32_f835e(this: *mut Self, new_capacity: i32) {
-        let mut new_chunk = rt::room!(UniqueArray<i8, *mut i8>);
-        UniqueArray::<i8, *mut i8>::base_NewForOverwrite_usize_e4919(&raw mut new_chunk, new_capacity as usize);
+        let mut new_chunk = rt::room!(UniqueArray<i8>);
+        <UniqueArray<i8>>::base_NewForOverwrite_usize_e4919(&raw mut new_chunk, new_capacity as usize);
         let _new_chunk = rt::guard(&raw mut new_chunk);
         if (*this).index_ > 0 {
             {
                 rt::temp!(t_1, Collector_Chunk<i8>);
                 let v_2 = t_1.p();
-                UniqueArray::<i8, *mut i8>::base_ctor_T_79_06f03(&raw mut (*v_2).data, &raw mut (*this).current_chunk_);
+                <UniqueArray<i8>>::base_ctor_T_79_06f03(&raw mut (*v_2).data, &raw mut (*this).current_chunk_);
                 (*v_2).length = (*this).index_;
                 __Cr_vector_Chunk_8ef84::push_back_Chunk_ref(&raw mut (*this).chunks_, t_1.live());
             }
         }
-        UniqueArray::<i8, *mut i8>::base_op_assign_T_85_a9415(&raw mut (*this).current_chunk_, &raw mut new_chunk);
+        <UniqueArray<i8>>::base_op_assign_T_85_a9415(&raw mut (*this).current_chunk_, &raw mut new_chunk);
         (*this).index_ = 0;
     }
 }
@@ -115,10 +116,10 @@ impl<T: Copy> Collector<T> {
     /// Add a single element.
     #[inline]
     pub unsafe fn Add(this: *mut Self, value: T) {
-        if (*this).index_ >= UniqueArray::<T, *mut T>::size(&raw const (*this).current_chunk_) as i32 {
+        if (*this).index_ >= <UniqueArray<T>>::size(&raw const (*this).current_chunk_) as i32 {
             Self::Grow(this, 1);
         }
-        *UniqueArray::<T, *mut T>::base_op_index_usize_const_9276d(
+        *<UniqueArray<T>>::base_op_index_usize_const_9276d(
             &raw const (*this).current_chunk_,
             (*this).index_ as usize,
         ) = value;
@@ -132,13 +133,10 @@ impl<T: Copy> Collector<T> {
     /// is alive.
     #[inline]
     pub unsafe fn AddBlock_i32(this: *mut Self, size: i32, initial_value: T) -> base_Vector_02473<T> {
-        if size
-            > (UniqueArray::<T, *mut T>::size(&raw const (*this).current_chunk_) as i32).wrapping_sub((*this).index_)
-        {
+        if size > (<UniqueArray<T>>::size(&raw const (*this).current_chunk_) as i32).wrapping_sub((*this).index_) {
             Self::Grow(this, size);
         }
-        let position =
-            UniqueArray::<T, *mut T>::begin(&raw const (*this).current_chunk_).offset((*this).index_ as isize);
+        let position = <UniqueArray<T>>::begin(&raw const (*this).current_chunk_).offset((*this).index_ as isize);
         (*this).index_ = (*this).index_.wrapping_add(size);
         (*this).size_ = (*this).size_.wrapping_add(size);
         for i in 0..size {
@@ -159,17 +157,15 @@ impl<T: Copy> Collector<T> {
             let mut j: i32 = 0;
             while j < (*chunk).length {
                 *destination.op_index(position as usize) =
-                    *UniqueArray::<T, *mut T>::base_op_index_usize_const_9276d(&raw const (*chunk).data, j as usize);
+                    *<UniqueArray<T>>::base_op_index_usize_const_9276d(&raw const (*chunk).data, j as usize);
                 position = position.wrapping_add(1);
                 j = j.wrapping_add(1);
             }
         }
         let mut i: i32 = 0;
         while i < (*this).index_ {
-            *destination.op_index(position as usize) = *UniqueArray::<T, *mut T>::base_op_index_usize_const_9276d(
-                &raw const (*this).current_chunk_,
-                i as usize,
-            );
+            *destination.op_index(position as usize) =
+                *<UniqueArray<T>>::base_op_index_usize_const_9276d(&raw const (*this).current_chunk_, i as usize);
             position = position.wrapping_add(1);
             i = i.wrapping_add(1);
         }
@@ -178,7 +174,7 @@ impl<T: Copy> Collector<T> {
     /// Creates a new current chunk, and stores the old chunk in the chunks_ list.
     #[inline]
     pub unsafe fn Grow(this: *mut Self, min_capacity: i32) {
-        let current_length = UniqueArray::<T, *mut T>::size(&raw const (*this).current_chunk_) as i32;
+        let current_length = <UniqueArray<T>>::size(&raw const (*this).current_chunk_) as i32;
         let mut new_capacity: i32;
         if current_length < kMinCapacity {
             // The collector started out as empty.
@@ -203,8 +199,9 @@ impl<T: Copy> Collector<T> {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Collector_Chunk<T> {
-    pub data: UniqueArray<T, *mut T>,
+    pub data: UniqueArray<T>,
     pub length: i32,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 impl<T: Copy> rt::Destroy for Collector_Chunk<T> {
@@ -215,12 +212,12 @@ impl<T: Copy> rt::Destroy for Collector_Chunk<T> {
 impl<T: Copy> Collector_Chunk<T> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        UniqueArray::<T, *mut T>::base_ctor_T_79_06f03(&raw mut (*this).data, &raw mut (*p1).data);
+        <UniqueArray<T>>::base_ctor_T_79_06f03(&raw mut (*this).data, &raw mut (*p1).data);
         (*this).length = (*p1).length;
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { UniqueArray::<T, *mut T>::base_dtor_4cf7b(&raw mut (*this).data); }
+    pub unsafe fn dtor(this: *mut Self) { <UniqueArray<T>>::base_dtor_4cf7b(&raw mut (*this).data); }
 }
 
 pub const kMinCapacity: i32 = 16;
@@ -237,6 +234,7 @@ pub const kMinCapacity: i32 = 16;
 pub struct SequenceCollector<T> {
     pub base: Collector<T>,
     pub sequence_start_: i32,
+    pub _of: std::marker::PhantomData<T>,
 }
 
 #[repr(C)]
@@ -246,6 +244,7 @@ pub struct SequenceCollector_vtable<T> {
     pub delete: unsafe fn(*mut SequenceCollector<T>),
     pub Reset: unsafe fn(*mut SequenceCollector<T>),
     pub NewChunk: unsafe fn(*mut SequenceCollector<T>, i32),
+    pub _of: std::marker::PhantomData<T>,
 }
 
 impl<T: Copy> SequenceCollector<T> {
@@ -260,7 +259,7 @@ impl<T: Copy> SequenceCollector<T> {
         if sequence_start == (*this).base.index_ {
             return base_Vector_02473::<T>::new();
         }
-        base_Vector_02473::<T>::new_T_59(UniqueArray::<T, *mut T>::base_subspan_usize_usize_const_a4915(
+        base_Vector_02473::<T>::new_T_59(<UniqueArray<T>>::base_subspan_usize_usize_const_a4915(
             &raw const (*this).base.current_chunk_,
             sequence_start as usize,
             (*this).base.index_.wrapping_sub(sequence_start) as usize,

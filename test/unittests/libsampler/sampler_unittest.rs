@@ -20,13 +20,13 @@ use crate::include::v8_primitive::{Boolean, Integer, Name, String_, new_string_t
 use crate::include::v8_template::{FunctionTemplate, ObjectTemplate, Signature, Template, constructor_behavior};
 use crate::include::v8_unwinder::{IsExternal, JS, RegisterState, SampleInfo};
 use crate::include::v8_value::Value;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::__Cr_atomic_d82f7;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_32d5_d32d5, __Cr_unique_ptr_7713_97713, make_unique_T_712, unique_ptr_3151, unique_ptr_53a4,
     unique_ptr_85a5, unique_ptr_c4c1, unique_ptr_dfef,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::sigaction::sigaction;
 use crate::lib::x86_64_linux_gnu::bits::types::__sigset_t::__sigset_t;
 use crate::lib::x86_64_linux_gnu::bits::types::siginfo_t::siginfo_t;
@@ -37,14 +37,12 @@ use crate::src::libsampler::sampler::{AtomicGuard, Sampler, SamplerManager};
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_CountingSampler_0, make_unique_TestSampler_0};
 use crate::test_::unittests::copies::src::base::logging::CmpNEImpl_fn_fn;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{
-    WithContextMixin, WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -254,7 +252,7 @@ pub const kTestApiCallbacksTag: u16 = 26;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_LibSamplerCollectSample_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -289,21 +287,15 @@ pub static SamplerTest_LibSamplerCollectSample_Test_VTABLE: rt::Const<(
 impl SamplerTest_LibSamplerCollectSample_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_LibSamplerCollectSample_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let func_template = FunctionTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             None,
             Local::<Data>::new(),
             Local::<Signature>::new(),
@@ -319,16 +311,14 @@ impl SamplerTest_LibSamplerCollectSample_Test {
             FunctionTemplate::InstanceTemplate(Local::<FunctionTemplate>::op_arrow(&raw const func_template));
         let mut accessors = rt::room!(TestApiCallbacks);
         let data = External::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut accessors as *mut rt::c_void,
             kTestApiCallbacksTag,
         );
         Template::SetNativeDataProperty(
             Local::<ObjectTemplate>::op_arrow(&raw const instance_template) as *mut Template,
-            Local::<Name>::new_T_373::<String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Name>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"foo".as_ptr(),
             )),
             Some(TestApiCallbacks::Getter_plain),
@@ -340,56 +330,47 @@ impl SamplerTest_LibSamplerCollectSample_Test {
         );
         let func = MaybeLocal::<Function>::ToLocalChecked(&mut FunctionTemplate::GetFunction(
             Local::<FunctionTemplate>::op_arrow(&raw const func_template),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         let instance = MaybeLocal::<Object>::ToLocalChecked(&mut Function::NewInstance(
             Local::<Function>::op_arrow(&raw const func),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
         ));
         Maybe::<bool>::v8_FromJust_d919d(&mut Object::Set_Local_Context_Local_Value_Local_Value(
-            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(&WithContextMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            >::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(
-                this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-            )))),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
-            Local::<Value>::new_T_373::<String_>(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"instance".as_ptr(),
+            Local::<Object>::op_arrow(&Context::Global(Local::<Context>::op_arrow(
+                &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
+            ))),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
             ),
+            Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
+                c"instance".as_ptr(),
+            )),
             Local::<Value>::new_T_373::<Object>(instance),
         ));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            *sampler_test_source.p(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, *sampler_test_source.p());
         let function = GetFunction(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             c"start".as_ptr(),
         );
         let repeat_count: i32 = 100;
         let mut args: [Local<Value>; 1] = [Local::<Value>::new_T_373::<Integer>(Integer::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             repeat_count,
         ))];
         RunSampler(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             function,
             &raw mut args as *mut Local<Value>,
             rt::len(&raw const args) as i32,
@@ -404,11 +385,11 @@ pub static SamplerTest_LibSamplerCollectSample_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SamplerTest_LibSamplerCollectSample_Test_test_info_() {
     *SamplerTest_LibSamplerCollectSample_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_85a5);
-            string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LibSamplerCollectSample".as_ptr(),
@@ -418,7 +399,7 @@ pub unsafe fn start_SamplerTest_LibSamplerCollectSample_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -430,11 +411,11 @@ pub unsafe fn start_SamplerTest_LibSamplerCollectSample_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                     120,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                     120,
                 ),
@@ -451,9 +432,7 @@ pub unsafe fn start_SamplerTest_LibSamplerCollectSample_Test_test_info_() {
 impl SamplerTest_LibSamplerCollectSample_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -519,7 +498,7 @@ impl CountingSampler {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_SamplerManager_AddRemoveSampler_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -555,9 +534,7 @@ pub static SamplerTest_SamplerManager_AddRemoveSampler_Test_VTABLE: rt::Const<(
 impl SamplerTest_SamplerManager_AddRemoveSampler_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_SamplerManager_AddRemoveSampler_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -565,12 +542,7 @@ impl SamplerTest_SamplerManager_AddRemoveSampler_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let manager = SamplerManager::instance();
         rt::local!(sampler1, CountingSampler);
-        CountingSampler::ctor(
-            sampler1,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        CountingSampler::ctor(sampler1, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _sampler1 = rt::guard(sampler1);
         CountingSampler::set_active(sampler1, true);
         CountingSampler::set_should_record_sample(sampler1);
@@ -597,11 +569,11 @@ pub static SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_: rt::Late
 
 pub unsafe fn start_SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_() {
     *SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3151);
-        string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SamplerManager_AddRemoveSampler".as_ptr(),
@@ -611,7 +583,7 @@ pub unsafe fn start_SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -623,11 +595,11 @@ pub unsafe fn start_SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 167,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 167,
             ),
@@ -644,16 +616,14 @@ pub unsafe fn start_SamplerTest_SamplerManager_AddRemoveSampler_Test_test_info_(
 impl SamplerTest_SamplerManager_AddRemoveSampler_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_SamplerManager_DoesNotReAdd_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -688,9 +658,7 @@ pub static SamplerTest_SamplerManager_DoesNotReAdd_Test_VTABLE: rt::Const<(
 impl SamplerTest_SamplerManager_DoesNotReAdd_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_SamplerManager_DoesNotReAdd_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -699,12 +667,7 @@ impl SamplerTest_SamplerManager_DoesNotReAdd_Test {
         // Add the same sampler twice, but check we only get one sample for it.
         let manager = SamplerManager::instance();
         rt::local!(sampler1, CountingSampler);
-        CountingSampler::ctor(
-            sampler1,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        CountingSampler::ctor(sampler1, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _sampler1 = rt::guard(sampler1);
         CountingSampler::set_active(sampler1, true);
         CountingSampler::set_should_record_sample(sampler1);
@@ -725,11 +688,11 @@ pub static SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_() {
     *SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_53a4);
-        string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SamplerManager_DoesNotReAdd".as_ptr(),
@@ -739,7 +702,7 @@ pub unsafe fn start_SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -751,11 +714,11 @@ pub unsafe fn start_SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 189,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 189,
             ),
@@ -772,16 +735,14 @@ pub unsafe fn start_SamplerTest_SamplerManager_DoesNotReAdd_Test_test_info_() {
 impl SamplerTest_SamplerManager_DoesNotReAdd_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -817,15 +778,13 @@ pub static SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_VTABLE: rt::Const<
 impl SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut atomic = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        let mut atomic = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         {
             rt::local!(guard, AtomicGuard);
             AtomicGuard::ctor(guard, &raw mut atomic, false);
@@ -847,11 +806,11 @@ pub static SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info_: rt::La
 
 pub unsafe fn start_SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info_() {
     *SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4c1);
-        string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicGuard_GetNonBlockingSuccess".as_ptr(),
@@ -861,7 +820,7 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -873,11 +832,11 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 205,
             ),
@@ -894,16 +853,14 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test_test_info
 impl SamplerTest_AtomicGuard_GetNonBlockingSuccess_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -939,15 +896,13 @@ pub static SamplerTest_AtomicGuard_GetBlockingSuccess_Test_VTABLE: rt::Const<(
 impl SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_AtomicGuard_GetBlockingSuccess_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut atomic = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        let mut atomic = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         {
             rt::local!(guard, AtomicGuard);
             AtomicGuard::ctor(guard, &raw mut atomic, true);
@@ -969,11 +924,11 @@ pub static SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_() {
     *SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7713_97713);
-        string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"AtomicGuard_GetBlockingSuccess".as_ptr(),
@@ -983,7 +938,7 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -995,11 +950,11 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 218,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 218,
             ),
@@ -1016,16 +971,14 @@ pub unsafe fn start_SamplerTest_AtomicGuard_GetBlockingSuccess_Test_test_info_()
 impl SamplerTest_AtomicGuard_GetBlockingSuccess_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1062,9 +1015,7 @@ pub static SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_VTABLE: rt
 impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1081,10 +1032,7 @@ impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
             // sandboxing is enabled, the main thread's stack is tagged with
             // extension_pkey_, which is made read-only inside the SIGPROF signal
             // handler.
-            let mut sampler =
-                make_unique_CountingSampler_0(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ));
+            let mut sampler = make_unique_CountingSampler_0(TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _sampler = rt::guard(&raw mut sampler);
             Sampler::Start(sampler.op_arrow() as *mut Sampler);
             rt::local!(thread, SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_TestBody_SampleAndStopThread);
@@ -1133,11 +1081,11 @@ pub static SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_test_info_
 
 pub unsafe fn start_SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_test_info_() {
     *SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_32d5_d32d5);
-        string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StopSamplerWhileSignalPendingDoesNotCrash".as_ptr(),
@@ -1147,7 +1095,7 @@ pub unsafe fn start_SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1159,11 +1107,11 @@ pub unsafe fn start_SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_t
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 231,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 231,
             ),
@@ -1182,9 +1130,7 @@ pub unsafe fn start_SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test_t
 impl SamplerTest_StopSamplerWhileSignalPendingDoesNotCrash_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1262,7 +1208,7 @@ pub unsafe fn CustomSigprofHandler(signal: i32, info: *mut siginfo_t, context: *
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1298,9 +1244,7 @@ pub static SamplerTest_RestorePreviousSignalHandlerOnStop_Test_VTABLE: rt::Const
 impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const SamplerTest_RestorePreviousSignalHandlerOnStop_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1321,15 +1265,9 @@ impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
         // sandboxing is enabled, the main thread's stack is tagged with
         // extension_pkey_, which is made read-only inside the SIGPROF signal
         // handler.
-        let mut sampler1 =
-            make_unique_CountingSampler_0(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut sampler1 = make_unique_CountingSampler_0(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _sampler1 = rt::guard(&raw mut sampler1);
-        let mut sampler2 =
-            make_unique_CountingSampler_0(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut sampler2 = make_unique_CountingSampler_0(TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _sampler2 = rt::guard(&raw mut sampler2);
         Sampler::Start(sampler1.op_arrow() as *mut Sampler);
         rt::local!(active_sa, sigaction);
@@ -1402,11 +1340,11 @@ pub static SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_info_: rt::L
 
 pub unsafe fn start_SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_info_() {
     *SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dfef);
-        string::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SamplerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RestorePreviousSignalHandlerOnStop".as_ptr(),
@@ -1416,7 +1354,7 @@ pub unsafe fn start_SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1428,11 +1366,11 @@ pub unsafe fn start_SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_inf
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 277,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/libsampler/sampler-unittest.cc".as_ptr(),
                 277,
             ),
@@ -1449,8 +1387,6 @@ pub unsafe fn start_SamplerTest_RestorePreviousSignalHandlerOnStop_Test_test_inf
 impl SamplerTest_RestorePreviousSignalHandlerOnStop_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

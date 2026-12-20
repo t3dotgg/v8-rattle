@@ -5,7 +5,7 @@
 // From src/codegen/optimized-compilation-info.cc, src/codegen/optimized-compilation-info.h
 
 use crate::builtin_definitions::builtin;
-use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_bool_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr_atomic_d82f7};
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{
@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_InlinedFunctionHolder;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::logging::{FatalNoSecurityImpact, V8_Fatal, kUnimplementedCodeMessage};
 use crate::src::builtins::builtins::Builtin;
@@ -34,7 +34,7 @@ use crate::src::objects::deoptimization_data::DeoptimizationData;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSGlobalObject;
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::utils::identity_map::internal_IdentityMap_77165;
 use crate::src::utils::utils::{BytecodeOffset, PassesFilter};
 use crate::src::wasm::wasm_builtin_list::BuiltinLookup;
@@ -67,10 +67,10 @@ impl OptimizedCompilationInfo {
         (*this).inlined_functions_ = vector_InlinedFunctionHolder::new();
         (*this).optimization_id_ = Isolate::NextOptimizationId(isolate);
         (*this).inlined_bytecode_size_ = 0;
-        string::ctor(&raw mut (*this).debug_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).debug_name_);
         (*this).trace_turbo_filename_ = unique_ptr_i8_array::__Cr_new_435_2f58f();
         (*this).tick_counter_ = TickCounter::new();
-        (*this).was_cancelled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).was_cancelled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).ph_ = unique_ptr_PersistentHandles::new_157();
         (*this).canonical_handles_ = unique_ptr_CanonicalHandlesMap::new_157();
         // TODO(dmercadier): get the BytecodeArray from a trusted place rather than
@@ -139,10 +139,10 @@ impl OptimizedCompilationInfo {
         (*this).inlined_functions_ = vector_InlinedFunctionHolder::new();
         (*this).optimization_id_ = Self::kNoOptimizationId;
         (*this).inlined_bytecode_size_ = 0;
-        string::ctor_string_view_0(&raw mut (*this).debug_name_, debug_name, rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_string_view_0(&raw mut (*this).debug_name_, debug_name, rt::zeroed!(allocator<i8>));
         (*this).trace_turbo_filename_ = unique_ptr_i8_array::__Cr_new_435_2f58f();
         (*this).tick_counter_ = TickCounter::new();
-        (*this).was_cancelled_ = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_T_e4ee5(false);
+        (*this).was_cancelled_ = <__Cr_atomic_d82f7<bool>>::__Cr_new_T_e4ee5(false);
         (*this).ph_ = unique_ptr_PersistentHandles::new_157();
         (*this).canonical_handles_ = unique_ptr_CanonicalHandlesMap::new_157();
         Self::SetTracingFlags(
@@ -221,7 +221,7 @@ impl OptimizedCompilationInfo {
         unique_ptr_CanonicalHandlesMap::__Cr_dtor_6edbe(&raw mut (*this).canonical_handles_);
         unique_ptr_PersistentHandles::__Cr_dtor_6d1e6(&raw mut (*this).ph_);
         unique_ptr_i8_array::__Cr_dtor_1d923(&raw mut (*this).trace_turbo_filename_);
-        string::__Cr_dtor_8796b(&raw mut (*this).debug_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).debug_name_);
         vector_InlinedFunctionHolder::__Cr_dtor_6810b(&raw mut (*this).inlined_functions_);
     }
 
@@ -268,22 +268,22 @@ impl OptimizedCompilationInfo {
                 Self::shared_info(this).internal_op_arrow_const_e867b().op_arrow(),
             );
         }
-        let mut name_str = rt::room!(string);
-        if string::__Cr_empty_const_672c8(&raw const (*this).debug_name_) {
-            string::ctor_0(&raw mut name_str, c"unknown".as_ptr(), rt::zeroed!(allocator<i8>));
+        let mut name_str = rt::room!(basic_string<i8>);
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).debug_name_) {
+            <basic_string<i8>>::ctor_0(&raw mut name_str, c"unknown".as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
-            string::__Cr_ctor_string_ref_366d5(&raw mut name_str, &raw const (*this).debug_name_);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut name_str, &raw const (*this).debug_name_);
         }
         let _name_str = rt::guard(&raw mut name_str);
         let mut name = unique_ptr_i8_array::new_445(rt::operator_new(rt::array_size::<i8>(
-            string::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
+            <basic_string<i8>>::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
             0,
         )) as *mut i8);
         let _name = rt::guard(&raw mut name);
         rt::memcpy(
             name.get() as *mut rt::c_void,
-            string::__Cr_c_str_const_e0295(&raw const name_str) as *const rt::c_void,
-            string::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const name_str) as *const rt::c_void,
+            <basic_string<i8>>::__Cr_length_const_f9999(&raw const name_str).wrapping_add(1),
         );
         core::mem::forget(_name);
         name
@@ -318,7 +318,7 @@ impl OptimizedCompilationInfo {
 
     pub unsafe fn has_context(this: *const Self) -> bool { !Self::closure(this).base.is_null() }
 
-    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn context(this: *const Self) -> internal_Tagged_c3d49<Context> {
         JSFunction::context(Self::closure(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
@@ -329,13 +329,13 @@ impl OptimizedCompilationInfo {
                 .is_null()
     }
 
-    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext, Tagged_HeapObject> {
+    pub unsafe fn native_context(this: *const Self) -> internal_Tagged_c3d49<NativeContext> {
         JSFunction::native_context(Self::closure(this).internal_op_arrow_const_e867b().op_arrow())
     }
 
     pub unsafe fn has_global_object(this: *const Self) -> bool { Self::has_native_context(this) }
 
-    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject, Tagged_HeapObject> {
+    pub unsafe fn global_object(this: *const Self) -> internal_Tagged_c3d49<JSGlobalObject> {
         NativeContext::global_object(Self::native_context(this).op_arrow())
     }
 
@@ -380,7 +380,7 @@ impl OptimizedCompilationInfo {
     }
 
     pub unsafe fn mark_cancelled(this: *mut Self) {
-        __atomic_base_bool_0::store(&raw mut (*this).was_cancelled_.base, true, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<bool>>::store(&raw mut (*this).was_cancelled_.base, true, memory_order_relaxed);
     }
 }
 
@@ -431,10 +431,10 @@ pub struct OptimizedCompilationInfo {
     pub inlined_functions_: vector_InlinedFunctionHolder,
     pub optimization_id_: i32,
     pub inlined_bytecode_size_: u32,
-    pub debug_name_: string,
+    pub debug_name_: basic_string<i8>,
     pub trace_turbo_filename_: unique_ptr_i8_array,
     pub tick_counter_: TickCounter,
-    pub was_cancelled_: __Cr_atomic_d82f7<bool, __atomic_base_bool_0>,
+    pub was_cancelled_: __Cr_atomic_d82f7<bool>,
     /// 1) PersistentHandles created via PersistentHandlesScope inside of
     ///    CompilationHandleScope
     /// 2) Owned by OptimizedCompilationInfo
@@ -736,7 +736,7 @@ impl OptimizedCompilationInfo {
     #[inline]
     pub unsafe fn CanonicalHandle<T: Copy>(
         this: *mut Self,
-        object: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        object: internal_Tagged_c3d49<T>,
         isolate: *mut Isolate,
     ) -> Handle<T> {
         let find_result = internal_IdentityMap_77165::<*mut usize>::FindOrInsert(
@@ -794,19 +794,19 @@ impl OptimizedCompilationInfo {
     }
 
     #[inline]
-    pub unsafe fn set_debug_name(this: *mut Self, name: *mut string) {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).debug_name_, name);
+    pub unsafe fn set_debug_name(this: *mut Self, name: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).debug_name_, name);
     }
 
     #[inline]
-    pub unsafe fn debug_name(this: *const Self) -> *const string { &raw const (*this).debug_name_ }
+    pub unsafe fn debug_name(this: *const Self) -> *const basic_string<i8> { &raw const (*this).debug_name_ }
 
     #[inline]
     pub unsafe fn tick_counter(this: *mut Self) -> *mut TickCounter { &raw mut (*this).tick_counter_ }
 
     #[inline]
     pub unsafe fn was_cancelled(this: *const Self) -> bool {
-        __atomic_base_bool_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<bool>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).was_cancelled_.base,
             memory_order_relaxed,
         )

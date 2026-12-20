@@ -16,7 +16,8 @@ use crate::lib::iomanip::__Cr_setprecision_i32_62ece;
 use crate::lib::map::{__Cr_op_ne_T_T_02a41, __map_const_iterator, map_i32_3f10};
 use crate::lib::set::set_u32_less_u32_ZoneAllocator_u32;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
+use crate::src::base::bit_field::BitField_i32_0_10;
 use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5, base_op_and_T_T_da37f, base_op_or_T_T_53507};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::codegen::signature::Signature;
@@ -114,7 +115,7 @@ impl Typer {
     pub unsafe fn ctor(
         this: *mut Self,
         broker: *mut JSHeapBroker,
-        flags: Flags<u8, u8>,
+        flags: Flags<u8>,
         graph: *mut TFGraph,
         tick_counter: *mut TickCounter,
     ) {
@@ -1616,9 +1617,9 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn IsWeakened(this: *mut Self, node_id: u32) -> bool {
-        __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32, u32>>(
+        __Cr_op_ne_T_T_76893::<u32, __Cr___tree_node_51565<u32>>(
             set_u32_less_u32_ZoneAllocator_u32::find_u32_ref(&raw mut (*this).weakened_nodes_.base, &raw const node_id),
-            set_u32_less_u32_ZoneAllocator_u32::__Cr_end_fab3b::<__Cr___tree_node_51565<u32, u32>>(
+            set_u32_less_u32_ZoneAllocator_u32::__Cr_end_fab3b::<__Cr___tree_node_51565<u32>>(
                 &raw mut (*this).weakened_nodes_.base,
             ),
         )
@@ -3397,10 +3398,10 @@ impl Typer_Visitor {
                 let _ostream = rt::guard(ostream);
                 Node::Print_ostream_ref(node, ostream as *mut ostream, 1);
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     V8_Fatal(
                         c"UpdateType error for node %s".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295({
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                             ostringstream::str__const(t_1.p(), ostream);
                             t_1.live()
                         })),
@@ -3576,21 +3577,21 @@ impl Typer_Visitor {
         Type::Numeric()
     }
 
-    pub unsafe fn Invert(outcome: Flags<u32, u32>, t: *mut Typer) -> Flags<u32, u32> {
-        let mut result = Flags::<u32, u32>::base_new_T_8f479(0);
+    pub unsafe fn Invert(outcome: Flags<u32>, t: *mut Typer) -> Flags<u32> {
+        let mut result = <Flags<u32>>::base_new_T_8f479(0);
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonUndefined).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
         }
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonTrue).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonFalse);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonFalse);
         }
         if base_op_and_T_T_26ac5(outcome, Self::kComparisonFalse).to_u32() != 0 {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonTrue);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonTrue);
         }
         result
     }
 
-    pub unsafe fn FalsifyUndefined(outcome: Flags<u32, u32>, t: *mut Typer) -> Type {
+    pub unsafe fn FalsifyUndefined(outcome: Flags<u32>, t: *mut Typer) -> Type {
         if outcome.to_u32() == 0 {
             return Type::None_();
         }
@@ -4652,13 +4653,13 @@ impl Typer_Visitor {
     /// (<, <=, >=, >) with the help of a single abstract one.  It behaves like <
     /// but returns undefined when the inputs cannot be compared.
     /// We implement the typing analogously.
-    pub unsafe fn JSCompareTyper(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Flags<u32, u32> {
+    pub unsafe fn JSCompareTyper(mut lhs: Type, mut rhs: Type, t: *mut Typer) -> Flags<u32> {
         lhs = Self::ToPrimitive(lhs, t);
         rhs = Self::ToPrimitive(rhs, t);
         if Type::Maybe(&raw const lhs, Type::String_()) && Type::Maybe(&raw const rhs, Type::String_()) {
             return base_op_or_T_T_53507(
-                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue),
-                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse),
+                <Flags<u32>>::base_new_T_a7beb(Self::kComparisonTrue),
+                <Flags<u32>>::base_new_T_a7beb(Self::kComparisonFalse),
             );
         }
         lhs = Self::ToNumeric(lhs, t);
@@ -4668,40 +4669,40 @@ impl Typer_Visitor {
         }
         base_op_or_T_T_53507(
             base_op_or_T_T_53507(
-                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue),
-                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse),
+                <Flags<u32>>::base_new_T_a7beb(Self::kComparisonTrue),
+                <Flags<u32>>::base_new_T_a7beb(Self::kComparisonFalse),
             ),
-            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonUndefined),
+            <Flags<u32>>::base_new_T_a7beb(Self::kComparisonUndefined),
         )
     }
 
-    pub unsafe fn NumberCompareTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Flags<u32, u32> {
+    pub unsafe fn NumberCompareTyper(lhs: Type, rhs: Type, t: *mut Typer) -> Flags<u32> {
         if lhs.IsNone() || rhs.IsNone() {
-            return Flags::<u32, u32>::base_new_fa6b1();
+            return <Flags<u32>>::base_new_fa6b1();
         }
         // Shortcut for NaNs.
         if Type::Is(&raw const lhs, Type::NaN()) || Type::Is(&raw const rhs, Type::NaN()) {
-            return Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonUndefined);
+            return <Flags<u32>>::base_new_T_a7beb(Self::kComparisonUndefined);
         }
-        let mut result: Flags<u32, u32> = if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
+        let mut result: Flags<u32> = if lhs.IsHeapConstant() && Type::Is(&raw const rhs, lhs) {
             // Types are equal and are inhabited only by a single semantic value.
-            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse)
+            <Flags<u32>>::base_new_T_a7beb(Self::kComparisonFalse)
         } else if Type::Min(&raw const lhs) >= Type::Max(&raw const rhs) {
-            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse)
+            <Flags<u32>>::base_new_T_a7beb(Self::kComparisonFalse)
         } else if Type::Max(&raw const lhs) < Type::Min(&raw const rhs) {
-            Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue)
+            <Flags<u32>>::base_new_T_a7beb(Self::kComparisonTrue)
         } else {
             return base_op_or_T_T_53507(
                 base_op_or_T_T_53507(
-                    Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonTrue),
-                    Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonFalse),
+                    <Flags<u32>>::base_new_T_a7beb(Self::kComparisonTrue),
+                    <Flags<u32>>::base_new_T_a7beb(Self::kComparisonFalse),
                 ),
-                Flags::<u32, u32>::base_new_T_a7beb(Self::kComparisonUndefined),
+                <Flags<u32>>::base_new_T_a7beb(Self::kComparisonUndefined),
             );
         };
         // Add the undefined if we could see NaN.
         if Type::Maybe(&raw const lhs, Type::NaN()) || Type::Maybe(&raw const rhs, Type::NaN()) {
-            Flags::<u32, u32>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
+            <Flags<u32>>::base_op_or_assign_T_1775b(&raw mut result, Self::kComparisonUndefined);
         }
         result
     }
@@ -4974,6 +4975,12 @@ impl Typer_Visitor {
     /// in the graph. In the current implementation, we are
     /// increasing the limits to the closest power of two.
     pub unsafe fn Weaken(this: *mut Self, node: *mut Node, current_type: Type, previous_type: Type) -> Type {
+        const {
+            assert!(
+                rt::len(Typer_Visitor_Weaken_kWeakenMinLimits.p())
+                    == rt::len(Typer_Visitor_Weaken_kWeakenMaxLimits.p())
+            )
+        };
         // If the types have nothing to do with integers, return the types.
         let integer = (*(*(*this).typer_).cache_).kInteger;
         if !Type::Maybe(&raw const previous_type, integer) {
@@ -5454,6 +5461,7 @@ impl Typer_Visitor {
 
     #[inline]
     pub unsafe fn TypeJSForInPrepare(this: *mut Self, node: *mut Node) -> Type {
+        const { assert!(BitField_i32_0_10::base_kMax_acc10 <= FixedArray::kMaxLength) };
         let cache_type = Type::Union(Type::SignedSmall(), Type::OtherInternal(), Self::zone(this));
         let cache_array = Type::OtherInternal();
         let cache_length = (*(*(*this).typer_).cache_).kFixedArrayLengthType;
@@ -6242,7 +6250,7 @@ impl Typer_Visitor {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Typer {
-    pub flags_: Flags<u8, u8>,
+    pub flags_: Flags<u8>,
     pub graph_: *mut TFGraph,
     pub decorator_: *mut Typer_Decorator,
     pub cache_: *const TypeCache,
@@ -6267,7 +6275,7 @@ impl Typer {
     pub const kNewTargetIsReceiver: Typer_Flag = 1 << 1;
 
     #[inline]
-    pub unsafe fn flags(this: *const Self) -> Flags<u8, u8> { (*this).flags_ }
+    pub unsafe fn flags(this: *const Self) -> Flags<u8> { (*this).flags_ }
 
     #[inline]
     pub unsafe fn graph(this: *const Self) -> *mut TFGraph { (*this).graph_ }

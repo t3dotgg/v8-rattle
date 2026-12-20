@@ -19,7 +19,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_BigO, vector_Run, vector_f64, vector_isize};
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::math::fpclassify;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::benchmarks::cpp::copies::lib::__math::exponential_functions::pow_isize_i32_0;
 use crate::test_::common::copies::lib::__math::exponential_functions::pow_f64_i32_0;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::reporter::{
@@ -148,28 +148,28 @@ impl FittingCurve_Lambda_50 {
 }
 
 /// Function to return an string for the calculated complexity
-pub unsafe fn GetBigOString(ret: *mut string, complexity: BigO) {
+pub unsafe fn GetBigOString(ret: *mut basic_string<i8>, complexity: BigO) {
     match complexity {
         oN => {
-            string::ctor_0(ret, c"N".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"N".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oNSquared => {
-            string::ctor_0(ret, c"N^2".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"N^2".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oNCubed => {
-            string::ctor_0(ret, c"N^3".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"N^3".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oLogN => {
-            string::ctor_0(ret, c"lgN".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"lgN".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         oNLogN => {
-            string::ctor_0(ret, c"NlgN".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"NlgN".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         o1 => {
-            string::ctor_0(ret, c"(1)".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"(1)".as_ptr(), rt::zeroed!(allocator<i8>));
         }
         _ => {
-            string::ctor_0(ret, c"f(N)".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"f(N)".as_ptr(), rt::zeroed!(allocator<i8>));
         }
     }
 }
@@ -321,7 +321,7 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
         &raw const (*vector_Run::op_index_const(reports, 0)).run_name,
     );
     let _run_name = rt::guard(run_name);
-    string::clear(&raw mut (*run_name).args);
+    <basic_string<i8>>::clear(&raw mut (*run_name).args);
     // Get the data from the accumulator to BenchmarkReporter::Run's.
     rt::local!(big_o, BenchmarkReporter_Run);
     BenchmarkReporter_Run::ctor(big_o);
@@ -333,9 +333,9 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     (*big_o).repetitions = (*vector_Run::op_index_const(reports, 0)).repetitions;
     (*big_o).repetition_index = BenchmarkReporter_Run::no_repetition_index;
     (*big_o).threads = (*vector_Run::op_index_const(reports, 0)).threads;
-    string::op_assign_i8_ptr(&raw mut (*big_o).aggregate_name, c"BigO".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*big_o).aggregate_name, c"BigO".as_ptr());
     (*big_o).aggregate_unit = kTime;
-    string::__Cr_op_assign_string_ref_d0e05(
+    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
         &raw mut (*big_o).report_label,
         &raw const (*vector_Run::op_index_const(reports, 0)).report_label,
     );
@@ -359,9 +359,9 @@ pub unsafe fn ComputeBigO(ret: *mut vector_Run, reports: *const vector_Run) {
     (*rms).family_index = (*vector_Run::op_index_const(reports, 0)).family_index;
     (*rms).per_family_instance_index = (*vector_Run::op_index_const(reports, 0)).per_family_instance_index;
     (*rms).run_type = BenchmarkReporter_Run::RT_Aggregate;
-    string::op_assign_i8_ptr(&raw mut (*rms).aggregate_name, c"RMS".as_ptr());
+    <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*rms).aggregate_name, c"RMS".as_ptr());
     (*rms).aggregate_unit = kPercentage;
-    string::__Cr_op_assign_string_ref_d0e05(&raw mut (*rms).report_label, &raw const (*big_o).report_label);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*rms).report_label, &raw const (*big_o).report_label);
     (*rms).iterations = 0;
     (*rms).repetition_index = BenchmarkReporter_Run::no_repetition_index;
     (*rms).repetitions = (*vector_Run::op_index_const(reports, 0)).repetitions;

@@ -48,7 +48,7 @@ use crate::lib::map::{
 };
 use crate::lib::set::multiset_LiveRange_ptr_9b38;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::__value_type_5775;
 use crate::src::base::bit_field::{
     BitField_FastIterableState_0_2, BitField_FunctionKind_0_5, BitField_SlotUseKind_20_2, BitField_SpillType_24_2,
@@ -100,8 +100,7 @@ use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_containers::{
     DelayedInsertionMap, SmallZoneMap_5481, SmallZoneMap_TopLevelLiveRange_ptr_Dummy_16,
     SmallZoneMap_TopLevelLiveRange_ptr_i32_16, SmallZoneVector_RangeUseCount_16, ZoneMap_2d6a, ZoneMap_33f4,
-    ZoneMap_i32_PhiMapValue_ptr, ZoneMultiset_LiveRange_ptr_0067, ZoneVector,
-    ZoneVector_pair_TopLevelLiveRange_ptr_i32,
+    ZoneMultiset_LiveRange_ptr_0067, ZoneVector, ZoneVector_pair_TopLevelLiveRange_ptr_i32, internal_ZoneMap_b5bd3,
 };
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::copies::lib::tuple::{op_eq_7002, tie_2657};
@@ -1453,10 +1452,10 @@ impl LinearScanAllocator {
             Self::PrintRangeRow(this, os as *mut ostream, toplevel);
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             PrintF(
                 c"%s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     ostringstream::str__const(t_2.p(), os);
                     t_2.live()
                 })),
@@ -1703,7 +1702,10 @@ impl RegisterAllocationData {
         (*this).code_ = code;
         (*this).debug_name_ = debug_name;
         (*this).config_ = config;
-        ZoneMap_i32_PhiMapValue_ptr::ctor(&raw mut (*this).phi_map_, Self::allocation_zone(this));
+        <internal_ZoneMap_b5bd3<i32, *mut RegisterAllocationData_PhiMapValue>>::ctor(
+            &raw mut (*this).phi_map_,
+            Self::allocation_zone(this),
+        );
         (*this).live_in_sets_ = ZoneVector::<*mut SparseBitVector>::new_usize_T_Zone_ptr(
             InstructionSequence::InstructionBlockCount(code) as usize,
             std::ptr::null_mut::<SparseBitVector>(),
@@ -4504,6 +4506,7 @@ impl LinearScanAllocator {
         // Thus use a `SmallZoneMap` to avoid allocations and because linear search
         // in an array is faster than map lookup for such small sizes.
         // We don't want too many inline elements though since `Vote` is pretty large.
+        const { assert!(size_of::<SmallZoneMap_5481>() < 4096, "too large stack allocation") };
         rt::local!(counts, SmallZoneMap_5481);
         SmallZoneMap_5481::internal_ctor_Zone_ptr_58df7(
             counts,
@@ -4563,8 +4566,8 @@ impl LinearScanAllocator {
         // There is only one fixed range per register, so we cannot have
         // conflicts.
         {
-            rt::temp!(t_3, __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>);
-            __Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_ctor_Lambda_void_Lambda_647_46af6(
+            rt::temp!(t_3, __Cr_function_8eaa9<*mut TopLevelLiveRange>);
+            <__Cr_function_8eaa9<*mut TopLevelLiveRange>>::__Cr_ctor_Lambda_void_Lambda_647_46af6(
                 t_3.p(),
                 LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3366 { _empty: 0 },
             );
@@ -4577,8 +4580,8 @@ impl LinearScanAllocator {
         }
         // Second round, process the rest.
         {
-            rt::temp!(t_4, __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>);
-            __Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_ctor_Lambda_void_Lambda_647_69666(
+            rt::temp!(t_4, __Cr_function_8eaa9<*mut TopLevelLiveRange>);
+            <__Cr_function_8eaa9<*mut TopLevelLiveRange>>::__Cr_ctor_Lambda_void_Lambda_647_69666(
                 t_4.p(),
                 LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3369 { _empty: 0 },
             );
@@ -4634,7 +4637,7 @@ impl LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3319 {
     #[inline]
     pub unsafe fn call(
         this: *const Self,
-        filter: *mut __Cr_function_8eaa9<*mut TopLevelLiveRange, bool>,
+        filter: *mut __Cr_function_8eaa9<*mut TopLevelLiveRange>,
         to_be_live: *mut SmallZoneMap_TopLevelLiveRange_ptr_i32_16,
         taken_registers: *mut bool,
     ) {
@@ -4646,7 +4649,7 @@ impl LinearScanAllocator_ComputeStateFromManyPredecessors_Lambda_3319 {
             'next: {
                 let val = SmallMap_b8ea_iterator::base_op_deref_const_335bd(&raw const begin_1)
                     as *const pair<*mut TopLevelLiveRange, LinearScanAllocator_ComputeStateFromManyPredecessors_Vote>;
-                if !__Cr_function_8eaa9::<*mut TopLevelLiveRange, bool>::__Cr_call_T_const_a7ced(filter, (*val).first) {
+                if !<__Cr_function_8eaa9<*mut TopLevelLiveRange>>::__Cr_call_T_const_a7ced(filter, (*val).first) {
                     break 'next;
                 }
                 if (*val).second.count >= (*this).majority {
@@ -7499,7 +7502,7 @@ pub struct RegisterAllocationData {
     pub code_: *mut InstructionSequence,
     pub debug_name_: *const i8,
     pub config_: *const RegisterConfiguration,
-    pub phi_map_: ZoneMap_i32_PhiMapValue_ptr,
+    pub phi_map_: internal_ZoneMap_b5bd3<i32, *mut RegisterAllocationData_PhiMapValue>,
     pub live_in_sets_: ZoneVector<*mut SparseBitVector>,
     pub live_out_sets_: ZoneVector<*mut SparseBitVector>,
     pub live_ranges_: ZoneVector<*mut TopLevelLiveRange>,

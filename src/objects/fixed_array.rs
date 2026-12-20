@@ -55,10 +55,7 @@ use crate::src::objects::tagged::{
     ReadOnly, Tagged_8d14, Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, Tagged_Smi,
     Tagged_Union_Smi_TrustedObject, internal_Tagged_c3d49,
 };
-use crate::src::objects::tagged_field::{
-    TaggedMember_0f9b, TaggedMember_Context, TaggedMember_FeedbackCell, TaggedMember_MaybeObject, TaggedMember_Object,
-    TaggedMember_Smi, TaggedMember_b24f,
-};
+use crate::src::objects::tagged_field::{TaggedMember, TaggedMember_0f9b, TaggedMember_b24f};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::union::{MaybeObject, Union_Smi_5528, internal_Union_e13b5};
@@ -72,8 +69,8 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
     #[inline]
     pub unsafe fn internal_get_u32_const_0ad11(this: *const Self, index: u32) -> Tagged_Object {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (ArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (ArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
@@ -85,8 +82,8 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (ArrayList::objects(Self::derived(this)) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (ArrayList::objects(Self::derived(this)) as *mut TaggedMember<Object>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -96,9 +93,9 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
     #[inline]
     pub unsafe fn CopyElements(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<ArrayList>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<ArrayList, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<ArrayList>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -107,11 +104,11 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
             return;
         }
         let dst_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ArrayList::objects(dst.op_arrow()) as *mut TaggedMember_Object).offset(dst_index as isize)
+            (ArrayList::objects(dst.op_arrow()) as *mut TaggedMember<Object>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ArrayList::objects(src.op_arrow()) as *mut TaggedMember_Object).offset(src_index as isize)
+            (ArrayList::objects(src.op_arrow()) as *mut TaggedMember<Object>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -158,7 +155,7 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
     #[inline]
     pub unsafe fn internal_RawFieldOfElementAt_u32_const_f4f07(this: *const Self, index: u32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember_Object).offset(index as isize)
+            (ArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>).offset(index as isize)
                 as *const TaggedImpl<0, u32>,
         )
     }
@@ -262,15 +259,12 @@ impl TaggedArrayBase_ArrayList_Object_HeapObject {
     }
 }
 
-impl TaggedArrayBase_ebc1 {
+impl TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell> {
     #[inline]
-    pub unsafe fn internal_get_u32_const_9340b(
-        this: *const Self,
-        index: u32,
-    ) -> internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject> {
+    pub unsafe fn internal_get_u32_const_9340b(this: *const Self, index: u32) -> internal_Tagged_c3d49<FeedbackCell> {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_FeedbackCell::internal_Relaxed_Load_const_4fbeb(
-            (ClosureFeedbackCellArray::objects_const(Self::derived_const(this)) as *const TaggedMember_FeedbackCell)
+        <TaggedMember<FeedbackCell>>::internal_Relaxed_Load_const_4fbeb(
+            (ClosureFeedbackCellArray::objects_const(Self::derived_const(this)) as *const TaggedMember<FeedbackCell>)
                 .offset(index as isize),
         )
     }
@@ -279,12 +273,12 @@ impl TaggedArrayBase_ebc1 {
     pub unsafe fn set_Tagged_FeedbackCell(
         this: *mut Self,
         index: u32,
-        value: internal_Tagged_c3d49<FeedbackCell, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<FeedbackCell>,
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_FeedbackCell::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
-            (ClosureFeedbackCellArray::objects(Self::derived(this)) as *mut TaggedMember_FeedbackCell)
+        <TaggedMember<FeedbackCell>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_c13ad(
+            (ClosureFeedbackCellArray::objects(Self::derived(this)) as *mut TaggedMember<FeedbackCell>)
                 .offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
@@ -364,19 +358,21 @@ impl TaggedArrayBase_ebc1 {
     }
 }
 
-impl TaggedArrayBase_FixedArray_Object {
+impl TaggedArrayBase<FixedArray, Object> {
     #[inline]
     pub unsafe fn internal_get_u32_const_e54c5(this: *const Self, index: u32) -> Tagged_Object {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
+                .offset(index as isize),
         )
     }
 
     #[inline]
     pub unsafe fn get_RelaxedLoadTag(this: *const Self, index: u32, p2: RelaxedLoadTag) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
+                .offset(index as isize),
         )
     }
 
@@ -386,8 +382,9 @@ impl TaggedArrayBase_FixedArray_Object {
         index: u32,
         p2: AcquireLoadTag,
     ) -> Tagged_Object {
-        TaggedMember_Object::internal_Acquire_Load_const_917a3(
-            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Acquire_Load_const_917a3(
+            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
+                .offset(index as isize),
         )
     }
 
@@ -399,8 +396,8 @@ impl TaggedArrayBase_FixedArray_Object {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (FixedArray::objects(Self::derived(this)) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (FixedArray::objects(Self::derived(this)) as *mut TaggedMember<Object>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -426,9 +423,9 @@ impl TaggedArrayBase_FixedArray_Object {
     #[inline]
     pub unsafe fn MoveElements(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<FixedArray>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<FixedArray>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -437,11 +434,11 @@ impl TaggedArrayBase_FixedArray_Object {
             return;
         }
         let dst_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (FixedArray::objects(dst.op_arrow()) as *mut TaggedMember_Object).offset(dst_index as isize)
+            (FixedArray::objects(dst.op_arrow()) as *mut TaggedMember<Object>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (FixedArray::objects(src.op_arrow()) as *mut TaggedMember_Object).offset(src_index as isize)
+            (FixedArray::objects(src.op_arrow()) as *mut TaggedMember<Object>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::MoveRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -450,9 +447,9 @@ impl TaggedArrayBase_FixedArray_Object {
     #[inline]
     pub unsafe fn CopyElements_Tagged_FixedArray(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<FixedArray>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<FixedArray>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -461,11 +458,11 @@ impl TaggedArrayBase_FixedArray_Object {
             return;
         }
         let dst_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (FixedArray::objects(dst.op_arrow()) as *mut TaggedMember_Object).offset(dst_index as isize)
+            (FixedArray::objects(dst.op_arrow()) as *mut TaggedMember<Object>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (FixedArray::objects(src.op_arrow()) as *mut TaggedMember_Object).offset(src_index as isize)
+            (FixedArray::objects(src.op_arrow()) as *mut TaggedMember<Object>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -485,7 +482,7 @@ impl TaggedArrayBase_FixedArray_Object {
         }
         Heap::RightTrimArray_FixedArray(
             Isolate::heap(isolate),
-            Cast_569::<Self, FixedArray>(this, SourceLocation::CurrentIfDebug()),
+            Cast_569::<TaggedArrayBase<FixedArray, Object>, FixedArray>(this, SourceLocation::CurrentIfDebug()),
             new_capacity,
             old_capacity,
         );
@@ -506,7 +503,7 @@ impl TaggedArrayBase_FixedArray_Object {
     #[inline]
     pub unsafe fn internal_RawFieldOfElementAt_u32_const_0861e(this: *const Self, index: u32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_Object).offset(index as isize)
+            (FixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>).offset(index as isize)
                 as *const TaggedImpl<0, u32>,
         )
     }
@@ -613,12 +610,12 @@ impl TaggedArrayBase_FixedArray_Object {
     pub unsafe fn internal_OffsetOfElementAt_i32_c9049(index: i32) -> i32 { Self::internal_SizeFor_i32_c090c(index) }
 }
 
-impl TaggedArrayBase_bc34 {
+impl TaggedArrayBase<ObjectBoilerplateDescription, Object> {
     #[inline]
     pub unsafe fn internal_get_u32_const_e474e(this: *const Self, index: u32) -> Tagged_Object {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (ObjectBoilerplateDescription::objects_const(Self::derived_const(this)) as *const TaggedMember_Object)
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (ObjectBoilerplateDescription::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
                 .offset(index as isize),
         )
     }
@@ -631,8 +628,8 @@ impl TaggedArrayBase_bc34 {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (ObjectBoilerplateDescription::objects(Self::derived(this)) as *mut TaggedMember_Object)
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (ObjectBoilerplateDescription::objects(Self::derived(this)) as *mut TaggedMember<Object>)
                 .offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
@@ -655,7 +652,7 @@ impl TaggedArrayBase_bc34 {
     #[inline]
     pub unsafe fn internal_RawFieldOfElementAt_u32_const_b9abf(this: *const Self, index: u32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ObjectBoilerplateDescription::objects_const(Self::derived_const(this)) as *const TaggedMember_Object)
+            (ObjectBoilerplateDescription::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1042,12 +1039,12 @@ impl TaggedArrayBase_0a70 {
     }
 }
 
-impl TaggedArrayBase_RegExpMatchInfo_Smi {
+impl TaggedArrayBase<RegExpMatchInfo, Smi> {
     #[inline]
     pub unsafe fn internal_get_u32_const_cf41a(this: *const Self, index: u32) -> Tagged_Smi {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Smi::internal_Relaxed_Load_const_d857f(
-            (RegExpMatchInfo::objects_const(Self::derived_const(this)) as *const TaggedMember_Smi)
+        <TaggedMember<Smi>>::internal_Relaxed_Load_const_d857f(
+            (RegExpMatchInfo::objects_const(Self::derived_const(this)) as *const TaggedMember<Smi>)
                 .offset(index as isize),
         )
     }
@@ -1055,8 +1052,8 @@ impl TaggedArrayBase_RegExpMatchInfo_Smi {
     #[inline]
     pub unsafe fn set(this: *mut Self, index: u32, value: Tagged_Smi, mode: WriteBarrierMode) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Smi::Relaxed_Store_Tagged_Smi(
-            (RegExpMatchInfo::objects(Self::derived(this)) as *mut TaggedMember_Smi).offset(index as isize),
+        <TaggedMember<Smi>>::Relaxed_Store_Tagged_Smi(
+            (RegExpMatchInfo::objects(Self::derived(this)) as *mut TaggedMember<Smi>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1066,9 +1063,9 @@ impl TaggedArrayBase_RegExpMatchInfo_Smi {
     #[inline]
     pub unsafe fn CopyElements_Tagged_RegExpMatchInfo(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<RegExpMatchInfo, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<RegExpMatchInfo>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<RegExpMatchInfo, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<RegExpMatchInfo>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -1077,11 +1074,11 @@ impl TaggedArrayBase_RegExpMatchInfo_Smi {
             return;
         }
         let dst_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (RegExpMatchInfo::objects(dst.op_arrow()) as *mut TaggedMember_Smi).offset(dst_index as isize)
+            (RegExpMatchInfo::objects(dst.op_arrow()) as *mut TaggedMember<Smi>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (RegExpMatchInfo::objects(src.op_arrow()) as *mut TaggedMember_Smi).offset(src_index as isize)
+            (RegExpMatchInfo::objects(src.op_arrow()) as *mut TaggedMember<Smi>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -1102,7 +1099,7 @@ impl TaggedArrayBase_RegExpMatchInfo_Smi {
     #[inline]
     pub unsafe fn internal_RawFieldOfElementAt_u32_const_3bfbf(this: *const Self, index: u32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (RegExpMatchInfo::objects_const(Self::derived_const(this)) as *const TaggedMember_Smi)
+            (RegExpMatchInfo::objects_const(Self::derived_const(this)) as *const TaggedMember<Smi>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1180,13 +1177,10 @@ impl TaggedArrayBase_RegExpMatchInfo_Smi {
 
 impl TaggedArrayBase_442b {
     #[inline]
-    pub unsafe fn internal_get_u32_const_6bb79(
-        this: *const Self,
-        index: u32,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
+    pub unsafe fn internal_get_u32_const_6bb79(this: *const Self, index: u32) -> internal_Tagged_c3d49<Context> {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Context::internal_Relaxed_Load_const_4fbeb(
-            (ScriptContextTable::objects_const(Self::derived_const(this)) as *const TaggedMember_Context)
+        <TaggedMember<Context>>::internal_Relaxed_Load_const_4fbeb(
+            (ScriptContextTable::objects_const(Self::derived_const(this)) as *const TaggedMember<Context>)
                 .offset(index as isize),
         )
     }
@@ -1196,9 +1190,9 @@ impl TaggedArrayBase_442b {
         this: *const Self,
         index: u32,
         p2: AcquireLoadTag,
-    ) -> internal_Tagged_c3d49<Context, Tagged_HeapObject> {
-        TaggedMember_Context::internal_Acquire_Load_const_00ee9(
-            (ScriptContextTable::objects_const(Self::derived_const(this)) as *const TaggedMember_Context)
+    ) -> internal_Tagged_c3d49<Context> {
+        <TaggedMember<Context>>::internal_Acquire_Load_const_00ee9(
+            (ScriptContextTable::objects_const(Self::derived_const(this)) as *const TaggedMember<Context>)
                 .offset(index as isize),
         )
     }
@@ -1207,12 +1201,12 @@ impl TaggedArrayBase_442b {
     pub unsafe fn set_Tagged_Context(
         this: *mut Self,
         index: u32,
-        value: internal_Tagged_c3d49<Context, Tagged_HeapObject>,
+        value: internal_Tagged_c3d49<Context>,
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_Context::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
-            (ScriptContextTable::objects(Self::derived(this)) as *mut TaggedMember_Context).offset(index as isize),
+        <TaggedMember<Context>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_5500f(
+            (ScriptContextTable::objects(Self::derived(this)) as *mut TaggedMember<Context>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1222,9 +1216,9 @@ impl TaggedArrayBase_442b {
     #[inline]
     pub unsafe fn CopyElements_Tagged_ScriptContextTable(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<ScriptContextTable>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<ScriptContextTable, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<ScriptContextTable>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -1233,11 +1227,11 @@ impl TaggedArrayBase_442b {
             return;
         }
         let dst_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ScriptContextTable::objects(dst.op_arrow()) as *mut TaggedMember_Context).offset(dst_index as isize)
+            (ScriptContextTable::objects(dst.op_arrow()) as *mut TaggedMember<Context>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ScriptContextTable::objects(src.op_arrow()) as *mut TaggedMember_Context).offset(src_index as isize)
+            (ScriptContextTable::objects(src.op_arrow()) as *mut TaggedMember<Context>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -1258,7 +1252,7 @@ impl TaggedArrayBase_442b {
     #[inline]
     pub unsafe fn internal_RawFieldOfElementAt_u32_const_7e5ac(this: *const Self, index: u32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (ScriptContextTable::objects_const(Self::derived_const(this)) as *const TaggedMember_Context)
+            (ScriptContextTable::objects_const(Self::derived_const(this)) as *const TaggedMember<Context>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1336,8 +1330,8 @@ impl TaggedArrayBase_bb52 {
     #[inline]
     pub unsafe fn internal_get_u32_const_83419(this: *const Self, index: u32) -> Tagged_Object {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (TrustedFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_Object)
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (TrustedFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
                 .offset(index as isize),
         )
     }
@@ -1350,8 +1344,8 @@ impl TaggedArrayBase_bb52 {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (TrustedFixedArray::objects(Self::derived(this)) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (TrustedFixedArray::objects(Self::derived(this)) as *mut TaggedMember<Object>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1375,9 +1369,9 @@ impl TaggedArrayBase_bb52 {
     #[inline]
     pub unsafe fn CopyElements_Tagged_TrustedFixedArray(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<TrustedFixedArray>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<TrustedFixedArray, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<TrustedFixedArray>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -1386,11 +1380,11 @@ impl TaggedArrayBase_bb52 {
             return;
         }
         let dst_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (TrustedFixedArray::objects(dst.op_arrow()) as *mut TaggedMember_Object).offset(dst_index as isize)
+            (TrustedFixedArray::objects(dst.op_arrow()) as *mut TaggedMember<Object>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (TrustedFixedArray::objects(src.op_arrow()) as *mut TaggedMember_Object).offset(src_index as isize)
+            (TrustedFixedArray::objects(src.op_arrow()) as *mut TaggedMember<Object>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -1411,7 +1405,7 @@ impl TaggedArrayBase_bb52 {
     #[inline]
     pub unsafe fn internal_RawFieldOfElementAt_u32_const_29b33(this: *const Self, index: u32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (TrustedFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_Object)
+            (TrustedFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<Object>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1512,8 +1506,8 @@ impl TaggedArrayBase_6b0d {
     #[inline]
     pub unsafe fn internal_get_u32_const_9e362(this: *const Self, index: u32) -> Tagged_MaybeObject {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
-            (TrustedWeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Load_const_40835(
+            (TrustedWeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize),
         )
     }
@@ -1526,8 +1520,8 @@ impl TaggedArrayBase_6b0d {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_MaybeObject::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
-            (TrustedWeakFixedArray::objects(Self::derived(this)) as *mut TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
+            (TrustedWeakFixedArray::objects(Self::derived(this)) as *mut TaggedMember<MaybeObject>)
                 .offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
@@ -1553,7 +1547,7 @@ impl TaggedArrayBase_6b0d {
         index: u32,
     ) -> CompressedMaybeObjectSlot {
         CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (TrustedWeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+            (TrustedWeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1652,8 +1646,8 @@ impl TaggedArrayBase_WeakArrayList_c721 {
     #[inline]
     pub unsafe fn internal_get_u32_const_a8eb7(this: *const Self, index: u32) -> Tagged_MaybeObject {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
-            (WeakArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Load_const_40835(
+            (WeakArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize),
         )
     }
@@ -1664,8 +1658,8 @@ impl TaggedArrayBase_WeakArrayList_c721 {
         index: u32,
         p2: AcquireLoadTag,
     ) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::internal_Acquire_Load_const_fb74b(
-            (WeakArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Acquire_Load_const_fb74b(
+            (WeakArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize),
         )
     }
@@ -1678,8 +1672,8 @@ impl TaggedArrayBase_WeakArrayList_c721 {
         tag: RelaxedStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_MaybeObject::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
-            (WeakArrayList::objects(Self::derived(this)) as *mut TaggedMember_MaybeObject).offset(index as isize),
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
+            (WeakArrayList::objects(Self::derived(this)) as *mut TaggedMember<MaybeObject>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1694,8 +1688,8 @@ impl TaggedArrayBase_WeakArrayList_c721 {
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_MaybeObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
-            (WeakArrayList::objects(Self::derived(this)) as *mut TaggedMember_MaybeObject).offset(index as isize),
+        <TaggedMember<MaybeObject>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
+            (WeakArrayList::objects(Self::derived(this)) as *mut TaggedMember<MaybeObject>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1705,9 +1699,9 @@ impl TaggedArrayBase_WeakArrayList_c721 {
     #[inline]
     pub unsafe fn CopyElements_Tagged_WeakArrayList(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<WeakArrayList>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<WeakArrayList>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -1716,11 +1710,11 @@ impl TaggedArrayBase_WeakArrayList_c721 {
             return;
         }
         let dst_slot = CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakArrayList::objects(dst.op_arrow()) as *mut TaggedMember_MaybeObject).offset(dst_index as isize)
+            (WeakArrayList::objects(dst.op_arrow()) as *mut TaggedMember<MaybeObject>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakArrayList::objects(src.op_arrow()) as *mut TaggedMember_MaybeObject).offset(src_index as isize)
+            (WeakArrayList::objects(src.op_arrow()) as *mut TaggedMember<MaybeObject>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedMaybeObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -1737,7 +1731,7 @@ impl TaggedArrayBase_WeakArrayList_c721 {
         index: u32,
     ) -> CompressedMaybeObjectSlot {
         CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+            (WeakArrayList::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1758,12 +1752,12 @@ impl TaggedArrayBase_WeakArrayList_c721 {
     }
 }
 
-impl TaggedArrayBase_WeakFixedArray_MaybeObject {
+impl TaggedArrayBase<WeakFixedArray, MaybeObject> {
     #[inline]
     pub unsafe fn internal_get_u32_const_15473(this: *const Self, index: u32) -> Tagged_MaybeObject {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_MaybeObject::internal_Relaxed_Load_const_40835(
-            (WeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Load_const_40835(
+            (WeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize),
         )
     }
@@ -1774,8 +1768,8 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
         index: u32,
         p2: AcquireLoadTag,
     ) -> Tagged_MaybeObject {
-        TaggedMember_MaybeObject::internal_Acquire_Load_const_fb74b(
-            (WeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Acquire_Load_const_fb74b(
+            (WeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize),
         )
     }
@@ -1788,8 +1782,8 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_MaybeObject::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
-            (WeakFixedArray::objects(Self::derived(this)) as *mut TaggedMember_MaybeObject).offset(index as isize),
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
+            (WeakFixedArray::objects(Self::derived(this)) as *mut TaggedMember<MaybeObject>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1814,8 +1808,8 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
         tag: ReleaseStoreTag,
         mode: WriteBarrierMode,
     ) {
-        TaggedMember_MaybeObject::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
-            (WeakFixedArray::objects(Self::derived(this)) as *mut TaggedMember_MaybeObject).offset(index as isize),
+        <TaggedMember<MaybeObject>>::internal_Release_Store_HeapObject_ptr_T_WriteBarrierMode_1167b(
+            (WeakFixedArray::objects(Self::derived(this)) as *mut TaggedMember<MaybeObject>).offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
             mode,
@@ -1825,9 +1819,9 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
     #[inline]
     pub unsafe fn CopyElements_Tagged_WeakFixedArray(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<WeakFixedArray>,
         dst_index: u32,
-        src: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<WeakFixedArray>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
@@ -1836,11 +1830,11 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
             return;
         }
         let dst_slot = CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakFixedArray::objects(dst.op_arrow()) as *mut TaggedMember_MaybeObject).offset(dst_index as isize)
+            (WeakFixedArray::objects(dst.op_arrow()) as *mut TaggedMember<MaybeObject>).offset(dst_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         let src_slot = CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakFixedArray::objects(src.op_arrow()) as *mut TaggedMember_MaybeObject).offset(src_index as isize)
+            (WeakFixedArray::objects(src.op_arrow()) as *mut TaggedMember<MaybeObject>).offset(src_index as isize)
                 as *const TaggedImpl<0, u32>,
         );
         Heap::CopyRange_CompressedMaybeObjectSlot(Isolate::heap(isolate), dst.base, dst_slot, src_slot, len, mode);
@@ -1864,7 +1858,7 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
         index: u32,
     ) -> CompressedMaybeObjectSlot {
         CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+            (WeakFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -1966,7 +1960,7 @@ impl TaggedArrayBase_WeakFixedArray_MaybeObject {
     pub unsafe fn internal_OffsetOfElementAt_i32_91caf(index: i32) -> i32 { Self::internal_SizeFor_i32_c74b6(index) }
 }
 
-impl TaggedArrayBase_56cf {
+impl TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject> {
     #[inline]
     pub unsafe fn internal_set_u32_Tagged_MaybeObject_WriteBarrierMode_d53ee(
         this: *mut Self,
@@ -1975,8 +1969,8 @@ impl TaggedArrayBase_56cf {
         mode: WriteBarrierMode,
     ) {
         // TODO(jgruber): This tag-less overload shouldn't be relaxed.
-        TaggedMember_MaybeObject::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
-            (WeakHomomorphicFixedArray::objects(Self::derived(this)) as *mut TaggedMember_MaybeObject)
+        <TaggedMember<MaybeObject>>::internal_Relaxed_Store_HeapObject_ptr_T_WriteBarrierMode_8192b(
+            (WeakHomomorphicFixedArray::objects(Self::derived(this)) as *mut TaggedMember<MaybeObject>)
                 .offset(index as isize),
             Self::derived(this) as *mut HeapObject,
             value,
@@ -2002,7 +1996,7 @@ impl TaggedArrayBase_56cf {
         index: u32,
     ) -> CompressedMaybeObjectSlot {
         CompressedMaybeObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (WeakHomomorphicFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember_MaybeObject)
+            (WeakHomomorphicFixedArray::objects_const(Self::derived_const(this)) as *const TaggedMember<MaybeObject>)
                 .offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
@@ -2124,11 +2118,11 @@ impl FixedArray {
             )));
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(TaggedArrayBase_FixedArray_Object::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_62a80(isolate, length, &raw mut no_gc, allocation, hint), SourceLocation::CurrentIfDebug());
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_62a80(isolate, length, &raw mut no_gc, allocation, hint), SourceLocation::CurrentIfDebug());
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<Self, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, Object>,
             )
             .base,
             Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(roots.undefined_value()),
@@ -2155,11 +2149,11 @@ impl FixedArray {
             ));
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(TaggedArrayBase_FixedArray_Object::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_16159(isolate, length, &raw mut no_gc, allocation, hint), SourceLocation::CurrentIfDebug());
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_16159(isolate, length, &raw mut no_gc, allocation, hint), SourceLocation::CurrentIfDebug());
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<Self, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, Object>,
             )
             .base,
             Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(roots.undefined_value()),
@@ -2187,12 +2181,12 @@ impl FixedArray {
             )));
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(TaggedArrayBase_FixedArray_Object::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_62a80(isolate, length, &raw mut no_gc, allocation, hint), SourceLocation::CurrentIfDebug());
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, Object>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_62a80(isolate, length, &raw mut no_gc, allocation, hint), SourceLocation::CurrentIfDebug());
         let write_barrier: WriteBarrierMode =
             if allocation == allocation_type::kYoung { SKIP_WRITE_BARRIER } else { UPDATE_WRITE_BARRIER };
         for i in 0..length {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                result.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<Self, Object>,
                 i,
                 JsonParser_BuildJsonArray_Lambda_1043::<T>::call(&raw const elements_callback, i),
                 write_barrier,
@@ -2398,8 +2392,8 @@ impl FixedArray {
     /// TODO(jgruber): Only needed for FixedArrays used as JSObject elements.
     #[inline]
     pub unsafe fn is_the_hole(this: *mut Self, isolate: *mut Isolate, index: u32) -> bool {
-        IsTheHole(TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-            this as *const TaggedArrayBase_FixedArray_Object,
+        IsTheHole(<TaggedArrayBase<Self, Object>>::internal_get_u32_const_e54c5(
+            this as *const TaggedArrayBase<Self, Object>,
             index,
         ))
     }
@@ -2411,8 +2405,8 @@ impl FixedArray {
 
     #[inline]
     pub unsafe fn set_the_hole_ReadOnlyRoots(this: *mut Self, ro_roots: ReadOnlyRoots, index: u32) {
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            this as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            this as *mut TaggedArrayBase<Self, Object>,
             index,
             Tagged_Object::new_TaggedImpl_1_usize(ro_roots.the_hole_value().base.base.base),
             SKIP_WRITE_BARRIER,
@@ -2424,8 +2418,8 @@ impl FixedArray {
     pub unsafe fn FillWithHoles(this: *mut Self, from: u32, to: u32) {
         let roots = GetReadOnlyRoots();
         for i in from..to {
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                this as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                this as *mut TaggedArrayBase<Self, Object>,
                 i,
                 Tagged_Object::new_TaggedImpl_1_usize(roots.the_hole_value().base.base.base),
                 SKIP_WRITE_BARRIER,
@@ -2443,11 +2437,11 @@ impl FixedArray {
         len: u32,
         mode: WriteBarrierMode,
     ) {
-        TaggedArrayBase_FixedArray_Object::MoveElements(
+        <TaggedArrayBase<Self, Object>>::MoveElements(
             isolate,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dst_index,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             src_index,
             len,
             mode,
@@ -2459,14 +2453,14 @@ impl FixedArray {
         this: *mut Self,
         isolate: *mut Isolate,
         dst_index: u32,
-        src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<Self>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
     ) {
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<Self, Object>>::CopyElements_Tagged_FixedArray(
             isolate,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dst_index,
             src,
             src_index,
@@ -2485,11 +2479,11 @@ impl FixedArray {
     ) -> Handle<Self> {
         let ys = Self::New_Isolate(isolate, new_capacity, allocation, AllocationHint::new());
         let elements_to_copy = new_capacity.min(*StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
-            &mut TaggedArrayBase_FixedArray_Object::internal_capacity_const_21945(
-                xs.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            &mut <TaggedArrayBase<Self, Object>>::internal_capacity_const_21945(
+                xs.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<Self, Object>,
             ),
         ));
-        TaggedArrayBase_FixedArray_Object::CopyElements_Tagged_FixedArray(
+        <TaggedArrayBase<Self, Object>>::CopyElements_Tagged_FixedArray(
             isolate,
             ys.internal_op_deref_const_a21ff(),
             0,
@@ -2531,11 +2525,11 @@ impl WeakFixedArray {
             ));
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(TaggedArrayBase_WeakFixedArray_MaybeObject::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_368c3(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, MaybeObject>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_368c3(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         MemsetTagged_T::<CompressedMaybeObjectSlot>(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_RawFieldOfFirstElement_const_b54b9(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<Self, MaybeObject>>::internal_RawFieldOfFirstElement_const_b54b9(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, MaybeObject>,
             )
             .base,
             Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(if initial_value.is_null() {
@@ -2563,11 +2557,11 @@ impl WeakFixedArray {
             ));
         }
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(TaggedArrayBase_WeakFixedArray_MaybeObject::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_7342b(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, MaybeObject>>::internal_Allocate_LocalIsolate_LocalIsolate_ptr_u32_optional_DisallowGarbageCo_7342b(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         let roots = ReadOnlyRoots::new_LocalIsolate_ptr(isolate);
         MemsetTagged_T::<CompressedMaybeObjectSlot>(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_RawFieldOfFirstElement_const_b54b9(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            <TaggedArrayBase<Self, MaybeObject>>::internal_RawFieldOfFirstElement_const_b54b9(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, MaybeObject>,
             )
             .base,
             Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(if initial_value.is_null() {
@@ -2592,20 +2586,11 @@ impl WeakHomomorphicFixedArray {
         let _cmp = CmpLEImpl_u32_u32(capacity, kMaxCapacity);
         rt::check!(_cmp, V8_Fatal, c"capacity <= kMaxCapacity");
         let mut no_gc = __Cr_optional_15d95::<internal_PerThreadAssertScopeEmpty_a2f5d<false>>::__Cr_new_0c043();
-        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(
-            TaggedArrayBase_56cf::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_98c1d(
-                isolate,
-                capacity,
-                &raw mut no_gc,
-                allocation,
-                AllocationHint::new(),
-            ),
-            SourceLocation::CurrentIfDebug(),
-        );
+        let result = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(<TaggedArrayBase<Self, MaybeObject>>::internal_Allocate_Isolate_Isolate_ptr_u32_optional_DisallowGarbageCollect_98c1d(isolate, capacity, &raw mut no_gc, allocation, AllocationHint::new()), SourceLocation::CurrentIfDebug());
         let roots = ReadOnlyRoots::new_Isolate_ptr(isolate);
         MemsetTagged_T::<CompressedMaybeObjectSlot>(
-            TaggedArrayBase_56cf::internal_RawFieldOfFirstElement_const_16ab6(
-                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase_56cf,
+            <TaggedArrayBase<Self, MaybeObject>>::internal_RawFieldOfFirstElement_const_16ab6(
+                result.internal_op_deref_const_a21ff().op_arrow() as *const TaggedArrayBase<Self, MaybeObject>,
             )
             .base,
             Tagged_MaybeObject::internal_new_Object_Tagged_Object_674_8c075(if initial_value.is_null() {
@@ -2786,14 +2771,14 @@ impl WeakArrayList {
         this: *mut Self,
         isolate: *mut Isolate,
         dst_index: u32,
-        src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<Self>,
         src_index: u32,
         len: u32,
         mode: WriteBarrierMode,
     ) {
         TaggedArrayBase_WeakArrayList_c721::CopyElements_Tagged_WeakArrayList(
             isolate,
-            internal_Tagged_c3d49::<Self, Tagged_HeapObject>::new_T(this),
+            <internal_Tagged_c3d49<Self>>::new_T(this),
             dst_index,
             src,
             src_index,
@@ -2822,7 +2807,7 @@ impl WeakArrayList_Iterator_ {
                         .GetHeapObjectAssumeWeak::<{ TaggedImpl::<0, usize>::internal_kCanBeWeak_c7965 }>();
                 }
             }
-            (*this).array_ = internal_Tagged_c3d49::<WeakArrayList, Tagged_HeapObject>::new();
+            (*this).array_ = <internal_Tagged_c3d49<WeakArrayList>>::new();
         }
         Tagged_HeapObject::new()
     }
@@ -2903,7 +2888,7 @@ impl FixedArray {
             array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         if index >= len {
-            let new_capacity = TaggedArrayBase_FixedArray_Object::NewCapacityForIndex(index, len);
+            let new_capacity = <TaggedArrayBase<Self, Object>>::NewCapacityForIndex(index, len);
             array =
                 DirectHandle::<Self>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(
                     Self::Resize(isolate, array, new_capacity, allocation_type::kYoung, UPDATE_WRITE_BARRIER),
@@ -2921,7 +2906,7 @@ impl FixedArray {
             array.internal_op_arrow_const_e867b().op_arrow() as *const FixedArrayBase,
         ));
         if index >= len {
-            let new_capacity = TaggedArrayBase_FixedArray_Object::NewCapacityForIndex(index, len);
+            let new_capacity = <TaggedArrayBase<Self, Object>>::NewCapacityForIndex(index, len);
             array = internal_Cast_T_SourceLocation_520_d4b93::<Self, Self>(
                 Self::Resize(
                     isolate,
@@ -2947,8 +2932,8 @@ impl FixedArray {
         value: DirectHandle<Object>,
     ) -> DirectHandle<Self> {
         array = Self::Grow_DirectHandle(isolate, array, index);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<Self, Object>,
             index,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -2963,8 +2948,8 @@ impl FixedArray {
         value: DirectHandle<Object>,
     ) -> Handle<Self> {
         array = Self::Grow_Handle(isolate, array, index);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<Self, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<Self, Object>,
             index,
             value.internal_op_deref_const_1a7e3(),
             kDefaultMode,
@@ -2979,8 +2964,8 @@ impl FixedArray {
         value: Tagged_Smi,
     ) -> DirectHandle<Self> {
         array = Self::Grow_DirectHandle(isolate, array, index);
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<Self, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            array.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<Self, Object>,
             index,
             value,
         );
@@ -2994,8 +2979,8 @@ impl FixedArray {
         value: Tagged_Smi,
     ) -> Handle<Self> {
         array = Self::Grow_Handle(isolate, array, index);
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
-            array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<Self, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+            array.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<Self, Object>,
             index,
             value,
         );
@@ -3003,8 +2988,8 @@ impl FixedArray {
     }
 
     pub unsafe fn RightTrim(this: *mut Self, isolate: *mut Isolate, new_capacity: u32) {
-        TaggedArrayBase_FixedArray_Object::internal_RightTrim_Isolate_ptr_u32_a94f7(
-            this as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<Self, Object>>::internal_RightTrim_Isolate_ptr_u32_a94f7(
+            this as *mut TaggedArrayBase<Self, Object>,
             isolate,
             new_capacity,
         );
@@ -3142,8 +3127,8 @@ impl ArrayList {
             no_gc,
         );
         let _mode = rt::guard(&raw mut mode);
-        let dst_slot = TaggedArrayBase_FixedArray_Object::internal_RawFieldOfElementAt_u32_const_0861e(
-            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+        let dst_slot = <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfElementAt_u32_const_0861e(
+            result.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase<FixedArray, Object>,
             0,
         );
         let src_slot = TaggedArrayBase_ArrayList_Object_HeapObject::internal_RawFieldOfElementAt_u32_const_f4f07(
@@ -3400,40 +3385,27 @@ impl WeakArrayList {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct TaggedArrayBase<Derived, ElementT_, Super> {
+pub struct TaggedArrayBase<Derived, ElementT_, Super = FixedArrayBase> {
     pub base: Super,
     pub _of: std::marker::PhantomData<(Derived, ElementT_)>,
 }
 
 pub type TaggedArrayBase_ArrayList_Object_HeapObject = TaggedArrayBase<ArrayList, Object, HeapObject>;
 
-pub type TaggedArrayBase_ebc1 = TaggedArrayBase<ClosureFeedbackCellArray, FeedbackCell, FixedArrayBase>;
-
-pub type TaggedArrayBase_FixedArray_Object = TaggedArrayBase<FixedArray, Object, FixedArrayBase>;
-
-pub type TaggedArrayBase_bc34 = TaggedArrayBase<ObjectBoilerplateDescription, Object, FixedArrayBase>;
-
 pub type TaggedArrayBase_a8fc =
     TaggedArrayBase<ProtectedFixedArray, internal_Union_e13b5<Smi, TrustedObject>, TrustedFixedArrayBase>;
 
 pub type TaggedArrayBase_0a70 = TaggedArrayBase<ProtectedWeakFixedArray, Union_Smi_5528, TrustedFixedArrayBase>;
 
-pub type TaggedArrayBase_RegExpMatchInfo_Smi = TaggedArrayBase<RegExpMatchInfo, Smi, FixedArrayBase>;
-
 pub type TaggedArrayBase_442b = TaggedArrayBase<ScriptContextTable, Context, HeapObject>;
 
-pub type TaggedArrayBase_bd90 =
-    TaggedArrayBase<SloppyArgumentsElements, internal_Union_e13b5<Smi, Hole>, FixedArrayBase>;
+pub type TaggedArrayBase_bd90 = TaggedArrayBase<SloppyArgumentsElements, internal_Union_e13b5<Smi, Hole>>;
 
 pub type TaggedArrayBase_bb52 = TaggedArrayBase<TrustedFixedArray, Object, TrustedFixedArrayBase>;
 
 pub type TaggedArrayBase_6b0d = TaggedArrayBase<TrustedWeakFixedArray, MaybeObject, TrustedFixedArrayBase>;
 
 pub type TaggedArrayBase_WeakArrayList_c721 = TaggedArrayBase<WeakArrayList, MaybeObject, HeapObject>;
-
-pub type TaggedArrayBase_WeakFixedArray_MaybeObject = TaggedArrayBase<WeakFixedArray, MaybeObject, FixedArrayBase>;
-
-pub type TaggedArrayBase_56cf = TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject, FixedArrayBase>;
 
 pub const kDefaultMode: WriteBarrierMode = UPDATE_WRITE_BARRIER;
 
@@ -3447,8 +3419,8 @@ pub const kMaxCapacity: u32 = kMaxFixedArrayCapacity;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct FixedArray {
-    pub base: TaggedArrayBase_FixedArray_Object,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub base: TaggedArrayBase<FixedArray, Object>,
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl FixedArray {
@@ -3469,12 +3441,12 @@ impl FixedArray {
     pub unsafe fn OffsetOfDataStart_FixedArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3483,7 +3455,7 @@ impl FixedArray {
 #[derive(Clone, Copy)]
 pub struct TrustedFixedArray {
     pub base: TaggedArrayBase_bb52,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl TrustedFixedArray {
@@ -3495,12 +3467,12 @@ impl TrustedFixedArray {
     pub unsafe fn OffsetOfDataStart_TrustedFixedArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3542,8 +3514,8 @@ pub struct FixedArrayExact {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakFixedArray {
-    pub base: TaggedArrayBase_WeakFixedArray_MaybeObject,
-    pub flexible_array_member_data_: [TaggedMember_MaybeObject; 0],
+    pub base: TaggedArrayBase<WeakFixedArray, MaybeObject>,
+    pub flexible_array_member_data_: [TaggedMember<MaybeObject>; 0],
 }
 
 impl WeakFixedArray {
@@ -3553,12 +3525,12 @@ impl WeakFixedArray {
     pub unsafe fn OffsetOfDataStart_WeakFixedArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3566,8 +3538,8 @@ impl WeakFixedArray {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakHomomorphicFixedArray {
-    pub base: TaggedArrayBase_56cf,
-    pub flexible_array_member_data_: [TaggedMember_MaybeObject; 0],
+    pub base: TaggedArrayBase<WeakHomomorphicFixedArray, MaybeObject>,
+    pub flexible_array_member_data_: [TaggedMember<MaybeObject>; 0],
 }
 
 impl WeakHomomorphicFixedArray {
@@ -3579,12 +3551,12 @@ impl WeakHomomorphicFixedArray {
     }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3593,7 +3565,7 @@ impl WeakHomomorphicFixedArray {
 #[derive(Clone, Copy)]
 pub struct TrustedWeakFixedArray {
     pub base: TaggedArrayBase_6b0d,
-    pub flexible_array_member_data_: [TaggedMember_MaybeObject; 0],
+    pub flexible_array_member_data_: [TaggedMember<MaybeObject>; 0],
 }
 
 impl TrustedWeakFixedArray {
@@ -3605,12 +3577,12 @@ impl TrustedWeakFixedArray {
     }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }
@@ -3647,7 +3619,7 @@ pub struct WeakArrayList {
     pub base: TaggedArrayBase_WeakArrayList_c721,
     pub capacity_: u32,
     pub length_: u32,
-    pub flexible_array_member_data_: [TaggedMember_MaybeObject; 0],
+    pub flexible_array_member_data_: [TaggedMember<MaybeObject>; 0],
 }
 
 impl WeakArrayList {
@@ -3672,12 +3644,12 @@ impl WeakArrayList {
     pub unsafe fn OffsetOfDataStart_WeakArrayList() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<MaybeObject>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_MaybeObject; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<MaybeObject>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 
@@ -3691,14 +3663,12 @@ impl WeakArrayList {
 #[derive(Clone, Copy)]
 pub struct WeakArrayList_Iterator_ {
     pub index_: u32,
-    pub array_: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>,
+    pub array_: internal_Tagged_c3d49<WeakArrayList>,
 }
 
 impl WeakArrayList_Iterator_ {
     #[inline]
-    pub unsafe fn new(array: internal_Tagged_c3d49<WeakArrayList, Tagged_HeapObject>) -> Self {
-        Self { index_: 0, array_: array }
-    }
+    pub unsafe fn new(array: internal_Tagged_c3d49<WeakArrayList>) -> Self { Self { index_: 0, array_: array } }
 }
 
 #[repr(C)]
@@ -3707,7 +3677,7 @@ pub struct ArrayList {
     pub base: TaggedArrayBase_ArrayList_Object_HeapObject,
     pub capacity_: u32,
     pub length_: u32,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl ArrayList {
@@ -3717,12 +3687,12 @@ impl ArrayList {
     pub unsafe fn OffsetOfDataStart_ArrayList() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 }

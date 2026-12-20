@@ -116,8 +116,8 @@ use crate::lib::__vector::vector::{
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::sstream::stringstream;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{make_tuple_i8_array_ref_i32_ref_1148, tuple_const_i8_ptr_i32};
@@ -149,7 +149,7 @@ use crate::src::codegen::script_details::ScriptDetails;
 use crate::src::common::assert_scope::{DisallowCompilation, internal_PerThreadAssertScopeEmpty_a2f5d};
 use crate::src::common::globals::{
     AllocationHint, LO_SPACE, NOT_NATIVES_CODE, OLD_SPACE, TRUSTED_LO_SPACE, allocation_type,
-    kFunctionLiteralIdTopLevel, kMaxRegularHeapObjectSize, language_mode,
+    kFunctionLiteralIdTopLevel, kMaxRegularHeapObjectSize, kScopeInfoMaxInlinedLocalNamesSize, language_mode,
 };
 use crate::src::copies::base::logging::{CmpEQImpl_i32_f64, CmpEQImpl_isize_i32, CmpGTImpl_u32_i32, CmpNEImpl_i32_i32};
 use crate::src::debug::debug::Debug;
@@ -196,10 +196,7 @@ use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::compilation_cache_table::CompilationCacheScriptLookupResult;
 use crate::src::objects::contexts::NativeContext;
-use crate::src::objects::fixed_array::{
-    FixedArray, TaggedArrayBase_FixedArray_Object, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakArrayList,
-    WeakFixedArray, kDefaultMode,
-};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakArrayList, WeakFixedArray, kDefaultMode};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
 use crate::src::objects::heap_object::{
     HeapObject, IsConsString, IsContext, IsContext_Tagged_HeapObject, IsExternalOneByteString_Tagged_HeapObject,
@@ -228,7 +225,7 @@ use crate::src::objects::tagged::{
 };
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::templates::TemplateInfo;
-use crate::src::objects::union::internal_Union_e13b5;
+use crate::src::objects::union::{MaybeObject, internal_Union_e13b5};
 use crate::src::roots::roots::root_index;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::snapshot::code_serializer::{
@@ -549,7 +546,7 @@ pub unsafe fn ExpectUndefined(isolate: *mut Isolate, code: *const i8) {
 
 pub unsafe fn WritePayload(ret: *mut UniqueArray<u8, *const u8>, payload: base_Vector_d161b<u8>) {
     {
-        rt::temp!(t_1, UniqueArray<u8, *mut u8>);
+        rt::temp!(t_1, UniqueArray<u8>);
         base_UniqueCopyOf_T_189_36b79::<u8>(t_1.p(), payload);
         UniqueArray::<u8, *const u8>::base_ctor_T_79_7626b(ret, t_1.live());
     }
@@ -625,7 +622,7 @@ pub unsafe fn Serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
             i_isolate,
         );
     }
-    let flags = Flags::<u32, u32>::base_new_T_a7beb(Snapshot::kAllowSerializingAllTrustedObjects);
+    let flags = <Flags<u32>>::base_new_T_a7beb(Snapshot::kAllowSerializingAllTrustedObjects);
     rt::local!(read_only_serializer, ReadOnlySerializer);
     ReadOnlySerializer::ctor(read_only_serializer, i_isolate, flags);
     let _read_only_serializer = rt::guard(read_only_serializer);
@@ -654,23 +651,23 @@ pub unsafe fn Serialize(ret: *mut StartupBlobs, isolate: *mut Isolate) {
 }
 
 pub unsafe fn ConstructSource(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     head: basic_string_view<i8, char_traits_i8>,
     body: basic_string_view<i8, char_traits_i8>,
     tail: basic_string_view<i8, char_traits_i8>,
     repeats: i32,
 ) {
-    string::ctor(ret);
+    <basic_string<i8>>::ctor(ret);
     let _source = rt::guard(ret);
-    string::__Cr_reserve_usize_7eeac(
+    <basic_string<i8>>::__Cr_reserve_usize_7eeac(
         ret,
         head.size().wrapping_add(body.size().wrapping_mul(repeats as usize)).wrapping_add(tail.size()),
     );
-    string::append_string_view_0(ret, head);
+    <basic_string<i8>>::append_string_view_0(ret, head);
     for _ in 0..repeats {
-        string::append_string_view_0(ret, body);
+        <basic_string<i8>>::append_string_view_0(ret, body);
     }
-    string::append_string_view_0(ret, tail);
+    <basic_string<i8>>::append_string_view_0(ret, tail);
     core::mem::forget(_source);
 }
 
@@ -787,11 +784,11 @@ pub static UninitializedSerializeTest_StartupSerializerOnce_Test_test_info_: rt:
 
 pub unsafe fn start_UninitializedSerializeTest_StartupSerializerOnce_Test_test_info_() {
     *UninitializedSerializeTest_StartupSerializerOnce_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c97b);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartupSerializerOnce".as_ptr(),
@@ -801,7 +798,7 @@ pub unsafe fn start_UninitializedSerializeTest_StartupSerializerOnce_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -924,11 +921,11 @@ pub static UninitializedSerializeTest_StartupSerializerTwice_Test_test_info_: rt
 
 pub unsafe fn start_UninitializedSerializeTest_StartupSerializerTwice_Test_test_info_() {
     *UninitializedSerializeTest_StartupSerializerTwice_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0480);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartupSerializerTwice".as_ptr(),
@@ -938,7 +935,7 @@ pub unsafe fn start_UninitializedSerializeTest_StartupSerializerTwice_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1067,11 +1064,11 @@ pub static UninitializedSerializeTest_StartupSerializerOnceRunScript_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_StartupSerializerOnceRunScript_Test_test_info_() {
     *UninitializedSerializeTest_StartupSerializerOnceRunScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a951);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartupSerializerOnceRunScript".as_ptr(),
@@ -1081,7 +1078,7 @@ pub unsafe fn start_UninitializedSerializeTest_StartupSerializerOnceRunScript_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1217,11 +1214,11 @@ pub static UninitializedSerializeTest_StartupSerializerTwiceRunScript_Test_test_
 
 pub unsafe fn start_UninitializedSerializeTest_StartupSerializerTwiceRunScript_Test_test_info_() {
     *UninitializedSerializeTest_StartupSerializerTwiceRunScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1a02);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StartupSerializerTwiceRunScript".as_ptr(),
@@ -1231,7 +1228,7 @@ pub unsafe fn start_UninitializedSerializeTest_StartupSerializerTwiceRunScript_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1361,7 +1358,7 @@ pub unsafe fn SerializeContext(
                 isolate,
             );
         }
-        let flags = Flags::<u32, u32>::base_new_T_a7beb(Snapshot::kAllowSerializingAllTrustedObjects);
+        let flags = <Flags<u32>>::base_new_T_a7beb(Snapshot::kAllowSerializingAllTrustedObjects);
         let _read_only_sink = rt::scoped(SnapshotByteSink::new());
         rt::local!(read_only_serializer, ReadOnlySerializer);
         ReadOnlySerializer::ctor(read_only_serializer, isolate, flags);
@@ -1584,11 +1581,11 @@ pub static UninitializedSerializeTest_ContextSerializerContext_Test_test_info_: 
 
 pub unsafe fn start_UninitializedSerializeTest_ContextSerializerContext_Test_test_info_() {
     *UninitializedSerializeTest_ContextSerializerContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_f0ae_9f0ae);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextSerializerContext".as_ptr(),
@@ -1598,7 +1595,7 @@ pub unsafe fn start_UninitializedSerializeTest_ContextSerializerContext_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1676,7 +1673,7 @@ pub unsafe fn SerializeCustomContext(
             )));
             // After execution, e's function context refers to the global object.
             CompileRun(isolate, c"var e;(function() {  e = function(s) { return eval (s); }})();var o = this;var r = Math.random();var c = Math.sin(0) + Math.cos(0);var f = (function(a, b) { return a + b; }).bind(1, 2, 3);var s = parseInt('12345');var p = 0;(async ()=>{ p = await 42; })();".as_ptr());
-            rt::local!(source, string);
+            rt::local!(source, basic_string<i8>);
             ConstructSource(
                 source,
                 basic_string_view::<i8, char_traits_i8> {
@@ -1699,9 +1696,9 @@ pub unsafe fn SerializeCustomContext(
             let _source = rt::guard(source);
             let mut source_str = String_::NewFromUtf8(
                 isolate,
-                string::__Cr_data_2ff9e(source),
+                <basic_string<i8>>::__Cr_data_2ff9e(source),
                 new_string_type::kNormal,
-                string::__Cr_size_const_a6eef(source) as i32,
+                <basic_string<i8>>::__Cr_size_const_a6eef(source) as i32,
             );
             CompileRun_Local_String_(isolate, MaybeLocal::<String_>::ToLocalChecked(&raw mut source_str));
         }
@@ -1763,7 +1760,7 @@ pub unsafe fn SerializeCustomContext(
                     i_isolate,
                 );
             }
-            let flags = Flags::<u32, u32>::base_new_T_a7beb(Snapshot::kAllowSerializingAllTrustedObjects);
+            let flags = <Flags<u32>>::base_new_T_a7beb(Snapshot::kAllowSerializingAllTrustedObjects);
             let _read_only_sink = rt::scoped(SnapshotByteSink::new());
             rt::local!(read_only_serializer, ReadOnlySerializer);
             ReadOnlySerializer::ctor(read_only_serializer, i_isolate, flags);
@@ -1951,7 +1948,7 @@ impl UninitializedSerializeTest_ContextSerializerCustomContext_Test {
                     ),
                 );
                 let global_object = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-                    internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+                    <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                         NativeContext::global_object(context.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                     ),
                     isolate,
@@ -2077,11 +2074,11 @@ pub static UninitializedSerializeTest_ContextSerializerCustomContext_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_ContextSerializerCustomContext_Test_test_info_() {
     *UninitializedSerializeTest_ContextSerializerCustomContext_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_51b6);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ContextSerializerCustomContext".as_ptr(),
@@ -2091,7 +2088,7 @@ pub unsafe fn start_UninitializedSerializeTest_ContextSerializerCustomContext_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2230,11 +2227,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlob1_Test_test_info_: r
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlob1_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlob1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_60f6);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlob1".as_ptr(),
@@ -2244,7 +2241,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlob1_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2402,11 +2399,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobOverwriteGlobal_Test
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobOverwriteGlobal_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobOverwriteGlobal_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_103f);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobOverwriteGlobal".as_ptr(),
@@ -2416,7 +2413,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobOverwriteGl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2553,11 +2550,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobDirectEval_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobDirectEval_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobDirectEval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_17e6);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobDirectEval".as_ptr(),
@@ -2567,7 +2564,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobDirectEval_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2683,8 +2680,8 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobStringNotInternalized_Test
             .internal_op_deref_const_6bcd5();
             let _cmp: bool = {
                 rt::temp!(t_2, unique_ptr_i8_array);
-                rt::temp!(t_1, string);
-                string::ctor_0(
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_0(
                     t_1.p(),
                     (*{
                         *t_2.p() = crate::src::objects::string::String_::ToCString(
@@ -2728,11 +2725,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobStringNotInternalize
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobStringNotInternalized_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobStringNotInternalized_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4a6);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobStringNotInternalized".as_ptr(),
@@ -2742,7 +2739,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobStringNotIn
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2921,11 +2918,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregexpCodeKeep
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregexpCodeKeepCode_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregexpCodeKeepCode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8377);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithIrregexpCodeKeepCode".as_ptr(),
@@ -2935,7 +2932,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregex
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3031,11 +3028,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregexpCodeClea
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregexpCodeClearCode_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregexpCodeClearCode_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_11c8);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithIrregexpCodeClearCode".as_ptr(),
@@ -3045,7 +3042,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithIrregex
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3171,11 +3168,11 @@ impl UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLargeObjectString_
             ),
             Some(endl_i8_char_traits_i8),
         );
-        let mut src = rt::room!(string);
+        let mut src = rt::room!(basic_string<i8>);
         stringstream::str__const(&raw mut src, ss);
         let _src = rt::guard(&raw mut src);
         DisableEmbeddedBlobRefcounting();
-        let data1 = CreateSnapshotDataBlob(string::__Cr_c_str_const_e0295(&raw const src));
+        let data1 = CreateSnapshotDataBlob(<basic_string<i8>>::__Cr_c_str_const_e0295(&raw const src));
         rt::local!(params1, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params1);
         let _params1 = rt::guard(params1);
@@ -3262,11 +3259,11 @@ pub static UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLargeObjectS
 
 pub unsafe fn start_UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLargeObjectString_Test_test_info_() {
     *UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLargeObjectString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4944_f4944);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestCustomSnapshotDataBlobWithLargeObjectString".as_ptr(),
@@ -3276,7 +3273,7 @@ pub unsafe fn start_UninitializedSerializeTest_TestCustomSnapshotDataBlobWithLar
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3377,11 +3374,11 @@ pub static UninitializedSerializeTest_SnapshotChecksum_Test_test_info_: rt::Late
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotChecksum_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotChecksum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ca0);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotChecksum".as_ptr(),
@@ -3391,7 +3388,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotChecksum_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3743,11 +3740,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithOffHeapTypedArra
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithOffHeapTypedArray_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithOffHeapTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_352b);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithOffHeapTypedArray".as_ptr(),
@@ -3757,7 +3754,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithOffHeap
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4029,11 +4026,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapT
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedArray_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferredOffHeapTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7f1d);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithDeferredOffHeapTypedArray".as_ptr(),
@@ -4043,7 +4040,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithDeferre
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4164,11 +4161,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobSharedArrayBuffer_Te
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobSharedArrayBuffer_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobSharedArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e9aa);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobSharedArrayBuffer".as_ptr(),
@@ -4178,7 +4175,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobSharedArray
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4310,11 +4307,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobArrayBufferWithOffse
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobArrayBufferWithOffset_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobArrayBufferWithOffset_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d879_ad879);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobArrayBufferWithOffset".as_ptr(),
@@ -4324,7 +4321,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobArrayBuffer
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4440,11 +4437,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobDataView_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobDataView_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobDataView_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_405f_5405f);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobDataView".as_ptr(),
@@ -4454,7 +4451,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobDataView_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4655,11 +4652,11 @@ pub static UninitializedSerializeTest_CustomSnapshotManyArrayBuffers_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotManyArrayBuffers_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotManyArrayBuffers_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5a53);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotManyArrayBuffers".as_ptr(),
@@ -4669,7 +4666,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotManyArrayBuffers_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4877,11 +4874,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArrayBuffer_
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArrayBuffer_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArrayBuffer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_76ad_f76ad);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobDetachedArrayBuffer".as_ptr(),
@@ -4891,7 +4888,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobDetachedArr
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5134,11 +5131,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArra
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeapTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f6d);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobOnOrOffHeapTypedArray".as_ptr(),
@@ -5148,7 +5145,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobOnOrOffHeap
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5328,11 +5325,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobTypedArrayNoEmbedder
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallback_Test_test_info_()
 {
     *UninitializedSerializeTest_CustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallback_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1370);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobTypedArrayNoEmbedderFieldCallback".as_ptr(),
@@ -5342,7 +5339,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobTypedArrayN
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5484,11 +5481,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlob2_Test_test_info_: r
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlob2_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlob2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_09d9);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlob2".as_ptr(),
@@ -5498,7 +5495,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlob2_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5678,11 +5675,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobOutdatedContextWithO
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobOutdatedContextWithOverflow_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobOutdatedContextWithOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f97b);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobOutdatedContextWithOverflow".as_ptr(),
@@ -5692,7 +5689,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobOutdatedCon
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5863,11 +5860,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithLocker_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithLocker_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithLocker_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_133c);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithLocker".as_ptr(),
@@ -5877,7 +5874,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithLocker_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6016,11 +6013,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobStackOverflow_Test_t
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobStackOverflow_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobStackOverflow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_83ff_783ff);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobStackOverflow".as_ptr(),
@@ -6030,7 +6027,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobStackOverfl
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6189,11 +6186,11 @@ pub static UninitializedSerializeTest_SnapshotDataBlobWithWarmup_Test_test_info_
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotDataBlobWithWarmup_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotDataBlobWithWarmup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fe24);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotDataBlobWithWarmup".as_ptr(),
@@ -6203,7 +6200,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotDataBlobWithWarmup_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6356,11 +6353,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithWarmup_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithWarmup_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithWarmup_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fda6_afda6);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithWarmup".as_ptr(),
@@ -6370,7 +6367,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithWarmup_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6574,11 +6571,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobWithKeep_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithKeep_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobWithKeep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_69bf);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobWithKeep".as_ptr(),
@@ -6588,7 +6585,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobWithKeep_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6669,7 +6666,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobImmortalImmovableRoots_Tes
         // Flood the startup snapshot with shared function infos. If they are
         // serialized before the immortal immovable root, the root will no longer end
         // up on the first page.
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         ConstructSource(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -6691,7 +6688,7 @@ impl UninitializedSerializeTest_CustomSnapshotDataBlobImmortalImmovableRoots_Tes
         );
         let _source = rt::guard(source);
         DisableEmbeddedBlobRefcounting();
-        let data = CreateSnapshotDataBlob(string::__Cr_c_str_const_e0295(source));
+        let data = CreateSnapshotDataBlob(<basic_string<i8>>::__Cr_c_str_const_e0295(source));
         rt::local!(params, Isolate_CreateParams);
         Isolate_CreateParams::ctor(params);
         let _params = rt::guard(params);
@@ -6749,11 +6746,11 @@ pub static UninitializedSerializeTest_CustomSnapshotDataBlobImmortalImmovableRoo
 
 pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobImmortalImmovableRoots_Test_test_info_() {
     *UninitializedSerializeTest_CustomSnapshotDataBlobImmortalImmovableRoots_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f82b);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomSnapshotDataBlobImmortalImmovableRoots".as_ptr(),
@@ -6763,7 +6760,7 @@ pub unsafe fn start_UninitializedSerializeTest_CustomSnapshotDataBlobImmortalImm
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6855,11 +6852,11 @@ pub static UninitializedSerializeTest_TestThatAlwaysSucceeds_Test_test_info_: rt
 
 pub unsafe fn start_UninitializedSerializeTest_TestThatAlwaysSucceeds_Test_test_info_() {
     *UninitializedSerializeTest_TestThatAlwaysSucceeds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c4c9);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestThatAlwaysSucceeds".as_ptr(),
@@ -6869,7 +6866,7 @@ pub unsafe fn start_UninitializedSerializeTest_TestThatAlwaysSucceeds_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6962,11 +6959,11 @@ pub static UninitializedSerializeTest_TestCheckThatAlwaysFails_Test_test_info_: 
 
 pub unsafe fn start_UninitializedSerializeTest_TestCheckThatAlwaysFails_Test_test_info_() {
     *UninitializedSerializeTest_TestCheckThatAlwaysFails_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5424_85424);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestCheckThatAlwaysFails".as_ptr(),
@@ -6976,7 +6973,7 @@ pub unsafe fn start_UninitializedSerializeTest_TestCheckThatAlwaysFails_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7064,11 +7061,11 @@ pub static UninitializedSerializeTest_TestFatal_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_UninitializedSerializeTest_TestFatal_Test_test_info_() {
     *UninitializedSerializeTest_TestFatal_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_963b);
-            string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestFatal".as_ptr(),
@@ -7078,7 +7075,7 @@ pub unsafe fn start_UninitializedSerializeTest_TestFatal_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7352,14 +7349,14 @@ pub static SerializeTest_CodeSerializerWithProfiler_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SerializeTest_CodeSerializerWithProfiler_Test_test_info_() {
     *SerializeTest_CodeSerializerWithProfiler_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b91d);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerWithProfiler".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2037);
             t_2.live()
@@ -7487,7 +7484,7 @@ pub unsafe fn TestCodeSerializerOnePlusOneImpl(
         DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
     };
     let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
             crate::src::objects::contexts::Context::global_object(
                 crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
             ),
@@ -7579,14 +7576,14 @@ pub static SerializeTest_CodeSerializerOnePlusOne_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_SerializeTest_CodeSerializerOnePlusOne_Test_test_info_() {
     *SerializeTest_CodeSerializerOnePlusOne_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_deb1);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerOnePlusOne".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2138);
             t_2.live()
@@ -7677,14 +7674,14 @@ pub static SerializeTest_CodeSerializerOnePlusOneWithInterpretedFramesNativeStac
 
 pub unsafe fn start_SerializeTest_CodeSerializerOnePlusOneWithInterpretedFramesNativeStack_Test_test_info_() {
     *SerializeTest_CodeSerializerOnePlusOneWithInterpretedFramesNativeStack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5f2a);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerOnePlusOneWithInterpretedFramesNativeStack".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2144);
             t_2.live()
@@ -7777,14 +7774,14 @@ pub static SerializeTest_CodeSerializerOnePlusOneWithDebugger_Test_test_info_: r
 
 pub unsafe fn start_SerializeTest_CodeSerializerOnePlusOneWithDebugger_Test_test_info_() {
     *SerializeTest_CodeSerializerOnePlusOneWithDebugger_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5dec);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerOnePlusOneWithDebugger".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2152);
             t_2.live()
@@ -7951,14 +7948,14 @@ pub static SerializeTest_CodeSerializerOnePlusOneWithBlockCoverage_Test_test_inf
 
 pub unsafe fn start_SerializeTest_CodeSerializerOnePlusOneWithBlockCoverage_Test_test_info_() {
     *SerializeTest_CodeSerializerOnePlusOneWithBlockCoverage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_31e4_a31e4);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerOnePlusOneWithBlockCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2160);
             t_2.live()
@@ -8090,7 +8087,7 @@ impl SerializeTest_CodeSerializerLazySourcePositionsSwitchToBlockCoverage_Test {
             DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
         };
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -8148,14 +8145,14 @@ pub static SerializeTest_CodeSerializerLazySourcePositionsSwitchToBlockCoverage_
 
 pub unsafe fn start_SerializeTest_CodeSerializerLazySourcePositionsSwitchToBlockCoverage_Test_test_info_() {
     *SerializeTest_CodeSerializerLazySourcePositionsSwitchToBlockCoverage_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3a9b_fac11b9522a43a9b);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerLazySourcePositionsSwitchToBlockCoverage".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2204);
             t_2.live()
@@ -8243,9 +8240,9 @@ impl SerializeTest_CodeSerializerPromotedToCompilationCache_Test {
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
-        TaggedArrayBase_FixedArray_Object::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_Object_enable_if_0_u32_Tagged_Smi_81_a8ca6(
             default_host_defined_options.internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Smi::FromInt(0),
         );
@@ -8258,9 +8255,9 @@ impl SerializeTest_CodeSerializerPromotedToCompilationCache_Test {
                     allocation_type::kYoung,
                 ),
             );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
             default_host_defined_options.internal_op_arrow_const_e867b().op_arrow()
-                as *mut TaggedArrayBase_FixedArray_Object,
+                as *mut TaggedArrayBase<FixedArray, Object>,
             1,
             Tagged_Object::new_TaggedImpl_1_usize(
                 default_host_defined_option_1.internal_op_deref_const_6bcd5().base.base,
@@ -8324,12 +8321,12 @@ impl SerializeTest_CodeSerializerPromotedToCompilationCache_Test {
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            host_defined_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            host_defined_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
-            TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+            <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                 default_host_defined_options.internal_op_arrow_const_e867b().op_arrow()
-                    as *const TaggedArrayBase_FixedArray_Object,
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 0,
             ),
             kDefaultMode,
@@ -8341,8 +8338,8 @@ impl SerializeTest_CodeSerializerPromotedToCompilationCache_Test {
                 allocation_type::kYoung,
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            host_defined_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            host_defined_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             1,
             Tagged_Object::new_TaggedImpl_1_usize(host_defined_option_1.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -8589,14 +8586,14 @@ pub static SerializeTest_CodeSerializerPromotedToCompilationCache_Test_test_info
 
 pub unsafe fn start_SerializeTest_CodeSerializerPromotedToCompilationCache_Test_test_info_() {
     *SerializeTest_CodeSerializerPromotedToCompilationCache_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0305);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerPromotedToCompilationCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2251);
             t_2.live()
@@ -8688,8 +8685,9 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
                 AllocationHint::new(),
             );
         let i_sym = Utils::OpenDirectHandle_Symbol_ptr(Local::<Symbol>::op_deref(&raw const sym), false);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            i_host_defined_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            i_host_defined_options.internal_op_arrow_const_e867b().op_arrow()
+                as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(i_sym.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -8742,8 +8740,8 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
                     allocation_type::kYoung,
                 ),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                i_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                i_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 i as u32,
                 Tagged_Object::new_TaggedImpl_1_usize(arg.internal_op_deref_const_6bcd5().base.base),
                 kDefaultMode,
@@ -8884,20 +8882,20 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
                 allocation_type::kYoung,
             ),
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            new_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            new_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(arg_1.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            new_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            new_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             1,
             Tagged_Object::new_TaggedImpl_1_usize(arg_2.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
         );
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            new_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            new_args.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             2,
             Tagged_Object::new_TaggedImpl_1_usize(arg_3.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -8930,8 +8928,8 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
             crate::src::execution::isolate::Isolate::factory(i_isolate),
             allocation_type::kOld,
         ));
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            new_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            new_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(new_sym.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -9183,8 +9181,8 @@ impl SerializeTest_CompileFunctionCompilationCache_Test {
             AllocationHint::new(),
         );
         let i_other_sym = Utils::OpenDirectHandle_Symbol_ptr(Local::<Symbol>::op_deref(&raw const other_sym), false);
-        TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-            other_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+        <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+            other_options.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
             0,
             Tagged_Object::new_TaggedImpl_1_usize(i_other_sym.internal_op_deref_const_6bcd5().base.base),
             kDefaultMode,
@@ -9214,14 +9212,14 @@ pub static SerializeTest_CompileFunctionCompilationCache_Test_test_info_: rt::La
 
 pub unsafe fn start_SerializeTest_CompileFunctionCompilationCache_Test_test_info_() {
     *SerializeTest_CompileFunctionCompilationCache_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3175);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CompileFunctionCompilationCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2415);
             t_2.live()
@@ -9340,7 +9338,7 @@ impl SerializeTest_CodeSerializerInternalizedString_Test {
             c"orig_source->Equals(*copy_source)"
         );
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -9472,14 +9470,14 @@ pub static SerializeTest_CodeSerializerInternalizedString_Test_test_info_: rt::L
 
 pub unsafe fn start_SerializeTest_CodeSerializerInternalizedString_Test_test_info_() {
     *SerializeTest_CodeSerializerInternalizedString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dda2);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerInternalizedString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2667);
             t_2.live()
@@ -9549,7 +9547,7 @@ impl SerializeTest_CodeSerializerLargeCodeObject_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         ConstructSource(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -9572,12 +9570,12 @@ impl SerializeTest_CodeSerializerLargeCodeObject_Test {
         let _source = rt::guard(source);
         let source_str = Factory::NewStringFromUtf8(
             crate::src::execution::isolate::Isolate::factory(isolate),
-            string::to_string_view(source),
+            <basic_string<i8>>::to_string_view(source),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -9658,14 +9656,14 @@ pub static SerializeTest_CodeSerializerLargeCodeObject_Test_test_info_: rt::Late
 
 pub unsafe fn start_SerializeTest_CodeSerializerLargeCodeObject_Test_test_info_() {
     *SerializeTest_CodeSerializerLargeCodeObject_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd13);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerLargeCodeObject".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2728);
             t_2.live()
@@ -9755,7 +9753,7 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
-        rt::local!(source, string);
+        rt::local!(source, basic_string<i8>);
         ConstructSource(
             source,
             basic_string_view::<i8, char_traits_i8> {
@@ -9778,7 +9776,7 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
         let _source = rt::guard(source);
         let source_str = Factory::NewStringFromUtf8(
             crate::src::execution::isolate::Isolate::factory(isolate),
-            string::to_string_view(source),
+            <basic_string<i8>>::to_string_view(source),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
@@ -9801,7 +9799,7 @@ impl SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test {
             ec_page = NormalPage::FromHeapObject(moving_object.internal_op_deref_const_6bcd5().base);
         }
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -9900,14 +9898,14 @@ pub static SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Tes
 
 pub unsafe fn start_SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test_test_info_() {
     *SerializeTest_CodeSerializerLargeCodeObjectWithIncrementalMarking_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e175);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerLargeCodeObjectWithIncrementalMarking".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2779);
             t_2.live()
@@ -9977,7 +9975,7 @@ impl SerializeTest_CodeSerializerLargeStrings_Test {
         let _scope = rt::scoped(HandleScope::new(WithIsolateMixin_WithCppHeap_TestWithPlatform::v8_isolate(
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
-        rt::local!(source_s, string);
+        rt::local!(source_s, basic_string<i8>);
         ConstructSource(
             source_s,
             basic_string_view::<i8, char_traits_i8> {
@@ -9998,7 +9996,7 @@ impl SerializeTest_CodeSerializerLargeStrings_Test {
             1000000,
         );
         let _source_s = rt::guard(source_s);
-        rt::local!(source_t, string);
+        rt::local!(source_t, basic_string<i8>);
         ConstructSource(
             source_t,
             basic_string_view::<i8, char_traits_i8> {
@@ -10019,9 +10017,9 @@ impl SerializeTest_CodeSerializerLargeStrings_Test {
             999999,
         );
         let _source_t = rt::guard(source_t);
-        let source_str = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, Factory::NewStringFromUtf8(f, string::to_string_view(source_s), allocation_type::kYoung).ToHandleChecked(), Factory::NewStringFromUtf8(f, string::to_string_view(source_t), allocation_type::kYoung).ToHandleChecked(), allocation_type::kYoung).ToHandleChecked();
+        let source_str = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, Factory::NewStringFromUtf8(f, <basic_string<i8>>::to_string_view(source_s), allocation_type::kYoung).ToHandleChecked(), Factory::NewStringFromUtf8(f, <basic_string<i8>>::to_string_view(source_t), allocation_type::kYoung).ToHandleChecked(), allocation_type::kYoung).ToHandleChecked();
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -10159,14 +10157,14 @@ pub static SerializeTest_CodeSerializerLargeStrings_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_SerializeTest_CodeSerializerLargeStrings_Test_test_info_() {
     *SerializeTest_CodeSerializerLargeStrings_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3cb9);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerLargeStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2860);
             t_2.live()
@@ -10240,7 +10238,7 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
         let length_of_a = kMaxRegularHeapObjectSize * 2;
         let length_of_b = kMaxRegularHeapObjectSize / 2;
         let length_of_c = kMaxRegularHeapObjectSize / 2;
-        rt::local!(source_a, string);
+        rt::local!(source_a, basic_string<i8>);
         ConstructSource(
             source_a,
             basic_string_view::<i8, char_traits_i8> {
@@ -10262,8 +10260,9 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
         );
         let _source_a = rt::guard(source_a);
         let source_a_str =
-            Factory::NewStringFromUtf8(f, string::to_string_view(source_a), allocation_type::kYoung).ToHandleChecked();
-        rt::local!(source_b, string);
+            Factory::NewStringFromUtf8(f, <basic_string<i8>>::to_string_view(source_a), allocation_type::kYoung)
+                .ToHandleChecked();
+        rt::local!(source_b, basic_string<i8>);
         ConstructSource(
             source_b,
             basic_string_view::<i8, char_traits_i8> {
@@ -10285,8 +10284,9 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
         );
         let _source_b = rt::guard(source_b);
         let source_b_str =
-            Factory::NewStringFromUtf8(f, string::to_string_view(source_b), allocation_type::kYoung).ToHandleChecked();
-        rt::local!(source_c, string);
+            Factory::NewStringFromUtf8(f, <basic_string<i8>>::to_string_view(source_b), allocation_type::kYoung)
+                .ToHandleChecked();
+        rt::local!(source_c, basic_string<i8>);
         ConstructSource(
             source_c,
             basic_string_view::<i8, char_traits_i8> {
@@ -10308,10 +10308,11 @@ impl SerializeTest_CodeSerializerThreeBigStrings_Test {
         );
         let _source_c = rt::guard(source_c);
         let source_c_str =
-            Factory::NewStringFromUtf8(f, string::to_string_view(source_c), allocation_type::kYoung).ToHandleChecked();
+            Factory::NewStringFromUtf8(f, <basic_string<i8>>::to_string_view(source_c), allocation_type::kYoung)
+                .ToHandleChecked();
         let source_str = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, source_a_str, source_b_str, allocation_type::kYoung).ToHandleChecked(), source_c_str, allocation_type::kYoung).ToHandleChecked();
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -10480,14 +10481,14 @@ pub static SerializeTest_CodeSerializerThreeBigStrings_Test_test_info_: rt::Late
 
 pub unsafe fn start_SerializeTest_CodeSerializerThreeBigStrings_Test_test_info_() {
     *SerializeTest_CodeSerializerThreeBigStrings_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c165);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerThreeBigStrings".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 2919);
             t_2.live()
@@ -10822,7 +10823,7 @@ impl SerializeTest_CodeSerializerExternalString_Test {
         )
         .ToHandleChecked();
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -10914,14 +10915,14 @@ pub static SerializeTest_CodeSerializerExternalString_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SerializeTest_CodeSerializerExternalString_Test_test_info_() {
     *SerializeTest_CodeSerializerExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d929);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3032);
             t_2.live()
@@ -11159,11 +11160,11 @@ pub static UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRe
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerExternalStringResourceDataRestored_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_01e3);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerExternalStringResourceDataRestored".as_ptr(),
@@ -11173,7 +11174,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerExternalStringResou
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11404,11 +11405,11 @@ pub static UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerExternalStringRoundTrip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_13eb);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerExternalStringRoundTrip".as_ptr(),
@@ -11418,7 +11419,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerExternalStringRound
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -11511,7 +11512,7 @@ impl SerializeTest_CodeSerializerLargeExternalString_Test {
             this as *const WithIsolateMixin_WithCppHeap_TestWithPlatform,
         )));
         // Create a huge external internalized string to use as variable name.
-        rt::local!(string, string);
+        rt::local!(string, basic_string<i8>);
         ConstructSource(
             string,
             basic_string_view::<i8, char_traits_i8> {
@@ -11533,9 +11534,12 @@ impl SerializeTest_CodeSerializerLargeExternalString_Test {
         );
         let _string = rt::guard(string);
         let mut name =
-            Factory::NewStringFromUtf8(f, string::to_string_view(string), allocation_type::kYoung).ToHandleChecked();
-        let mut one_byte_resource =
-            SerializerOneByteResource::new(string::__Cr_data_2ff9e(string), string::__Cr_size_const_a6eef(string));
+            Factory::NewStringFromUtf8(f, <basic_string<i8>>::to_string_view(string), allocation_type::kYoung)
+                .ToHandleChecked();
+        let mut one_byte_resource = SerializerOneByteResource::new(
+            <basic_string<i8>>::__Cr_data_2ff9e(string),
+            <basic_string<i8>>::__Cr_size_const_a6eef(string),
+        );
         name = Factory::InternalizeString_String_(f, name);
         crate::src::objects::string::String_::MakeExternal_ExternalOneByteStringResource_ptr(
             isolate,
@@ -11564,7 +11568,7 @@ impl SerializeTest_CodeSerializerLargeExternalString_Test {
         // Create the source, which is "var <literal> = 42; <literal>".
         let source_str = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(f as *mut FactoryBase<Factory>, c"var ".as_ptr(), allocation_type::kYoung), name, allocation_type::kYoung).ToHandleChecked(), FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(f as *mut FactoryBase<Factory>, FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(f as *mut FactoryBase<Factory>, c" = 42; ".as_ptr(), allocation_type::kYoung), name, allocation_type::kYoung).ToHandleChecked(), allocation_type::kYoung).ToHandleChecked();
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -11648,14 +11652,14 @@ pub static SerializeTest_CodeSerializerLargeExternalString_Test_test_info_: rt::
 
 pub unsafe fn start_SerializeTest_CodeSerializerLargeExternalString_Test_test_info_() {
     *SerializeTest_CodeSerializerLargeExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_53d4_e696845a9b0e53d4);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerLargeExternalString".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3239);
             t_2.live()
@@ -11750,7 +11754,7 @@ impl SerializeTest_CodeSerializerExternalScriptName_Test {
             c"!IsInternalizedString(*name)"
         );
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(
                 crate::src::objects::contexts::Context::global_object(
                     crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
                 ),
@@ -11839,14 +11843,14 @@ pub static SerializeTest_CodeSerializerExternalScriptName_Test_test_info_: rt::L
 
 pub unsafe fn start_SerializeTest_CodeSerializerExternalScriptName_Test_test_info_() {
     *SerializeTest_CodeSerializerExternalScriptName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f1c3);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerExternalScriptName".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3298);
             t_2.live()
@@ -12111,11 +12115,11 @@ pub static UninitializedSerializeTest_CodeSerializerIsolates_Test_test_info_: rt
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerIsolates_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerIsolates_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_4c93_34c93);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerIsolates".as_ptr(),
@@ -12125,7 +12129,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerIsolates_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12291,11 +12295,11 @@ pub static UninitializedSerializeTest_CodeSerializerIsolatesEager_Test_test_info
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerIsolatesEager_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerIsolatesEager_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_aa13);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerIsolatesEager".as_ptr(),
@@ -12305,7 +12309,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerIsolatesEager_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12492,11 +12496,11 @@ pub static UninitializedSerializeTest_CodeSerializerAfterExecute_Test_test_info_
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerAfterExecute_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerAfterExecute_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_31e0);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerAfterExecute".as_ptr(),
@@ -12506,7 +12510,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerAfterExecute_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12697,11 +12701,11 @@ pub static UninitializedSerializeTest_CodeSerializerEmptyContextDependency_Test_
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerEmptyContextDependency_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerEmptyContextDependency_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c1dd);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerEmptyContextDependency".as_ptr(),
@@ -12711,7 +12715,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerEmptyContextDepende
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -12869,11 +12873,11 @@ pub static UninitializedSerializeTest_CodeSerializerFlagChange_Test_test_info_: 
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerFlagChange_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerFlagChange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d13c);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerFlagChange".as_ptr(),
@@ -12883,7 +12887,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerFlagChange_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13095,11 +13099,11 @@ pub static UninitializedSerializeTest_CachedDataCompatibilityCheck_Test_test_inf
 
 pub unsafe fn start_UninitializedSerializeTest_CachedDataCompatibilityCheck_Test_test_info_() {
     *UninitializedSerializeTest_CachedDataCompatibilityCheck_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e4d);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CachedDataCompatibilityCheck".as_ptr(),
@@ -13109,7 +13113,7 @@ pub unsafe fn start_UninitializedSerializeTest_CachedDataCompatibilityCheck_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13259,11 +13263,11 @@ pub static UninitializedSerializeTest_CodeSerializerEmbedderString_Test_test_inf
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerEmbedderString_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerEmbedderString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd6c);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerEmbedderString".as_ptr(),
@@ -13273,7 +13277,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerEmbedderString_Test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13391,14 +13395,14 @@ pub static SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test_test_in
 
 pub unsafe fn start_SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test_test_info_() {
     *SerializeTest_CodeSerializerTrustedSectionLengthMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bff7);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerTrustedSectionLengthMismatch".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3755);
             t_2.live()
@@ -13496,14 +13500,14 @@ pub static SerializeTest_CodeSerializerTrustedSectionBitFlip_Test_test_info_: rt
 
 pub unsafe fn start_SerializeTest_CodeSerializerTrustedSectionBitFlip_Test_test_info_() {
     *SerializeTest_CodeSerializerTrustedSectionBitFlip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f975);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerTrustedSectionBitFlip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3769);
             t_2.live()
@@ -13644,11 +13648,11 @@ pub static UninitializedSerializeTest_CodeSerializerBitFlip_Test_test_info_: rt:
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerBitFlip_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerBitFlip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ebb0);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerBitFlip".as_ptr(),
@@ -13658,7 +13662,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerBitFlip_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -13864,14 +13868,14 @@ pub static SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test_test_info_: 
 
 pub unsafe fn start_SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test_test_info_() {
     *SerializeTest_CodeSerializerTrustedSectionRoundTrip_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bd67);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerTrustedSectionRoundTrip".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3828);
             t_2.live()
@@ -14025,16 +14029,16 @@ impl SerializeTest_CodeSerializerUncompiledDataJob_Test {
         );
         SharedFunctionInfo::set_uncompiled_data(
             f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<UncompiledData, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                UncompiledDataWithoutPreparseDataWithJob,
-            >(f_data.internal_op_deref_const_6bcd5()),
+            <internal_Tagged_c3d49<UncompiledData>>::internal_new_T_768_2b277::<UncompiledDataWithoutPreparseDataWithJob>(
+                f_data.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         SharedFunctionInfo::set_uncompiled_data(
             g.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<UncompiledData, Tagged_HeapObject>::internal_new_T_768_2b277::<
-                UncompiledDataWithPreparseDataAndJob,
-            >(g_data.internal_op_deref_const_6bcd5()),
+            <internal_Tagged_c3d49<UncompiledData>>::internal_new_T_768_2b277::<UncompiledDataWithPreparseDataAndJob>(
+                g_data.internal_op_deref_const_6bcd5(),
+            ),
             UPDATE_WRITE_BARRIER,
         );
         let mut cache = unique_ptr_CachedData::new_165(ScriptCompiler::CreateCodeCache(script));
@@ -14115,14 +14119,14 @@ pub static SerializeTest_CodeSerializerUncompiledDataJob_Test_test_info_: rt::La
 
 pub unsafe fn start_SerializeTest_CodeSerializerUncompiledDataJob_Test_test_info_() {
     *SerializeTest_CodeSerializerUncompiledDataJob_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_65b5_f65b5);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerUncompiledDataJob".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3849);
             t_2.live()
@@ -14242,14 +14246,14 @@ pub static SerializeTest_CodeSerializerInterpreterData_Test_test_info_: rt::Late
 
 pub unsafe fn start_SerializeTest_CodeSerializerInterpreterData_Test_test_info_() {
     *SerializeTest_CodeSerializerInterpreterData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ec91);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerInterpreterData".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3903);
             t_2.live()
@@ -14483,11 +14487,11 @@ pub static UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_Test_test_info_() {
     *UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_6227_36227);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CodeSerializerWithHarmonyScoping".as_ptr(),
@@ -14497,7 +14501,7 @@ pub unsafe fn start_UninitializedSerializeTest_CodeSerializerWithHarmonyScoping_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -14624,14 +14628,14 @@ pub static SerializeTest_Regress503552_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_SerializeTest_Regress503552_Test_test_info_() {
     *SerializeTest_Regress503552_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ea99);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"Regress503552".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 3996);
             t_2.live()
@@ -14695,9 +14699,9 @@ pub unsafe fn CodeSerializerMergeDeserializedScript(
     let mut retained_toplevel_sfi = DirectHandle::<HeapObject>::new();
     if retain_toplevel_sfi {
         retained_toplevel_sfi = direct_handle_HeapObject(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 crate::src::objects::script::Script::infos(script.op_arrow().internal_op_arrow_const_e867b().op_arrow())
-                    .op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    .op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 kFunctionLiteralIdTopLevel as u32,
             )
             .base
@@ -14806,14 +14810,14 @@ pub static SerializeTest_CodeSerializerMergeDeserializedScript_Test_test_info_: 
 
 pub unsafe fn start_SerializeTest_CodeSerializerMergeDeserializedScript_Test_test_info_() {
     *SerializeTest_CodeSerializerMergeDeserializedScript_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b1b1);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerMergeDeserializedScript".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 4074);
             t_2.live()
@@ -14893,14 +14897,14 @@ pub static SerializeTest_CodeSerializerMergeDeserializedScriptRetainingToplevelS
 
 pub unsafe fn start_SerializeTest_CodeSerializerMergeDeserializedScriptRetainingToplevelSfi_Test_test_info_() {
     *SerializeTest_CodeSerializerMergeDeserializedScriptRetainingToplevelSfi_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ee5e);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeSerializerMergeDeserializedScriptRetainingToplevelSfi".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 4080);
             t_2.live()
@@ -15023,11 +15027,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorBlobNotCreated_Test_test_in
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorBlobNotCreated_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorBlobNotCreated_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9ade);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorBlobNotCreated".as_ptr(),
@@ -15037,7 +15041,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorBlobNotCreated_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15334,11 +15338,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorDisallowsDebugging_Test_tes
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorDisallowsDebugging_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorDisallowsDebugging_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8cb7);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorDisallowsDebugging".as_ptr(),
@@ -15348,7 +15352,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorDisallowsDebugging
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -15753,11 +15757,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test_test_
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorMultipleContexts_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_52e8);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorMultipleContexts".as_ptr(),
@@ -15767,7 +15771,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorMultipleContexts_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16374,11 +16378,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorExternalReferences_Test_tes
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorExternalReferences_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorExternalReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_081e);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorExternalReferences".as_ptr(),
@@ -16388,7 +16392,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorExternalReferences
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16624,11 +16628,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorInternalizedExternalString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4cc8);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorInternalizedExternalString".as_ptr(),
@@ -16638,7 +16642,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorInternalizedExtern
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -16878,11 +16882,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorShortExternalReferences_Tes
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorShortExternalReferences_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorShortExternalReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dcf1);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorShortExternalReferences".as_ptr(),
@@ -16892,7 +16896,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorShortExternalRefer
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17161,11 +17165,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesDefault
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesDefault_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesDefault_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b97c);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorNoExternalReferencesDefault".as_ptr(),
@@ -17175,7 +17179,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorNoExternalReferenc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17347,11 +17351,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorPreparseDataAndNoOuterScope
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorPreparseDataAndNoOuterScope_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorPreparseDataAndNoOuterScope_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3d3f);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorPreparseDataAndNoOuterScope".as_ptr(),
@@ -17361,7 +17365,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorPreparseDataAndNoO
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17534,11 +17538,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorArrayJoinWithKeep_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorArrayJoinWithKeep_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorArrayJoinWithKeep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_46ce);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorArrayJoinWithKeep".as_ptr(),
@@ -17548,7 +17552,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorArrayJoinWithKeep_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17723,11 +17727,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorDuplicateFunctions_Test_tes
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorDuplicateFunctions_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorDuplicateFunctions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2797);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorDuplicateFunctions".as_ptr(),
@@ -17737,7 +17741,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorDuplicateFunctions
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -17872,11 +17876,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomF
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail1_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_34da);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorNoExternalReferencesCustomFail1".as_ptr(),
@@ -17886,7 +17890,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorNoExternalReferenc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18018,11 +18022,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomF
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail2_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorNoExternalReferencesCustomFail2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8cd9);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorNoExternalReferencesCustomFail2".as_ptr(),
@@ -18032,7 +18036,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorNoExternalReferenc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18197,11 +18201,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorUnknownExternalReferences_T
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorUnknownExternalReferences_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorUnknownExternalReferences_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae23);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorUnknownExternalReferences".as_ptr(),
@@ -18211,7 +18215,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorUnknownExternalRef
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18820,11 +18824,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorTemplates_Test_test_info_: 
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorTemplates_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorTemplates_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fa23);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorTemplates".as_ptr(),
@@ -18834,7 +18838,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorTemplates_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -18929,11 +18933,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorTemplatesReadOnlyPromotion_
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorTemplatesReadOnlyPromotion_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorTemplatesReadOnlyPromotion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_371a);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorTemplatesReadOnlyPromotion".as_ptr(),
@@ -18943,7 +18947,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorTemplatesReadOnlyP
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -19696,11 +19700,11 @@ pub static UninitializedSerializeTest_SerializeContextData_Test_test_info_: rt::
 
 pub unsafe fn start_UninitializedSerializeTest_SerializeContextData_Test_test_info_() {
     *UninitializedSerializeTest_SerializeContextData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e782);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializeContextData".as_ptr(),
@@ -19710,7 +19714,7 @@ pub unsafe fn start_UninitializedSerializeTest_SerializeContextData_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20100,11 +20104,11 @@ pub static UninitializedSerializeTest_SerializeApiWrapperData_Test_test_info_: r
 
 pub unsafe fn start_UninitializedSerializeTest_SerializeApiWrapperData_Test_test_info_() {
     *UninitializedSerializeTest_SerializeApiWrapperData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d247_3d247);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializeApiWrapperData".as_ptr(),
@@ -20114,7 +20118,7 @@ pub unsafe fn start_UninitializedSerializeTest_SerializeApiWrapperData_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -20911,11 +20915,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorAddData_Test_test_info_: rt
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorAddData_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorAddData_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0ed0);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorAddData".as_ptr(),
@@ -20925,7 +20929,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorAddData_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21065,11 +21069,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Test_test_in
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5061);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorUnknownHandles".as_ptr(),
@@ -21079,7 +21083,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorUnknownHandles_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21205,11 +21209,11 @@ pub static UninitializedSerializeTest_SnapshotAccessorDescriptors_Test_test_info
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotAccessorDescriptors_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotAccessorDescriptors_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a966);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotAccessorDescriptors".as_ptr(),
@@ -21219,7 +21223,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotAccessorDescriptors_Test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21351,11 +21355,11 @@ pub static UninitializedSerializeTest_SnapshotObjectDefinePropertyWhenNewGlobalT
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotObjectDefinePropertyWhenNewGlobalTemplate_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotObjectDefinePropertyWhenNewGlobalTemplate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2b0c);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotObjectDefinePropertyWhenNewGlobalTemplate".as_ptr(),
@@ -21365,7 +21369,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotObjectDefinePropertyWhenN
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -21799,11 +21803,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy_Test_tes
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9393);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorIncludeGlobalProxy".as_ptr(),
@@ -21813,7 +21817,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorIncludeGlobalProxy
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22045,11 +22049,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSp
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSpace_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorSerializeInterceptorInOldSpace_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c6b8);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorSerializeInterceptorInOldSpace".as_ptr(),
@@ -22059,7 +22063,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorSerializeIntercept
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22266,11 +22270,11 @@ pub static UninitializedSerializeTest_ReinitializeHashSeedJSCollectionRehashable
 
 pub unsafe fn start_UninitializedSerializeTest_ReinitializeHashSeedJSCollectionRehashable_Test_test_info_() {
     *UninitializedSerializeTest_ReinitializeHashSeedJSCollectionRehashable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc88);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReinitializeHashSeedJSCollectionRehashable".as_ptr(),
@@ -22280,7 +22284,7 @@ pub unsafe fn start_UninitializedSerializeTest_ReinitializeHashSeedJSCollectionR
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22400,6 +22404,7 @@ impl UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRehashable_Test {
                 Context_Scope::ctor(context_scope, context);
                 let _context_scope = rt::guard(context_scope);
                 // Be sure to use the name-to-index hash table.
+                const { assert!(kScopeInfoMaxInlinedLocalNamesSize < 80) };
                 CompileRun(isolate, c"class a {   #x0; #x1; #x2; #x3; #x4; #x5; #x6; #x7; #x8; #x9;  #x10; #x11; #x12; #x13; #x14; #x15; #x16; #x17; #x18; #x19;  #x20; #x21; #x22; #x23; #x24; #x25; #x26; #x27; #x28; #x29;  #x30; #x31; #x32; #x33; #x34; #x35; #x36; #x37; #x38; #x39;  #x40; #x41; #x42; #x43; #x44; #x45; #x46; #x47; #x48; #x49;  #x50; #x51; #x52; #x53; #x54; #x55; #x56; #x57; #x58; #x59;  #x60; #x61; #x62; #x63; #x64; #x65; #x66; #x67; #x68; #x69;  #x70; #x71; #x72; #x73; #x74; #x75; #x76; #x77; #x78; #x79;  static #foo() { return new Error(); }  f() { return this.#foo(); } }let o = new a()".as_ptr());
                 SnapshotCreator::SetDefaultContext(
                     creator,
@@ -22478,11 +22483,11 @@ pub static UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRehashable_
 
 pub unsafe fn start_UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRehashable_Test_test_info_() {
     *UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRehashable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d34d);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReinitializeHashSeedNameToIndexRehashable".as_ptr(),
@@ -22492,7 +22497,7 @@ pub unsafe fn start_UninitializedSerializeTest_ReinitializeHashSeedNameToIndexRe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22759,11 +22764,11 @@ pub static UninitializedSerializeTest_ReinitializeHashSeedRehashable_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_ReinitializeHashSeedRehashable_Test_test_info_() {
     *UninitializedSerializeTest_ReinitializeHashSeedRehashable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c826);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReinitializeHashSeedRehashable".as_ptr(),
@@ -22773,7 +22778,7 @@ pub unsafe fn start_UninitializedSerializeTest_ReinitializeHashSeedRehashable_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -22955,11 +22960,11 @@ pub static UninitializedSerializeTest_ClassFields_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFields_Test_test_info_() {
     *UninitializedSerializeTest_ClassFields_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c62b);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFields".as_ptr(),
@@ -22969,7 +22974,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFields_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23156,11 +23161,11 @@ pub static UninitializedSerializeTest_ClassFieldsReferencePrivateInInitializer_T
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFieldsReferencePrivateInInitializer_Test_test_info_() {
     *UninitializedSerializeTest_ClassFieldsReferencePrivateInInitializer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8572);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsReferencePrivateInInitializer".as_ptr(),
@@ -23170,7 +23175,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFieldsReferencePrivateInInit
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23352,11 +23357,11 @@ pub static UninitializedSerializeTest_ClassFieldsReferenceClassVariable_Test_tes
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFieldsReferenceClassVariable_Test_test_info_() {
     *UninitializedSerializeTest_ClassFieldsReferenceClassVariable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfcb);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsReferenceClassVariable".as_ptr(),
@@ -23366,7 +23371,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFieldsReferenceClassVariable
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23544,11 +23549,11 @@ pub static UninitializedSerializeTest_ClassFieldsNested_Test_test_info_: rt::Lat
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFieldsNested_Test_test_info_() {
     *UninitializedSerializeTest_ClassFieldsNested_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1adb);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsNested".as_ptr(),
@@ -23558,7 +23563,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFieldsNested_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23741,11 +23746,11 @@ pub static UninitializedSerializeTest_ClassPrivateMethods_Test_test_info_: rt::L
 
 pub unsafe fn start_UninitializedSerializeTest_ClassPrivateMethods_Test_test_info_() {
     *UninitializedSerializeTest_ClassPrivateMethods_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_901c);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassPrivateMethods".as_ptr(),
@@ -23755,7 +23760,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassPrivateMethods_Test_test_inf
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -23937,11 +23942,11 @@ pub static UninitializedSerializeTest_ClassFieldsWithInheritance_Test_test_info_
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFieldsWithInheritance_Test_test_info_() {
     *UninitializedSerializeTest_ClassFieldsWithInheritance_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b79);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsWithInheritance".as_ptr(),
@@ -23951,7 +23956,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFieldsWithInheritance_Test_t
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24138,11 +24143,11 @@ pub static UninitializedSerializeTest_ClassFieldsRecalcPrivateNames_Test_test_in
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFieldsRecalcPrivateNames_Test_test_info_() {
     *UninitializedSerializeTest_ClassFieldsRecalcPrivateNames_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_39b4);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsRecalcPrivateNames".as_ptr(),
@@ -24152,7 +24157,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFieldsRecalcPrivateNames_Tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24334,11 +24339,11 @@ pub static UninitializedSerializeTest_ClassFieldsWithBindings_Test_test_info_: r
 
 pub unsafe fn start_UninitializedSerializeTest_ClassFieldsWithBindings_Test_test_info_() {
     *UninitializedSerializeTest_ClassFieldsWithBindings_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cc8e);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ClassFieldsWithBindings".as_ptr(),
@@ -24348,7 +24353,7 @@ pub unsafe fn start_UninitializedSerializeTest_ClassFieldsWithBindings_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24386,7 +24391,7 @@ impl UninitializedSerializeTest_ClassFieldsWithBindings_Test {
 }
 
 pub unsafe fn CheckInfosAreWeak(
-    sfis: internal_Tagged_c3d49<WeakFixedArray, Tagged_HeapObject>,
+    sfis: internal_Tagged_c3d49<WeakFixedArray>,
     isolate: *mut crate::src::execution::isolate::Isolate,
 ) {
     let sfis_len = *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(&mut FixedArrayBase::length(
@@ -24396,8 +24401,8 @@ pub unsafe fn CheckInfosAreWeak(
     rt::check!(_cmp, V8_Fatal, c"sfis_len > 0");
     let mut no_of_weak: i32 = 0;
     for i in 0..sfis_len {
-        let maybe_object = TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-            sfis.op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+        let maybe_object = <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+            sfis.op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
             i,
         );
         let mut heap_object = Tagged_HeapObject::new();
@@ -24577,11 +24582,11 @@ pub static UninitializedSerializeTest_WeakArraySerializationInSnapshot_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_WeakArraySerializationInSnapshot_Test_test_info_() {
     *UninitializedSerializeTest_WeakArraySerializationInSnapshot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_be47);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakArraySerializationInSnapshot".as_ptr(),
@@ -24591,7 +24596,7 @@ pub unsafe fn start_UninitializedSerializeTest_WeakArraySerializationInSnapshot_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -24734,14 +24739,14 @@ pub static SerializeTest_WeakArraySerializationInCodeCache_Test_test_info_: rt::
 
 pub unsafe fn start_SerializeTest_WeakArraySerializationInCodeCache_Test_test_info_() {
     *SerializeTest_WeakArraySerializationInCodeCache_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f2a3);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"WeakArraySerializationInCodeCache".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 6927);
             t_2.live()
@@ -24995,14 +25000,14 @@ pub static SerializeTest_CachedFunctionHostDefinedOption_Test_test_info_: rt::La
 
 pub unsafe fn start_SerializeTest_CachedFunctionHostDefinedOption_Test_test_info_() {
     *SerializeTest_CachedFunctionHostDefinedOption_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b0c);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CachedFunctionHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 6975);
             t_2.live()
@@ -25185,14 +25190,14 @@ pub static SerializeTest_CachedUnboundScriptHostDefinedOption_Test_test_info_: r
 
 pub unsafe fn start_SerializeTest_CachedUnboundScriptHostDefinedOption_Test_test_info_() {
     *SerializeTest_CachedUnboundScriptHostDefinedOption_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0c16);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CachedUnboundScriptHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7035);
             t_2.live()
@@ -25404,14 +25409,14 @@ pub static SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test_test_i
 
 pub unsafe fn start_SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test_test_info_() {
     *SerializeTest_CachedModuleScriptFunctionHostDefinedOption_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_05b3);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CachedModuleScriptFunctionHostDefinedOption".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7103);
             t_2.live()
@@ -25569,14 +25574,14 @@ pub static SerializeTest_CachedCompileFunction_Test_test_info_: rt::Late<*mut Te
 
 pub unsafe fn start_SerializeTest_CachedCompileFunction_Test_test_info_() {
     *SerializeTest_CachedCompileFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d653);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CachedCompileFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7166);
             t_2.live()
@@ -25771,14 +25776,14 @@ pub static SerializeTest_InvalidCachedCompileFunction_Test_test_info_: rt::Late<
 
 pub unsafe fn start_SerializeTest_InvalidCachedCompileFunction_Test_test_info_() {
     *SerializeTest_InvalidCachedCompileFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1b8c_9ad756c6d2791b8c);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"InvalidCachedCompileFunction".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7202);
             t_2.live()
@@ -25859,16 +25864,16 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             let _flag_scope = rt::guard(flag_scope);
             // Use a 600-character string (> ConsString::kMinLength == 13) so
             // ConsString flattening and SlicedString handling are exercised.
-            rt::local!(part1_ascii, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+            rt::local!(part1_ascii, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                 part1_ascii,
                 SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kPartLength as usize,
                 b'a' as i8,
                 rt::zeroed!(allocator<i8>),
             );
             let _part1_ascii = rt::guard(part1_ascii);
-            rt::local!(part2_ascii, string);
-            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+            rt::local!(part2_ascii, basic_string<i8>);
+            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                 part2_ascii,
                 SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kPartLength as usize,
                 b'b' as i8,
@@ -25876,10 +25881,12 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             );
             let _part2_ascii = rt::guard(part2_ascii);
             for i in 0..SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kPartLength {
-                *string::__Cr_op_index_usize_7901d(part1_ascii, i as usize) = (b'a' as i32).wrapping_add(i % 26) as i8;
-                *string::__Cr_op_index_usize_7901d(part2_ascii, i as usize) = (b'A' as i32).wrapping_add(i % 26) as i8;
+                *<basic_string<i8>>::__Cr_op_index_usize_7901d(part1_ascii, i as usize) =
+                    (b'a' as i32).wrapping_add(i % 26) as i8;
+                *<basic_string<i8>>::__Cr_op_index_usize_7901d(part2_ascii, i as usize) =
+                    (b'A' as i32).wrapping_add(i % 26) as i8;
             }
-            let mut full_ascii = rt::room!(string);
+            let mut full_ascii = rt::room!(basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3667(
                 &raw mut full_ascii,
                 part1_ascii,
@@ -25888,7 +25895,7 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             let _full_ascii = rt::guard(&raw mut full_ascii);
             let one_byte = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(&raw const full_ascii),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const full_ascii),
                 allocation_type::kYoung,
             );
             rt::check!(
@@ -25906,7 +25913,7 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             let _two_byte_data = rt::guard(two_byte_data);
             for i in 0..SerializeTest_CodeCacheSha256SourceHash_Test_TestBody_kTotalLength {
                 *vector_u16::op_index(two_byte_data, i as usize) =
-                    *string::__Cr_op_index_usize_7901d(&raw mut full_ascii, i as usize) as u16;
+                    *<basic_string<i8>>::__Cr_op_index_usize_7901d(&raw mut full_ascii, i as usize) as u16;
             }
             let two_byte = Handle::<crate::src::objects::string::String_>::new_T_172::<SeqTwoByteString>(
                 FactoryBase::<Factory>::internal_NewRawTwoByteString_u32_AllocationType_AllocationHint_2cbcf(
@@ -25939,12 +25946,12 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             );
             let part1 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(part1_ascii),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(part1_ascii),
                 allocation_type::kYoung,
             );
             let part2 = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(part2_ascii),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(part2_ascii),
                 allocation_type::kYoung,
             );
             let cons = FactoryBase::<Factory>::internal_NewConsString_Handle_Handle_String__Handle_String__AllocationType_81_5233d(crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>, part1, part2, allocation_type::kYoung).ToHandleChecked();
@@ -25990,9 +25997,9 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 c"!cons_mixed->IsFlat()"
             );
             // SlicedString representation of the same content.
-            let mut padded_ascii = rt::room!(string);
+            let mut padded_ascii = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8(t_1.p(), c"0123456789".as_ptr(), &raw const full_ascii);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     &raw mut padded_ascii,
@@ -26003,7 +26010,7 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             let _padded_ascii = rt::guard(&raw mut padded_ascii);
             let padded = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(&raw const padded_ascii),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const padded_ascii),
                 allocation_type::kYoung,
             );
             let sliced = Factory::NewProperSubString(
@@ -26099,13 +26106,13 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
             let _cmp = CmpNEImpl_SourceHash_ref_SourceHash_ref(hash_two_byte, hash_same_raw_bytes);
             rt::check!(_cmp, V8_Fatal, c"hash_two_byte != hash_same_raw_bytes");
             // Different content of the same length produces a different hash.
-            rt::local!(diff_ascii, string);
-            string::__Cr_ctor_string_ref_366d5(diff_ascii, &raw const full_ascii);
+            rt::local!(diff_ascii, basic_string<i8>);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(diff_ascii, &raw const full_ascii);
             let _diff_ascii = rt::guard(diff_ascii);
-            *string::__Cr_op_index_usize_7901d(diff_ascii, 550) ^= 1;
+            *<basic_string<i8>>::__Cr_op_index_usize_7901d(diff_ascii, 550) ^= 1;
             let diff_content = FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 crate::src::execution::isolate::Isolate::factory(i_isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(diff_ascii),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(diff_ascii),
                 allocation_type::kYoung,
             );
             rt::local!(hash_diff, SerializedCodeData_SourceHash);
@@ -26153,8 +26160,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                wrapped_x.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                wrapped_x.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -26174,8 +26181,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                wrapped_y.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                wrapped_y.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -26216,8 +26223,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                wrapped_ab_c.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                wrapped_ab_c.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -26231,8 +26238,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 ),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                wrapped_ab_c.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                wrapped_ab_c.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 1,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -26252,8 +26259,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 allocation_type::kYoung,
                 AllocationHint::new(),
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                wrapped_a_bc.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                wrapped_a_bc.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 0,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -26267,8 +26274,8 @@ impl SerializeTest_CodeCacheSha256SourceHash_Test {
                 ),
                 kDefaultMode,
             );
-            TaggedArrayBase_FixedArray_Object::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
-                wrapped_a_bc.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase_FixedArray_Object,
+            <TaggedArrayBase<FixedArray, Object>>::internal_set_u32_Tagged_Object_WriteBarrierMode_46ff0(
+                wrapped_a_bc.internal_op_arrow_const_e867b().op_arrow() as *mut TaggedArrayBase<FixedArray, Object>,
                 1,
                 Tagged_Object::new_TaggedImpl_1_usize(
                     FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
@@ -26504,14 +26511,14 @@ pub static SerializeTest_CodeCacheSha256SourceHash_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SerializeTest_CodeCacheSha256SourceHash_Test_test_info_() {
     *SerializeTest_CodeCacheSha256SourceHash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c226);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CodeCacheSha256SourceHash".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7265);
             t_2.live()
@@ -26657,14 +26664,14 @@ pub static SerializeTest_CachedCompileFunctionRespectsEager_Test_test_info_: rt:
 
 pub unsafe fn start_SerializeTest_CachedCompileFunctionRespectsEager_Test_test_info_() {
     *SerializeTest_CachedCompileFunctionRespectsEager_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b6ff);
-        string::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(t_1.live(), c"CachedCompileFunctionRespectsEager".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
             CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_3.live()
             }, 7537);
             t_2.live()
@@ -26783,11 +26790,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorAnonClassWithKeep_Test_test
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorAnonClassWithKeep_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorAnonClassWithKeep_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e889);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorAnonClassWithKeep".as_ptr(),
@@ -26797,7 +26804,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorAnonClassWithKeep_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -26964,11 +26971,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorDontDeferByteArrayForTypedA
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorDontDeferByteArrayForTypedArray_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorDontDeferByteArrayForTypedArray_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6504);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorDontDeferByteArrayForTypedArray".as_ptr(),
@@ -26978,7 +26985,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorDontDeferByteArray
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27149,11 +27156,11 @@ pub static UninitializedSerializeTest_NoStackFrameCacheSerialization_Test_test_i
 
 pub unsafe fn start_UninitializedSerializeTest_NoStackFrameCacheSerialization_Test_test_info_() {
     *UninitializedSerializeTest_NoStackFrameCacheSerialization_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_bf13);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoStackFrameCacheSerialization".as_ptr(),
@@ -27163,7 +27170,7 @@ pub unsafe fn start_UninitializedSerializeTest_NoStackFrameCacheSerialization_Te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27533,11 +27540,11 @@ pub static UninitializedSerializeTest_BreakPointAccessorContextSnapshot_Test_tes
 
 pub unsafe fn start_UninitializedSerializeTest_BreakPointAccessorContextSnapshot_Test_test_info_() {
     *UninitializedSerializeTest_BreakPointAccessorContextSnapshot_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0051);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BreakPointAccessorContextSnapshot".as_ptr(),
@@ -27547,7 +27554,7 @@ pub unsafe fn start_UninitializedSerializeTest_BreakPointAccessorContextSnapshot
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27742,11 +27749,11 @@ pub static UninitializedSerializeTest_SnapshotCreatorScriptContextCellsMismatch_
 
 pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorScriptContextCellsMismatch_Test_test_info_() {
     *UninitializedSerializeTest_SnapshotCreatorScriptContextCellsMismatch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_699d);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SnapshotCreatorScriptContextCellsMismatch".as_ptr(),
@@ -27756,7 +27763,7 @@ pub unsafe fn start_UninitializedSerializeTest_SnapshotCreatorScriptContextCells
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -27991,11 +27998,11 @@ pub static UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test_t
 
 pub unsafe fn start_UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test_test_info_() {
     *UninitializedSerializeTest_SerializeWeakRootArrayConstantsLeak_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d96);
-        string::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"UninitializedSerializeTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SerializeWeakRootArrayConstantsLeak".as_ptr(),
@@ -28005,7 +28012,7 @@ pub unsafe fn start_UninitializedSerializeTest_SerializeWeakRootArrayConstantsLe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/snapshot/serialize-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

@@ -84,25 +84,22 @@ impl InspectedContext_WeakCallbackData {
     }
 
     #[inline]
-    pub unsafe fn resetContext(data: *const WeakCallbackInfo<Self, Self>) {
+    pub unsafe fn resetContext(data: *const WeakCallbackInfo<Self>) {
         // InspectedContext is alive here because weak handler is still alive.
-        (*(*WeakCallbackInfo::<Self, Self>::GetParameter(data)).m_context).m_weakCallbackData =
-            std::ptr::null_mut::<Self>();
+        (*(*<WeakCallbackInfo<Self>>::GetParameter(data)).m_context).m_weakCallbackData = std::ptr::null_mut::<Self>();
         PersistentBase::<Context>::Reset(
-            &raw mut (*(*WeakCallbackInfo::<Self, Self>::GetParameter(data)).m_context).m_context.base,
+            &raw mut (*(*<WeakCallbackInfo<Self>>::GetParameter(data)).m_context).m_context.base,
         );
         TaskRunner::PostTask(
             rt::scoped(Platform::GetForegroundTaskRunner(
                 GetCurrentPlatform(),
-                WeakCallbackInfo::<Self, Self>::GetIsolate(data),
+                <WeakCallbackInfo<Self>>::GetIsolate(data),
             ))
             .0
             .op_arrow(),
             __Cr_unique_ptr_Task_abff1::__Cr_new_T_192_5224d::<InspectedContext_ContextCollectedCallbacks>(
-                &mut rt::scoped(make_unique_ContextCollectedCallbacks_0(WeakCallbackInfo::<Self, Self>::GetParameter(
-                    data,
-                )))
-                .0,
+                &mut rt::scoped(make_unique_ContextCollectedCallbacks_0(<WeakCallbackInfo<Self>>::GetParameter(data)))
+                    .0,
             ),
             SourceLocation::Current(source_location { __ptr_: __Cr_source_location___impl_value_bcdab.p() }),
         );
@@ -236,34 +233,26 @@ impl InspectedContext {
         }
     }
 
-    pub unsafe fn getInjectedScript(
-        this: *mut Self,
-        sessionId: i32,
-    ) -> shared_ptr<InjectedScript, *mut InjectedScript> {
+    pub unsafe fn getInjectedScript(this: *mut Self, sessionId: i32) -> shared_ptr<InjectedScript> {
         let it = unordered_map_i32_shared_ptr_InjectedScript::__Cr_find_i32_ref_9cb8f(
             &raw mut (*this).m_injectedScripts,
             &raw const sessionId,
         );
-        if __Cr_op_eq_T_T_95895::<i32, shared_ptr<InjectedScript, *mut InjectedScript>>(
+        if __Cr_op_eq_T_T_95895::<i32, shared_ptr<InjectedScript>>(
             it,
             unordered_map_i32_shared_ptr_InjectedScript::end(&raw mut (*this).m_injectedScripts),
         ) {
-            shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_mutrtcvoid_870db(
-                std::ptr::null_mut::<rt::c_void>(),
-            )
+            <shared_ptr<InjectedScript>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>())
         } else {
-            shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_new_T_d58d3((*it.op_arrow()).second)
+            <shared_ptr<InjectedScript>>::__Cr_new_T_d58d3((*it.op_arrow()).second)
         }
     }
 
-    pub unsafe fn createInjectedScript(
-        this: *mut Self,
-        sessionId: i32,
-    ) -> shared_ptr<InjectedScript, *mut InjectedScript> {
+    pub unsafe fn createInjectedScript(this: *mut Self, sessionId: i32) -> shared_ptr<InjectedScript> {
         let mut injectedScript = make_shared_InjectedScript_d95f(this, sessionId);
         let _injectedScript = rt::guard(&raw mut injectedScript);
         rt::check!(
-            __Cr_op_eq_T_T_95895::<i32, shared_ptr<InjectedScript, *mut InjectedScript>>(
+            __Cr_op_eq_T_T_95895::<i32, shared_ptr<InjectedScript>>(
                 unordered_map_i32_shared_ptr_InjectedScript::__Cr_find_i32_ref_9cb8f(
                     &raw mut (*this).m_injectedScripts,
                     &raw const sessionId
@@ -273,7 +262,7 @@ impl InspectedContext {
             V8_Fatal,
             c"m_injectedScripts.find(sessionId) == m_injectedScripts.end()"
         );
-        shared_ptr::<InjectedScript, *mut InjectedScript>::__Cr_op_assign_T_ad9e7(
+        <shared_ptr<InjectedScript>>::__Cr_op_assign_T_ad9e7(
             unordered_map_i32_shared_ptr_InjectedScript::__Cr_op_index_i32_ref_40bc1(
                 &raw mut (*this).m_injectedScripts,
                 &raw const sessionId,

@@ -9,13 +9,13 @@
 // From third_party/libc++/src/include/__atomic/atomic_flag.h
 
 use crate::lib::__atomic::memory_order::memory_order;
-use crate::lib::__atomic::support::__cxx_atomic_impl_bool;
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::{__Cr___cxx_atomic_base_impl_4cd1b, __cxx_atomic_exchange, __cxx_atomic_store};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct atomic_flag {
-    pub __a_: __cxx_atomic_impl_bool,
+    pub __a_: __cxx_atomic_impl<bool>,
 }
 
 impl atomic_flag {
@@ -31,5 +31,5 @@ impl atomic_flag {
 
     /// EXTENSION
     #[inline]
-    pub unsafe fn new(__b: bool) -> Self { Self { __a_: __cxx_atomic_impl_bool::new(__b) } }
+    pub unsafe fn new(__b: bool) -> Self { Self { __a_: <__cxx_atomic_impl<bool>>::new(__b) } }
 }

@@ -128,7 +128,7 @@ impl CpuTraceMarkExtension {
     #[inline]
     pub unsafe fn BuildSource(buf: *mut i8, size: usize, fun_name: *const i8) -> *const i8 {
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_usize_439_06eeb(buf, size),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_usize_439_06eeb(buf, size),
             c"native function %s();".as_ptr(),
             rt::va!(fun_name),
         );

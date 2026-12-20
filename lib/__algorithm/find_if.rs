@@ -19,7 +19,10 @@ use crate::lib::__algorithm::all_of::{
     __all_of_3e0a_Lambda, __all_of_6fb8_Lambda, __all_of_7852_Lambda, __all_of_7e2e_Lambda, __all_of_Lambda,
     __all_of_e494_Lambda,
 };
-use crate::lib::__algorithm::find::{__find_generic_288f_Lambda, __find_generic_715b_Lambda, __find_generic_Lambda};
+use crate::lib::__algorithm::find::{
+    __find_generic_288f_Lambda, __find_generic_715b_Lambda, __find_generic_Lambda,
+    __find_generic_string_ptr_acbf_Lambda,
+};
 use crate::lib::__functional::identity::{__identity, identity};
 use crate::lib::__hash_table::{__Cr_op_ne_T_T_abc4b, __hash_const_iterator, __hash_const_iterator_b415, __hash_node_e3c2};
 use crate::lib::__iterator::reverse_iterator::{__Cr_op_ne_T_T_222_5f9c1, reverse_iterator};
@@ -52,7 +55,7 @@ use crate::lib::deque::{
     __Cr_op_eq_T_T_4611b, __Cr_op_eq_T_T_74c59, __deque_iterator_31f5, __deque_iterator_437e,
     __deque_iterator_CachedScript_11ce, __deque_iterator_SampleInfo_a0b5,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_ValueNode_ptr_i32;
 use crate::lib::unordered_map::{__Cr_op_eq_T_T_7a4cb, __hash_map_const_iterator};
 use crate::src::base::container_utils::{
@@ -1236,7 +1239,7 @@ pub unsafe fn __find_if_4f9e(
     >,
     __proj: __identity,
 ) -> __tree_const_iterator_u8_7503 {
-    while __Cr_op_ne_T_T_76893::<ElementsKind, __Cr___tree_node_51565<u8, u8>>(__first, __last) {
+    while __Cr_op_ne_T_T_76893::<ElementsKind, __Cr___tree_node_51565<u8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_ElementsKind_ref_Lambda_ref_ElementsKind_ref_88_eb299(
             __pred,
             *__invoke___identity_ref::<*const ElementsKind>(
@@ -1258,7 +1261,7 @@ pub unsafe fn __find_if_3de4(
     __pred: *mut __all_of_Lambda<__tree_const_iterator_u8_7503, ArrayBufferViewAccessBuilder_maybe_rab_gsab_Lambda>,
     __proj: __identity,
 ) -> __tree_const_iterator_u8_7503 {
-    while __Cr_op_ne_T_T_76893::<ElementsKind, __Cr___tree_node_51565<u8, u8>>(__first, __last) {
+    while __Cr_op_ne_T_T_76893::<ElementsKind, __Cr___tree_node_51565<u8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_ElementsKind_ref_Lambda_ref_ElementsKind_ref_88_cec28(
             __pred,
             *__invoke___identity_ref::<*const ElementsKind>(
@@ -1283,7 +1286,7 @@ pub unsafe fn __find_if_792d(
     >,
     __proj: __identity,
 ) -> __tree_const_iterator_u8_7503 {
-    while __Cr_op_ne_T_T_76893::<ElementsKind, __Cr___tree_node_51565<u8, u8>>(__first, __last) {
+    while __Cr_op_ne_T_T_76893::<ElementsKind, __Cr___tree_node_51565<u8>>(__first, __last) {
         if __Cr___invoke_Lambda_ref_ElementsKind_ref_Lambda_ref_ElementsKind_ref_88_46e71(
             __pred,
             *__invoke___identity_ref::<*const ElementsKind>(
@@ -2139,20 +2142,15 @@ pub unsafe fn __find_if_3d20(
 
 #[inline]
 pub unsafe fn __find_if_143c(
-    mut __first: *mut shared_ptr<BackingStore, *mut BackingStore>,
-    mut __last: *mut shared_ptr<BackingStore, *mut BackingStore>,
+    mut __first: *mut shared_ptr<BackingStore>,
+    mut __last: *mut shared_ptr<BackingStore>,
     __pred: *mut __find_generic_715b_Lambda,
     __proj: __identity,
-) -> *mut shared_ptr<BackingStore, *mut BackingStore> {
-    __Cr___assume_valid_range_T_T_56_04ffb::<*mut shared_ptr<BackingStore, *mut BackingStore>>(
-        &raw mut __first,
-        &raw mut __last,
-    );
+) -> *mut shared_ptr<BackingStore> {
+    __Cr___assume_valid_range_T_T_56_04ffb::<*mut shared_ptr<BackingStore>>(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_cee3(
-            __pred,
-            *__invoke___identity_ref::<*mut shared_ptr<BackingStore, *mut BackingStore>>(__proj, __first),
-        ) {
+        if __invoke_Lambda_ref_cee3(__pred, *__invoke___identity_ref::<*mut shared_ptr<BackingStore>>(__proj, __first))
+        {
             break;
         }
         __first = __first.add(1);
@@ -2162,14 +2160,17 @@ pub unsafe fn __find_if_143c(
 
 #[inline]
 pub unsafe fn __find_if_string_ptr<const N: usize>(
-    mut __first: *mut string,
-    mut __last: *mut string,
-    __pred: *mut __find_generic_Lambda<*mut string, [i8; N]>,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
+    __pred: *mut __find_generic_Lambda<*mut basic_string<i8>, [i8; N]>,
     __proj: __identity,
-) -> *mut string {
-    __Cr___assume_valid_range_T_T_56_04ffb::<*mut string>(&raw mut __first, &raw mut __last);
+) -> *mut basic_string<i8> {
+    __Cr___assume_valid_range_T_T_56_04ffb::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_string_ref_88::<N>(__pred, __invoke___identity_ref::<*mut string>(__proj, __first)) {
+        if __invoke_Lambda_ref_string_ref_88::<N>(
+            __pred,
+            __invoke___identity_ref::<*mut basic_string<i8>>(__proj, __first),
+        ) {
             break;
         }
         __first = __first.add(1);
@@ -2179,14 +2180,14 @@ pub unsafe fn __find_if_string_ptr<const N: usize>(
 
 #[inline]
 pub unsafe fn __find_if_string_ptr_6307(
-    mut __first: *mut string,
-    mut __last: *mut string,
-    __pred: *mut __find_generic_Lambda<*mut string, string>,
+    mut __first: *mut basic_string<i8>,
+    mut __last: *mut basic_string<i8>,
+    __pred: *mut __find_generic_string_ptr_acbf_Lambda,
     __proj: __identity,
-) -> *mut string {
-    __Cr___assume_valid_range_T_T_56_04ffb::<*mut string>(&raw mut __first, &raw mut __last);
+) -> *mut basic_string<i8> {
+    __Cr___assume_valid_range_T_T_56_04ffb::<*mut basic_string<i8>>(&raw mut __first, &raw mut __last);
     while __first != __last {
-        if __invoke_Lambda_ref_string_ref(__pred, __invoke___identity_ref::<*mut string>(__proj, __first)) {
+        if __invoke_Lambda_ref_string_ref(__pred, __invoke___identity_ref::<*mut basic_string<i8>>(__proj, __first)) {
             break;
         }
         __first = __first.add(1);

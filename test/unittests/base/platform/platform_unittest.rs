@@ -35,7 +35,7 @@ use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::vector_SharedLibraryAddress;
-use crate::lib::string::{string, strstr_i8_ptr_i8_ptr_f5909};
+use crate::lib::string::{basic_string, strstr_i8_ptr_i8_ptr_f5909};
 use crate::lib::string_view::basic_string_view;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 use crate::lib::x86_64_linux_gnu::sys::sysmacros::gnu_dev_makedev;
@@ -55,7 +55,7 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
     GetTypeId_ThreadLocalStorageTest, internal_GetTypeId_TestWithIsolate_417_8eb79,
 };
-use crate::test_::unittests::test_utils::{WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::TestWithIsolate;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp, Test_vtable,
 };
@@ -156,11 +156,11 @@ pub static OS_GetCurrentProcessId_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_OS_GetCurrentProcessId_Test_test_info_() {
     *OS_GetCurrentProcessId_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b32);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetCurrentProcessId".as_ptr(),
@@ -170,7 +170,7 @@ pub unsafe fn start_OS_GetCurrentProcessId_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -258,7 +258,7 @@ impl OS_RemapPages_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -271,7 +271,7 @@ impl OS_RemapPages_Test {
                             _of: std::marker::PhantomData,
                         },
                         65,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -305,7 +305,7 @@ impl OS_RemapPages_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -318,7 +318,7 @@ impl OS_RemapPages_Test {
                             _of: std::marker::PhantomData,
                         },
                         72,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -348,7 +348,7 @@ impl OS_RemapPages_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -361,7 +361,7 @@ impl OS_RemapPages_Test {
                             _of: std::marker::PhantomData,
                         },
                         75,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -412,11 +412,11 @@ pub static OS_RemapPages_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_OS_RemapPages_Test_test_info_() {
     *OS_RemapPages_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2ccf);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RemapPages".as_ptr(),
@@ -426,7 +426,7 @@ pub unsafe fn start_OS_RemapPages_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -644,7 +644,7 @@ impl OS_GetRandomMmapAddr_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -657,7 +657,7 @@ impl OS_GetRandomMmapAddr_Test {
                                 _of: std::marker::PhantomData,
                             },
                             101,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -680,11 +680,11 @@ pub static OS_GetRandomMmapAddr_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_OS_GetRandomMmapAddr_Test_test_info_() {
     *OS_GetRandomMmapAddr_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a888);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetRandomMmapAddr".as_ptr(),
@@ -694,7 +694,7 @@ pub unsafe fn start_OS_GetRandomMmapAddr_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -783,7 +783,7 @@ impl OS_GetSharedLibraryAddresses_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -796,7 +796,7 @@ impl OS_GetSharedLibraryAddresses_Test {
                             _of: std::marker::PhantomData,
                         },
                         109,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -988,11 +988,11 @@ pub static OS_GetSharedLibraryAddresses_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_OS_GetSharedLibraryAddresses_Test_test_info_() {
     *OS_GetSharedLibraryAddresses_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_793e);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetSharedLibraryAddresses".as_ptr(),
@@ -1002,7 +1002,7 @@ pub unsafe fn start_OS_GetSharedLibraryAddresses_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1094,7 +1094,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1107,7 +1107,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1180,7 +1180,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_8, Message);
-                            rt::temp!(t_11, string);
+                            rt::temp!(t_11, basic_string<i8>);
                             rt::temp!(t_10, AssertHelper);
                             Message::ctor(t_8.p());
                             let a_9 = t_8.live() as *const Message;
@@ -1193,7 +1193,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 154,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_11.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1225,7 +1225,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_12, Message);
-                            rt::temp!(t_15, string);
+                            rt::temp!(t_15, basic_string<i8>);
                             rt::temp!(t_14, AssertHelper);
                             Message::ctor(t_12.p());
                             let a_13 = t_12.live() as *const Message;
@@ -1238,7 +1238,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 158,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_15.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -1264,7 +1264,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_16, Message);
-                    rt::temp!(t_19, string);
+                    rt::temp!(t_19, basic_string<i8>);
                     rt::temp!(t_18, AssertHelper);
                     Message::ctor(t_16.p());
                     let a_17 = t_16.live() as *const Message;
@@ -1277,7 +1277,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                             _of: std::marker::PhantomData,
                         },
                         161,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_19.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1301,7 +1301,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_20, Message);
-                    rt::temp!(t_23, string);
+                    rt::temp!(t_23, basic_string<i8>);
                     rt::temp!(t_22, AssertHelper);
                     Message::ctor(t_20.p());
                     let a_21 = t_20.live() as *const Message;
@@ -1314,7 +1314,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                             _of: std::marker::PhantomData,
                         },
                         162,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_23.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1338,7 +1338,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_24, Message);
-                    rt::temp!(t_27, string);
+                    rt::temp!(t_27, basic_string<i8>);
                     rt::temp!(t_26, AssertHelper);
                     Message::ctor(t_24.p());
                     let a_25 = t_24.live() as *const Message;
@@ -1351,7 +1351,7 @@ impl OS_SignalSafeMapsParserForCurrentProcess_Test {
                             _of: std::marker::PhantomData,
                         },
                         163,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_27.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1373,11 +1373,11 @@ pub static OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_() {
     *OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4bff);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignalSafeMapsParserForCurrentProcess".as_ptr(),
@@ -1387,7 +1387,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCurrentProcess_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1478,7 +1478,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1491,7 +1491,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         170,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1526,7 +1526,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1539,7 +1539,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         194,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1612,13 +1612,13 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_15, string);
+                rt::temp!(t_15, basic_string<i8>);
                 EqHelper::Compare_string_ref::<5>(
                     &raw mut gtest_ar,
                     c"std::string(region->raw_permissions)".as_ptr(),
                     c"\"r-xp\"".as_ptr(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_15.p(),
                             &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region))
                                 .raw_permissions as *const i8,
@@ -1794,7 +1794,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_34, Message);
-                    rt::temp!(t_37, string);
+                    rt::temp!(t_37, basic_string<i8>);
                     rt::temp!(t_36, AssertHelper);
                     Message::ctor(t_34.p());
                     let a_35 = t_34.live() as *const Message;
@@ -1807,7 +1807,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         206,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_37.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1880,13 +1880,13 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             {
-                rt::temp!(t_44, string);
+                rt::temp!(t_44, basic_string<i8>);
                 EqHelper::Compare_string_ref::<5>(
                     &raw mut gtest_ar,
                     c"std::string(region->raw_permissions)".as_ptr(),
                     c"\"r--p\"".as_ptr(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_44.p(),
                             &raw mut (*__Cr_optional_15d95::<MemoryRegion>::__Cr_op_arrow_757ff(&raw mut region))
                                 .raw_permissions as *const i8,
@@ -2035,7 +2035,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_60, Message);
-                    rt::temp!(t_63, string);
+                    rt::temp!(t_63, basic_string<i8>);
                     rt::temp!(t_62, AssertHelper);
                     Message::ctor(t_60.p());
                     let a_61 = t_60.live() as *const Message;
@@ -2048,7 +2048,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         217,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_63.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2184,7 +2184,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_76, Message);
-                    rt::temp!(t_79, string);
+                    rt::temp!(t_79, basic_string<i8>);
                     rt::temp!(t_78, AssertHelper);
                     Message::ctor(t_76.p());
                     let a_77 = t_76.live() as *const Message;
@@ -2197,7 +2197,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         225,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_79.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2333,7 +2333,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_92, Message);
-                    rt::temp!(t_95, string);
+                    rt::temp!(t_95, basic_string<i8>);
                     rt::temp!(t_94, AssertHelper);
                     Message::ctor(t_92.p());
                     let a_93 = t_92.live() as *const Message;
@@ -2346,7 +2346,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         233,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_95.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2454,7 +2454,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_105, Message);
-                    rt::temp!(t_108, string);
+                    rt::temp!(t_108, basic_string<i8>);
                     rt::temp!(t_107, AssertHelper);
                     Message::ctor(t_105.p());
                     let a_106 = t_105.live() as *const Message;
@@ -2467,7 +2467,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         240,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_108.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2575,7 +2575,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_118, Message);
-                    rt::temp!(t_121, string);
+                    rt::temp!(t_121, basic_string<i8>);
                     rt::temp!(t_120, AssertHelper);
                     Message::ctor(t_118.p());
                     let a_119 = t_118.live() as *const Message;
@@ -2588,7 +2588,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         247,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_121.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2696,7 +2696,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_131, Message);
-                    rt::temp!(t_134, string);
+                    rt::temp!(t_134, basic_string<i8>);
                     rt::temp!(t_133, AssertHelper);
                     Message::ctor(t_131.p());
                     let a_132 = t_131.live() as *const Message;
@@ -2709,7 +2709,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         254,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_134.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2817,7 +2817,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_144, Message);
-                    rt::temp!(t_147, string);
+                    rt::temp!(t_147, basic_string<i8>);
                     rt::temp!(t_146, AssertHelper);
                     Message::ctor(t_144.p());
                     let a_145 = t_144.live() as *const Message;
@@ -2830,7 +2830,7 @@ impl OS_SignalSafeMapsParserForCustomMapsFile_Test {
                             _of: std::marker::PhantomData,
                         },
                         261,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_147.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2853,11 +2853,11 @@ pub static OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_() {
     *OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c291);
-        string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SignalSafeMapsParserForCustomMapsFile".as_ptr(),
@@ -2867,7 +2867,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserForCustomMapsFile_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2969,10 +2969,10 @@ impl OS_SignalSafeMapsParserCustomName_Test {
         // If setting the name fails (e.g. due to missing kernel support for custom
         // names), we can't run this test.
         if {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             let this_1 = subspace.op_arrow();
             !((**(this_1 as *const *const VirtualAddressSpace_vtable)).SetName)(this_1, {
-                string::ctor_0(t_2.p(), kName, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_2.p(), kName, rt::zeroed!(allocator<i8>));
                 t_2.live()
             })
         } {
@@ -2990,7 +2990,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_3, Message);
-                    rt::temp!(t_6, string);
+                    rt::temp!(t_6, basic_string<i8>);
                     rt::temp!(t_5, AssertHelper);
                     Message::ctor(t_3.p());
                     let a_4 = t_3.live() as *const Message;
@@ -3003,7 +3003,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
                             _of: std::marker::PhantomData,
                         },
                         285,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_6.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3072,7 +3072,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -3085,7 +3085,7 @@ impl OS_SignalSafeMapsParserCustomName_Test {
                             _of: std::marker::PhantomData,
                         },
                         295,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3108,11 +3108,11 @@ pub static OS_SignalSafeMapsParserCustomName_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_OS_SignalSafeMapsParserCustomName_Test_test_info_() {
     *OS_SignalSafeMapsParserCustomName_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8ee9);
-            string::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OS".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SignalSafeMapsParserCustomName".as_ptr(),
@@ -3122,7 +3122,7 @@ pub unsafe fn start_OS_SignalSafeMapsParserCustomName_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3409,11 +3409,11 @@ pub static ThreadLocalStorageTest_DoTest_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_ThreadLocalStorageTest_DoTest_Test_test_info_() {
     *ThreadLocalStorageTest_DoTest_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc27);
-        string::ctor_0(t_1.p(), c"ThreadLocalStorageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ThreadLocalStorageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DoTest".as_ptr(),
@@ -3423,7 +3423,7 @@ pub unsafe fn start_ThreadLocalStorageTest_DoTest_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3535,11 +3535,11 @@ pub static StackTest_GetStackStart_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_StackTest_GetStackStart_Test_test_info_() {
     *StackTest_GetStackStart_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ccd3_3ccd3);
-        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetStackStart".as_ptr(),
@@ -3549,7 +3549,7 @@ pub unsafe fn start_StackTest_GetStackStart_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3663,11 +3663,11 @@ pub static StackTest_GetCurrentStackPosition_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_StackTest_GetCurrentStackPosition_Test_test_info_() {
     *StackTest_GetCurrentStackPosition_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4f44);
-            string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GetCurrentStackPosition".as_ptr(),
@@ -3677,7 +3677,7 @@ pub unsafe fn start_StackTest_GetCurrentStackPosition_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3845,11 +3845,11 @@ pub static StackTest_StackVariableInBounds_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_StackTest_StackVariableInBounds_Test_test_info_() {
     *StackTest_StackVariableInBounds_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_dee1_7dee1);
-        string::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"StackTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"StackVariableInBounds".as_ptr(),
@@ -3859,7 +3859,7 @@ pub unsafe fn start_StackTest_StackVariableInBounds_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3940,6 +3940,7 @@ impl SetDataReadOnlyTest_SetDataReadOnly_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         let mut jump: i32 = 0;
+        const { assert!(size_of::<SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_TestData>() == kMaxPageSize) };
         (*SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p()).x = 25;
         (*SetDataReadOnlyTest_SetDataReadOnly_Test_TestBody_test_data.p()).y = 41;
         OS::SetDataReadOnly(
@@ -4082,11 +4083,11 @@ pub static SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_() {
     *SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8230);
-            string::ctor_0(t_1.p(), c"SetDataReadOnlyTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SetDataReadOnlyTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"SetDataReadOnly".as_ptr(),
@@ -4096,7 +4097,7 @@ pub unsafe fn start_SetDataReadOnlyTest_SetDataReadOnly_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4160,7 +4161,7 @@ pub unsafe fn GetStackPointerCallback(info: *const FunctionCallbackInfo<Value>) 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct PlatformTest_StackAlignment_Test {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -4194,30 +4195,22 @@ pub static PlatformTest_StackAlignment_Test_VTABLE: rt::Const<(rt::VTable<Platfo
 impl PlatformTest_StackAlignment_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const PlatformTest_StackAlignment_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         let global_template = ObjectTemplate::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Local::<FunctionTemplate>::new(),
         );
         Template::Set_Isolate_ptr(
             Local::<ObjectTemplate>::op_arrow(&raw const global_template) as *mut Template,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             c"get_stack_pointer".as_ptr(),
             Local::<Data>::new_T_373::<FunctionTemplate>(FunctionTemplate::New(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::isolate(this as *const TestWithIsolate),
                 Some(GetStackPointerCallback),
                 Local::<Data>::new(),
                 Local::<Signature>::new(),
@@ -4232,9 +4225,7 @@ impl PlatformTest_StackAlignment_Test {
             None_,
         );
         let context = Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             std::ptr::null_mut::<ExtensionConfiguration>(),
             MaybeLocal::<ObjectTemplate>::v8_new_T_741_65e77(global_template),
             MaybeLocal::<Value>::new(),
@@ -4246,30 +4237,24 @@ impl PlatformTest_StackAlignment_Test {
         rt::local!(context_scope, Context_Scope);
         Context_Scope::ctor(context_scope, context);
         let _context_scope = rt::guard(context_scope);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function foo() {  return get_stack_pointer();}".as_ptr(),
         );
         let global_object = Context::Global(Local::<Context>::op_arrow(&raw const context));
         let foo = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
             &mut Object::Get_Local_Context_Local_Value(
                 Local::<Object>::op_arrow(&raw const global_object),
-                Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate)),
+                Local::<Value>::new_T_373::<String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
+                    c"foo".as_ptr(),
                 )),
-                Local::<Value>::new_T_373::<String_>(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"foo".as_ptr(),
-                    ),
-                ),
             ),
         ));
         let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const foo),
-            Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate)),
             Local::<Value>::new_T_373::<Object>(global_object),
             0,
             std::ptr::null_mut::<Local<Value>>(),
@@ -4279,9 +4264,7 @@ impl PlatformTest_StackAlignment_Test {
             rt::rem(
                 Maybe::<u32>::v8_FromJust_d919d(&mut Value::Uint32Value(
                     Local::<Value>::op_arrow(&raw const result),
-                    Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                 )),
                 OS::ActivationFrameAlignment() as u32,
             ),
@@ -4294,29 +4277,52 @@ pub static PlatformTest_StackAlignment_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_PlatformTest_StackAlignment_Test_test_info_() {
     *PlatformTest_StackAlignment_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b2aa);
-        string::ctor_0(t_1.p(), c"PlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(t_1.live(), c"StackAlignment".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
-            CodeLocation::ctor_string(t_2.p(), {
-                string::ctor_0(t_3.p(), c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
-                t_3.live()
-            }, 413);
-            t_2.live()
-        }, internal_GetTypeId_TestWithIsolate_417_8eb79(), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 413), SuiteApiResolver::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(), 413), unique_ptr_b2aa::release({
-            *t_4.p() = make_unique_T_712::<TestFactoryImpl<PlatformTest_StackAlignment_Test>>(TestFactoryImpl::<PlatformTest_StackAlignment_Test>::internal_new_e04c6());
-            t_4.live()
-        }) as *mut TestFactoryBase)
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PlatformTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(
+            t_1.live(),
+            c"StackAlignment".as_ptr(),
+            std::ptr::null::<i8>(),
+            std::ptr::null::<i8>(),
+            {
+                CodeLocation::ctor_string(
+                    t_2.p(),
+                    {
+                        <basic_string<i8>>::ctor_0(
+                            t_3.p(),
+                            c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                            rt::zeroed!(allocator<i8>),
+                        );
+                        t_3.live()
+                    },
+                    413,
+                );
+                t_2.live()
+            },
+            internal_GetTypeId_TestWithIsolate_417_8eb79(),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                413,
+            ),
+            SuiteApiResolver::<TestWithIsolate>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                c"../../test/unittests/base/platform/platform-unittest.cc".as_ptr(),
+                413,
+            ),
+            unique_ptr_b2aa::release({
+                *t_4.p() = make_unique_T_712::<TestFactoryImpl<PlatformTest_StackAlignment_Test>>(TestFactoryImpl::<
+                    PlatformTest_StackAlignment_Test,
+                >::internal_new_e04c6(
+                ));
+                t_4.live()
+            }) as *mut TestFactoryBase,
+        )
     };
 }
 
 impl PlatformTest_StackAlignment_Test {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 }

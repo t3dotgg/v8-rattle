@@ -7,14 +7,14 @@
 use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
-use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_fn_be217, __policy_storage};
+use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_c4f7d, __policy_storage};
 use crate::lib::__ios::fpos::streampos;
 use crate::lib::__iterator::back_insert_iterator::back_inserter;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_Parameter, vector_TemplateParameter, vector_string};
 use crate::lib::set::set_string;
 use crate::lib::stack::stack_string;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::flags::{Flags, base_op_and_T_T_26ac5};
 use crate::src::torque::copies::lib::__algorithm::transform::transform_9bee;
@@ -23,14 +23,14 @@ use crate::src::torque::source_positions::{CurrentSourcePosition, SourcePosition
 
 impl Function {
     pub unsafe fn PrintDeclarationHeader(this: *const Self, stream: *mut ostream, indentation: i32) {
-        if !string::__Cr_empty_const_672c8(&raw const (*this).description_) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).description_) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_char_traits_i8_i8_ptr(
                             op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                                string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                                <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                                     t_1.p(),
                                     indentation as usize,
                                     b' ' as i8,
@@ -47,12 +47,12 @@ impl Function {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                                 t_2.p(),
                                 indentation as usize,
                                 b' ' as i8,
@@ -68,9 +68,9 @@ impl Function {
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                     t_3.p(),
                     indentation as usize,
                     b' ' as i8,
@@ -100,8 +100,10 @@ impl Function {
         let begin: streampos = ostream::tellp(stream);
         op_shl_i8_char_traits_i8_allocator_i8(stream, &raw const (*this).name_);
         let end: streampos = ostream::tellp(stream);
-        if __Cr_function_fn_be217::to_bool(&raw const (*this).kythe_cb_) && op_ne___mbstate_t(end, streampos::new(-1)) {
-            __Cr_function_fn_be217::__Cr_call_T_T_T_const_53249(
+        if <__Cr_function_c4f7d<*mut ostream, usize>>::to_bool(&raw const (*this).kythe_cb_)
+            && op_ne___mbstate_t(end, streampos::new(-1))
+        {
+            <__Cr_function_c4f7d<*mut ostream, usize>>::__Cr_call_T_T_T_const_53249(
                 &raw const (*this).kythe_cb_,
                 stream,
                 begin.to_i64() as usize,
@@ -118,13 +120,13 @@ impl Function {
                 op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
             }
             op_shl_i8_char_traits_i8_allocator_i8(stream, &raw const (*p).type_);
-            if !string::__Cr_empty_const_672c8(&raw const (*p).name) {
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*p).name) {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(stream, c" ".as_ptr()),
                     &raw const (*p).name,
                 );
             }
-            if !string::__Cr_empty_const_672c8(&raw const (*p).default_value) {
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*p).default_value) {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(stream, c" = ".as_ptr()),
                     &raw const (*p).default_value,
@@ -175,12 +177,12 @@ impl Function {
 
     pub unsafe fn PrintBeginDefinition(this: *const Self, stream: *mut ostream, indentation: i32) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_char_traits_i8_i8_ptr(
                 op_shl(
                     op_shl_char_traits_i8_i8_ptr(
                         op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                                 t_1.p(),
                                 indentation as usize,
                                 b' ' as i8,
@@ -195,13 +197,13 @@ impl Function {
                 c"\n".as_ptr(),
             );
         }
-        rt::local!(scope, string);
-        string::ctor(scope);
+        rt::local!(scope, basic_string<i8>);
+        <basic_string<i8>>::ctor(scope);
         let _scope = rt::guard(scope);
         if !(*this).owning_class_.is_null() {
             {
-                rt::temp!(t_2, string);
-                string::__Cr_op_assign_string_ref_7549b(scope, {
+                rt::temp!(t_2, basic_string<i8>);
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(scope, {
                     Class::GetName(t_2.p(), (*this).owning_class_);
                     t_2.live()
                 });
@@ -211,9 +213,9 @@ impl Function {
             let _class_template_parameters = rt::guard(&raw mut class_template_parameters);
             if !vector_TemplateParameter::empty(&raw const class_template_parameters) {
                 {
-                    rt::temp!(t_3, string);
+                    rt::temp!(t_3, basic_string<i8>);
                     op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                        string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                        <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                             t_3.p(),
                             indentation as usize,
                             b' ' as i8,
@@ -223,7 +225,7 @@ impl Function {
                     });
                 }
                 op_shl_char_traits_i8_i8_ptr(stream, c"template<".as_ptr());
-                string::op_add_assign(scope, b'<' as i8);
+                <basic_string<i8>>::op_add_assign(scope, b'<' as i8);
                 let mut first = true;
                 for p in rt::each(
                     vector_TemplateParameter::begin_const(&raw const class_template_parameters).__i_,
@@ -231,9 +233,9 @@ impl Function {
                 ) {
                     if !first {
                         op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
-                        string::op_add_assign_i8_ptr(scope, c", ".as_ptr());
+                        <basic_string<i8>>::op_add_assign_i8_ptr(scope, c", ".as_ptr());
                     }
-                    if string::__Cr_empty_const_672c8(&raw const (*p).type_) {
+                    if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*p).type_) {
                         op_shl_i8_char_traits_i8_allocator_i8(
                             op_shl_char_traits_i8_i8_ptr(stream, c"class ".as_ptr()),
                             &raw const (*p).name,
@@ -247,21 +249,21 @@ impl Function {
                             &raw const (*p).name,
                         );
                     }
-                    string::op_add_assign_string_ref(scope, &raw const (*p).name);
+                    <basic_string<i8>>::op_add_assign_string_ref(scope, &raw const (*p).name);
                     first = false;
                 }
                 op_shl_char_traits_i8_i8_ptr(stream, c">\n".as_ptr());
-                string::op_add_assign(scope, b'>' as i8);
+                <basic_string<i8>>::op_add_assign(scope, b'>' as i8);
             }
-            string::op_add_assign_i8_ptr(scope, c"::".as_ptr());
+            <basic_string<i8>>::op_add_assign_i8_ptr(scope, c"::".as_ptr());
         }
         {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
                     op_shl_i8_char_traits_i8_allocator_i8(
                         op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                            string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                            <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                                 t_4.p(),
                                 indentation as usize,
                                 b' ' as i8,
@@ -279,8 +281,10 @@ impl Function {
         let begin: streampos = ostream::tellp(stream);
         op_shl_i8_char_traits_i8_allocator_i8(stream, &raw const (*this).name_);
         let end: streampos = ostream::tellp(stream);
-        if __Cr_function_fn_be217::to_bool(&raw const (*this).kythe_cb_) && op_ne___mbstate_t(end, streampos::new(-1)) {
-            __Cr_function_fn_be217::__Cr_call_T_T_T_const_53249(
+        if <__Cr_function_c4f7d<*mut ostream, usize>>::to_bool(&raw const (*this).kythe_cb_)
+            && op_ne___mbstate_t(end, streampos::new(-1))
+        {
+            <__Cr_function_c4f7d<*mut ostream, usize>>::__Cr_call_T_T_T_const_53249(
                 &raw const (*this).kythe_cb_,
                 stream,
                 begin.to_i64() as usize,
@@ -297,7 +301,7 @@ impl Function {
                 op_shl_char_traits_i8_i8_ptr(stream, c", ".as_ptr());
             }
             op_shl_i8_char_traits_i8_allocator_i8(stream, &raw const (*p).type_);
-            if !string::__Cr_empty_const_672c8(&raw const (*p).name) {
+            if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*p).name) {
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(stream, c" ".as_ptr()),
                     &raw const (*p).name,
@@ -314,9 +318,9 @@ impl Function {
 
     pub unsafe fn PrintEndDefinition(this: *const Self, stream: *mut ostream, indentation: i32) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(stream, {
-                string::ctor_0_usize_i8_allocator_i8_ref_1051(
+                <basic_string<i8>>::ctor_0_usize_i8_allocator_i8_ref_1051(
                     t_1.p(),
                     indentation as usize,
                     b' ' as i8,
@@ -330,7 +334,7 @@ impl Function {
 }
 
 impl File {
-    pub unsafe fn BeginIncludeGuard(this: *mut Self, name: *const string) {
+    pub unsafe fn BeginIncludeGuard(this: *mut Self, name: *const basic_string<i8>) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(
@@ -346,7 +350,7 @@ impl File {
         );
     }
 
-    pub unsafe fn EndIncludeGuard(this: *mut Self, name: *const string) {
+    pub unsafe fn EndIncludeGuard(this: *mut Self, name: *const basic_string<i8>) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(Self::s(this), c"#endif // ".as_ptr()),
@@ -356,7 +360,7 @@ impl File {
         );
     }
 
-    pub unsafe fn BeginNamespace(this: *mut Self, name: *mut string) {
+    pub unsafe fn BeginNamespace(this: *mut Self, name: *mut basic_string<i8>) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(Self::s(this), c"namespace ".as_ptr()),
@@ -367,24 +371,24 @@ impl File {
         stack_string::push_string_ref(&raw mut (*this).namespaces_, name);
     }
 
-    pub unsafe fn BeginNamespace_string(this: *mut Self, name0: *mut string, name1: *mut string) {
+    pub unsafe fn BeginNamespace_string(this: *mut Self, name0: *mut basic_string<i8>, name1: *mut basic_string<i8>) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::BeginNamespace(this, {
-                string::__Cr_ctor_string_ref_366d5(t_1.p(), name0);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), name0);
                 t_1.live()
             });
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Self::BeginNamespace(this, {
-                string::__Cr_ctor_string_ref_366d5(t_2.p(), name1);
+                <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_2.p(), name1);
                 t_2.live()
             });
         }
     }
 
-    pub unsafe fn EndNamespace(this: *mut Self, name: *const string) {
+    pub unsafe fn EndNamespace(this: *mut Self, name: *const basic_string<i8>) {
         op_shl_char_traits_i8_i8_ptr(
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(Self::s(this), c"} // namespace ".as_ptr()),
@@ -395,7 +399,11 @@ impl File {
         stack_string::__Cr_pop_a2c83(&raw mut (*this).namespaces_);
     }
 
-    pub unsafe fn EndNamespace_string_ref(this: *mut Self, name0: *const string, name1: *const string) {
+    pub unsafe fn EndNamespace_string_ref(
+        this: *mut Self,
+        name0: *const basic_string<i8>,
+        name1: *const basic_string<i8>,
+    ) {
         Self::EndNamespace(this, name1);
         Self::EndNamespace(this, name0);
     }
@@ -404,8 +412,8 @@ impl File {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TemplateParameter {
-    pub name: string,
-    pub type_: string,
+    pub name: basic_string<i8>,
+    pub type_: basic_string<i8>,
 }
 
 impl rt::Destroy for TemplateParameter {
@@ -416,22 +424,22 @@ impl rt::Destroy for TemplateParameter {
 impl TemplateParameter {
     #[inline]
     pub unsafe fn ctor_TemplateParameter_ref(this: *mut Self, p1: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).name, &raw const (*p1).name);
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).type_, &raw const (*p1).type_);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).type_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+    pub unsafe fn ctor(this: *mut Self, name: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
 
-        string::ctor(&raw mut (*this).type_);
+        <basic_string<i8>>::ctor(&raw mut (*this).type_);
     }
 }
 
@@ -439,7 +447,7 @@ impl TemplateParameter {
 #[derive(Clone, Copy)]
 pub struct Class {
     pub template_parameters_: vector_TemplateParameter,
-    pub name_: string,
+    pub name_: basic_string<i8>,
 }
 
 impl rt::Destroy for Class {
@@ -450,31 +458,31 @@ impl rt::Destroy for Class {
 impl Class {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
         vector_TemplateParameter::__Cr_dtor_086b9(&raw mut (*this).template_parameters_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, name: *mut basic_string<i8>) {
         (*this).template_parameters_ = vector_TemplateParameter::new();
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
     }
 
     #[inline]
     pub unsafe fn ctor_vector_TemplateParameter(
         this: *mut Self,
         template_parameters: *mut vector_TemplateParameter,
-        name: *mut string,
+        name: *mut basic_string<i8>,
     ) {
         (*this).template_parameters_ = vector_TemplateParameter::__Cr_new_T_8c437(template_parameters);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
     }
 
     #[inline]
-    pub unsafe fn GetName(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).name_);
+    pub unsafe fn GetName(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).name_);
     }
 
     #[inline]
@@ -488,12 +496,12 @@ impl Class {
 pub struct Function {
     pub pos_: SourcePosition,
     pub owning_class_: *mut Class,
-    pub description_: string,
-    pub name_: string,
-    pub return_type_: string,
+    pub description_: basic_string<i8>,
+    pub name_: basic_string<i8>,
+    pub return_type_: basic_string<i8>,
     pub parameters_: vector_Parameter,
-    pub flags_: Flags<u32, u32>,
-    pub kythe_cb_: __Cr_function_fn_be217,
+    pub flags_: Flags<u32>,
+    pub kythe_cb_: __Cr_function_c4f7d<*mut ostream, usize>,
 }
 
 impl rt::Destroy for Function {
@@ -515,76 +523,86 @@ impl Function {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Function_Parameter {
-    pub type_: string,
-    pub name: string,
-    pub default_value: string,
+    pub type_: basic_string<i8>,
+    pub name: basic_string<i8>,
+    pub default_value: basic_string<i8>,
 }
 
 impl Function_Parameter {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, p1: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).default_value, &raw mut (*p1).default_value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, &raw mut (*p1).type_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, &raw mut (*p1).name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).default_value, &raw mut (*p1).default_value);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).default_value);
-        string::__Cr_dtor_8796b(&raw mut (*this).name);
-        string::__Cr_dtor_8796b(&raw mut (*this).type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).default_value);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).type_);
     }
 
     #[inline]
-    pub unsafe fn ctor_string(this: *mut Self, type_: *mut string, name: *mut string, default_value: *mut string) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, type_);
+    pub unsafe fn ctor_string(
+        this: *mut Self,
+        type_: *mut basic_string<i8>,
+        name: *mut basic_string<i8>,
+        default_value: *mut basic_string<i8>,
+    ) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).type_, type_);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name, name);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).default_value, default_value);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).default_value, default_value);
     }
 }
 
 impl Function {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, owning_class: *mut Class, name: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, owning_class: *mut Class, name: *mut basic_string<i8>) {
         (*this).pos_ = *ContextualVariable::<CurrentSourcePosition, SourcePosition>::base_Get_1eb56();
         (*this).owning_class_ = owning_class;
-        string::ctor(&raw mut (*this).description_);
+        <basic_string<i8>>::ctor(&raw mut (*this).description_);
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
 
-        string::ctor(&raw mut (*this).return_type_);
+        <basic_string<i8>>::ctor(&raw mut (*this).return_type_);
 
         (*this).parameters_ = vector_Parameter::new();
 
-        (*this).flags_ = Flags::<u32, u32>::base_new_fa6b1();
-        (*this).kythe_cb_ = __Cr_function_fn_be217::new();
+        (*this).flags_ = <Flags<u32>>::base_new_fa6b1();
+        (*this).kythe_cb_ = <__Cr_function_c4f7d<*mut ostream, usize>>::new();
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_fn_be217::__Cr_dtor_f8eff(&raw mut (*this).kythe_cb_);
+        <__Cr_function_c4f7d<*mut ostream, usize>>::__Cr_dtor_f8eff(&raw mut (*this).kythe_cb_);
         vector_Parameter::__Cr_dtor_db582(&raw mut (*this).parameters_);
-        string::__Cr_dtor_8796b(&raw mut (*this).return_type_);
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
-        string::__Cr_dtor_8796b(&raw mut (*this).description_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).return_type_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).description_);
     }
 
     #[inline]
-    pub unsafe fn DefaultGetter(ret: *mut Self, return_type: *mut string, owner: *mut Class, name: *mut string) {
+    pub unsafe fn DefaultGetter(
+        ret: *mut Self,
+        return_type: *mut basic_string<i8>,
+        owner: *mut Class,
+        name: *mut basic_string<i8>,
+    ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::ctor(ret, owner, {
-                string::__Cr_ctor_string_ref_c350e(t_1.p(), name);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_1.p(), name);
                 t_1.live()
             });
         }
         let _getter = rt::guard(ret);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Self::SetReturnType(ret, {
-                string::__Cr_ctor_string_ref_c350e(t_2.p(), return_type);
+                <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), return_type);
                 t_2.live()
             });
         }
@@ -595,7 +613,7 @@ impl Function {
 
     #[inline]
     pub unsafe fn SetFlag(this: *mut Self, flag: Function_FunctionFlag, value: bool) {
-        Flags::<u32, u32>::set_FunctionFlag(&raw mut (*this).flags_, flag, value);
+        <Flags<u32>>::set_FunctionFlag(&raw mut (*this).flags_, flag, value);
     }
 
     #[inline]
@@ -628,12 +646,17 @@ impl Function {
     pub unsafe fn SetInline(this: *mut Self, v: bool) { Self::SetFlag(this, Self::kInline, v); }
 
     #[inline]
-    pub unsafe fn SetReturnType(this: *mut Self, return_type: *mut string) {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).return_type_, return_type);
+    pub unsafe fn SetReturnType(this: *mut Self, return_type: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).return_type_, return_type);
     }
 
     #[inline]
-    pub unsafe fn AddParameter(this: *mut Self, type_: *mut string, name: *mut string, default_value: *mut string) {
+    pub unsafe fn AddParameter(
+        this: *mut Self,
+        type_: *mut basic_string<i8>,
+        name: *mut basic_string<i8>,
+        default_value: *mut basic_string<i8>,
+    ) {
         vector_Parameter::emplace_back_string_string_string(&raw mut (*this).parameters_, type_, name, default_value);
     }
 
@@ -659,8 +682,8 @@ pub struct Function_GetParameterNames_Lambda {
 
 impl Function_GetParameterNames_Lambda {
     #[inline]
-    pub unsafe fn call(ret: *mut string, this: *const Self, p: *const Function_Parameter) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*p).name);
+    pub unsafe fn call(ret: *mut basic_string<i8>, this: *const Self, p: *const Function_Parameter) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*p).name);
     }
 }
 
@@ -668,8 +691,8 @@ impl Function {
     pub const kAutomaticIndentation: i32 = -1;
 
     #[inline]
-    pub unsafe fn SetKytheCallback(this: *mut Self, cb: *mut __Cr_function_fn_be217) {
-        __Cr_function_fn_be217::op_assign(&raw mut (*this).kythe_cb_, cb);
+    pub unsafe fn SetKytheCallback(this: *mut Self, cb: *mut __Cr_function_c4f7d<*mut ostream, usize>) {
+        <__Cr_function_c4f7d<*mut ostream, usize>>::op_assign(&raw mut (*this).kythe_cb_, cb);
     }
 }
 
@@ -714,7 +737,7 @@ impl File {
     }
 
     #[inline]
-    pub unsafe fn op_shl_string(this: *mut Self, value: *const string) -> *mut Self {
+    pub unsafe fn op_shl_string(this: *mut Self, value: *const basic_string<i8>) -> *mut Self {
         op_shl_i8_char_traits_i8_allocator_i8(Self::s(this), value);
         this
     }
@@ -727,14 +750,14 @@ impl File {
 #[derive(Clone, Copy)]
 pub struct IncludeGuardScope {
     pub file_: *mut File,
-    pub name_: string,
+    pub name_: basic_string<i8>,
 }
 
 impl IncludeGuardScope {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, file: *mut File, name: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, file: *mut File, name: *mut basic_string<i8>) {
         (*this).file_ = file;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).name_, name);
 
         File::BeginIncludeGuard((*this).file_, &raw const (*this).name_);
     }
@@ -744,6 +767,6 @@ impl IncludeGuardScope {
         if !(*this).file_.is_null() {
             File::EndIncludeGuard((*this).file_, &raw const (*this).name_);
         }
-        string::__Cr_dtor_8796b(&raw mut (*this).name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).name_);
     }
 }

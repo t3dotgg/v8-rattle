@@ -10,7 +10,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::initializer_list::initializer_list;
 use crate::src::base::pointer_with_payload::RegisterState;
 use crate::src::base::small_vector::{SmallVector_BasicBlock_ptr_2, base_kInlineSize_be768};
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::label::Label;
 use crate::src::codegen::x64::register_x64::{Register, XMMRegister};
@@ -157,7 +157,7 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn first_id(this: *const Self) -> u32 {
         if Self::has_phi(this) {
-            return NodeBase::id(ThreadedListBase_Phi_EmptyBase::first(Self::phis(this)) as *const NodeBase);
+            return NodeBase::id(<ThreadedListBase<Phi>>::first(Self::phis(this)) as *const NodeBase);
         }
         Self::first_non_phi_id(this)
     }
@@ -182,7 +182,7 @@ impl BasicBlock {
     #[inline]
     pub unsafe fn FirstNonGapMoveId(this: *const Self) -> u32 {
         if Self::has_phi(this) {
-            return NodeBase::id(ThreadedListBase_Phi_EmptyBase::first(Self::phis(this)) as *const NodeBase);
+            return NodeBase::id(<ThreadedListBase<Phi>>::first(Self::phis(this)) as *const NodeBase);
         }
         for at_1 in rt::each(
             ZoneVector::<*mut Node>::begin_const(&raw const (*this).nodes_),
@@ -281,13 +281,13 @@ impl BasicBlock {
     }
 
     #[inline]
-    pub unsafe fn phis(this: *const Self) -> *mut ThreadedListBase_Phi_EmptyBase {
+    pub unsafe fn phis(this: *const Self) -> *mut ThreadedListBase<Phi> {
         MergePointInterpreterFrameState::phis((*this).state_)
     }
 
     #[inline]
     pub unsafe fn AddPhi(this: *const Self, phi: *mut Phi) {
-        ThreadedListBase_Phi_EmptyBase::Add(MergePointInterpreterFrameState::phis((*this).state_), phi);
+        <ThreadedListBase<Phi>>::Add(MergePointInterpreterFrameState::phis((*this).state_), phi);
     }
 
     #[inline]
@@ -803,12 +803,12 @@ impl BasicBlock {
     ) {
         if Self::has_phi(this) {
             let range_1 = Self::phis(this);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 Graph_RemoveUnreachableBlocks_Lambda_101::call(f, &raw mut (*phi).base.base);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         let range_2 = Self::nodes(this);
@@ -827,12 +827,12 @@ impl BasicBlock {
     ) {
         if Self::has_phi(this) {
             let range_1 = Self::phis(this);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 MaglevInliner_BuildInlineFunction_Lambda_265::call(f, &raw mut (*phi).base.base);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         let range_2 = Self::nodes(this);
@@ -851,12 +851,12 @@ impl BasicBlock {
     ) {
         if Self::has_phi(this) {
             let range_1 = Self::phis(this);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1313::call(f, &raw mut (*phi).base.base);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         let range_2 = Self::nodes(this);
@@ -875,12 +875,12 @@ impl BasicBlock {
     ) {
         if Self::has_phi(this) {
             let range_1 = Self::phis(this);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 MaglevLoopPeeler_RewireDownstreamPhiRefs_Lambda_1329::call(f, &raw mut (*phi).base.base);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         let range_2 = Self::nodes(this);
@@ -899,12 +899,12 @@ impl BasicBlock {
     ) {
         if Self::has_phi(this) {
             let range_1 = Self::phis(this);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 MaglevLoopPeeler_IsCloneable_Lambda_537::call(f, &raw mut (*phi).base.base);
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         let range_2 = Self::nodes(this);

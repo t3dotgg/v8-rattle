@@ -239,7 +239,7 @@ pub struct Isolate_CreateParams {
     /// to the allocator, in order to facilitate lifetime
     /// management for the allocator instance.
     pub array_buffer_allocator: *mut ArrayBuffer_Allocator,
-    pub array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>,
+    pub array_buffer_allocator_shared: shared_ptr<ArrayBuffer_Allocator>,
     /// *
     /// Specifies an optional nullptr-terminated array of raw addresses in the
     /// embedder that V8 can match against during serialization and use for
@@ -276,9 +276,7 @@ impl Isolate_CreateParams {
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_d58d3(
-                (*p1).array_buffer_allocator_shared,
-            );
+            <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_d58d3((*p1).array_buffer_allocator_shared);
         (*this).external_references = (*p1).external_references;
         (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
         (*this).fatal_error_callback = (*p1).fatal_error_callback;
@@ -296,9 +294,7 @@ impl Isolate_CreateParams {
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
         (*this).array_buffer_allocator_shared =
-            shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_new_T_8c1f9(
-                &raw mut (*p1).array_buffer_allocator_shared,
-            );
+            <shared_ptr<ArrayBuffer_Allocator>>::__Cr_new_T_8c1f9(&raw mut (*p1).array_buffer_allocator_shared);
         (*this).external_references = (*p1).external_references;
         (*this).allow_atomics_wait = (*p1).allow_atomics_wait;
         (*this).fatal_error_callback = (*p1).fatal_error_callback;
@@ -316,7 +312,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = (*p1).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_op_assign_T_ad9e7(
+        <shared_ptr<ArrayBuffer_Allocator>>::__Cr_op_assign_T_ad9e7(
             &raw mut (*this).array_buffer_allocator_shared,
             (*p1).array_buffer_allocator_shared,
         );
@@ -337,7 +333,7 @@ impl Isolate_CreateParams {
         (*this).create_histogram_callback = (*p1).create_histogram_callback;
         (*this).add_histogram_sample_callback = (*p1).add_histogram_sample_callback;
         (*this).array_buffer_allocator = (*p1).array_buffer_allocator;
-        shared_ptr::<ArrayBuffer_Allocator, *mut ArrayBuffer_Allocator>::__Cr_op_assign_T_9eac1(
+        <shared_ptr<ArrayBuffer_Allocator>>::__Cr_op_assign_T_9eac1(
             &raw mut (*this).array_buffer_allocator_shared,
             &raw mut (*p1).array_buffer_allocator_shared,
         );
@@ -661,11 +657,8 @@ impl Isolate {
     pub const kMessageInfo: Isolate_MessageErrorLevel = 1 << 2;
     pub const kMessageError: Isolate_MessageErrorLevel = 1 << 3;
     pub const kMessageWarning: Isolate_MessageErrorLevel = 1 << 4;
-    pub const kMessageAll: Isolate_MessageErrorLevel = Isolate::kMessageLog
-        | Isolate::kMessageDebug
-        | Isolate::kMessageInfo
-        | Isolate::kMessageError
-        | Isolate::kMessageWarning;
+    pub const kMessageAll: Isolate_MessageErrorLevel =
+        Self::kMessageLog | Self::kMessageDebug | Self::kMessageInfo | Self::kMessageError | Self::kMessageWarning;
 }
 
 /// The different priorities that an isolate can have.

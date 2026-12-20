@@ -14,8 +14,9 @@ use crate::include::v8_local_handle::Local;
 use crate::include::v8_primitive::{Boolean, Integer, String_};
 use crate::lib::__functional::function::{__Cr_function_703b7, __policy_storage};
 use crate::lib::__memory::allocator::{
-    allocator, allocator___tree_node_Expectation_void_ptr, allocator_a564, allocator_ce09,
+    allocator, allocator_6714, allocator___tree_node_Expectation_void_ptr, allocator_a564, allocator_ce09,
 };
+use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_141e_5141e, __Cr_unique_ptr_1cb9_41cb9, __Cr_unique_ptr_3dab3,
@@ -23,21 +24,20 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_554c_d554c, __Cr_unique_ptr_5d23_25d23, __Cr_unique_ptr_5f30_b5f30, __Cr_unique_ptr_7f51_07f51,
     __Cr_unique_ptr_8026_08026, __Cr_unique_ptr_9213_b9213, __Cr_unique_ptr_923c_c923c,
     __Cr_unique_ptr_Inspectable_48599, __Cr_unique_ptr_SetTimeoutTask_da058, __Cr_unique_ptr_Task_e37ca,
-    __Cr_unique_ptr_a298_0a298, __Cr_unique_ptr_b9cf3, __Cr_unique_ptr_d776_6a99087003dcd776,
-    __Cr_unique_ptr_e79e_0e79e, __Cr_unique_ptr_f541_cf541, unique_ptr_0368, unique_ptr_0798, unique_ptr_179b,
-    unique_ptr_1963, unique_ptr_1b56, unique_ptr_1bff, unique_ptr_1ca6, unique_ptr_1d9a, unique_ptr_24db,
-    unique_ptr_293f, unique_ptr_2ad5, unique_ptr_2de0, unique_ptr_304e, unique_ptr_32a6, unique_ptr_3a23,
-    unique_ptr_3f75, unique_ptr_4770, unique_ptr_51bb, unique_ptr_53e9, unique_ptr_5685, unique_ptr_606c,
-    unique_ptr_6142, unique_ptr_63e2, unique_ptr_65be, unique_ptr_663b, unique_ptr_6d09, unique_ptr_6e88,
-    unique_ptr_77cc, unique_ptr_79ea, unique_ptr_7c39, unique_ptr_80b2, unique_ptr_82f9, unique_ptr_84f5,
-    unique_ptr_8616, unique_ptr_884c, unique_ptr_8904, unique_ptr_8afd, unique_ptr_8b44, unique_ptr_8c2b,
-    unique_ptr_8dd1, unique_ptr_9164, unique_ptr_9566, unique_ptr_98ea, unique_ptr_AbstractSocketWriter,
-    unique_ptr_AccountingAllocator, unique_ptr_AsyncTask, unique_ptr_DeathTestFactory, unique_ptr_DispatchResponseTask,
-    unique_ptr_ExecuteStringTask, unique_ptr_ExecuteWrappedStringTask, unique_ptr_Expectation,
-    unique_ptr_FuzzerSupport, unique_ptr_GTestFlagSaver, unique_ptr_InspectorIsolateData,
-    unique_ptr_InternalRunDeathTestFlag, unique_ptr_Node_ptr_array, unique_ptr_Segment_fn, unique_ptr_SendMessageTask,
-    unique_ptr_SendMessageToBackendTask, unique_ptr_SetupGlobalTask, unique_ptr_StringBuffer,
-    unique_ptr_StringBufferImpl, unique_ptr_SyncTask, unique_ptr_TaskWrapper, unique_ptr_TestInfo_ptr___destruct_n_ref,
+    __Cr_unique_ptr_a298_0a298, __Cr_unique_ptr_b539b, __Cr_unique_ptr_b9cf3, __Cr_unique_ptr_d776_6a99087003dcd776,
+    __Cr_unique_ptr_e79e_0e79e, __Cr_unique_ptr_f541_cf541, unique_ptr_0368, unique_ptr_0798, unique_ptr_1963,
+    unique_ptr_1b56, unique_ptr_1bff, unique_ptr_1ca6, unique_ptr_1d9a, unique_ptr_24db, unique_ptr_293f,
+    unique_ptr_2ad5, unique_ptr_2de0, unique_ptr_304e, unique_ptr_32a6, unique_ptr_3a23, unique_ptr_3f75,
+    unique_ptr_4770, unique_ptr_51bb, unique_ptr_53e9, unique_ptr_5685, unique_ptr_606c, unique_ptr_6142,
+    unique_ptr_63e2, unique_ptr_65be, unique_ptr_663b, unique_ptr_6d09, unique_ptr_6e88, unique_ptr_77cc,
+    unique_ptr_79ea, unique_ptr_7c39, unique_ptr_80b2, unique_ptr_82f9, unique_ptr_84f5, unique_ptr_8616,
+    unique_ptr_884c, unique_ptr_8904, unique_ptr_8afd, unique_ptr_8b44, unique_ptr_8c2b, unique_ptr_8dd1,
+    unique_ptr_9164, unique_ptr_9566, unique_ptr_98ea, unique_ptr_AbstractSocketWriter, unique_ptr_AccountingAllocator,
+    unique_ptr_AsyncTask, unique_ptr_DeathTestFactory, unique_ptr_DispatchResponseTask, unique_ptr_ExecuteStringTask,
+    unique_ptr_ExecuteWrappedStringTask, unique_ptr_Expectation, unique_ptr_FuzzerSupport, unique_ptr_GTestFlagSaver,
+    unique_ptr_InspectorIsolateData, unique_ptr_InternalRunDeathTestFlag, unique_ptr_Node_ptr_array,
+    unique_ptr_Segment_fn, unique_ptr_SendMessageTask, unique_ptr_SendMessageToBackendTask, unique_ptr_SetupGlobalTask,
+    unique_ptr_StringBuffer, unique_ptr_StringBufferImpl, unique_ptr_SyncTask, unique_ptr_TaskWrapper,
     unique_ptr_TestInfo_ptr_da0a, unique_ptr_WasmModule, unique_ptr_Zone, unique_ptr_a74f, unique_ptr_a98a,
     unique_ptr_abc7, unique_ptr_af80, unique_ptr_b564, unique_ptr_bc02, unique_ptr_c0bd, unique_ptr_c525,
     unique_ptr_c528, unique_ptr_cb44, unique_ptr_cd44, unique_ptr_const_i8_array, unique_ptr_d039, unique_ptr_dcad,
@@ -46,15 +46,15 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_stringstream,
 };
 use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_node_050a, __tree_node_4bde, __tree_node_505a, __tree_node_ae30,
-    __tree_node_destructor,
+    __Cr___tree_node_c55ed, __tree_32b9___tree_deleter, __tree_node_4bde, __tree_node_505a,
+    __tree_node___value_type_u32_u32_void_ptr, __tree_node_ae30, __tree_node_destructor,
 };
-use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_vector_u16_Global_Module};
+use crate::lib::__utility::pair::{pair_const_i32_deb7, pair_const_string_fc4f, pair_const_vector_u16_Global_Module};
 use crate::lib::__vector::vector::vector_u16;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::tuple::tuple_b790;
-use crate::opaque::{__value_type_i32_fd3b, __value_type_vector_u16_Global_Module};
+use crate::opaque::{__value_type_i32_fd3b, __value_type_string_2407, __value_type_vector_u16_Global_Module};
 use crate::src::base::platform::semaphore::Semaphore;
 use crate::src::bigint::bigint::{Processor, Processor_Destroyer};
 use crate::src::heap::base::worklist::Worklist_Segment;
@@ -88,6 +88,7 @@ use crate::third_party::googletest::src::googlemock::include::gmock::gmock_cardi
     CardinalityInterface, CardinalityInterface_vtable,
 };
 use crate::third_party::googletest::src::googlemock::include::gmock::gmock_spec_builders::Expectation;
+use crate::third_party::googletest::src::googletest::include::gtest::gtest::TestInfo;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_death_test_internal::{
     DeathTestFactory, DeathTestFactory_vtable, InternalRunDeathTestFlag,
 };
@@ -135,19 +136,19 @@ impl __Cr_default_delete_b7b17<RunSimpleAsyncTask_TaskWrapper> {
     }
 }
 
-impl __Cr_default_delete_b7b17<string> {
+impl __Cr_default_delete_b7b17<basic_string<i8>> {
     #[inline]
-    pub unsafe fn __Cr_call_string_ptr_const_53f1c(self, __ptr: *const string) {
-        if !(__ptr as *mut string).is_null() {
-            string::__Cr_dtor_8796b(__ptr as *mut string);
+    pub unsafe fn __Cr_call_string_ptr_const_53f1c(self, __ptr: *const basic_string<i8>) {
+        if !(__ptr as *mut basic_string<i8>).is_null() {
+            <basic_string<i8>>::__Cr_dtor_8796b(__ptr as *mut basic_string<i8>);
             rt::operator_delete(__ptr as *mut rt::c_void);
         }
     }
 
     #[inline]
-    pub unsafe fn __Cr_call_string_ptr_const_f276f(self, __ptr: *mut string) {
+    pub unsafe fn __Cr_call_string_ptr_const_f276f(self, __ptr: *mut basic_string<i8>) {
         if !__ptr.is_null() {
-            string::__Cr_dtor_8796b(__ptr);
+            <basic_string<i8>>::__Cr_dtor_8796b(__ptr);
             rt::operator_delete(__ptr as *mut rt::c_void);
         }
     }
@@ -422,9 +423,15 @@ impl rt::Destroy for unique_ptr_abc7 {
     unsafe fn destroy(this: *mut unique_ptr_abc7) { unique_ptr_abc7::__Cr_dtor_dd4a3(this) }
 }
 
-impl rt::Destroy for unique_ptr_179b {
+impl rt::Destroy for __Cr_unique_ptr_b539b<__tree_node___value_type_u32_u32_void_ptr, __tree_32b9___tree_deleter> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_179b) { unique_ptr_179b::__Cr_dtor_64c97(this) }
+    unsafe fn destroy(
+        this: *mut __Cr_unique_ptr_b539b<__tree_node___value_type_u32_u32_void_ptr, __tree_32b9___tree_deleter>,
+    ) {
+        <__Cr_unique_ptr_b539b<__tree_node___value_type_u32_u32_void_ptr, __tree_32b9___tree_deleter>>::__Cr_dtor_64c97(
+            this,
+        )
+    }
 }
 
 impl rt::Destroy for unique_ptr_2de0 {
@@ -457,10 +464,10 @@ impl rt::Destroy for unique_ptr_Expectation {
     unsafe fn destroy(this: *mut unique_ptr_Expectation) { unique_ptr_Expectation::__Cr_dtor_40a7d(this) }
 }
 
-impl rt::Destroy for unique_ptr_TestInfo_ptr___destruct_n_ref {
+impl rt::Destroy for __Cr_unique_ptr_b539b<*mut TestInfo, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_TestInfo_ptr___destruct_n_ref) {
-        unique_ptr_TestInfo_ptr___destruct_n_ref::__Cr_dtor_7edc1(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<*mut TestInfo, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<*mut TestInfo, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
     }
 }
 
@@ -1148,14 +1155,16 @@ impl unique_ptr_string {
     }
 
     #[inline]
-    pub unsafe fn __Cr_dtor_d8c1c(this: *mut Self) { Self::reset_string_ptr(this, std::ptr::null_mut::<string>()); }
+    pub unsafe fn __Cr_dtor_d8c1c(this: *mut Self) {
+        Self::reset_string_ptr(this, std::ptr::null_mut::<basic_string<i8>>());
+    }
 
     #[inline]
-    pub unsafe fn reset_string_ptr(this: *mut Self, __p: *mut string) {
+    pub unsafe fn reset_string_ptr(this: *mut Self, __p: *mut basic_string<i8>) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __Cr_default_delete_b7b17::<string> { _empty: 0, _of: std::marker::PhantomData }
+            __Cr_default_delete_b7b17::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
                 .__Cr_call_string_ptr_const_f276f(tmp);
         }
     }
@@ -1596,19 +1605,21 @@ impl unique_ptr_TaskWrapper {
     }
 }
 
-impl __Cr_unique_ptr_b9cf3<string> {
+impl __Cr_unique_ptr_b9cf3<basic_string<i8>> {
     #[inline]
-    pub unsafe fn __Cr_dtor_b8d58(this: *mut Self) { Self::reset_string_ptr(this, std::ptr::null::<string>()); }
+    pub unsafe fn __Cr_dtor_b8d58(this: *mut Self) {
+        Self::reset_string_ptr(this, std::ptr::null::<basic_string<i8>>());
+    }
 
     #[inline]
     pub unsafe fn to_bool(self) -> bool { !self.__ptr_.is_null() }
 
     #[inline]
-    pub unsafe fn reset_string_ptr(this: *mut Self, __p: *const string) {
+    pub unsafe fn reset_string_ptr(this: *mut Self, __p: *const basic_string<i8>) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __Cr_default_delete_b7b17::<string> { _empty: 0, _of: std::marker::PhantomData }
+            __Cr_default_delete_b7b17::<basic_string<i8>> { _empty: 0, _of: std::marker::PhantomData }
                 .__Cr_call_string_ptr_const_53f1c(tmp);
         }
     }
@@ -1713,18 +1724,21 @@ impl unique_ptr_0368 {
 impl unique_ptr_1b56 {
     #[inline]
     pub unsafe fn __Cr_dtor_38392(this: *mut Self) {
-        Self::reset___tree_node_050a_ptr(this, std::ptr::null_mut::<__tree_node_050a>());
+        Self::reset___tree_node_050a_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_050a_ptr(this: *mut Self, __p: *mut __tree_node_050a) {
+    pub unsafe fn reset___tree_node_050a_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_2407, pair_const_string_fc4f>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_050a>>::call___tree_node_050a_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_6714>::call___tree_node_050a_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2493,7 +2507,7 @@ pub unsafe fn op_eq_const_i8_array_569b(__x: unique_ptr_const_i8_array, p2: *mut
 }
 
 #[inline]
-pub unsafe fn op_eq_const_string_6f57(__x: __Cr_unique_ptr_b9cf3<string>, p2: *mut rt::c_void) -> bool {
+pub unsafe fn op_eq_const_string_6f57(__x: __Cr_unique_ptr_b9cf3<basic_string<i8>>, p2: *mut rt::c_void) -> bool {
     !__x.to_bool()
 }
 
@@ -2524,8 +2538,8 @@ pub unsafe fn make_unique_TaskWrapper_5b6f(
 
 #[inline]
 pub unsafe fn make_unique_string_0() -> unique_ptr_string {
-    let p_1 = rt::operator_new(size_of::<string>()) as *mut string;
-    string::ctor(p_1);
+    let p_1 = rt::operator_new(size_of::<basic_string<i8>>()) as *mut basic_string<i8>;
+    <basic_string<i8>>::ctor(p_1);
     unique_ptr_string::new_165(p_1)
 }
 
@@ -2548,7 +2562,7 @@ pub unsafe fn make_unique_AccountingAllocator_0() -> unique_ptr_AccountingAlloca
 
 #[inline]
 pub unsafe fn make_unique_ExecuteStringTask_0(
-    expression: *const string,
+    expression: *const basic_string<i8>,
     context_group_id: i32,
 ) -> unique_ptr_ExecuteStringTask {
     let p_1 = rt::operator_new(size_of::<ExecuteStringTask>()) as *mut ExecuteStringTask;
@@ -2596,13 +2610,13 @@ pub unsafe fn make_unique_ExecuteWrappedStringTask_0(
 
 #[inline]
 pub unsafe fn make_unique_SendMessageTask_d611(
-    __args: *mut shared_ptr<FrontendChannelImpl, *mut FrontendChannelImpl>,
+    __args: *mut shared_ptr<FrontendChannelImpl>,
     __args_2: *mut unique_ptr_StringBuffer,
 ) -> unique_ptr_SendMessageTask {
     unique_ptr_SendMessageTask::new_165(rt::new_at(
         rt::operator_new(size_of::<FrontendChannelImpl_SendMessageTask>()) as *mut FrontendChannelImpl_SendMessageTask,
         FrontendChannelImpl_SendMessageTask::new(
-            shared_ptr::<FrontendChannelImpl, *mut FrontendChannelImpl>::__Cr_new_T_8c1f9(__args),
+            <shared_ptr<FrontendChannelImpl>>::__Cr_new_T_8c1f9(__args),
             unique_ptr_StringBuffer::new(__args_2),
         ),
     ))

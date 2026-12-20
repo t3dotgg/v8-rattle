@@ -19,7 +19,7 @@ use crate::lib::ios::{ios, ios_base, ios_base_seekdir};
 use crate::lib::istream::istream;
 use crate::lib::stdio::fclose_plain;
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::types::__mbstate_t::__mbstate_t;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
 
@@ -227,8 +227,8 @@ impl filebuf {
     }
 
     #[inline]
-    pub unsafe fn open_string_ref(this: *mut Self, __s: *const string, __mode: u32) -> *mut Self {
-        Self::open(this, string::__Cr_c_str_const_e0295(__s), __mode)
+    pub unsafe fn open_string_ref(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) -> *mut Self {
+        Self::open(this, <basic_string<i8>>::__Cr_c_str_const_e0295(__s), __mode)
     }
 
     pub unsafe fn close(this: *mut Self) -> *mut Self {
@@ -316,14 +316,19 @@ impl ifstream {
 
     /// extension
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const string, __mode: u32) {
+    pub unsafe fn ctor_string_ref(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
         ios::ctor((this as *mut u8).add(184) as *mut ios);
 
         Self::ctor_base_string_ref(this, ifstream_VTT.p() as *const *const rt::Table, __s, __mode);
     }
 
     #[inline]
-    pub unsafe fn ctor_base_string_ref(this: *mut Self, vtt: *const *const rt::Table, __s: *const string, __mode: u32) {
+    pub unsafe fn ctor_base_string_ref(
+        this: *mut Self,
+        vtt: *const *const rt::Table,
+        __s: *const basic_string<i8>,
+        __mode: u32,
+    ) {
         (*this).vptr = *vtt;
         *(rt::virtual_base::<Self, u8>(this, -3) as *mut *const rt::Table) = *vtt.add(3);
         istream::ctor_base(this as *mut istream, vtt.add(1), &raw mut (*this).__sb_ as *mut streambuf);
@@ -420,7 +425,7 @@ impl ofstream {
         }
     }
 
-    pub unsafe fn open_string_ref(this: *mut Self, __s: *const string, __mode: u32) {
+    pub unsafe fn open_string_ref(this: *mut Self, __s: *const basic_string<i8>, __mode: u32) {
         if !filebuf::open_string_ref(&raw mut (*this).__sb_, __s, __mode | ios_base::out).is_null() {
             ios::clear(rt::virtual_base::<Self, ios>(this, -3), ios_base::goodbit);
         } else {

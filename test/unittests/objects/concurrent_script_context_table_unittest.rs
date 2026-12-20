@@ -6,12 +6,12 @@
 
 use crate::instance_types;
 use crate::include::v8_local_handle::HandleScope;
-use crate::lib::__atomic::atomic::{__atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, atomic_i32};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_release};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_1814, unique_ptr_PersistentHandles, unique_ptr_b984};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
@@ -34,7 +34,7 @@ use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, kVariableSizeSentinel};
 use crate::src::objects::scope_info::ScopeInfo;
 use crate::test_::unittests::copies::lib::__memory::unique_ptr::{make_unique_130b, make_unique_863d};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -44,7 +44,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -147,7 +147,7 @@ impl ScriptContextTableAccessUsedThread {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -161,7 +161,7 @@ impl ScriptContextTableAccessUsedThread {
                                 _of: std::marker::PhantomData,
                             },
                             50,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -264,7 +264,7 @@ impl AccessScriptContextTableThread {
             // Read upper bound with relaxed semantics to not add any ordering
             // constraints.
             while i
-                >= __atomic_base_i32_0::__Cr_load_memory_order_const_a0a8f(
+                >= <__Cr___atomic_base_65f19<i32>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*g_initialized_entries.p()).base.base,
                     memory_order_relaxed,
                 ) as u32
@@ -288,7 +288,7 @@ impl AccessScriptContextTableThread {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -302,7 +302,7 @@ impl AccessScriptContextTableThread {
                                 _of: std::marker::PhantomData,
                             },
                             90,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -324,7 +324,7 @@ impl AccessScriptContextTableThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -361,22 +361,16 @@ pub static ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_VTABL
 impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_VTABLE.0.0.slots
                 as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let kIgnoreDuplicateNames = true;
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let native_context =
             DirectHandle::<NativeContext>::internal_new_T_674_f08ef(Factory::NewNativeContext(factory));
         let script_context_map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
@@ -400,27 +394,20 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
         let mut script_context_table = Factory::NewScriptContextTable(factory);
         let scope_info = DirectHandle::<ScopeInfo>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_global_this_binding_scope_info_9a825(Isolate::factory(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )
                 as *mut FactoryBase<Factory>),
         );
         for _ in 0..10i32 {
             let script_context = Factory::NewScriptContext(factory, native_context, scope_info);
             script_context_table = ScriptContextTable::Add(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 script_context_table,
                 script_context,
                 kIgnoreDuplicateNames,
             );
         }
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let mut persistent_script_context_table =
             PersistentHandles::NewHandle_44::<ScriptContextTable>(ph.op_arrow(), script_context_table);
@@ -428,12 +415,8 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread = make_unique_130b(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             sema_started,
             &raw mut ph,
             &raw mut persistent_script_context_table,
@@ -448,7 +431,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -462,7 +445,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
                             _of: std::marker::PhantomData,
                         },
                         137,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -481,9 +464,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
         for _ in 0..100i32 {
             let context = Factory::NewScriptContext(factory, native_context, scope_info);
             script_context_table = ScriptContextTable::Add(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 script_context_table,
                 context,
                 kIgnoreDuplicateNames,
@@ -498,11 +479,11 @@ pub static ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_test_
 
 pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_test_info_() {
     *ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b984);
-        string::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptContextTable_Extend".as_ptr(),
@@ -512,7 +493,7 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -524,11 +505,11 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 101,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 101,
             ),
@@ -547,16 +528,14 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_Extend_T
 impl ConcurrentScriptContextTableTest_ScriptContextTable_Extend_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -593,9 +572,7 @@ pub static ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptConte
 impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test_VTABLE
                 .0
@@ -604,12 +581,8 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let factory = Isolate::factory(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let factory = Isolate::factory(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let native_context = Factory::NewNativeContext(factory);
         let script_context_map = Factory::NewContextfulMap_DirectHandle_NativeContext_InstanceType_i32_Ele(
             factory,
@@ -631,9 +604,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
         );
         let scope_info = DirectHandle::<ScopeInfo>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_global_this_binding_scope_info_9a825(Isolate::factory(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             )
                 as *mut FactoryBase<Factory>),
         );
@@ -644,15 +615,13 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
             scope_info,
         );
         script_context_table = ScriptContextTable::Add(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             script_context_table,
             context,
             false,
         );
         let mut initialized_entries: i32 = 1;
-        __atomic_base_i32_0::store(
+        <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*g_initialized_entries.p()).base.base,
             initialized_entries,
             memory_order_release,
@@ -661,10 +630,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
             native_context.internal_op_arrow_const_e867b().op_arrow() as *mut Context,
             script_context_table.internal_op_deref_const_a21ff(),
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let mut persistent_native_context =
             PersistentHandles::NewHandle_44::<NativeContext>(ph.op_arrow(), native_context);
@@ -672,12 +638,8 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
         Semaphore::ctor(sema_started, 0);
         let _sema_started = rt::guard(sema_started);
         let mut thread = make_unique_863d(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             sema_started,
             &raw mut ph,
             &raw mut persistent_native_context,
@@ -692,7 +654,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -706,7 +668,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
                             _of: std::marker::PhantomData,
                         },
                         185,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -730,9 +692,7 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
                 scope_info,
             );
             script_context_table = ScriptContextTable::Add(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 script_context_table,
                 new_context,
                 kIgnoreDuplicateNames,
@@ -742,14 +702,14 @@ impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTabl
                 script_context_table.internal_op_deref_const_a21ff(),
             );
             // Update with relaxed semantics to not introduce ordering constraints.
-            __atomic_base_i32_0::store(
+            <__Cr___atomic_base_65f19<i32>>::store(
                 &raw mut (*g_initialized_entries.p()).base.base,
                 initialized_entries,
                 memory_order_relaxed,
             );
             initialized_entries = initialized_entries.wrapping_add(1);
         }
-        __atomic_base_i32_0::store(
+        <__Cr___atomic_base_65f19<i32>>::store(
             &raw mut (*g_initialized_entries.p()).base.base,
             initialized_entries,
             memory_order_relaxed,
@@ -764,11 +724,11 @@ pub static ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptConte
 
 pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test_test_info_() {
     *ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1814);
-        string::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentScriptContextTableTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ScriptContextTable_AccessScriptContextTable".as_ptr(),
@@ -778,7 +738,7 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -790,11 +750,11 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 152,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-script-context-table-unittest.cc".as_ptr(),
                 152,
             ),
@@ -813,8 +773,6 @@ pub unsafe fn start_ConcurrentScriptContextTableTest_ScriptContextTable_AccessSc
 impl ConcurrentScriptContextTableTest_ScriptContextTable_AccessScriptContextTable_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

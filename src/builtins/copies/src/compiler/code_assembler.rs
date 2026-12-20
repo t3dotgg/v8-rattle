@@ -16,7 +16,7 @@ use crate::lib::__utility::pair::{
 };
 use crate::lib::initializer_list::{initializer_list, initializer_list_pair_MachineType_Node_ptr};
 use crate::lib::sstream::{ostringstream, stringstream};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::JSDispatchHandleAliasTag;
 use crate::src::base::macros::{Use, implicit_cast};
 use crate::src::base::strong_alias::StrongAlias;
@@ -50,13 +50,10 @@ use crate::src::common::globals::{
     op_shl_KeyedAccessStoreMode, stub_call_mode,
 };
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerVariable, CodeAssembler_CheckedNode_FixedArrayBase_1,
-    CodeAssembler_CheckedNode_HeapObject_1, CodeAssembler_CheckedNode_JSAny_1, CodeAssembler_CheckedNode_JSReceiver_1,
-    CodeAssembler_CheckedNode_MaybeObject_1, CodeAssembler_CheckedNode_Object_0, CodeAssembler_CheckedNode_Object_0_1,
-    CodeAssembler_CheckedNode_Object_1, CodeAssembler_CheckedNode_Object_1_1, CodeAssembler_CheckedNode_RegExpData_1_1,
-    CodeAssembler_CheckedNode_String__1, CodeAssembler_CheckedNode_TrustedObject_1_1,
-    CodeAssembler_CheckedNode_Union_Smi_TrustedFixedArray_1_1, CodeAssembler_MessageWithSourceLocation,
-    TypedCodeAssemblerVariable,
+    CodeAssembler, CodeAssemblerVariable, CodeAssembler_CheckedNode, CodeAssembler_CheckedNode_Object_0_1,
+    CodeAssembler_CheckedNode_Object_1_1, CodeAssembler_CheckedNode_RegExpData_1_1,
+    CodeAssembler_CheckedNode_TrustedObject_1_1, CodeAssembler_CheckedNode_Union_Smi_TrustedFixedArray_1_1,
+    CodeAssembler_MessageWithSourceLocation, TypedCodeAssemblerVariable,
 };
 use crate::src::compiler::node::Node;
 use crate::src::flags::flags::FlagValues;
@@ -118,13 +115,14 @@ use crate::src::objects::tagged_index::TaggedIndex;
 use crate::src::objects::trusted_object::TrustedObject;
 use crate::src::objects::turbofan_types::TurbofanType;
 use crate::src::objects::union::{
-    HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, Union_14b6, Union_BigInt_Boolean_1197,
-    Union_BigInt_Boolean_1e8b, Union_BigInt_Boolean_2f6e, Union_BigInt_Boolean_3a09, Union_BigInt_Boolean_b33f,
-    Union_BigInt_HeapNumber_Smi_Undefined, Union_BreakPoint_FixedArray_Undefined, Union_FeedbackMetadata_05fe,
-    Union_FixedArrayBase_1c39, Union_FixedArray_8262, Union_FixedArray_Smi_Undefined, Union_Foreign_Smi_Undefined,
-    Union_InterceptorInfo_Smi_Undefined, Union_JSBoundFunction_6bb5, Union_JSBoundFunction_d7f0, Union_JSFunction_a7c9,
-    Union_JSPromise_98dd, Union_JSReceiver_Map_Tuple2_TheHole, Union_JSReceiver_Symbol_Undefined,
-    Union_ScopeInfo_Smi_String_, Union_Smi_HeapNumber_912c, Union_Smi_HeapNumber_bc61, internal_Union_e13b5,
+    HeapObjectReference, JSAny, JSAnyNotSmi, JSAnyOrSharedFunctionInfo, MaybeObject, Union_14b6,
+    Union_BigInt_Boolean_1197, Union_BigInt_Boolean_1e8b, Union_BigInt_Boolean_2f6e, Union_BigInt_Boolean_3a09,
+    Union_BigInt_Boolean_b33f, Union_BigInt_HeapNumber_Smi_Undefined, Union_BreakPoint_FixedArray_Undefined,
+    Union_FeedbackMetadata_05fe, Union_FixedArrayBase_1c39, Union_FixedArray_8262, Union_FixedArray_Smi_Undefined,
+    Union_Foreign_Smi_Undefined, Union_InterceptorInfo_Smi_Undefined, Union_JSBoundFunction_6bb5,
+    Union_JSBoundFunction_d7f0, Union_JSFunction_a7c9, Union_JSPromise_98dd, Union_JSReceiver_Map_Tuple2_TheHole,
+    Union_JSReceiver_Symbol_Undefined, Union_ScopeInfo_Smi_String_, Union_Smi_HeapNumber_912c,
+    Union_Smi_HeapNumber_bc61, internal_Union_e13b5,
 };
 use crate::src::roots::roots::root_index;
 use crate::src::runtime::runtime::Runtime_FunctionId;
@@ -134,7 +132,7 @@ use crate::src::wasm::wasm_objects::{
 };
 use crate::src::zone::zone::Zone;
 
-impl CodeAssembler_CheckedNode_FixedArrayBase_1 {
+impl CodeAssembler_CheckedNode<FixedArrayBase, true> {
     #[inline]
     pub unsafe fn to_TNode_OrderedNameDictionary_OrderedNameDictionary(
         this: *mut Self,
@@ -146,7 +144,7 @@ impl CodeAssembler_CheckedNode_FixedArrayBase_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_HeapObject_1 {
+impl CodeAssembler_CheckedNode<HeapObject, true> {
     #[inline]
     pub unsafe fn to_TNode_JSSet_JSSet(this: *mut Self) -> TNode<JSSet> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -172,7 +170,7 @@ impl CodeAssembler_CheckedNode_HeapObject_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_JSReceiver_1 {
+impl CodeAssembler_CheckedNode<JSReceiver, true> {
     #[inline]
     pub unsafe fn to_TNode_JSBoundFunction_JSBoundFunction(this: *mut Self) -> TNode<JSBoundFunction> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -192,7 +190,7 @@ impl CodeAssembler_CheckedNode_JSReceiver_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_Object_0 {
+impl CodeAssembler_CheckedNode<Object, false> {
     #[inline]
     pub unsafe fn to_TNode_ArrayBoilerplateDescription_ArrayBoilerplateDescription(
         this: *mut Self,
@@ -1014,7 +1012,7 @@ impl CodeAssembler_CheckedNode_Object_0_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_Object_1 {
+impl CodeAssembler_CheckedNode<Object, true> {
     #[inline]
     pub unsafe fn to_TNode_AccessorInfo_AccessorInfo(this: *mut Self) -> TNode<AccessorInfo> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -1228,7 +1226,7 @@ impl CodeAssembler_CheckedNode_RegExpData_1_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_String__1 {
+impl CodeAssembler_CheckedNode<String_, true> {
     #[inline]
     pub unsafe fn to_TNode_ExternalString_ExternalString(this: *mut Self) -> TNode<ExternalString> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -1258,7 +1256,7 @@ impl CodeAssembler_CheckedNode_TrustedObject_1_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_JSAny_1 {
+impl CodeAssembler_CheckedNode<JSAny, true> {
     #[inline]
     pub unsafe fn to_TNode_JSMap_JSMap(this: *mut Self) -> TNode<JSMap> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -1292,7 +1290,7 @@ impl CodeAssembler_CheckedNode_JSAny_1 {
     }
 }
 
-impl CodeAssembler_CheckedNode_MaybeObject_1 {
+impl CodeAssembler_CheckedNode<MaybeObject, true> {
     #[inline]
     pub unsafe fn to_TNode_MegaDomHandler_MegaDomHandler(this: *mut Self) -> TNode<MegaDomHandler> {
         // TODO(olivf): Provide a safe SbxCast like in C++.
@@ -1526,24 +1524,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_AllocationSite(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_AllocationSite(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1576,24 +1574,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ArrayBoilerplateDescription_ArrayBoilerplateDescription(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ArrayBoilerplateDescription_ArrayBoilerplateDescription(
             &mut Self::Cast(this, Self::UntypedParameter(this, value), message_dup),
         )
     }
@@ -1620,24 +1618,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Boolean(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Boolean(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1666,18 +1664,18 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
@@ -1713,24 +1711,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_DataHandler(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_DataHandler(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1763,24 +1761,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_EphemeronHashTable(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_EphemeronHashTable(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1809,24 +1807,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FeedbackCell_FeedbackCell(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FeedbackCell_FeedbackCell(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1855,24 +1853,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FeedbackVector(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FeedbackVector(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1901,24 +1899,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArray(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArray(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1947,24 +1945,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_FixedArrayBase(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_FixedArrayBase(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -1993,24 +1991,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_HeapObject(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_HeapObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2039,24 +2037,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSArray(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSArray(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2089,24 +2087,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAsyncFunctionObject(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAsyncFunctionObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2139,24 +2137,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAsyncGeneratorObject(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAsyncGeneratorObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2185,24 +2183,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSFunction(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSFunction(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2235,24 +2233,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSGeneratorObject(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSGeneratorObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2281,24 +2279,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSMapIterator(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSMapIterator(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2327,24 +2325,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSObject(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSObject(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2377,24 +2375,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSPrimitiveWrapper(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSPrimitiveWrapper(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2423,24 +2421,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSPromise(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSPromise(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2469,24 +2467,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSProxy(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSProxy(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2515,24 +2513,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSReceiver(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSReceiver(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2561,24 +2559,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSRegExp(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSRegExp(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2611,24 +2609,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSWeakCollection_JSWeakCollection(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSWeakCollection_JSWeakCollection(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2661,24 +2659,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSWrappedFunction(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSWrappedFunction(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2707,24 +2705,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Map(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Map(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2753,24 +2751,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Microtask(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Microtask(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2799,24 +2797,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Name(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Name(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2845,24 +2843,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_NativeContext(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_NativeContext(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2891,24 +2889,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2941,24 +2939,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_ObjectBoilerplateDescription(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_ObjectBoilerplateDescription(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -2987,24 +2985,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_OrderedHashMap(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_OrderedHashMap(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3033,24 +3031,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_OrderedHashSet(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_OrderedHashSet(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3083,24 +3081,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_RegExpMatchInfo(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_RegExpMatchInfo(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3133,24 +3131,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_SharedFunctionInfo(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_SharedFunctionInfo(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3179,18 +3177,18 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
@@ -3226,24 +3224,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_String_(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_String_(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3272,24 +3270,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Symbol(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Symbol(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3318,24 +3316,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_TaggedIndex_TaggedIndex(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_TaggedIndex_TaggedIndex(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3368,24 +3366,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Union_FeedbackVector_Undefined(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Union_FeedbackVector_Undefined(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3414,24 +3412,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAnyNotSmi(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAnyNotSmi(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3460,24 +3458,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3506,24 +3504,24 @@ impl CodeAssembler {
             );
         }
         let buf_size: usize = {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             stringstream::str__const(t_1.p(), message);
-            string::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
+            <basic_string<i8>>::__Cr_size_const_a6eef(t_1.live()).wrapping_add(1)
         };
         let message_dup = Zone::AllocateArray::<i8>(Self::zone(this), buf_size);
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::snprintf(
                 message_dup,
                 buf_size,
                 c"%s".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     stringstream::str__const(t_2.p(), message);
                     t_2.live()
                 })),
             );
         }
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Number(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Number(&mut Self::Cast(
             this,
             Self::UntypedParameter(this, value),
             message_dup,
@@ -3544,7 +3542,7 @@ impl CodeAssembler {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -3555,7 +3553,7 @@ impl CodeAssembler {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::EmitComment(this, t_2.live());
         }
@@ -3585,7 +3583,7 @@ impl CodeAssembler {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -3596,7 +3594,7 @@ impl CodeAssembler {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::EmitComment(this, t_2.live());
         }
@@ -3626,7 +3624,7 @@ impl CodeAssembler {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -3637,7 +3635,7 @@ impl CodeAssembler {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::EmitComment(this, t_2.live());
         }
@@ -3663,7 +3661,7 @@ impl CodeAssembler {
         }
         if message.loc.to_bool() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 op_shl_i8_char_traits_i8_allocator_i8(
                     op_shl_char_traits_i8_i8_ptr(s as *mut ostream, c" - ".as_ptr()),
                     {
@@ -3674,7 +3672,7 @@ impl CodeAssembler {
             }
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ostringstream::str_(t_2.p(), s);
             Self::EmitComment(this, t_2.live());
         }
@@ -7014,7 +7012,7 @@ impl CodeAssembler {
             ),
         );
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_Object(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_Object(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -7051,7 +7049,7 @@ impl CodeAssembler {
         let argc = JSParameterCount(0);
         let arity = Self::Int32Constant(this, argc);
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -7087,13 +7085,13 @@ impl CodeAssembler {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(0);
         let arity = Self::Int32Constant(this, argc);
-        let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
+        let receiver = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
             this,
             Self::LoadRoot(this, root_index::kUndefinedValue),
             rt::EMPTY.as_ptr(),
         ));
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -7129,13 +7127,13 @@ impl CodeAssembler {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(3);
         let arity = Self::Int32Constant(this, argc);
-        let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
+        let receiver = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
             this,
             Self::LoadRoot(this, root_index::kUndefinedValue),
             rt::EMPTY.as_ptr(),
         ));
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -7171,13 +7169,13 @@ impl CodeAssembler {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(2);
         let arity = Self::Int32Constant(this, argc);
-        let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
+        let receiver = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
             this,
             Self::LoadRoot(this, root_index::kUndefinedValue),
             rt::EMPTY.as_ptr(),
         ));
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,
@@ -7212,13 +7210,13 @@ impl CodeAssembler {
         let callable = Builtins::CallableFor(Self::isolate(this), builtin);
         let argc = JSParameterCount(1);
         let arity = Self::Int32Constant(this, argc);
-        let receiver = CodeAssembler_CheckedNode_Object_1::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
+        let receiver = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAny(&mut Self::Cast_T::<Object>(
             this,
             Self::LoadRoot(this, root_index::kUndefinedValue),
             rt::EMPTY.as_ptr(),
         ));
         let target = Self::HeapConstantNoHole::<Code>(this, callable.code());
-        CodeAssembler_CheckedNode_Object_0::to_TNode_JSAny(&mut Self::Cast(
+        <CodeAssembler_CheckedNode<Object, false>>::to_TNode_JSAny(&mut Self::Cast(
             this,
             Self::CallJSStubImpl(
                 this,

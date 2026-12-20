@@ -17,8 +17,8 @@ use crate::lib::__utility::pair::{
 use crate::lib::__vector::vector::{vector_3d19, vector_JsType, vector_pair_span_const_u8_span_const_u8};
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::string::{
-    memchr_void_ptr_i32_usize_a01e3, op_add_i8_char_traits_i8_allocator_i8_3740,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string,
+    basic_string, memchr_void_ptr_i32_usize_a01e3, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
 };
 use crate::lib::string_view::basic_string_view;
 use crate::lib::unordered_set::unordered_set_WeakPtr_ptr;
@@ -58,50 +58,50 @@ impl DispatchResponse {
         core::mem::forget(_result);
     }
 
-    pub unsafe fn FallThrough_string(ret: *mut Self, associated_data: *mut string) {
+    pub unsafe fn FallThrough_string(ret: *mut Self, associated_data: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::FALL_THROUGH;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, associated_data);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, associated_data);
         core::mem::forget(_result);
     }
 
     /// Indicates that a message could not be parsed. E.g., malformed JSON.
-    pub unsafe fn ParseError(ret: *mut Self, message: *mut string) {
+    pub unsafe fn ParseError(ret: *mut Self, message: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::PARSE_ERROR;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
         core::mem::forget(_result);
     }
 
     /// Indicates that a request is lacking required top-level properties
     /// ('id', 'method'), has top-level properties of the wrong type, or has
     /// unknown top-level properties.
-    pub unsafe fn InvalidRequest(ret: *mut Self, message: *mut string) {
+    pub unsafe fn InvalidRequest(ret: *mut Self, message: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::INVALID_REQUEST;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
         core::mem::forget(_result);
     }
 
     /// Indicates that a protocol method such as "Page.bringToFront" could not be
     /// dispatched because it's not known to the (domain) dispatcher.
-    pub unsafe fn MethodNotFound(ret: *mut Self, message: *mut string) {
+    pub unsafe fn MethodNotFound(ret: *mut Self, message: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::METHOD_NOT_FOUND;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
         core::mem::forget(_result);
     }
 
     /// Indicates that the params sent to a domain handler are invalid.
-    pub unsafe fn InvalidParams(ret: *mut Self, message: *mut string) {
+    pub unsafe fn InvalidParams(ret: *mut Self, message: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::INVALID_PARAMS;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
         core::mem::forget(_result);
     }
 
@@ -110,26 +110,26 @@ impl DispatchResponse {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::INTERNAL_ERROR;
-        string::op_assign_i8_ptr(&raw mut (*ret).message_, c"Internal error".as_ptr());
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*ret).message_, c"Internal error".as_ptr());
         core::mem::forget(_result);
     }
 
     /// Used for application level errors, e.g. within protocol agents.
-    pub unsafe fn ServerError(ret: *mut Self, message: *mut string) {
+    pub unsafe fn ServerError(ret: *mut Self, message: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::SERVER_ERROR;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
         core::mem::forget(_result);
     }
 
     /// Indicate that session with the id specified in the protocol message
     /// was not found (e.g. because it has already been detached).
-    pub unsafe fn SessionNotFound(ret: *mut Self, message: *mut string) {
+    pub unsafe fn SessionNotFound(ret: *mut Self, message: *mut basic_string<i8>) {
         Self::ctor(ret);
         let _result = rt::guard(ret);
         (*ret).code_ = dispatch_code::SESSION_NOT_FOUND;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*ret).message_, message);
         core::mem::forget(_result);
     }
 }
@@ -259,14 +259,14 @@ impl Dispatchable {
         }
         if (*this).status_.IsMessageError() {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Status::Message(t_1.p(), &raw const (*this).status_);
                 DispatchResponse::InvalidRequest(ret, t_1.live());
             }
             return;
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             Status::ToASCIIString(t_2.p(), &raw const (*this).status_);
             DispatchResponse::ParseError(ret, t_2.live());
         }
@@ -377,7 +377,7 @@ impl Dispatchable {
     /// the other handling layer (not to be confused with the member
     /// associated_data which is the one to be passed to handlers
     /// during current dispatch).
-    pub unsafe fn DispatchFallThrough(this: *mut Self, associated_data: *const string) {
+    pub unsafe fn DispatchFallThrough(this: *mut Self, associated_data: *const basic_string<i8>) {
         {
             rt::temp!(t_1, __Cr_function_fn_90cbb);
             Self::TakeFallthroughCallback(t_1.p(), this);
@@ -386,7 +386,7 @@ impl Dispatchable {
                 (*this).call_id_,
                 (*this).method_,
                 (*this).serialized_,
-                string::to_string_view(associated_data),
+                <basic_string<i8>>::to_string_view(associated_data),
             );
         }
     }
@@ -405,7 +405,7 @@ pub struct ProtocolError_vtable {
 pub struct ProtocolError {
     pub base: Serializable,
     pub dispatch_response_: DispatchResponse,
-    pub data_: string,
+    pub data_: basic_string<i8>,
     pub call_id_: i32,
     pub has_call_id_: bool,
 }
@@ -427,7 +427,7 @@ impl ProtocolError {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
         (*this).base.vptr = &raw const ProtocolError_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_dtor_8796b(&raw mut (*this).data_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).data_);
         DispatchResponse::dtor(&raw mut (*this).dispatch_response_);
         Serializable::dtor(this as *mut Serializable);
     }
@@ -440,7 +440,7 @@ impl ProtocolError {
             &raw mut (*this).dispatch_response_,
             dispatch_response,
         );
-        string::ctor(&raw mut (*this).data_);
+        <basic_string<i8>>::ctor(&raw mut (*this).data_);
         (*this).call_id_ = 0;
         (*this).has_call_id_ = false;
     }
@@ -476,7 +476,7 @@ impl ProtocolError {
             this_9,
             SpanFrom_string_ref(DispatchResponse::Message(&raw const (*this).dispatch_response_)),
         );
-        if !string::__Cr_empty_const_672c8(&raw const (*this).data_) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).data_) {
             let this_10 = encoder.op_arrow();
             ((**(this_10 as *const *const ParserHandler_vtable)).HandleString8)(this_10, SpanFrom(c"data".as_ptr()));
             let this_11 = encoder.op_arrow();
@@ -498,8 +498,8 @@ impl ProtocolError {
     }
 
     #[inline]
-    pub unsafe fn SetData(this: *mut Self, data: *mut string) {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).data_, data);
+    pub unsafe fn SetData(this: *mut Self, data: *mut basic_string<i8>) {
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).data_, data);
     }
 }
 
@@ -531,7 +531,7 @@ pub unsafe fn CreateErrorResponse_DeserializerState_ref(
     ProtocolError::SetCallId(protocol_error.op_arrow(), call_id);
     // TODO(caseq): should we plumb the call name here?
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ProtocolError::SetData(protocol_error.op_arrow(), {
             DeserializerState::ErrorMessage(t_1.p(), state, MakeSpan::<7>(c"params".as_ptr() as *const [i8; 7]));
             t_1.live()
@@ -850,7 +850,7 @@ impl DomainDispatcher {
     ) {
         if !(*this).frontend_channel_.is_null() {
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 rt::temp!(t_1, DispatchResponse);
                 ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolResponse)(
                     (*this).frontend_channel_,
@@ -859,7 +859,11 @@ impl DomainDispatcher {
                         Dispatchable::CallId(dispatchable),
                         {
                             DispatchResponse::InvalidParams(t_1.p(), {
-                                string::ctor_0(t_2.p(), c"Invalid parameters".as_ptr(), rt::zeroed!(allocator<i8>));
+                                <basic_string<i8>>::ctor_0(
+                                    t_2.p(),
+                                    c"Invalid parameters".as_ptr(),
+                                    rt::zeroed!(allocator<i8>),
+                                );
                                 t_2.live()
                             });
                             t_1.live()
@@ -964,9 +968,9 @@ impl UberDispatcher {
 
     pub unsafe fn SendMethodNotFound(this: *mut Self, call_id: i32, method: __Cr_span_af3c9<u8, *const u8>) {
         {
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, DispatchResponse);
             ((**((*this).frontend_channel_ as *const *const FrontendChannel_vtable)).SendProtocolResponse)(
                 (*this).frontend_channel_,
@@ -977,7 +981,7 @@ impl UberDispatcher {
                             t_2.p(),
                             {
                                 op_add_i8_char_traits_i8_allocator_i8_3740(t_3.p(), c"'".as_ptr(), {
-                                    string::ctor___wrap_iter_const_u8_ptr_0(
+                                    <basic_string<i8>>::ctor___wrap_iter_const_u8_ptr_0(
                                         t_4.p(),
                                         method.begin(),
                                         method.__Cr_end_const_2c54d(),
@@ -1004,6 +1008,8 @@ pub struct FirstLessThan<T> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<T>,
 }
+
+pub type FirstLessThan_span_const_u8 = FirstLessThan<__Cr_span_af3c9<u8, *const u8>>;
 
 impl<T: Copy> FirstLessThan<T> {
     #[inline]
@@ -1039,7 +1045,7 @@ impl UberDispatcher {
             vector_pair_span_const_u8_span_const_u8::begin(&raw mut (*this).redirects_),
             it,
             vector_pair_span_const_u8_span_const_u8::end(&raw mut (*this).redirects_),
-            rt::zeroed!(FirstLessThan<__Cr_span_af3c9<u8, *const u8>>),
+            rt::zeroed!(FirstLessThan_span_const_u8),
         );
         let jt = vector_3d19::insert___wrap_iter_bf30(
             &raw mut (*this).dispatchers_,
@@ -1086,7 +1092,7 @@ pub struct DispatchResponse {
     pub code_: DispatchCode,
     /// For error responses, a message describing the error.
     /// For fall-through responses, fall-through associated message.
-    pub message_: string,
+    pub message_: basic_string<i8>,
 }
 
 impl rt::Destroy for DispatchResponse {
@@ -1098,27 +1104,27 @@ impl DispatchResponse {
     #[inline]
     pub unsafe fn v8_crdtp_ctor_DispatchResponse_ref_b561a(this: *mut Self, p1: *const Self) {
         (*this).code_ = (*p1).code_;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message_, &raw const (*p1).message_);
     }
 
     #[inline]
     pub unsafe fn v8_crdtp_ctor_DispatchResponse_ref_c1dd8(this: *mut Self, p1: *mut Self) {
         (*this).code_ = (*p1).code_;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message_, &raw mut (*p1).message_);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
         (*this).code_ = (*p1).code_;
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, &raw mut (*p1).message_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).message_, &raw mut (*p1).message_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message_); }
 
     #[inline]
-    pub unsafe fn Message(this: *const Self) -> *const string { &raw const (*this).message_ }
+    pub unsafe fn Message(this: *const Self) -> *const basic_string<i8> { &raw const (*this).message_ }
 
     #[inline]
     pub unsafe fn Code(this: *const Self) -> DispatchCode { (*this).code_ }
@@ -1133,7 +1139,7 @@ impl DispatchResponse {
     pub unsafe fn IsError(this: *const Self) -> bool { (*this).code_ < dispatch_code::SUCCESS }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).message_); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).message_); }
 }
 
 // =============================================================================

@@ -37,14 +37,14 @@ use crate::src::objects::shared_function_info::SharedFunctionInfo_Inlineability;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_any_of_da08d<Ts0, T> {
+pub struct turboshaft_any_of_da08d<Ts0, T = __tuple_impl_54e7> {
     pub base: __Cr_tuple_5e5fd<*const Ts0, *const Ts0, *const Ts0, T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_any_of_2aecf<Ts0, T> {
+pub struct turboshaft_any_of_2aecf<Ts0, T = __Cr___tuple_impl_babb9> {
     pub base: __Cr_tuple_273e7<*const Ts0, *const Ts0, T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
@@ -57,7 +57,7 @@ pub struct any_of_Kind {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct turboshaft_any_of_0a92f<Ts0, T> {
+pub struct turboshaft_any_of_0a92f<Ts0, T = __Cr___tuple_impl_eb22b> {
     pub base: __Cr_tuple_78ba7<*const Ts0, *const Ts0, *const Ts0, *const Ts0, T>,
     pub _of: std::marker::PhantomData<Ts0>,
 }
@@ -81,7 +81,7 @@ impl turboshaft_any_of_da08d<i32, __tuple_impl_b6ae> {
     }
 }
 
-impl turboshaft_any_of_da08d<InstanceType, __tuple_impl_54e7> {
+impl turboshaft_any_of_da08d<InstanceType> {
     #[inline]
     pub unsafe fn new_InstanceType_ref(
         args: *const InstanceType,
@@ -126,7 +126,7 @@ impl turboshaft_any_of_2aecf<SharedFunctionInfo_Inlineability, __tuple_impl_960a
     }
 }
 
-impl turboshaft_any_of_2aecf<u8, __Cr___tuple_impl_babb9> {
+impl turboshaft_any_of_2aecf<u8> {
     #[inline]
     pub unsafe fn new_Kind_ref(args: *const u8, args_2: *const u8) -> Self {
         Self {
@@ -154,7 +154,7 @@ impl any_of_Kind {
     }
 }
 
-impl turboshaft_any_of_0a92f<u8, __Cr___tuple_impl_eb22b> {
+impl turboshaft_any_of_0a92f<u8> {
     #[inline]
     pub unsafe fn new(args: *const u8, args_2: *const u8, args_3: *const u8, args_4: *const u8) -> Self {
         Self { base: tuple_Kind_ref_273b::new_Kind_ref(args, args_2, args_3, args_4), _of: std::marker::PhantomData }
@@ -310,11 +310,8 @@ pub unsafe fn op_eq_isize_i32_i32_i32(
     )
 }
 
-pub unsafe fn op_eq_InstanceType_5380(
-    value: InstanceType,
-    mut options: turboshaft_any_of_da08d<InstanceType, __tuple_impl_54e7>,
-) -> bool {
-    turboshaft_any_of_da08d::<InstanceType, __tuple_impl_54e7>::Contains_InstanceType_0_1_2(
+pub unsafe fn op_eq_InstanceType_5380(value: InstanceType, mut options: turboshaft_any_of_da08d<InstanceType>) -> bool {
+    <turboshaft_any_of_da08d<InstanceType>>::Contains_InstanceType_0_1_2(
         &raw mut options,
         value,
         __Cr_integer_sequence_b668b::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -332,8 +329,8 @@ pub unsafe fn op_eq_Inlineability_3d39(
     )
 }
 
-pub unsafe fn op_eq(value: u8, mut options: turboshaft_any_of_2aecf<u8, __Cr___tuple_impl_babb9>) -> bool {
-    turboshaft_any_of_2aecf::<u8, __Cr___tuple_impl_babb9>::Contains(
+pub unsafe fn op_eq(value: u8, mut options: turboshaft_any_of_2aecf<u8>) -> bool {
+    <turboshaft_any_of_2aecf<u8>>::Contains(
         &raw mut options,
         value,
         __Cr_integer_sequence_9525d::<usize> { _empty: 0, _of: std::marker::PhantomData },
@@ -344,11 +341,8 @@ pub unsafe fn op_eq_Kind_Kind(value: ChangeOp_Kind, mut options: any_of_Kind) ->
     any_of_Kind::Contains_Kind_0(&raw mut options, value, integer_sequence_usize_0 { _empty: 0 })
 }
 
-pub unsafe fn op_eq_any_of_Kind_Kind_Kind_Kind(
-    value: u8,
-    mut options: turboshaft_any_of_0a92f<u8, __Cr___tuple_impl_eb22b>,
-) -> bool {
-    turboshaft_any_of_0a92f::<u8, __Cr___tuple_impl_eb22b>::Contains(
+pub unsafe fn op_eq_any_of_Kind_Kind_Kind_Kind(value: u8, mut options: turboshaft_any_of_0a92f<u8>) -> bool {
+    <turboshaft_any_of_0a92f<u8>>::Contains(
         &raw mut options,
         value,
         __Cr_integer_sequence_6d1a1::<usize> { _empty: 0, _of: std::marker::PhantomData },

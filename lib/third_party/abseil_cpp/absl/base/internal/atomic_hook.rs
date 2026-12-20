@@ -16,11 +16,10 @@
 
 use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_fn_0_cc2b2, __Cr_atomic_d8969};
 use crate::lib::__atomic::memory_order::{memory_order_acq_rel, memory_order_acquire};
-use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
@@ -53,17 +52,11 @@ pub struct AtomicHook<T> {
     pub default_fn_: T,
 }
 
-pub type base_internal_AtomicHook_fn_7630f = AtomicHook<
-    Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    >,
->;
+pub type base_internal_AtomicHook_fn_7630f =
+    AtomicHook<Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>>;
 
-pub type base_internal_AtomicHook_fn_ec1d5 = AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>>;
+pub type base_internal_AtomicHook_fn_ec1d5 =
+    AtomicHook<Option<unsafe fn(LogSeverity, *const i8, i32, *const basic_string<i8>)>>;
 
 impl base_internal_AtomicHook_fn_7630f {
     /// Stores the provided function pointer as the value for this hook.
@@ -75,13 +68,7 @@ impl base_internal_AtomicHook_fn_7630f {
     #[inline]
     pub unsafe fn Store(
         this: *mut Self,
-        fn_: Option<
-            unsafe fn(
-                *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-                basic_string_view<i8, char_traits_i8>,
-                *const Cord,
-            ),
-        >,
+        fn_: Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>,
     ) {
         Self::DoStore(this, fn_);
     }
@@ -98,22 +85,12 @@ impl base_internal_AtomicHook_fn_7630f {
     #[inline]
     pub unsafe fn Load(
         this: *const Self,
-    ) -> Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    > {
+    ) -> Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)> {
         let ptr = Self::DoLoad(this);
         if rt::fn_address(ptr)
             == rt::fn_address(
                 Self::DummyFunction
-                    as unsafe fn(
-                        *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-                        basic_string_view<i8, char_traits_i8>,
-                        *const Cord,
-                    ),
+                    as unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord),
             )
         {
             None
@@ -123,12 +100,8 @@ impl base_internal_AtomicHook_fn_7630f {
     }
 
     #[inline]
-    pub unsafe fn DummyFunction(
-        ret: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-        p1: basic_string_view<i8, char_traits_i8>,
-        p2: *const Cord,
-    ) {
-        *ret = __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_new_5e35f();
+    pub unsafe fn DummyFunction(ret: *mut optional_string, p1: basic_string_view<i8, char_traits_i8>, p2: *const Cord) {
+        *ret = optional_string::__Cr_new_5e35f();
     }
 
     /// Store the given value.  Returns false if a different value was already
@@ -136,13 +109,7 @@ impl base_internal_AtomicHook_fn_7630f {
     #[inline]
     pub unsafe fn DoStore(
         this: *mut Self,
-        fn_: Option<
-            unsafe fn(
-                *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-                basic_string_view<i8, char_traits_i8>,
-                *const Cord,
-            ),
-        >,
+        fn_: Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>,
     ) -> bool {
         let mut expected = (*this).default_fn_;
         let store_succeeded = __Cr___atomic_base_fn_0_cc2b2::compare_exchange_strong_memory_order(
@@ -169,9 +136,9 @@ impl base_internal_AtomicHook_fn_ec1d5 {
         args_4: *mut *const i8,
     ) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::known(Self::DoLoad(this))(*args, *args_2, *args_3, {
-                string::ctor_0(t_1.p(), *args_4, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), *args_4, rt::zeroed!(allocator<i8>));
                 t_1.live()
             });
         }
@@ -183,7 +150,7 @@ impl base_internal_AtomicHook_fn_ec1d5 {
         args: *mut LogSeverity,
         args_2: *const *const i8,
         args_3: *mut i32,
-        args_4: *mut string,
+        args_4: *mut basic_string<i8>,
     ) {
         rt::known(Self::DoLoad(this))(*args, *args_2, *args_3, args_4);
     }
@@ -201,6 +168,9 @@ impl<T: Copy> AtomicHook<Option<T>> {
     /// Return the stored value, or DummyFunction if no value has been stored.
     #[inline]
     pub unsafe fn DoLoad(this: *const Self) -> Option<T> {
-        __Cr___atomic_base_65f19::<Option<T>, __Cr___cxx_atomic_base_impl_4cd1b<Option<T>>>::__Cr_load_memory_order_const_a0a8f(&raw const (*this).hook_.base, memory_order_acquire)
+        <__Cr___atomic_base_65f19<Option<T>>>::__Cr_load_memory_order_const_a0a8f(
+            &raw const (*this).hook_.base,
+            memory_order_acquire,
+        )
     }
 }

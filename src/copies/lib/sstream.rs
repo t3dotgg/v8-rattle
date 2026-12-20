@@ -15,38 +15,38 @@ use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::{iostream, istream};
 use crate::lib::sstream::{ostringstream, stringbuf, stringstream};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 impl stringbuf {
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_u32_2a4f2(this: *mut Self, __s: *mut string, __wch: u32) {
+    pub unsafe fn __Cr_ctor_string_ref_u32_2a4f2(this: *mut Self, __s: *mut basic_string<i8>, __wch: u32) {
         streambuf::ctor(this as *mut streambuf);
         (*this).base.vptr = (stringbuf_VTABLE.p() as *const usize).add(2) as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).__str_, __s);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).__str_, __s);
         (*this).__hm_ = std::ptr::null_mut::<i8>();
         (*this).__mode_ = __wch;
         Self::__init_buf_ptrs(this);
     }
 
     #[inline]
-    pub unsafe fn str_(ret: *mut string, this: *mut Self) {
+    pub unsafe fn str_(ret: *mut basic_string<i8>, this: *mut Self) {
         let view = Self::view(this);
         let pos = if view.empty() {
             0isize
         } else {
-            rt::ptr_diff(view.data(), string::__Cr_data_2ff9e(&raw mut (*this).__str_))
+            rt::ptr_diff(view.data(), <basic_string<i8>>::__Cr_data_2ff9e(&raw mut (*this).__str_))
         } as usize;
         // In C++23, this is just string_type(std::move(__str_), __pos, __view.size(), __str_.get_allocator());
         // But we need something that works in C++20 also.
-        string::ctor_string_ref_allocator_i8_ref(
+        <basic_string<i8>>::ctor_string_ref_allocator_i8_ref(
             ret,
             &raw mut (*this).__str_,
-            string::get_allocator(&raw const (*this).__str_),
+            <basic_string<i8>>::get_allocator(&raw const (*this).__str_),
         );
         let _result = rt::guard(ret);
-        string::__Cr_resize_usize_e5ae4(ret, pos.wrapping_add(view.size()));
-        string::erase_usize(ret, 0, pos);
+        <basic_string<i8>>::__Cr_resize_usize_e5ae4(ret, pos.wrapping_add(view.size()));
+        <basic_string<i8>>::erase_usize(ret, 0, pos);
         Self::__init_buf_ptrs(this);
         core::mem::forget(_result);
     }
@@ -84,7 +84,7 @@ impl istringstream {
     }
 
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_u32_1dc80(this: *mut Self, __s: *const string, __wch: u32) {
+    pub unsafe fn __Cr_ctor_string_ref_u32_1dc80(this: *mut Self, __s: *const basic_string<i8>, __wch: u32) {
         ios::ctor((this as *mut u8).add(120) as *mut ios);
         Self::__Cr_ctor_base_string_ref_u32_16935(this, istringstream_VTT.p() as *const *const rt::Table, __s, __wch);
     }
@@ -93,7 +93,7 @@ impl istringstream {
     pub unsafe fn __Cr_ctor_base_string_ref_u32_16935(
         this: *mut Self,
         vtt: *const *const rt::Table,
-        __s: *const string,
+        __s: *const basic_string<i8>,
         __wch: u32,
     ) {
         (*this).vptr = *vtt;
@@ -107,7 +107,7 @@ impl istringstream {
 
 impl ostringstream {
     #[inline]
-    pub unsafe fn str_(ret: *mut string, this: *mut Self) { stringbuf::str_(ret, &raw mut (*this).__sb_); }
+    pub unsafe fn str_(ret: *mut basic_string<i8>, this: *mut Self) { stringbuf::str_(ret, &raw mut (*this).__sb_); }
 
     #[inline]
     pub unsafe fn view(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
@@ -117,7 +117,7 @@ impl ostringstream {
 
 impl stringstream {
     #[inline]
-    pub unsafe fn __Cr_ctor_string_ref_u32_119fb(this: *mut Self, __s: *mut string, __wch: u32) {
+    pub unsafe fn __Cr_ctor_string_ref_u32_119fb(this: *mut Self, __s: *mut basic_string<i8>, __wch: u32) {
         ios::ctor((this as *mut u8).add(128) as *mut ios);
         Self::__Cr_ctor_base_string_ref_u32_f11db(this, stringstream_VTT.p() as *const *const rt::Table, __s, __wch);
     }
@@ -126,7 +126,7 @@ impl stringstream {
     pub unsafe fn __Cr_ctor_base_string_ref_u32_f11db(
         this: *mut Self,
         vtt: *const *const rt::Table,
-        __s: *mut string,
+        __s: *mut basic_string<i8>,
         __wch: u32,
     ) {
         (*this).vptr = *vtt;

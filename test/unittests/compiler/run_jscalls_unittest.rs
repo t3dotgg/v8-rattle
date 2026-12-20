@@ -10,7 +10,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_02f3, unique_ptr_057e, unique_ptr_1c62, unique_ptr_2844, unique_ptr_36ae, unique_ptr_486c,
     unique_ptr_5907, unique_ptr_8e46, unique_ptr_9d9c, unique_ptr_ad5c, unique_ptr_d768, unique_ptr_fd26,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::handles::handles::DirectHandle;
 use crate::src::objects::contexts::Context;
@@ -18,22 +18,22 @@ use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::{JSGlobalProxy, JSObject};
 use crate::src::objects::objects::Object;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::test_::unittests::compiler::function_tester::FunctionTester;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_SimpleCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -67,9 +67,7 @@ pub static RunJSCallsTest_SimpleCall_Test_VTABLE: rt::Const<(rt::VTable<RunJSCal
 impl RunJSCallsTest_SimpleCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_SimpleCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -78,9 +76,7 @@ impl RunJSCallsTest_SimpleCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(foo,a) { return foo(a); })".as_ptr(),
             0,
         );
@@ -116,11 +112,11 @@ pub static RunJSCallsTest_SimpleCall_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunJSCallsTest_SimpleCall_Test_test_info_() {
     *RunJSCallsTest_SimpleCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ad5c);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCall".as_ptr(),
@@ -130,7 +126,7 @@ pub unsafe fn start_RunJSCallsTest_SimpleCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -142,11 +138,11 @@ pub unsafe fn start_RunJSCallsTest_SimpleCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 18,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 18,
             ),
@@ -164,16 +160,14 @@ pub unsafe fn start_RunJSCallsTest_SimpleCall_Test_test_info_() {
 impl RunJSCallsTest_SimpleCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_SimpleCall2_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -207,9 +201,7 @@ pub static RunJSCallsTest_SimpleCall2_Test_VTABLE: rt::Const<(rt::VTable<RunJSCa
 impl RunJSCallsTest_SimpleCall2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_SimpleCall2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -218,18 +210,14 @@ impl RunJSCallsTest_SimpleCall2_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(foo,a) { return foo(a); })".as_ptr(),
             0,
         );
         rt::local!(U, FunctionTester);
         FunctionTester::ctor(
             U,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a) { return a; })".as_ptr(),
             0,
         );
@@ -264,11 +252,11 @@ pub static RunJSCallsTest_SimpleCall2_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_RunJSCallsTest_SimpleCall2_Test_test_info_() {
     *RunJSCallsTest_SimpleCall2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd26);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SimpleCall2".as_ptr(),
@@ -278,7 +266,7 @@ pub unsafe fn start_RunJSCallsTest_SimpleCall2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -290,11 +278,11 @@ pub unsafe fn start_RunJSCallsTest_SimpleCall2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 28,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 28,
             ),
@@ -312,16 +300,14 @@ pub unsafe fn start_RunJSCallsTest_SimpleCall2_Test_test_info_() {
 impl RunJSCallsTest_SimpleCall2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_ConstCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -355,9 +341,7 @@ pub static RunJSCallsTest_ConstCall_Test_VTABLE: rt::Const<(rt::VTable<RunJSCall
 impl RunJSCallsTest_ConstCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_ConstCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -366,18 +350,14 @@ impl RunJSCallsTest_ConstCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(foo,a) { return foo(a,3); })".as_ptr(),
             0,
         );
         rt::local!(U, FunctionTester);
         FunctionTester::ctor(
             U,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function (a,b) { return a + b; })".as_ptr(),
             0,
         );
@@ -418,11 +398,11 @@ pub static RunJSCallsTest_ConstCall_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_RunJSCallsTest_ConstCall_Test_test_info_() {
     *RunJSCallsTest_ConstCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d768);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstCall".as_ptr(),
@@ -432,7 +412,7 @@ pub unsafe fn start_RunJSCallsTest_ConstCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -444,11 +424,11 @@ pub unsafe fn start_RunJSCallsTest_ConstCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 38,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 38,
             ),
@@ -466,16 +446,14 @@ pub unsafe fn start_RunJSCallsTest_ConstCall_Test_test_info_() {
 impl RunJSCallsTest_ConstCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_ConstCall2_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -509,9 +487,7 @@ pub static RunJSCallsTest_ConstCall2_Test_VTABLE: rt::Const<(rt::VTable<RunJSCal
 impl RunJSCallsTest_ConstCall2_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_ConstCall2_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -520,18 +496,14 @@ impl RunJSCallsTest_ConstCall2_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(foo,a) { return foo(a,\"3\"); })".as_ptr(),
             0,
         );
         rt::local!(U, FunctionTester);
         FunctionTester::ctor(
             U,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function (a,b) { return a + b; })".as_ptr(),
             0,
         );
@@ -572,11 +544,11 @@ pub static RunJSCallsTest_ConstCall2_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunJSCallsTest_ConstCall2_Test_test_info_() {
     *RunJSCallsTest_ConstCall2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_36ae);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstCall2".as_ptr(),
@@ -586,7 +558,7 @@ pub unsafe fn start_RunJSCallsTest_ConstCall2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -598,11 +570,11 @@ pub unsafe fn start_RunJSCallsTest_ConstCall2_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 49,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 49,
             ),
@@ -620,16 +592,14 @@ pub unsafe fn start_RunJSCallsTest_ConstCall2_Test_test_info_() {
 impl RunJSCallsTest_ConstCall2_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_PropertyNamedCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -664,9 +634,7 @@ pub static RunJSCallsTest_PropertyNamedCall_Test_VTABLE: rt::Const<(
 impl RunJSCallsTest_PropertyNamedCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_PropertyNamedCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -675,14 +643,12 @@ impl RunJSCallsTest_PropertyNamedCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return a.foo(b,23); })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function foo(y,z) { return this.x + y + z; }".as_ptr(),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
@@ -719,11 +685,11 @@ pub static RunJSCallsTest_PropertyNamedCall_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunJSCallsTest_PropertyNamedCall_Test_test_info_() {
     *RunJSCallsTest_PropertyNamedCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e46);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PropertyNamedCall".as_ptr(),
@@ -733,7 +699,7 @@ pub unsafe fn start_RunJSCallsTest_PropertyNamedCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -745,11 +711,11 @@ pub unsafe fn start_RunJSCallsTest_PropertyNamedCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 60,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 60,
             ),
@@ -768,16 +734,14 @@ pub unsafe fn start_RunJSCallsTest_PropertyNamedCall_Test_test_info_() {
 impl RunJSCallsTest_PropertyNamedCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_PropertyKeyedCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -812,9 +776,7 @@ pub static RunJSCallsTest_PropertyKeyedCall_Test_VTABLE: rt::Const<(
 impl RunJSCallsTest_PropertyKeyedCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_PropertyKeyedCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -823,14 +785,12 @@ impl RunJSCallsTest_PropertyKeyedCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { var f = 'foo'; return a[f](b,23); })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function foo(y,z) { return this.x + y + z; }".as_ptr(),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
@@ -867,11 +827,11 @@ pub static RunJSCallsTest_PropertyKeyedCall_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_RunJSCallsTest_PropertyKeyedCall_Test_test_info_() {
     *RunJSCallsTest_PropertyKeyedCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5907);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PropertyKeyedCall".as_ptr(),
@@ -881,7 +841,7 @@ pub unsafe fn start_RunJSCallsTest_PropertyKeyedCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -893,11 +853,11 @@ pub unsafe fn start_RunJSCallsTest_PropertyKeyedCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 71,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 71,
             ),
@@ -916,16 +876,14 @@ pub unsafe fn start_RunJSCallsTest_PropertyKeyedCall_Test_test_info_() {
 impl RunJSCallsTest_PropertyKeyedCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_GlobalCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -959,9 +917,7 @@ pub static RunJSCallsTest_GlobalCall_Test_VTABLE: rt::Const<(rt::VTable<RunJSCal
 impl RunJSCallsTest_GlobalCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_GlobalCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -970,20 +926,15 @@ impl RunJSCallsTest_GlobalCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return foo(a,b); })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function foo(a,b) { return a + b + this.c; }".as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var c = 23;".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"var c = 23;".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 32.0)),
@@ -1009,11 +960,11 @@ pub static RunJSCallsTest_GlobalCall_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunJSCallsTest_GlobalCall_Test_test_info_() {
     *RunJSCallsTest_GlobalCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_07a6_2fa16ea11eeb07a6);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GlobalCall".as_ptr(),
@@ -1023,7 +974,7 @@ pub unsafe fn start_RunJSCallsTest_GlobalCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1035,11 +986,11 @@ pub unsafe fn start_RunJSCallsTest_GlobalCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 83,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 83,
             ),
@@ -1057,16 +1008,14 @@ pub unsafe fn start_RunJSCallsTest_GlobalCall_Test_test_info_() {
 impl RunJSCallsTest_GlobalCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_LookupCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1100,9 +1049,7 @@ pub static RunJSCallsTest_LookupCall_Test_VTABLE: rt::Const<(rt::VTable<RunJSCal
 impl RunJSCallsTest_LookupCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_LookupCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1111,16 +1058,11 @@ impl RunJSCallsTest_LookupCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { with (a) { return foo(a,b); } })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function f1(a,b) { return a.val + b; }".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"function f1(a,b) { return a.val + b; }".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 5.0)),
@@ -1139,10 +1081,7 @@ impl RunJSCallsTest_LookupCall_Test {
             )),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(T, c"y".as_ptr())),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function f2(a,b) { return this.val + b; }".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"function f2(a,b) { return this.val + b; }".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 9.0)),
@@ -1168,11 +1107,11 @@ pub static RunJSCallsTest_LookupCall_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_RunJSCallsTest_LookupCall_Test_test_info_() {
     *RunJSCallsTest_LookupCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_a451_7a451);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupCall".as_ptr(),
@@ -1182,7 +1121,7 @@ pub unsafe fn start_RunJSCallsTest_LookupCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1194,11 +1133,11 @@ pub unsafe fn start_RunJSCallsTest_LookupCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 93,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 93,
             ),
@@ -1216,16 +1155,14 @@ pub unsafe fn start_RunJSCallsTest_LookupCall_Test_test_info_() {
 impl RunJSCallsTest_LookupCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_MismatchCallTooFew_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1260,9 +1197,7 @@ pub static RunJSCallsTest_MismatchCallTooFew_Test_VTABLE: rt::Const<(
 impl RunJSCallsTest_MismatchCallTooFew_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_MismatchCallTooFew_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1271,16 +1206,11 @@ impl RunJSCallsTest_MismatchCallTooFew_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return foo(a,b); })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function foo(a,b,c) { return a + b + c; }".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"function foo(a,b,c) { return a + b + c; }".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::nan(T)),
@@ -1310,11 +1240,11 @@ pub static RunJSCallsTest_MismatchCallTooFew_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_RunJSCallsTest_MismatchCallTooFew_Test_test_info_() {
     *RunJSCallsTest_MismatchCallTooFew_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2844);
-            string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MismatchCallTooFew".as_ptr(),
@@ -1324,7 +1254,7 @@ pub unsafe fn start_RunJSCallsTest_MismatchCallTooFew_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1336,11 +1266,11 @@ pub unsafe fn start_RunJSCallsTest_MismatchCallTooFew_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                     110,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                     110,
                 ),
@@ -1357,16 +1287,14 @@ pub unsafe fn start_RunJSCallsTest_MismatchCallTooFew_Test_test_info_() {
 impl RunJSCallsTest_MismatchCallTooFew_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_MismatchCallTooMany_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1401,9 +1329,7 @@ pub static RunJSCallsTest_MismatchCallTooMany_Test_VTABLE: rt::Const<(
 impl RunJSCallsTest_MismatchCallTooMany_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_MismatchCallTooMany_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1412,16 +1338,11 @@ impl RunJSCallsTest_MismatchCallTooMany_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return foo(a,b); })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function foo(a) { return a; }".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"function foo(a) { return a; }".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 23.0)),
@@ -1448,11 +1369,11 @@ pub static RunJSCallsTest_MismatchCallTooMany_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_RunJSCallsTest_MismatchCallTooMany_Test_test_info_() {
     *RunJSCallsTest_MismatchCallTooMany_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_057e);
-            string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MismatchCallTooMany".as_ptr(),
@@ -1462,7 +1383,7 @@ pub unsafe fn start_RunJSCallsTest_MismatchCallTooMany_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1474,11 +1395,11 @@ pub unsafe fn start_RunJSCallsTest_MismatchCallTooMany_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                     119,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                     119,
                 ),
@@ -1495,16 +1416,14 @@ pub unsafe fn start_RunJSCallsTest_MismatchCallTooMany_Test_test_info_() {
 impl RunJSCallsTest_MismatchCallTooMany_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_ConstructorCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1539,9 +1458,7 @@ pub static RunJSCallsTest_ConstructorCall_Test_VTABLE: rt::Const<(
 impl RunJSCallsTest_ConstructorCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_ConstructorCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1550,20 +1467,15 @@ impl RunJSCallsTest_ConstructorCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return new foo(a,b).value; })".as_ptr(),
             0,
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"function foo(a,b) { return { value: a + b + this.c }; }".as_ptr(),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"foo.prototype.c = 23;".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"foo.prototype.c = 23;".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::NewNumber(T, 32.0)),
@@ -1589,11 +1501,11 @@ pub static RunJSCallsTest_ConstructorCall_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_RunJSCallsTest_ConstructorCall_Test_test_info_() {
     *RunJSCallsTest_ConstructorCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_8618_98618);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstructorCall".as_ptr(),
@@ -1603,7 +1515,7 @@ pub unsafe fn start_RunJSCallsTest_ConstructorCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1615,11 +1527,11 @@ pub unsafe fn start_RunJSCallsTest_ConstructorCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 128,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 128,
             ),
@@ -1638,16 +1550,14 @@ pub unsafe fn start_RunJSCallsTest_ConstructorCall_Test_test_info_() {
 impl RunJSCallsTest_ConstructorCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_RuntimeCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1681,9 +1591,7 @@ pub static RunJSCallsTest_RuntimeCall_Test_VTABLE: rt::Const<(rt::VTable<RunJSCa
 impl RunJSCallsTest_RuntimeCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_RuntimeCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -1693,9 +1601,7 @@ impl RunJSCallsTest_RuntimeCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a) { return %IsJSReceiver(a); })".as_ptr(),
             0,
         );
@@ -1760,11 +1666,11 @@ pub static RunJSCallsTest_RuntimeCall_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_RunJSCallsTest_RuntimeCall_Test_test_info_() {
     *RunJSCallsTest_RuntimeCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_02f3);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RuntimeCall".as_ptr(),
@@ -1774,7 +1680,7 @@ pub unsafe fn start_RunJSCallsTest_RuntimeCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1786,11 +1692,11 @@ pub unsafe fn start_RunJSCallsTest_RuntimeCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 139,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 139,
             ),
@@ -1808,16 +1714,14 @@ pub unsafe fn start_RunJSCallsTest_RuntimeCall_Test_test_info_() {
 impl RunJSCallsTest_RuntimeCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_EvalCall_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1851,9 +1755,7 @@ pub static RunJSCallsTest_EvalCall_Test_VTABLE: rt::Const<(rt::VTable<RunJSCalls
 impl RunJSCallsTest_EvalCall_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const RunJSCallsTest_EvalCall_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -1861,18 +1763,14 @@ impl RunJSCallsTest_EvalCall_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a,b) { return eval(a); })".as_ptr(),
             0,
         );
         let g = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-                Context::global_proxy(
-                    JSFunction::context((*T).function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                ),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(Context::global_proxy(
+                JSFunction::context((*T).function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+            )),
             (*T).isolate,
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
@@ -1929,10 +1827,7 @@ impl RunJSCallsTest_EvalCall_Test {
             )),
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"eval = function(x) { return x; }".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"eval = function(x) { return x; }".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(FunctionTester::NewString(
@@ -1945,10 +1840,7 @@ impl RunJSCallsTest_EvalCall_Test {
             )),
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"eval = function(x) { return this; }".as_ptr(),
-        );
+        TestWithIsolate::TryRunJS(this as *mut TestWithIsolate, c"eval = function(x) { return this; }".as_ptr());
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
             T,
             DirectHandle::<Object>::new_T_669::<JSObject>(g),
@@ -1958,8 +1850,8 @@ impl RunJSCallsTest_EvalCall_Test {
             )),
             DirectHandle::<Object>::internal_new_T_674_f08ef(FunctionTester::undefined(T)),
         );
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::TryRunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::TryRunJS(
+            this as *mut TestWithIsolate,
             c"eval = function(x) { 'use strict'; return this; }".as_ptr(),
         );
         FunctionTester::compiler_CheckCall_DirectHandle_Object_DirectHandle_Object_DirectH_c29ff(
@@ -1978,11 +1870,11 @@ pub static RunJSCallsTest_EvalCall_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_RunJSCallsTest_EvalCall_Test_test_info_() {
     *RunJSCallsTest_EvalCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_486c);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"EvalCall".as_ptr(),
@@ -1992,7 +1884,7 @@ pub unsafe fn start_RunJSCallsTest_EvalCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2004,11 +1896,11 @@ pub unsafe fn start_RunJSCallsTest_EvalCall_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 153,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 153,
             ),
@@ -2026,16 +1918,14 @@ pub unsafe fn start_RunJSCallsTest_EvalCall_Test_test_info_() {
 impl RunJSCallsTest_EvalCall_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_ReceiverPatching_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2070,9 +1960,7 @@ pub static RunJSCallsTest_ReceiverPatching_Test_VTABLE: rt::Const<(
 impl RunJSCallsTest_ReceiverPatching_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const RunJSCallsTest_ReceiverPatching_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2084,18 +1972,14 @@ impl RunJSCallsTest_ReceiverPatching_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"(function(a) { return this; })".as_ptr(),
             0,
         );
         let g = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalProxy>(
-                Context::global_proxy(
-                    JSFunction::context((*T).function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
-                ),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalProxy>(Context::global_proxy(
+                JSFunction::context((*T).function.internal_op_arrow_const_e867b().op_arrow()).op_arrow(),
+            )),
             (*T).isolate,
         );
         FunctionTester::CheckCall_DirectHandle_Object_DirectHandle_Object(
@@ -2110,11 +1994,11 @@ pub static RunJSCallsTest_ReceiverPatching_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_RunJSCallsTest_ReceiverPatching_Test_test_info_() {
     *RunJSCallsTest_ReceiverPatching_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9d9c);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ReceiverPatching".as_ptr(),
@@ -2124,7 +2008,7 @@ pub unsafe fn start_RunJSCallsTest_ReceiverPatching_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2136,11 +2020,11 @@ pub unsafe fn start_RunJSCallsTest_ReceiverPatching_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 175,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 175,
             ),
@@ -2159,16 +2043,14 @@ pub unsafe fn start_RunJSCallsTest_ReceiverPatching_Test_test_info_() {
 impl RunJSCallsTest_ReceiverPatching_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct RunJSCallsTest_CallEval_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2202,9 +2084,7 @@ pub static RunJSCallsTest_CallEval_Test_VTABLE: rt::Const<(rt::VTable<RunJSCalls
 impl RunJSCallsTest_CallEval_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const RunJSCallsTest_CallEval_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
@@ -2212,9 +2092,7 @@ impl RunJSCallsTest_CallEval_Test {
         rt::local!(T, FunctionTester);
         FunctionTester::ctor(
             T,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             c"var x = 42;(function () {function bar() { return eval('x') };return bar;})();".as_ptr(),
             0,
         );
@@ -2231,11 +2109,11 @@ pub static RunJSCallsTest_CallEval_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_RunJSCallsTest_CallEval_Test_test_info_() {
     *RunJSCallsTest_CallEval_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1c62);
-        string::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"RunJSCallsTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallEval".as_ptr(),
@@ -2245,7 +2123,7 @@ pub unsafe fn start_RunJSCallsTest_CallEval_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2257,11 +2135,11 @@ pub unsafe fn start_RunJSCallsTest_CallEval_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 184,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/run-jscalls-unittest.cc".as_ptr(),
                 184,
             ),
@@ -2279,8 +2157,6 @@ pub unsafe fn start_RunJSCallsTest_CallEval_Test_test_info_() {
 impl RunJSCallsTest_CallEval_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

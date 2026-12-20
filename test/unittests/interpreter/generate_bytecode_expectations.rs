@@ -34,7 +34,7 @@ use crate::lib::fstream::{ifstream, ofstream};
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::istream::istream;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::src::base::logging::V8_Fatal;
 use crate::src::flags::flags::{FlagValue, v8_flags};
 use crate::src::flags::save_flags::SaveFlags;
@@ -59,7 +59,7 @@ pub struct ProgramOptions {
     pub verbose_: bool,
     pub header_options_: BytecodeExpectationsHeaderOptions,
     pub input_filenames_: vector_path,
-    pub output_filename_: string,
+    pub output_filename_: basic_string<i8>,
 }
 
 impl rt::Destroy for ProgramOptions {
@@ -82,12 +82,15 @@ impl ProgramOptions {
             &raw const (*p1).header_options_,
         );
         vector_path::ctor_vector_path_ref(&raw mut (*this).input_filenames_, &raw const (*p1).input_filenames_);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).output_filename_, &raw const (*p1).output_filename_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(
+            &raw mut (*this).output_filename_,
+            &raw const (*p1).output_filename_,
+        );
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).output_filename_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).output_filename_);
         vector_path::__Cr_dtor_5ac33(&raw mut (*this).input_filenames_);
         BytecodeExpectationsHeaderOptions::dtor(&raw mut (*this).header_options_);
     }
@@ -103,7 +106,7 @@ impl ProgramOptions {
         (*this).verbose_ = false;
         BytecodeExpectationsHeaderOptions::ctor(&raw mut (*this).header_options_);
         (*this).input_filenames_ = vector_path::new();
-        string::ctor(&raw mut (*this).output_filename_);
+        <basic_string<i8>>::ctor(&raw mut (*this).output_filename_);
     }
 
     #[inline]
@@ -117,7 +120,7 @@ impl ProgramOptions {
 
     #[inline]
     pub unsafe fn write_to_stdout(this: *const Self) -> bool {
-        string::__Cr_empty_const_672c8(&raw const (*this).output_filename_) && !(*this).rebaseline_
+        <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).output_filename_) && !(*this).rebaseline_
     }
 
     #[inline]
@@ -142,8 +145,8 @@ impl ProgramOptions {
     pub unsafe fn verbose(this: *const Self) -> bool { (*this).verbose_ }
 
     #[inline]
-    pub unsafe fn extra_flags(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).header_options_.extra_flags);
+    pub unsafe fn extra_flags(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).header_options_.extra_flags);
     }
 
     #[inline]
@@ -155,13 +158,13 @@ impl ProgramOptions {
     }
 
     #[inline]
-    pub unsafe fn output_filename(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).output_filename_);
+    pub unsafe fn output_filename(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).output_filename_);
     }
 
     #[inline]
-    pub unsafe fn test_function_name(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).header_options_.test_function_name);
+    pub unsafe fn test_function_name(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).header_options_.test_function_name);
     }
 
     #[inline]
@@ -215,9 +218,12 @@ impl ProgramOptions {
                 } else if strcmp(*argv.offset(i as isize), c"--verbose".as_ptr()) == 0 {
                     (*ret).verbose_ = true;
                 } else if strncmp(*argv.offset(i as isize), c"--output=".as_ptr(), 9) == 0 {
-                    string::op_assign_i8_ptr(&raw mut (*ret).output_filename_, (*argv.offset(i as isize)).add(9));
+                    <basic_string<i8>>::op_assign_i8_ptr(
+                        &raw mut (*ret).output_filename_,
+                        (*argv.offset(i as isize)).add(9),
+                    );
                 } else if strncmp(*argv.offset(i as isize), c"--test-function-name=".as_ptr(), 21) == 0 {
-                    string::op_assign_i8_ptr(
+                    <basic_string<i8>>::op_assign_i8_ptr(
                         &raw mut (*ret).header_options_.test_function_name,
                         (*argv.offset(i as isize)).add(21),
                     );
@@ -271,7 +277,7 @@ impl ProgramOptions {
         if Self::baseline(this) && (*this).read_raw_js_snippet_ {
             rt::fatal!(V8_Fatal, c"Cannot use --rebaseline or --check-baseline on a raw JS snippet.");
         }
-        if Self::baseline(this) && !string::__Cr_empty_const_672c8(&raw const (*this).output_filename_) {
+        if Self::baseline(this) && !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).output_filename_) {
             rt::fatal!(V8_Fatal, c"Output file cannot be specified together with --rebaseline or --check-baseline.");
         }
         if Self::baseline(this) && (*this).read_from_stdin_ {
@@ -284,9 +290,9 @@ impl ProgramOptions {
             rt::fatal!(V8_Fatal, c"Multiple input files, but no --rebaseline, --check-baseline or --raw-js specified.");
         }
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             Self::top_level(this)
-                && !string::__Cr_empty_const_672c8({
+                && !<basic_string<i8>>::__Cr_empty_const_672c8({
                     Self::test_function_name(t_1.p(), this);
                     t_1.live()
                 })
@@ -315,7 +321,7 @@ impl ProgramOptions {
             op_shl_char_traits_i8_i8_ptr(op_shl_char_traits_i8_i8_ptr(stream, c"---".as_ptr()), c"\nwrap: ".as_ptr()),
             BooleanToString((*this).header_options_.wrap),
         );
-        if !string::__Cr_empty_const_672c8(&raw const (*this).header_options_.test_function_name) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).header_options_.test_function_name) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(stream, c"\ntest function name: ".as_ptr()),
                 &raw const (*this).header_options_.test_function_name,
@@ -330,7 +336,7 @@ impl ProgramOptions {
         if (*this).header_options_.print_callee {
             op_shl_char_traits_i8_i8_ptr(stream, c"\nprint callee: yes".as_ptr());
         }
-        if !string::__Cr_empty_const_672c8(&raw const (*this).header_options_.extra_flags) {
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).header_options_.extra_flags) {
             op_shl_i8_char_traits_i8_allocator_i8(
                 op_shl_char_traits_i8_i8_ptr(stream, c"\nextra flags: ".as_ptr()),
                 &raw const (*this).header_options_.extra_flags,
@@ -388,7 +394,7 @@ impl V8InitializationScope {
     }
 }
 
-pub unsafe fn ReadRawJSSnippet(ret: *mut string, stream: *mut istream) {
+pub unsafe fn ReadRawJSSnippet(ret: *mut basic_string<i8>, stream: *mut istream) {
     rt::local!(body_buffer, stringstream);
     stringstream::ctor(body_buffer);
     let _body_buffer = rt::guard(body_buffer);
@@ -407,8 +413,8 @@ pub unsafe fn ReadRawJSSnippet(ret: *mut string, stream: *mut istream) {
 }
 
 pub unsafe fn ExtractSnippets(snippet_list: *mut vector_string, parser: *mut BytecodeExpectationsParser) {
-    rt::local!(snippet, string);
-    string::ctor(snippet);
+    rt::local!(snippet, basic_string<i8>);
+    <basic_string<i8>>::ctor(snippet);
     let _snippet = rt::guard(snippet);
     let mut line: i32 = 0;
     while BytecodeExpectationsParser::ReadNextSnippet(parser, snippet, &raw mut line) {
@@ -441,17 +447,17 @@ pub unsafe fn GenerateExpectationsFile(
     Context_Scope::ctor(context_scope, context);
     let _context_scope = rt::guard(context_scope);
     if {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ProgramOptions::extra_flags(t_1.p(), options);
-        !string::__Cr_empty_const_672c8(t_1.live())
+        !<basic_string<i8>>::__Cr_empty_const_672c8(t_1.live())
     } {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             ProgramOptions::extra_flags(t_2.p(), options);
             V8::SetFlagsFromString_usize(
-                string::__Cr_c_str_const_e0295(t_2.live()),
-                string::__Cr_length_const_f9999({
+                <basic_string<i8>>::__Cr_c_str_const_e0295(t_2.live()),
+                <basic_string<i8>>::__Cr_length_const_f9999({
                     ProgramOptions::extra_flags(t_3.p(), options);
                     t_3.live()
                 }),
@@ -496,7 +502,7 @@ pub unsafe fn WriteExpectationsFile(
 }
 
 pub unsafe fn WriteExpectationsToString(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     snippet_list: *const vector_string,
     platform: *const V8InitializationScope,
     options: *const ProgramOptions,
@@ -546,7 +552,7 @@ pub unsafe fn CheckBaselineExpectations(
     platform: *const V8InitializationScope,
     options: *const ProgramOptions,
 ) -> bool {
-    rt::local!(actual, string);
+    rt::local!(actual, basic_string<i8>);
     WriteExpectationsToString(actual, snippet_list, platform, options);
     let _actual = rt::guard(actual);
     rt::local!(input_stream, ifstream);
@@ -556,8 +562,8 @@ pub unsafe fn CheckBaselineExpectations(
         V8_Fatal(c"Could not open %s for reading.".as_ptr(), rt::va!(path::c_str(input_filename)));
     }
     let mut check_failed = false;
-    rt::local!(expected, string);
-    string::ctor_istreambuf_iterator_i8_0(
+    rt::local!(expected, basic_string<i8>);
+    <basic_string<i8>>::ctor_istreambuf_iterator_i8_0(
         expected,
         istreambuf_iterator_i8::new_istream_ref(input_stream as *mut istream),
         istreambuf_iterator_i8::new(),
@@ -567,31 +573,35 @@ pub unsafe fn CheckBaselineExpectations(
     if !op_eq_i8_char_traits_i8_allocator_i8_string_ref(expected, actual) {
         op_shl_i8_char_traits_i8(op_shl_char_traits_i8_i8_ptr(cerr.p(), c"Mismatch: ".as_ptr()), input_filename);
         check_failed = true;
-        if string::__Cr_size_const_a6eef(expected) != string::__Cr_size_const_a6eef(actual) {
+        if <basic_string<i8>>::__Cr_size_const_a6eef(expected) != <basic_string<i8>>::__Cr_size_const_a6eef(actual) {
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_usize(
                     op_shl_char_traits_i8_i8_ptr(
                         ostream::op_shl_usize(
                             op_shl_char_traits_i8_i8_ptr(cerr.p(), c"  Expected size (".as_ptr()),
-                            string::__Cr_size_const_a6eef(expected),
+                            <basic_string<i8>>::__Cr_size_const_a6eef(expected),
                         ),
                         c") != actual size (".as_ptr(),
                     ),
-                    string::__Cr_size_const_a6eef(actual),
+                    <basic_string<i8>>::__Cr_size_const_a6eef(actual),
                 ),
                 c")".as_ptr(),
             );
         }
         let mut line: i32 = 1;
         let mut i: usize = 0;
-        while i < string::__Cr_size_const_a6eef(expected).min(string::__Cr_size_const_a6eef(actual)) {
-            if *string::__Cr_op_index_usize_7901d(expected, i) != *string::__Cr_op_index_usize_7901d(actual, i) {
+        while i < <basic_string<i8>>::__Cr_size_const_a6eef(expected)
+            .min(<basic_string<i8>>::__Cr_size_const_a6eef(actual))
+        {
+            if *<basic_string<i8>>::__Cr_op_index_usize_7901d(expected, i)
+                != *<basic_string<i8>>::__Cr_op_index_usize_7901d(actual, i)
+            {
                 // Find the start of the line that has the mismatch carefully
                 // handling the case where it's the first line that mismatches.
-                let mut start: usize = if *string::__Cr_op_index_usize_7901d(expected, i) as u8 != b'\n' {
-                    string::rfind_i8_ptr_usize_const(expected, c"\n".as_ptr(), i)
+                let mut start: usize = if *<basic_string<i8>>::__Cr_op_index_usize_7901d(expected, i) as u8 != b'\n' {
+                    <basic_string<i8>>::rfind_i8_ptr_usize_const(expected, c"\n".as_ptr(), i)
                 } else {
-                    string::rfind_i8_ptr_usize_const(actual, c"\n".as_ptr(), i)
+                    <basic_string<i8>>::rfind_i8_ptr_usize_const(actual, c"\n".as_ptr(), i)
                 };
                 if start == usize::MAX {
                     start = 0;
@@ -601,20 +611,20 @@ pub unsafe fn CheckBaselineExpectations(
                 // If there is no new line, then these two lines will consume the
                 // remaining characters in the string, because npos - start will
                 // always be longer than the string itself.
-                let mut expected_line = rt::room!(string);
-                string::__Cr_substr_usize_usize_const_bd081(
+                let mut expected_line = rt::room!(basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     &raw mut expected_line,
                     expected,
                     start,
-                    string::find_i8_ptr_usize_const(expected, c"\n".as_ptr(), i).wrapping_sub(start),
+                    <basic_string<i8>>::find_i8_ptr_usize_const(expected, c"\n".as_ptr(), i).wrapping_sub(start),
                 );
                 let _expected_line = rt::guard(&raw mut expected_line);
-                let mut actual_line = rt::room!(string);
-                string::__Cr_substr_usize_usize_const_bd081(
+                let mut actual_line = rt::room!(basic_string<i8>);
+                <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(
                     &raw mut actual_line,
                     actual,
                     start,
-                    string::find_i8_ptr_usize_const(actual, c"\n".as_ptr(), i).wrapping_sub(start),
+                    <basic_string<i8>>::find_i8_ptr_usize_const(actual, c"\n".as_ptr(), i).wrapping_sub(start),
                 );
                 let _actual_line = rt::guard(&raw mut actual_line);
                 op_shl_char_traits_i8_i8_ptr(
@@ -640,7 +650,7 @@ pub unsafe fn CheckBaselineExpectations(
                 );
                 break;
             }
-            if *string::__Cr_op_index_usize_7901d(expected, i) as u8 == b'\n' {
+            if *<basic_string<i8>>::__Cr_op_index_usize_7901d(expected, i) as u8 == b'\n' {
                 line = line.wrapping_add(1);
             }
             i = i.wrapping_add(1);
@@ -678,7 +688,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
         // GenerateExpectationsFile at the end of this function.
         if ProgramOptions::read_raw_js_snippet(options) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 ReadRawJSSnippet(t_1.p(), cin.p());
                 vector_string::__Cr_push_back_string_ref_206d1(&raw mut snippet_list, t_1.live());
             }
@@ -720,7 +730,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
                 }
                 if ProgramOptions::read_raw_js_snippet(options) {
                     {
-                        rt::temp!(t_2, string);
+                        rt::temp!(t_2, basic_string<i8>);
                         ReadRawJSSnippet(t_2.p(), input_stream as *mut istream);
                         vector_string::__Cr_push_back_string_ref_206d1(&raw mut snippet_list, t_2.live());
                     }
@@ -756,7 +766,7 @@ pub unsafe fn main_(argc: i32, argv: *mut *mut i8) -> i32 {
     }
     if !ProgramOptions::baseline(options) {
         if {
-            rt::temp!(t_4, string);
+            rt::temp!(t_4, basic_string<i8>);
             rt::temp!(t_3, path);
             path::ctor_string_ref(
                 t_3.p(),

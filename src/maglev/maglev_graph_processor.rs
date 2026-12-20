@@ -22,7 +22,7 @@ use crate::lib::map::{
 use crate::opaque::__value_type;
 use crate::src::base::iterator::base_Reversed_T_104_4e1c9;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::compiler::heap_refs::HeapObjectRef;
 use crate::src::compiler::js_heap_broker::JSHeapBroker;
 use crate::src::compiler::turboshaft::phase::PipelineData;
@@ -221,12 +221,7 @@ use crate::src::maglev::turbolev_escape_analysis::{
 };
 use crate::src::roots::roots::RootIndex;
 use crate::src::zone::zone::Zone;
-use crate::src::zone::zone_containers::{
-    ZoneMap_HeapObjectRef_9652, ZoneMap_RootIndex_RootConstant_ptr, ZoneMap_i32_Int32Constant_ptr,
-    ZoneMap_i32_SmiConstant_ptr, ZoneMap_i32_TaggedIndexConstant_ptr, ZoneMap_isize_IntPtrConstant_ptr,
-    ZoneMap_u32_Uint32Constant_ptr, ZoneMap_usize_Float64Constant_ptr, ZoneMap_usize_HoleyFloat64Constant_ptr,
-    ZoneVector, internal_ZoneMap_b5bd3,
-};
+use crate::src::zone::zone_containers::{ZoneMap_RootIndex_RootConstant_ptr, ZoneVector, internal_ZoneMap_b5bd3};
 #[cfg(feature = "unittests")]
 use crate::test_::unittests::maglev::maglev_graph_processor_unittest::{FirstBackwardProcessor, SecondBackwardProcessor};
 
@@ -429,12 +424,12 @@ impl GraphProcessor<NodeProcessorBase> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -442,11 +437,11 @@ impl GraphProcessor<NodeProcessorBase> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -3337,12 +3332,12 @@ impl GraphProcessor<AnalyzerPrePass> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -3350,11 +3345,11 @@ impl GraphProcessor<AnalyzerPrePass> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -6220,12 +6215,12 @@ impl GraphProcessor<FieldValuesTracker> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -6233,11 +6228,11 @@ impl GraphProcessor<FieldValuesTracker> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -9111,12 +9106,12 @@ impl GraphProcessor<MaglevPrintingVisitor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -9124,11 +9119,11 @@ impl GraphProcessor<MaglevPrintingVisitor> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -12002,12 +11997,12 @@ impl GraphProcessor<MaglevRangeVerificationProcessor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -12019,11 +12014,11 @@ impl GraphProcessor<MaglevRangeVerificationProcessor> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -14901,12 +14896,12 @@ impl GraphProcessor<NodeMultiProcessor_3a48> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -14914,11 +14909,11 @@ impl GraphProcessor<NodeMultiProcessor_3a48> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -15506,12 +15501,12 @@ impl GraphProcessor<NodeMultiProcessor_3624> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -15519,11 +15514,11 @@ impl GraphProcessor<NodeMultiProcessor_3624> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -16113,12 +16108,12 @@ impl GraphProcessor<NodeMultiProcessor_5a98> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -16126,11 +16121,11 @@ impl GraphProcessor<NodeMultiProcessor_5a98> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -16834,12 +16829,12 @@ impl GraphProcessor<NodeMultiProcessor_ca06> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -16851,11 +16846,11 @@ impl GraphProcessor<NodeMultiProcessor_ca06> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -17453,12 +17448,12 @@ impl GraphProcessor_85bb {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -17466,11 +17461,11 @@ impl GraphProcessor_85bb {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -18063,12 +18058,12 @@ impl GraphProcessor<TruncationProcessor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -18076,11 +18071,11 @@ impl GraphProcessor<TruncationProcessor> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -21023,12 +21018,12 @@ impl GraphProcessor<JSONMaglevGraphWriter_NodePrinter> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -21040,11 +21035,11 @@ impl GraphProcessor<JSONMaglevGraphWriter_NodePrinter> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -23910,12 +23905,12 @@ impl GraphProcessor<JSONMaglevGraphWriter_VirtualIdAssigner> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -23927,11 +23922,11 @@ impl GraphProcessor<JSONMaglevGraphWriter_VirtualIdAssigner> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -26796,12 +26791,12 @@ impl GraphProcessor<MaglevCodeGeneratingNodeProcessor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -26813,11 +26808,11 @@ impl GraphProcessor<MaglevCodeGeneratingNodeProcessor> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -29693,12 +29688,12 @@ impl GraphProcessor<DeadNodeSweepingProcessor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -29710,11 +29705,11 @@ impl GraphProcessor<DeadNodeSweepingProcessor> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -32665,12 +32660,12 @@ impl GraphProcessor<NodeMultiProcessor_4963> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -32678,11 +32673,11 @@ impl GraphProcessor<NodeMultiProcessor_4963> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -33361,12 +33356,12 @@ impl GraphProcessor<NodeMultiProcessor_07b9> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -33374,11 +33369,11 @@ impl GraphProcessor<NodeMultiProcessor_07b9> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -34073,12 +34068,12 @@ impl GraphProcessor_f95c {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -34093,11 +34088,11 @@ impl GraphProcessor_f95c {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -39061,12 +39056,12 @@ impl GraphProcessor<RangeProcessor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result: ProcessResult = {
                             let mut t_2 = rt::room!(ProcessingState);
                             Self::GetCurrentState(&raw mut t_2, this, ProcessingState::kNoNodeIndex as usize);
@@ -39078,11 +39073,11 @@ impl GraphProcessor<RangeProcessor> {
                         };
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRevisit => {}
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock => {
@@ -41930,7 +41925,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_91710(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -41967,7 +41962,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_99d26(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -42002,7 +41997,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     }
 
     #[inline]
-    pub unsafe fn call_7e36(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_7e36(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -42038,7 +42033,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_6e1ae(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -42075,7 +42070,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_e3079(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -42110,7 +42105,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     }
 
     #[inline]
-    pub unsafe fn call_fc4f(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_fc4f(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -42144,7 +42139,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     }
 
     #[inline]
-    pub unsafe fn call_8705(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_8705(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -42212,7 +42207,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     }
 
     #[inline]
-    pub unsafe fn call_3310(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_3310(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -42248,7 +42243,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeProcessorBase> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_aaab7<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -42339,7 +42334,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_ef5b6(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -42383,7 +42378,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_b15a7(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -42429,7 +42424,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     }
 
     #[inline]
-    pub unsafe fn call_ae79(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_ae79(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -42476,7 +42471,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_7be87(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -42524,7 +42519,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_6ebb2(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -42566,7 +42561,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     }
 
     #[inline]
-    pub unsafe fn call_cfb0(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_cfb0(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -42611,7 +42606,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     }
 
     #[inline]
-    pub unsafe fn call_ee61(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_ee61(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -42697,7 +42692,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     }
 
     #[inline]
-    pub unsafe fn call_1523(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_1523(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -42744,7 +42739,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_NodePrinter> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_2e8b3<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -42845,7 +42840,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_2c123(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -42889,7 +42884,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_6a5be(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -42935,7 +42930,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     }
 
     #[inline]
-    pub unsafe fn call_ee77(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_ee77(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -42982,7 +42977,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_674a2(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -43030,7 +43025,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_362e0(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -43072,7 +43067,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     }
 
     #[inline]
-    pub unsafe fn call_2fc2(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_2fc2(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -43117,7 +43112,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     }
 
     #[inline]
-    pub unsafe fn call_1703(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_1703(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -43203,7 +43198,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     }
 
     #[inline]
-    pub unsafe fn call_d3d4(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_d3d4(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -43250,7 +43245,7 @@ impl GraphProcessor_ProcessGraph_Lambda<JSONMaglevGraphWriter_VirtualIdAssigner>
     #[inline]
     pub unsafe fn maglev_call_T_const_159_96cd3<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -43351,7 +43346,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_153a6(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -43392,7 +43387,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_7ce8d(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -43431,7 +43426,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_9593(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_9593(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -43471,7 +43466,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_f5ac3(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -43512,7 +43507,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_21bc7(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -43551,7 +43546,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_ab47(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_ab47(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -43589,7 +43584,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_3274(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_3274(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -43665,7 +43660,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_ca35(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_ca35(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -43705,7 +43700,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevCodeGeneratingNodeProcessor> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_3c523<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -43974,7 +43969,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_f6413(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -44011,7 +44006,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_96447(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -44046,7 +44041,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     }
 
     #[inline]
-    pub unsafe fn call_d257(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_d257(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -44082,7 +44077,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_de85a(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -44119,7 +44114,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_dd728(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -44154,7 +44149,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     }
 
     #[inline]
-    pub unsafe fn call_0880(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_0880(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -44188,7 +44183,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     }
 
     #[inline]
-    pub unsafe fn call_ec05(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_ec05(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -44256,7 +44251,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     }
 
     #[inline]
-    pub unsafe fn call_b72b(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_b72b(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -44292,7 +44287,7 @@ impl GraphProcessor_ProcessGraph_Lambda<FieldValuesTracker> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_0e721<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -44468,7 +44463,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_9e705<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -44562,7 +44557,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_bfd4f(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -44603,7 +44598,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     }
 
     #[inline]
-    pub unsafe fn call_678f(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_678f(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -44645,7 +44640,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_dbb2a(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -44686,7 +44681,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     }
 
     #[inline]
-    pub unsafe fn call_129f(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_129f(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -44726,7 +44721,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     }
 
     #[inline]
-    pub unsafe fn call_bd2f(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_bd2f(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -44766,7 +44761,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevPrintingVisitor> {
     }
 
     #[inline]
-    pub unsafe fn call_166b(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_166b(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -44899,7 +44894,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_a3eb1<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -44996,7 +44991,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_7ed47(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -45040,7 +45035,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_1b3d(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_1b3d(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -45085,7 +45080,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_e6af9(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -45129,7 +45124,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_bdd6(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_bdd6(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -45172,7 +45167,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_14dc(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_14dc(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -45215,7 +45210,7 @@ impl GraphProcessor_ProcessGraph_Lambda<MaglevRangeVerificationProcessor> {
     }
 
     #[inline]
-    pub unsafe fn call_bb02(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_bb02(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -45262,7 +45257,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_22f31(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -45295,7 +45290,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_b1d34(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -45326,7 +45321,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     }
 
     #[inline]
-    pub unsafe fn call_e64b(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_e64b(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -45362,7 +45357,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_53ffc(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -45395,7 +45390,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_79426(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -45426,7 +45421,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     }
 
     #[inline]
-    pub unsafe fn call_2e59(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_2e59(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -45456,7 +45451,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     }
 
     #[inline]
-    pub unsafe fn call_e291(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_e291(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -45520,7 +45515,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     }
 
     #[inline]
-    pub unsafe fn call_90c9(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_90c9(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -45552,7 +45547,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3a48> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_7a111<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -45633,7 +45628,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_d7f56(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -45666,7 +45661,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_35b7d(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -45697,7 +45692,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     }
 
     #[inline]
-    pub unsafe fn call_0a05(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_0a05(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -45733,7 +45728,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_f15af(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -45766,7 +45761,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_3e9db(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -45797,7 +45792,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     }
 
     #[inline]
-    pub unsafe fn call_49b5(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_49b5(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -45827,7 +45822,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     }
 
     #[inline]
-    pub unsafe fn call_2ec2(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_2ec2(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -45891,7 +45886,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     }
 
     #[inline]
-    pub unsafe fn call_e5d4(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_e5d4(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -45923,7 +45918,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_3624> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_f5539<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -46004,7 +45999,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_f90ff(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -46037,7 +46032,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_0dc49(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -46068,7 +46063,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     }
 
     #[inline]
-    pub unsafe fn call_439a(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_439a(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -46104,7 +46099,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_a97d1(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -46137,7 +46132,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_58012(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -46168,7 +46163,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     }
 
     #[inline]
-    pub unsafe fn call_8796(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_8796(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -46198,7 +46193,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     }
 
     #[inline]
-    pub unsafe fn call_23ee(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_23ee(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -46262,7 +46257,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     }
 
     #[inline]
-    pub unsafe fn call_493f(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_493f(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -46294,7 +46289,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_4963> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_055f3<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -46375,7 +46370,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_60fbc(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -46408,7 +46403,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_1c47d(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -46439,7 +46434,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     }
 
     #[inline]
-    pub unsafe fn call_c962(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_c962(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -46475,7 +46470,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_42468(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -46508,7 +46503,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_37ba5(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -46539,7 +46534,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     }
 
     #[inline]
-    pub unsafe fn call_6c05(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_6c05(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -46569,7 +46564,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     }
 
     #[inline]
-    pub unsafe fn call_c494(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_c494(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -46633,7 +46628,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     }
 
     #[inline]
-    pub unsafe fn call_23cf(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_23cf(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -46665,7 +46660,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_5a98> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_ca5cd<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -46746,7 +46741,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_Int32Constant_ptr_ZoneMap_i32_Int32Constant_ptr_ref_const_159_8d68e(
         this: *const Self,
-        map: *mut ZoneMap_i32_Int32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut Int32Constant>,
     ) {
         let mut it = map_i32_ae10::begin(map as *mut map_i32_ae10);
         while __Cr_op_ne_T_T_c0603::<i32, *mut Int32Constant, __tree_node_5666>(
@@ -46779,7 +46774,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_i32_SmiConstant_ptr_ZoneMap_i32_SmiConstant_ptr_ref_const_159_50f03(
         this: *const Self,
-        map: *mut ZoneMap_i32_SmiConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<i32, *mut SmiConstant>,
     ) {
         let mut it = map_i32_62c8::begin(map as *mut map_i32_62c8);
         while __Cr_op_ne_T_T_c0603::<i32, *mut SmiConstant, __tree_node_24fd>(
@@ -46810,7 +46805,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     }
 
     #[inline]
-    pub unsafe fn call_ffe1(this: *const Self, map: *mut ZoneMap_i32_TaggedIndexConstant_ptr) {
+    pub unsafe fn call_ffe1(this: *const Self, map: *mut internal_ZoneMap_b5bd3<i32, *mut TaggedIndexConstant>) {
         let mut it = map_i32_5a35::begin(map as *mut map_i32_5a35);
         while __Cr_op_ne_T_T_c0603::<i32, *mut TaggedIndexConstant, __tree_node_8be6>(
             it,
@@ -46846,7 +46841,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_isize_IntPtrConstant_ptr_ZoneMap_isize_IntPtrConstant_ptr_ref_const_159_9c7bf(
         this: *const Self,
-        map: *mut ZoneMap_isize_IntPtrConstant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<isize, *mut IntPtrConstant>,
     ) {
         let mut it = map_isize_9533::begin(map as *mut map_isize_9533);
         while __Cr_op_ne_T_T_c0603::<isize, *mut IntPtrConstant, __tree_node_4ae9>(
@@ -46879,7 +46874,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     #[inline]
     pub unsafe fn maglev_call_ZoneMap_u32_Uint32Constant_ptr_ZoneMap_u32_Uint32Constant_ptr_ref_const_159_994d6(
         this: *const Self,
-        map: *mut ZoneMap_u32_Uint32Constant_ptr,
+        map: *mut internal_ZoneMap_b5bd3<u32, *mut Uint32Constant>,
     ) {
         let mut it = map_u32_07c7::begin(map as *mut map_u32_07c7);
         while __Cr_op_ne_T_T_c0603::<u32, *mut Uint32Constant, __tree_node_36ca>(
@@ -46910,7 +46905,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     }
 
     #[inline]
-    pub unsafe fn call_153f(this: *const Self, map: *mut ZoneMap_usize_Float64Constant_ptr) {
+    pub unsafe fn call_153f(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut Float64Constant>) {
         let mut it = map_usize_29e5::begin(map as *mut map_usize_29e5);
         while __Cr_op_ne_T_T_c0603::<usize, *mut Float64Constant, __tree_node_bafa>(
             it,
@@ -46940,7 +46935,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     }
 
     #[inline]
-    pub unsafe fn call_c244(this: *const Self, map: *mut ZoneMap_usize_HoleyFloat64Constant_ptr) {
+    pub unsafe fn call_c244(this: *const Self, map: *mut internal_ZoneMap_b5bd3<usize, *mut HoleyFloat64Constant>) {
         let mut it = map_usize_4ac8::begin(map as *mut map_usize_4ac8);
         while __Cr_op_ne_T_T_c0603::<usize, *mut HoleyFloat64Constant, __tree_node_6270>(
             it,
@@ -47004,7 +46999,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     }
 
     #[inline]
-    pub unsafe fn call_93db(this: *const Self, map: *mut ZoneMap_HeapObjectRef_9652) {
+    pub unsafe fn call_93db(this: *const Self, map: *mut internal_ZoneMap_b5bd3<HeapObjectRef, *mut TrustedConstant>) {
         let mut it = map_HeapObjectRef_9a85::begin(map as *mut map_HeapObjectRef_9a85);
         while __Cr_op_ne_T_T_c0603::<HeapObjectRef, *mut TrustedConstant, __tree_node_2807>(
             it,
@@ -47036,7 +47031,7 @@ impl GraphProcessor_ProcessGraph_Lambda<NodeMultiProcessor_07b9> {
     #[inline]
     pub unsafe fn maglev_call_T_const_159_0add9<T: Copy>(
         this: *const Self,
-        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant, __Cr_less_755af<T>>,
+        map: *mut internal_ZoneMap_b5bd3<T, *mut HeapConstant>,
     ) {
         let mut it = __Cr_map_70abd::<
             T,
@@ -47664,12 +47659,12 @@ impl GraphBackwardProcessor<PropagateTruncationProcessor> {
                 }
                 if BasicBlock::has_phi(block) {
                     let phis = BasicBlock::phis(block);
-                    let mut it = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(phis);
+                    let mut it = <ThreadedListBase<Phi>>::base_begin_1acd5(phis);
                     while !{
-                        let a_1 = ThreadedListBase_Phi_EmptyBase::end(phis);
+                        let a_1 = <ThreadedListBase<Phi>>::end(phis);
                         it.op_eq(a_1)
                     } {
-                        let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut it);
+                        let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut it);
                         let result = PropagateTruncationProcessor::maglev_Process_T_121_f87dd::<
                             Phi,
                             ValueNode,
@@ -47677,10 +47672,10 @@ impl GraphBackwardProcessor<PropagateTruncationProcessor> {
                         >(&raw mut (*this).node_processor_, phi);
                         match result {
                             process_result::kContinue => {
-                                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut it);
+                                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut it);
                             }
                             process_result::kRemove => {
-                                it = ThreadedListBase_Phi_EmptyBase::base_RemoveAt_Iterator__4ecb6(phis, it);
+                                it = <ThreadedListBase<Phi>>::base_RemoveAt_Iterator__4ecb6(phis, it);
                             }
                             process_result::kAbort => return,
                             process_result::kTruncateBlock | process_result::kRevisit => {

@@ -9,7 +9,7 @@
 use crate::builtin_definitions::builtin;
 use crate::imports::stdout;
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::bounds::base_IsInRange_T_T_T_20_45e13;
 use crate::src::base::flags::{Flags, base_op_and_T_T_10d27};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -42,7 +42,7 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::js_function::JSFunction;
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::slots::FullObjectSlot;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::type_hints::{
     STRING_ADD_CHECK_NONE, STRING_ADD_CONVERT_LEFT, STRING_ADD_CONVERT_RIGHT, StringAddFlags,
 };
@@ -405,12 +405,12 @@ impl Builtins {
     }
 
     /// Used by CreateOffHeapTrampolines in isolate.cc.
-    pub unsafe fn set_code(this: *mut Self, builtin: Builtin, code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) {
+    pub unsafe fn set_code(this: *mut Self, builtin: Builtin, code: internal_Tagged_c3d49<Code>) {
         // The given builtin may be uninitialized thus we cannot check its type here.
         *Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize) = code.base.base.ptr();
     }
 
-    pub unsafe fn code(this: *mut Self, builtin: Builtin) -> internal_Tagged_c3d49<Code, Tagged_HeapObject> {
+    pub unsafe fn code(this: *mut Self, builtin: Builtin) -> internal_Tagged_c3d49<Code> {
         let ptr = *Isolate::builtin_table((*this).isolate_).offset(Self::ToInt(builtin) as isize);
         internal_TrustedCast_Tagged_Object_SourceLocation_390_e77cb::<Code>(
             Tagged_Object::new_usize(ptr),
@@ -543,12 +543,13 @@ impl Builtins {
     pub unsafe fn CppEntryOf(builtin: Builtin) -> usize { crate::builtin_table::CppEntry(builtin) }
 
     pub unsafe fn EmbeddedEntryOf(builtin: Builtin) -> usize {
+        const { assert!(Self::kAllBuiltinsAreIsolateIndependent) };
         EmbeddedData::InstructionStartOf(&EmbeddedData::FromBlob(), builtin)
     }
 
     /// True, iff the given code object is a builtin. Note that this does not
     /// necessarily mean that its kind is InstructionStream::BUILTIN.
-    pub unsafe fn IsBuiltin(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsBuiltin(code: internal_Tagged_c3d49<Code>) -> bool {
         Self::IsBuiltinId_Builtin(Code::builtin_id(code.op_arrow()))
     }
 
@@ -569,7 +570,7 @@ impl Builtins {
     }
 
     /// True, iff the given code object is a builtin with off-heap embedded code.
-    pub unsafe fn IsIsolateIndependentBuiltin(code: internal_Tagged_c3d49<Code, Tagged_HeapObject>) -> bool {
+    pub unsafe fn IsIsolateIndependentBuiltin(code: internal_Tagged_c3d49<Code>) -> bool {
         let builtin = Code::builtin_id(code.op_arrow());
         Self::IsBuiltinId_Builtin(builtin) && Self::IsIsolateIndependent(builtin)
     }
@@ -628,12 +629,12 @@ impl Builtins {
             let bytecode = crate::builtin_table::BytecodeOf(Self::FromInt(i));
             let scale = crate::builtin_table::OperandScaleOf(Self::FromInt(i));
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 Logger::CodeCreateEvent(
                     Isolate::logger(isolate),
                     log_event_listener_code_tag::kBytecodeHandler,
                     code,
-                    string::__Cr_c_str_const_e0295({
+                    <basic_string<i8>>::__Cr_c_str_const_e0295({
                         Bytecodes::ToString_OperandScale(t_1.p(), bytecode, scale, c".".as_ptr());
                         t_1.live()
                     }),
@@ -774,9 +775,9 @@ impl Builtins {
         Isolate::MayAccess(isolate, responsible_context, target_global_proxy)
     }
 
-    pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags<i32, i32> {
+    pub unsafe fn GetJSBuiltinState(builtin: Builtin) -> Flags<i32> {
         if crate::builtin_table::IsTemporal(builtin) {
-            return Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).harmony_temporal.to_bool() {
+            return <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).harmony_temporal.to_bool() {
                 builtins_js_builtin_state_flag::kEnabledFlagDependentLazy
             } else {
                 builtins_js_builtin_state_flag::kDisabledFlagDependentLazy
@@ -789,7 +790,7 @@ impl Builtins {
                 // from user JS code).
                 // We classify it as (unconditionally) flag dependent just for testing.
                 // See test/mjsunit/sandbox/regress/regress-435630464-disabled.js
-                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kDisabledFlagDependent)
+                <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kDisabledFlagDependent)
             }
             // Helper builtins with JS calling convention which are not supposed to be
             // called directly from user JS code.
@@ -844,7 +845,7 @@ impl Builtins {
             | builtin::GenericLazyDeoptContinuation
             | builtin::GeneratorPrototypeNextLazyDeoptContinuation
             | builtin::PromiseConstructorLazyDeoptContinuation => {
-                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kDisabledJSBuiltin)
+                <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kDisabledJSBuiltin)
             }
             // These builtins with JS calling convention are not JS language builtins
             // but are allowed to be installed into JSFunctions.
@@ -852,11 +853,11 @@ impl Builtins {
             | builtin::DebugBreakTrampoline
             | builtin::HandleApiCallOrConstruct
             | builtin::InterpreterEntryTrampoline => {
-                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline)
+                <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline)
             }
             // This is rather not a JS trampoline but a crash pad which is allowed
             // to be installed into any JSFunction because it doesn't return.
-            builtin::Illegal => Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline),
+            builtin::Illegal => <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline),
             // These are core JS builtins which are instantiated lazily.
             builtin::ConsoleAssert
             | builtin::ArrayFromAsyncIterableOnFulfilled
@@ -890,11 +891,11 @@ impl Builtins {
             | builtin::PromiseThrowerFinally
             | builtin::PromiseCatchFinally
             | builtin::PromiseThenFinally
-            | builtin::ProxyRevoke => Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy),
+            | builtin::ProxyRevoke => <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy),
             // These builtins with JS calling convention are not JS language builtins
             // but are allowed to be installed into JSFunctions.
             builtin::JSToWasmWrapper | builtin::WasmPromising | builtin::WasmStressSwitch => {
-                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline)
+                <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kJSTrampoline)
             }
             // These are core JS builtins which are instantiated lazily.
             // Well known import functions.
@@ -927,15 +928,13 @@ impl Builtins {
             | builtin::WebAssemblyStringEquals
             | builtin::WebAssemblyStringCompare
             | builtin::WebAssemblyConfigureAllPrototypes => {
-                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy)
+                <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy)
             }
-            builtin::WebAssemblySuspending => {
-                Flags::<i32, i32>::base_new_T_a7beb(if !FlagValues::wasm_jitless.to_bool() {
-                    builtins_js_builtin_state_flag::kEnabledFlagDependent
-                } else {
-                    builtins_js_builtin_state_flag::kDisabledFlagDependent
-                })
-            }
+            builtin::WebAssemblySuspending => <Flags<i32>>::base_new_T_a7beb(if !FlagValues::wasm_jitless.to_bool() {
+                builtins_js_builtin_state_flag::kEnabledFlagDependent
+            } else {
+                builtins_js_builtin_state_flag::kDisabledFlagDependent
+            }),
             // Some Intl builtins are lazily instantiated.
             builtin::CollatorInternalCompare
             | builtin::DateTimeFormatInternalFormat
@@ -945,14 +944,14 @@ impl Builtins {
             | builtin::V8BreakIteratorInternalCurrent
             | builtin::V8BreakIteratorInternalFirst
             | builtin::V8BreakIteratorInternalNext => {
-                Flags::<i32, i32>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy)
+                <Flags<i32>>::base_new_T_a7beb(builtins_js_builtin_state_flag::kCoreJSLazy)
             }
             //
             // Various feature-dependent builtins.
             //
             // --enable-experimental-regexp-engine
             builtin::RegExpPrototypeLinearGetter => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).enable_experimental_regexp_engine.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).enable_experimental_regexp_engine.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -960,7 +959,7 @@ impl Builtins {
             }
             // --js-source-phase-imports
             builtin::IllegalInvocationThrower | builtin::AbstractModuleSourceToStringTag => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_source_phase_imports.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).js_source_phase_imports.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -971,14 +970,14 @@ impl Builtins {
             | builtin::ShadowRealmPrototypeEvaluate
             | builtin::ShadowRealmPrototypeImportValue
             | builtin::ShadowRealmImportValueRejected => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
                 })
             }
             builtin::ShadowRealmImportValueFulfilled => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).harmony_shadow_realm.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependentLazy
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependentLazy
@@ -986,7 +985,7 @@ impl Builtins {
             }
             // --js-iterator-sequencing:
             builtin::IteratorConcat => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_sequencing.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_sequencing.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -994,7 +993,7 @@ impl Builtins {
             }
             // --js-joint-iteration:
             builtin::IteratorZip | builtin::IteratorZipKeyed => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_joint_iteration.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).js_joint_iteration.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -1004,7 +1003,7 @@ impl Builtins {
             builtin::ArrayBufferPrototypeGetImmutable
             | builtin::ArrayBufferPrototypeTransferToImmutable
             | builtin::ArrayBufferPrototypeSliceToImmutable => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_immutable_arraybuffer.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).js_immutable_arraybuffer.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -1012,7 +1011,7 @@ impl Builtins {
             }
             // --enable-queue-microtask
             builtin::GlobalQueueMicrotask => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).enable_queue_microtask.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).enable_queue_microtask.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -1020,7 +1019,7 @@ impl Builtins {
             }
             // --js-iterator-join
             builtin::IteratorPrototypeJoin => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_join.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_join.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -1028,7 +1027,7 @@ impl Builtins {
             }
             // --js-iterator-includes
             builtin::IteratorPrototypeIncludes => {
-                Flags::<i32, i32>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_includes.to_bool() {
+                <Flags<i32>>::base_new_T_a7beb(if (*v8_flags.p()).js_iterator_includes.to_bool() {
                     builtins_js_builtin_state_flag::kEnabledFlagDependent
                 } else {
                     builtins_js_builtin_state_flag::kDisabledFlagDependent
@@ -1039,7 +1038,7 @@ impl Builtins {
                 // This will allow us to detect optional builtins (because mandatory JS
                 // builtins must be installed somewhere by default) and we allowlist only
                 // them in this switch.
-                Flags::<i32, i32>::base_new_T_a7beb(if Self::HasJSLinkage(builtin) {
+                <Flags<i32>>::base_new_T_a7beb(if Self::HasJSLinkage(builtin) {
                     builtins_js_builtin_state_flag::kCoreJSMandatory
                 } else {
                     builtins_js_builtin_state_flag::kDisabledNonJSBuiltin
@@ -1136,7 +1135,10 @@ impl Builtins {
     pub unsafe fn IsBuiltinId_Builtin(builtin: Builtin) -> bool { builtin != builtin::NoBuiltinId }
 
     #[inline]
-    pub unsafe fn IsBuiltinId(maybe_id: i32) -> bool { (maybe_id as u32) < crate::builtin_definitions::COUNT as u32 }
+    pub unsafe fn IsBuiltinId(maybe_id: i32) -> bool {
+        const { assert!(builtin::NoBuiltinId == -1) };
+        (maybe_id as u32) < crate::builtin_definitions::COUNT as u32
+    }
 
     #[inline]
     pub unsafe fn IsTier0(builtin: Builtin) -> bool {
@@ -1169,7 +1171,10 @@ impl Builtins {
     pub const kAllBuiltinsAreIsolateIndependent: bool = true;
 
     #[inline]
-    pub unsafe fn IsIsolateIndependent(builtin: Builtin) -> bool { Self::kAllBuiltinsAreIsolateIndependent }
+    pub unsafe fn IsIsolateIndependent(builtin: Builtin) -> bool {
+        const { assert!(Self::kAllBuiltinsAreIsolateIndependent) };
+        Self::kAllBuiltinsAreIsolateIndependent
+    }
 
     /// Used by SetupIsolateDelegate and Deserializer.
     #[inline]

@@ -13,12 +13,12 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_977e, unique_ptr_99ba, unique_ptr_a7ee, unique_ptr_dd35, unique_ptr_i8_array,
 };
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::flags::Flags;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::compiler::operator::{
-    OpEqualTo_f32, OpEqualTo_f64, OpHash_f32, OpHash_f64, OpParameter, Operator, Operator1_f32, Operator1_f64,
-    Operator1_i32, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, op_shl,
+    OpEqualTo_f32, OpEqualTo_f64, OpHash_f32, OpHash_f64, OpParameter, Operator, Operator1, Operator1_f32,
+    Operator1_f64, compiler_OpEqualTo_686cf, compiler_OpHash_b52b5, op_shl,
 };
 use crate::src::utils::allocation::StrDup;
 use crate::test_::common::copies::src::base::logging::{CmpEQImpl_f32_f32, CmpEQImpl_f64_f64};
@@ -78,7 +78,7 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
         Operator::ctor(
             op1,
             10,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"ThisOne".as_ptr(),
             0,
             0,
@@ -93,7 +93,7 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
         Operator::ctor(
             op2,
             11,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"ThatOne".as_ptr(),
             0,
             0,
@@ -104,11 +104,11 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(0, strcmp(Operator::mnemonic(op2), c"ThatOne".as_ptr()));
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(op2.mnemonic(), \"ThatOne\")");
-        rt::local!(op3, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op3, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op3,
             12,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Mnemonic1".as_ptr(),
             0,
             0,
@@ -125,7 +125,7 @@ impl OperatorTest_TestOperator_Mnemonic_Test {
         Operator1_f64::ctor_f64(
             op4,
             13,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"TheOther".as_ptr(),
             0,
             0,
@@ -146,11 +146,11 @@ pub static OperatorTest_TestOperator_Mnemonic_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_OperatorTest_TestOperator_Mnemonic_Test_test_info_() {
     *OperatorTest_TestOperator_Mnemonic_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4e54);
-            string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestOperator_Mnemonic".as_ptr(),
@@ -160,7 +160,7 @@ pub unsafe fn start_OperatorTest_TestOperator_Mnemonic_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -242,7 +242,7 @@ impl OperatorTest_TestOperator_Hash_Test {
         Operator::ctor(
             op1,
             17,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Another".as_ptr(),
             0,
             0,
@@ -257,7 +257,7 @@ impl OperatorTest_TestOperator_Hash_Test {
         Operator::ctor(
             op2,
             18,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Falsch".as_ptr(),
             0,
             0,
@@ -275,11 +275,11 @@ pub static OperatorTest_TestOperator_Hash_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_OperatorTest_TestOperator_Hash_Test_test_info_() {
     *OperatorTest_TestOperator_Hash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_977e);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOperator_Hash".as_ptr(),
@@ -289,7 +289,7 @@ pub unsafe fn start_OperatorTest_TestOperator_Hash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -373,7 +373,7 @@ impl OperatorTest_TestOperator_Equals_Test {
         Operator::ctor(
             op1a,
             19,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Another1".as_ptr(),
             0,
             0,
@@ -386,7 +386,7 @@ impl OperatorTest_TestOperator_Equals_Test {
         Operator::ctor(
             op1b,
             19,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Another2".as_ptr(),
             2,
             0,
@@ -403,7 +403,7 @@ impl OperatorTest_TestOperator_Equals_Test {
         Operator::ctor(
             op2a,
             20,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Falsch1".as_ptr(),
             0,
             0,
@@ -416,7 +416,7 @@ impl OperatorTest_TestOperator_Equals_Test {
         Operator::ctor(
             op2b,
             20,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Falsch2".as_ptr(),
             1,
             0,
@@ -444,11 +444,11 @@ pub static OperatorTest_TestOperator_Equals_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_OperatorTest_TestOperator_Equals_Test_test_info_() {
     *OperatorTest_TestOperator_Equals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1353);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOperator_Equals".as_ptr(),
@@ -458,7 +458,7 @@ pub unsafe fn start_OperatorTest_TestOperator_Equals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -501,9 +501,9 @@ pub unsafe fn OperatorToString(op: *mut Operator) -> unique_ptr_i8_array {
     let _os = rt::guard(os);
     op_shl(os as *mut ostream, op);
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         ostringstream::str__const(t_1.p(), os);
-        unique_ptr_i8_array::new_445(StrDup(string::__Cr_c_str_const_e0295(t_1.live())))
+        unique_ptr_i8_array::new_445(StrDup(<basic_string<i8>>::__Cr_c_str_const_e0295(t_1.live())))
     }
 }
 
@@ -554,7 +554,7 @@ impl OperatorTest_TestOperator_Print_Test {
         Operator::ctor(
             op1a,
             19,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Another1".as_ptr(),
             0,
             0,
@@ -567,7 +567,7 @@ impl OperatorTest_TestOperator_Print_Test {
         Operator::ctor(
             op1b,
             19,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Another2".as_ptr(),
             2,
             0,
@@ -586,7 +586,7 @@ impl OperatorTest_TestOperator_Print_Test {
         Operator::ctor(
             op2a,
             20,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Flog1".as_ptr(),
             0,
             0,
@@ -599,7 +599,7 @@ impl OperatorTest_TestOperator_Print_Test {
         Operator::ctor(
             op2b,
             20,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Flog2".as_ptr(),
             1,
             0,
@@ -621,11 +621,11 @@ pub static OperatorTest_TestOperator_Print_Test_test_info_: rt::Late<*mut TestIn
 
 pub unsafe fn start_OperatorTest_TestOperator_Print_Test_test_info_() {
     *OperatorTest_TestOperator_Print_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_99ba);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOperator_Print".as_ptr(),
@@ -635,7 +635,7 @@ pub unsafe fn start_OperatorTest_TestOperator_Print_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -715,11 +715,11 @@ impl OperatorTest_TestOperator1int_Hash_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(op1a, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op1a, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op1a,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Wolfie".as_ptr(),
             0,
             0,
@@ -729,11 +729,11 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             0,
             11,
         );
-        rt::local!(op1b, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op1b, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op1b,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Doggie".as_ptr(),
             2,
             0,
@@ -744,15 +744,16 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             11,
         );
         rt::check!(
-            Operator1_i32::compiler_HashCode_const_ae58a(op1a) == Operator1_i32::compiler_HashCode_const_ae58a(op1b),
+            <Operator1<i32>>::compiler_HashCode_const_ae58a(op1a)
+                == <Operator1<i32>>::compiler_HashCode_const_ae58a(op1b),
             V8_Fatal,
             c"op1a.HashCode() == op1b.HashCode()"
         );
-        rt::local!(op2a, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op2a, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op2a,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Arfie".as_ptr(),
             0,
             0,
@@ -762,11 +763,11 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             0,
             3,
         );
-        rt::local!(op2b, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op2b, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op2b,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Arfie".as_ptr(),
             0,
             0,
@@ -777,12 +778,14 @@ impl OperatorTest_TestOperator1int_Hash_Test {
             4,
         );
         rt::check!(
-            Operator1_i32::compiler_HashCode_const_ae58a(op1a) != Operator1_i32::compiler_HashCode_const_ae58a(op2a),
+            <Operator1<i32>>::compiler_HashCode_const_ae58a(op1a)
+                != <Operator1<i32>>::compiler_HashCode_const_ae58a(op2a),
             V8_Fatal,
             c"op1a.HashCode() != op2a.HashCode()"
         );
         rt::check!(
-            Operator1_i32::compiler_HashCode_const_ae58a(op2a) != Operator1_i32::compiler_HashCode_const_ae58a(op2b),
+            <Operator1<i32>>::compiler_HashCode_const_ae58a(op2a)
+                != <Operator1<i32>>::compiler_HashCode_const_ae58a(op2b),
             V8_Fatal,
             c"op2a.HashCode() != op2b.HashCode()"
         );
@@ -794,11 +797,11 @@ pub static OperatorTest_TestOperator1int_Hash_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_OperatorTest_TestOperator1int_Hash_Test_test_info_() {
     *OperatorTest_TestOperator1int_Hash_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_2f3c);
-            string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestOperator1int_Hash".as_ptr(),
@@ -808,7 +811,7 @@ pub unsafe fn start_OperatorTest_TestOperator1int_Hash_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -886,11 +889,11 @@ impl OperatorTest_TestOperator1int_Equals_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(op1a, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op1a, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op1a,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Scratchy".as_ptr(),
             0,
             0,
@@ -900,11 +903,11 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             11,
         );
-        rt::local!(op1b, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op1b, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op1b,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Scratchy".as_ptr(),
             2,
             0,
@@ -915,30 +918,30 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             11,
         );
         rt::check!(
-            Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1a, op1a as *const Operator),
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1a, op1a as *const Operator),
             V8_Fatal,
             c"op1a.Equals(&op1a)"
         );
         rt::check!(
-            Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1a, op1b as *const Operator),
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1a, op1b as *const Operator),
             V8_Fatal,
             c"op1a.Equals(&op1b)"
         );
         rt::check!(
-            Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1b, op1a as *const Operator),
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1b, op1a as *const Operator),
             V8_Fatal,
             c"op1b.Equals(&op1a)"
         );
         rt::check!(
-            Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1b, op1b as *const Operator),
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1b, op1b as *const Operator),
             V8_Fatal,
             c"op1b.Equals(&op1b)"
         );
-        rt::local!(op2a, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op2a, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op2a,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Im".as_ptr(),
             0,
             0,
@@ -948,11 +951,11 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
             3,
         );
-        rt::local!(op2b, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op2b, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op2b,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Im".as_ptr(),
             0,
             0,
@@ -963,62 +966,62 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             4,
         );
         rt::check!(
-            Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2a, op2a as *const Operator),
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2a, op2a as *const Operator),
             V8_Fatal,
             c"op2a.Equals(&op2a)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2a, op2b as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2a, op2b as *const Operator),
             V8_Fatal,
             c"!op2a.Equals(&op2b)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2b, op2a as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2b, op2a as *const Operator),
             V8_Fatal,
             c"!op2b.Equals(&op2a)"
         );
         rt::check!(
-            Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2b, op2b as *const Operator),
+            <Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2b, op2b as *const Operator),
             V8_Fatal,
             c"op2b.Equals(&op2b)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1a, op2a as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1a, op2a as *const Operator),
             V8_Fatal,
             c"!op1a.Equals(&op2a)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1a, op2b as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1a, op2b as *const Operator),
             V8_Fatal,
             c"!op1a.Equals(&op2b)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1b, op2a as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1b, op2a as *const Operator),
             V8_Fatal,
             c"!op1b.Equals(&op2a)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1b, op2b as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1b, op2b as *const Operator),
             V8_Fatal,
             c"!op1b.Equals(&op2b)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2a, op1a as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2a, op1a as *const Operator),
             V8_Fatal,
             c"!op2a.Equals(&op1a)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2a, op1b as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2a, op1b as *const Operator),
             V8_Fatal,
             c"!op2a.Equals(&op1b)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2b, op1a as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2b, op1a as *const Operator),
             V8_Fatal,
             c"!op2b.Equals(&op1a)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2b, op1b as *const Operator),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2b, op1b as *const Operator),
             V8_Fatal,
             c"!op2b.Equals(&op1b)"
         );
@@ -1026,7 +1029,7 @@ impl OperatorTest_TestOperator1int_Equals_Test {
         Operator::ctor(
             op3,
             25,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Weepy".as_ptr(),
             0,
             0,
@@ -1036,22 +1039,22 @@ impl OperatorTest_TestOperator1int_Equals_Test {
             0,
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1a, op3),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1a, op3),
             V8_Fatal,
             c"!op1a.Equals(&op3)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op1b, op3),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op1b, op3),
             V8_Fatal,
             c"!op1b.Equals(&op3)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2a, op3),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2a, op3),
             V8_Fatal,
             c"!op2a.Equals(&op3)"
         );
         rt::check!(
-            !Operator1_i32::compiler_Equals_Operator_ptr_const_e317d(op2b, op3),
+            !<Operator1<i32>>::compiler_Equals_Operator_ptr_const_e317d(op2b, op3),
             V8_Fatal,
             c"!op2b.Equals(&op3)"
         );
@@ -1067,11 +1070,11 @@ pub static OperatorTest_TestOperator1int_Equals_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_OperatorTest_TestOperator1int_Equals_Test_test_info_() {
     *OperatorTest_TestOperator1int_Equals_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_798d);
-            string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestOperator1int_Equals".as_ptr(),
@@ -1081,7 +1084,7 @@ pub unsafe fn start_OperatorTest_TestOperator1int_Equals_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1159,11 +1162,11 @@ impl OperatorTest_TestOperator1int_Print_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        rt::local!(op1, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op1, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op1,
             12,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Op1Test".as_ptr(),
             0,
             0,
@@ -1178,11 +1181,11 @@ impl OperatorTest_TestOperator1int_Print_Test {
             strcmp(c"Op1Test[0]".as_ptr(), rt::scoped(OperatorToString(op1 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Op1Test[0]\", OperatorToString(&op1).get())");
-        rt::local!(op2, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op2, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op2,
             12,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Op1Test".as_ptr(),
             0,
             0,
@@ -1197,11 +1200,11 @@ impl OperatorTest_TestOperator1int_Print_Test {
             strcmp(c"Op1Test[66666666]".as_ptr(), rt::scoped(OperatorToString(op2 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"Op1Test[66666666]\", OperatorToString(&op2).get())");
-        rt::local!(op3, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op3, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op3,
             12,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"FooBar".as_ptr(),
             0,
             0,
@@ -1216,11 +1219,11 @@ impl OperatorTest_TestOperator1int_Print_Test {
             strcmp(c"FooBar[2347]".as_ptr(), rt::scoped(OperatorToString(op3 as *mut Operator)).0.get()),
         );
         rt::check!(_cmp, V8_Fatal, c"0 == strcmp(\"FooBar[2347]\", OperatorToString(&op3).get())");
-        rt::local!(op4, Operator1_i32);
-        Operator1_i32::ctor_i32(
+        rt::local!(op4, Operator1<i32>);
+        <Operator1<i32>>::ctor_i32(
             op4,
             12,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"BarFoo".as_ptr(),
             0,
             0,
@@ -1243,11 +1246,11 @@ pub static OperatorTest_TestOperator1int_Print_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_OperatorTest_TestOperator1int_Print_Test_test_info_() {
     *OperatorTest_TestOperator1int_Print_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_dd35);
-            string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"TestOperator1int_Print".as_ptr(),
@@ -1257,7 +1260,7 @@ pub unsafe fn start_OperatorTest_TestOperator1int_Print_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1339,7 +1342,7 @@ impl OperatorTest_TestOperator1double_Hash_Test {
         Operator1_f64::ctor_f64(
             op1a,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Wolfie".as_ptr(),
             0,
             0,
@@ -1353,7 +1356,7 @@ impl OperatorTest_TestOperator1double_Hash_Test {
         Operator1_f64::ctor_f64(
             op1b,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Doggie".as_ptr(),
             2,
             0,
@@ -1372,7 +1375,7 @@ impl OperatorTest_TestOperator1double_Hash_Test {
         Operator1_f64::ctor_f64(
             op2a,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Arfie".as_ptr(),
             0,
             0,
@@ -1386,7 +1389,7 @@ impl OperatorTest_TestOperator1double_Hash_Test {
         Operator1_f64::ctor_f64(
             op2b,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Arfie".as_ptr(),
             0,
             0,
@@ -1413,11 +1416,11 @@ pub static OperatorTest_TestOperator1double_Hash_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_OperatorTest_TestOperator1double_Hash_Test_test_info_() {
     *OperatorTest_TestOperator1double_Hash_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_9968_e9968);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOperator1double_Hash".as_ptr(),
@@ -1427,7 +1430,7 @@ pub unsafe fn start_OperatorTest_TestOperator1double_Hash_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1509,7 +1512,7 @@ impl OperatorTest_TestOperator1doublePrint_Test {
         Operator1_f64::ctor_f64(
             op1a,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Canary".as_ptr(),
             0,
             0,
@@ -1523,7 +1526,7 @@ impl OperatorTest_TestOperator1doublePrint_Test {
         Operator1_f64::ctor_f64(
             op1b,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Finch".as_ptr(),
             2,
             0,
@@ -1550,11 +1553,11 @@ pub static OperatorTest_TestOperator1doublePrint_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_OperatorTest_TestOperator1doublePrint_Test_test_info_() {
     *OperatorTest_TestOperator1doublePrint_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3815);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOperator1doublePrint".as_ptr(),
@@ -1564,7 +1567,7 @@ pub unsafe fn start_OperatorTest_TestOperator1doublePrint_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1647,7 +1650,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op1a,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Scratchy".as_ptr(),
             0,
             0,
@@ -1661,7 +1664,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op1b,
             23,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kFoldable),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kFoldable),
             c"Scratchy".as_ptr(),
             2,
             0,
@@ -1695,7 +1698,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op2a,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Im".as_ptr(),
             0,
             0,
@@ -1709,7 +1712,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op2b,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Im".as_ptr(),
             0,
             0,
@@ -1783,7 +1786,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op3,
             25,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Weepy".as_ptr(),
             0,
             0,
@@ -1837,7 +1840,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op4a,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Bashful".as_ptr(),
             0,
             0,
@@ -1851,7 +1854,7 @@ impl OperatorTest_TestOperator1double_Equals_Test {
         Operator1_f64::ctor_f64(
             op4b,
             24,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Bashful".as_ptr(),
             0,
             0,
@@ -1908,11 +1911,11 @@ pub static OperatorTest_TestOperator1double_Equals_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_OperatorTest_TestOperator1double_Equals_Test_test_info_() {
     *OperatorTest_TestOperator1double_Equals_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_ffb4_6ffb4);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOperator1double_Equals".as_ptr(),
@@ -1922,7 +1925,7 @@ pub unsafe fn start_OperatorTest_TestOperator1double_Equals_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2010,7 +2013,7 @@ impl OperatorTest_TestOpParameter_Operator1double_Test {
                 Operator1_f64::ctor_f64(
                     op,
                     33,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     c"Scurvy".as_ptr(),
                     0,
                     0,
@@ -2035,11 +2038,11 @@ pub static OperatorTest_TestOpParameter_Operator1double_Test_test_info_: rt::Lat
 
 pub unsafe fn start_OperatorTest_TestOpParameter_Operator1double_Test_test_info_() {
     *OperatorTest_TestOpParameter_Operator1double_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a7ee);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOpParameter_Operator1double".as_ptr(),
@@ -2049,7 +2052,7 @@ pub unsafe fn start_OperatorTest_TestOpParameter_Operator1double_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2138,7 +2141,7 @@ impl OperatorTest_TestOpParameter_Operator1float_Test {
                 Operator1_f32::ctor(
                     op,
                     33,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     c"Scurvy".as_ptr(),
                     0,
                     0,
@@ -2163,11 +2166,11 @@ pub static OperatorTest_TestOpParameter_Operator1float_Test_test_info_: rt::Late
 
 pub unsafe fn start_OperatorTest_TestOpParameter_Operator1float_Test_test_info_() {
     *OperatorTest_TestOpParameter_Operator1float_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7db8);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOpParameter_Operator1float".as_ptr(),
@@ -2177,7 +2180,7 @@ pub unsafe fn start_OperatorTest_TestOpParameter_Operator1float_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2261,11 +2264,11 @@ impl OperatorTest_TestOpParameter_Operator1int_Test {
         let mut i: usize = 0;
         while i < rt::len(&raw const values) {
             {
-                rt::local!(op, Operator1_i32);
-                Operator1_i32::ctor_i32(
+                rt::local!(op, Operator1<i32>);
+                <Operator1<i32>>::ctor_i32(
                     op,
                     33,
-                    Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                    <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                     c"Scurvy".as_ptr(),
                     0,
                     0,
@@ -2292,11 +2295,11 @@ pub static OperatorTest_TestOpParameter_Operator1int_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_OperatorTest_TestOpParameter_Operator1int_Test_test_info_() {
     *OperatorTest_TestOpParameter_Operator1int_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0eb9);
-        string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TestOpParameter_Operator1int".as_ptr(),
@@ -2306,7 +2309,7 @@ pub unsafe fn start_OperatorTest_TestOpParameter_Operator1int_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2388,7 +2391,7 @@ impl OperatorTest_Operator_CountsOrder_Test {
         Operator::ctor(
             op,
             29,
-            Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+            <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
             c"Flashy".as_ptr(),
             11,
             22,
@@ -2417,11 +2420,11 @@ pub static OperatorTest_Operator_CountsOrder_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_OperatorTest_Operator_CountsOrder_Test_test_info_() {
     *OperatorTest_Operator_CountsOrder_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_0b51);
-            string::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"OperatorTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Operator_CountsOrder".as_ptr(),
@@ -2431,7 +2434,7 @@ pub unsafe fn start_OperatorTest_Operator_CountsOrder_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/operator-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

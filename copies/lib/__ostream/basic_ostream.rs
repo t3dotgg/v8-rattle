@@ -21,7 +21,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__type_traits::make_unsigned::__to_unsigned_like;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::streambuf::streambuf;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 
 #[repr(C)]
@@ -529,11 +529,14 @@ pub unsafe fn flush_i8_char_traits_i8(__os: *mut ostream) -> *mut ostream {
     __os
 }
 
-pub unsafe fn op_shl_i8_char_traits_i8_allocator_i8(__os: *mut ostream, __str: *const string) -> *mut ostream {
+pub unsafe fn op_shl_i8_char_traits_i8_allocator_i8(
+    __os: *mut ostream,
+    __str: *const basic_string<i8>,
+) -> *mut ostream {
     __Cr___put_character_sequence_i8_char_traits_i8_ostream_ref_i8_ptr_usize_30_5677b(
         __os,
-        string::__Cr_data_const_40dc9(__str),
-        string::__Cr_size_const_a6eef(__str),
+        <basic_string<i8>>::__Cr_data_const_40dc9(__str),
+        <basic_string<i8>>::__Cr_size_const_a6eef(__str),
     )
 }
 

@@ -8,7 +8,7 @@ use crate::src::base::memory::WriteUnalignedValue_i8_ptr;
 use crate::src::base::platform::memory::{Free, Malloc};
 use crate::src::codegen::register::AddArgumentPaddingSlots;
 use crate::src::codegen::register_base::kNumRegisters;
-use crate::src::common::globals::kSystemPointerSize;
+use crate::src::common::globals::{kSimd128Size, kSystemPointerSize};
 use crate::src::common::simd128::Simd128;
 use crate::src::execution::frame_constants::CommonFrameConstants;
 use crate::src::execution::isolate::Isolate;
@@ -30,6 +30,9 @@ pub struct RegisterValues {
     pub registers_: [isize; 16],
     pub simd128_registers_: [Simd128; 16],
 }
+// Generated code writes directly into the following array, make sure the
+// element size matches what the machine instructions expect.
+const _: () = assert!(size_of::<Simd128>() == kSimd128Size as usize, "size mismatch");
 
 impl RegisterValues {
     #[inline]

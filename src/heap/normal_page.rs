@@ -126,7 +126,7 @@ impl NormalPage {
         area_end: usize,
         reservation: *mut VirtualMemory,
         executability: Executability,
-        trusted_flags: *mut Flags<MemoryChunk_Flag, usize>,
+        trusted_flags: *mut Flags<MemoryChunk_Flag>,
     ) {
         {
             rt::temp!(t_1, VirtualMemory);

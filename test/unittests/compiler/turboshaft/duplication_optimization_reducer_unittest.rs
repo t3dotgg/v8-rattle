@@ -12,7 +12,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::__Cr_tuple_39ed7;
 use crate::src::base::iterator::iterator_range;
@@ -363,11 +363,11 @@ pub static DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_test_info_() {
     *DuplicationOptimizationReducerTest_SinkComparisonIntoBranchBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c9f7);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SinkComparisonIntoBranchBlock".as_ptr(),
@@ -377,7 +377,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_SinkComparisonIntoBranchB
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),
@@ -647,7 +647,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -662,7 +662,7 @@ impl DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test {
                             _of: std::marker::PhantomData,
                         },
                         110,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -742,11 +742,11 @@ pub static DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_test_info_() {
     *DuplicationOptimizationReducerTest_SinkComparisonIntoSelectBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_939e);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SinkComparisonIntoSelectBlock".as_ptr(),
@@ -756,7 +756,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_SinkComparisonIntoSelectB
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),
@@ -968,11 +968,11 @@ pub static DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_t
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_test_info_() {
     *DuplicationOptimizationReducerTest_KeepComparisonInBranchBlock_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d058);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepComparisonInBranchBlock".as_ptr(),
@@ -982,7 +982,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonInBranchBlo
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),
@@ -1237,11 +1237,11 @@ pub static DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Tes
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_test_info_() {
     *DuplicationOptimizationReducerTest_KeepComparisonNotInPredecessor_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3a76);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepComparisonNotInPredecessor".as_ptr(),
@@ -1251,7 +1251,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonNotInPredec
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),
@@ -1535,11 +1535,11 @@ pub static DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_test_info_() {
     *DuplicationOptimizationReducerTest_SinkComparisonWithSharedInput_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_7ee9);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SinkComparisonWithSharedInput".as_ptr(),
@@ -1549,7 +1549,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_SinkComparisonWithSharedI
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),
@@ -1801,11 +1801,11 @@ pub static DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_test_info_() {
     *DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHeader_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f305);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepComparisonOutOfLoopHeader".as_ptr(),
@@ -1815,7 +1815,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonOutOfLoopHe
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),
@@ -2047,11 +2047,11 @@ pub static DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_
 
 pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_test_info_() {
     *DuplicationOptimizationReducerTest_KeepComparisonWithEarlierUse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5980_75980);
-        string::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"DuplicationOptimizationReducerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"KeepComparisonWithEarlierUse".as_ptr(),
@@ -2061,7 +2061,7 @@ pub unsafe fn start_DuplicationOptimizationReducerTest_KeepComparisonWithEarlier
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/turboshaft/duplication-optimization-reducer-unittest.cc"
                                 .as_ptr(),

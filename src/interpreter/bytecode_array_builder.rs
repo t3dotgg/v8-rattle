@@ -16,7 +16,7 @@ use crate::src::base::logging::{CmpLEImpl_i32_i32, V8_Fatal};
 use crate::src::base::numerics::safe_conversions::checked_cast;
 use crate::src::codegen::bailout_reason::AbortReason;
 use crate::src::codegen::handler_table::HandlerTable_CatchPrediction;
-use crate::src::codegen::source_position_table::SourcePositionTableBuilder_RecordingMode;
+use crate::src::codegen::source_position_table::{SourcePositionTableBuilder, SourcePositionTableBuilder_RecordingMode};
 use crate::src::common::globals::{
     AddStringConstantAndInternalizeVariant, ContextMode, CreateArgumentsType, LanguageMode, LookupHoistingMode,
     TypeofMode, context_mode, create_arguments_type, kNoSourcePosition, kNotAssigned, kUninitializedEmbeddedFeedback,
@@ -33,12 +33,13 @@ use crate::src::interpreter::bytecode_flags_and_tokens::{
 use crate::src::interpreter::bytecode_jump_table::BytecodeJumpTable;
 use crate::src::interpreter::bytecode_label::{BytecodeLabel, BytecodeLoopHeader};
 use crate::src::interpreter::bytecode_node::BytecodeNode;
+use crate::src::interpreter::bytecode_operands::implicit_register_use;
 use crate::src::interpreter::bytecode_register::{Register, RegisterList};
 use crate::src::interpreter::bytecode_register_allocator::BytecodeRegisterAllocator;
 use crate::src::interpreter::bytecode_register_optimizer::{
     BytecodeRegisterOptimizer, BytecodeRegisterOptimizer_BytecodeWriter,
 };
-use crate::src::interpreter::bytecode_source_info::BytecodeSourceInfo;
+use crate::src::interpreter::bytecode_source_info::{BytecodeSourceInfo, bytecode_source_info_position_type};
 use crate::src::interpreter::bytecodes::{Bytecode, Bytecodes, bytecode};
 use crate::src::interpreter::constant_array_builder::ConstantArrayBuilder;
 use crate::src::interpreter::handler_table_builder::HandlerTableBuilder;
@@ -225,61 +226,94 @@ impl BytecodeArrayBuilder {
 
     /// Returns the current source position for the given |bytecode|.
     #[inline(always)]
-    pub unsafe fn CurrentSourcePosition(this: *mut Self, bytecode: Bytecode) -> BytecodeSourceInfo {
-        let mut source_position = BytecodeSourceInfo::new();
-        if (*this).latest_source_info_.is_valid() {
+    pub unsafe fn CurrentSourcePosition(ret: *mut BytecodeSourceInfo, this: *mut Self, bytecode: Bytecode) {
+        *ret = BytecodeSourceInfo::new();
+        if BytecodeSourceInfo::is_valid(&raw const (*this).latest_source_info_) {
             // Statement positions need to be emitted immediately.  Expression
             // positions can be pushed back until a bytecode is found that can
             // throw (if expression position filtering is turned on). We only
             // invalidate the existing source position information if it is used.
-            if (*this).latest_source_info_.is_statement()
+            if BytecodeSourceInfo::is_statement(&raw const (*this).latest_source_info_)
                 || !(*v8_flags.p()).ignition_filter_expression_positions.to_bool()
                 || !Bytecodes::IsWithoutExternalSideEffects(bytecode)
                 || Bytecodes::IsJumpIfToBoolean(bytecode)
             {
-                source_position = (*this).latest_source_info_;
+                *ret = (*this).latest_source_info_;
                 BytecodeSourceInfo::set_invalid(&raw mut (*this).latest_source_info_);
             }
         }
-        source_position
     }
 
     /// Sets a deferred source info which should be emitted before any future
     /// source info (either attached to a following bytecode or as a nop).
-    pub unsafe fn SetDeferredSourceInfo(this: *mut Self, source_info: BytecodeSourceInfo) {
-        if !source_info.is_valid() {
+    pub unsafe fn SetDeferredSourceInfo(this: *mut Self, source_info: *mut BytecodeSourceInfo) {
+        if !BytecodeSourceInfo::is_valid(source_info) {
             return;
         }
-        (*this).deferred_source_info_ = source_info;
+        (*this).deferred_source_info_ = *source_info;
     }
 
     /// Either attach deferred source info to node, or emit it as a nop bytecode
     /// if node already have valid source info.
     pub unsafe fn AttachOrEmitDeferredSourceInfo(this: *mut Self, node: *mut BytecodeNode) {
-        if !(*this).deferred_source_info_.is_valid() {
+        if !BytecodeSourceInfo::is_valid(&raw const (*this).deferred_source_info_) {
             return;
         }
-        if !(*BytecodeNode::source_info(node)).is_valid() {
-            BytecodeNode::set_source_info(node, (*this).deferred_source_info_);
-        } else if (*this).deferred_source_info_.is_statement() && (*BytecodeNode::source_info(node)).is_expression() {
+        if !BytecodeSourceInfo::is_valid(BytecodeNode::source_info(node)) {
+            BytecodeNode::set_source_info(node, &mut { (*this).deferred_source_info_ });
+        } else if BytecodeSourceInfo::is_statement(&raw const (*this).deferred_source_info_)
+            && BytecodeSourceInfo::is_expression(BytecodeNode::source_info(node))
+        {
             let mut source_position = *BytecodeNode::source_info(node);
             BytecodeSourceInfo::MakeStatementPosition(
                 &raw mut source_position,
-                source_position.source_position(),
+                BytecodeSourceInfo::source_position(&raw const source_position),
                 true,
             );
-            BytecodeNode::set_source_info(node, source_position);
+            BytecodeNode::set_source_info(node, &mut { source_position });
         }
         BytecodeSourceInfo::set_invalid(&raw mut (*this).deferred_source_info_);
     }
 
-    /// Write bytecode to bytecode array.
+    /// All bytecodes but jumps and switches come through here. What C++ does in eight functions, in their order.
+    #[inline(never)]
     pub unsafe fn Write(this: *mut Self, node: *mut BytecodeNode) {
-        Self::AttachOrEmitDeferredSourceInfo(this, node);
-        if !Bytecodes::IsWithoutExternalSideEffects(BytecodeNode::bytecode(node)) {
-            (*this).potentially_throwing_bytecode_count_ = (*this).potentially_throwing_bytecode_count_.wrapping_add(1);
+        let bytecode = (*node).bytecode_;
+        #[cfg(DEBUG)]
+        compare_with_cpp(bytecode);
+        let facts = FACTS[bytecode as usize];
+        if (*this).deferred_source_info_.position_type_ != bytecode_source_info_position_type::kNone {
+            Self::AttachOrEmitDeferredSourceInfo(this, node);
         }
-        BytecodeArrayWriter::Write(&raw mut (*this).bytecode_array_writer_, node);
+        (*this).potentially_throwing_bytecode_count_ =
+            (*this).potentially_throwing_bytecode_count_.wrapping_add((facts & ACTS != 0) as i32);
+
+        let writer: *mut BytecodeArrayWriter = &raw mut (*this).bytecode_array_writer_;
+        if (*writer).exit_seen_in_block_ {
+            return;
+        }
+        (*writer).exit_seen_in_block_ = facts & LEAVES != 0;
+        let has_position = (*node).source_info_.position_type_ != bytecode_source_info_position_type::kNone;
+        if (*writer).elide_noneffectful_bytecodes_ {
+            let bytes = &raw mut (*writer).bytecodes_;
+            let mut one_has = has_position;
+            // The last bytecode loaded the accumulator, and this one writes it without reading it: only this one stays.
+            if FACTS[(*writer).last_bytecode_ as usize] & LOADS != 0
+                && Bytecodes::GetImplicitRegisterUse(bytecode) == implicit_register_use::kWriteAccumulator
+                && !((*writer).last_bytecode_had_source_info_ && has_position)
+            {
+                (*bytes).end_ = (*bytes).data_.add((*writer).last_bytecode_offset_);
+                one_has |= (*writer).last_bytecode_had_source_info_;
+            }
+            (*writer).last_bytecode_ = bytecode;
+            (*writer).last_bytecode_had_source_info_ = one_has;
+            (*writer).last_bytecode_offset_ = ((*bytes).end_ as usize).wrapping_sub((*bytes).data_ as usize);
+        }
+        // Most functions are compiled without positions, and again if an error needs them.
+        if has_position && !SourcePositionTableBuilder::Omit(&raw const (*writer).source_position_table_builder_) {
+            BytecodeArrayWriter::UpdateSourcePositionTable(writer, node);
+        }
+        BytecodeArrayWriter::EmitBytecode(writer, node);
     }
 
     pub unsafe fn WriteJump(this: *mut Self, node: *mut BytecodeNode, label: *mut BytecodeLabel) {
@@ -303,7 +337,7 @@ impl BytecodeArrayBuilder {
     /// optimizer.
     pub unsafe fn OutputLdarRaw(this: *mut Self, reg: Register) {
         let operand = reg.ToOperand() as u32;
-        let mut node = BytecodeNode::Ldar_u32(BytecodeSourceInfo::new(), operand);
+        let mut node = BytecodeNode::Ldar_u32(&mut BytecodeSourceInfo::new(), operand);
         Self::Write(this, &raw mut node);
     }
 
@@ -313,10 +347,10 @@ impl BytecodeArrayBuilder {
         let mut node: BytecodeNode = if short_code.__Cr_to_bool_const_b2e93() {
             BytecodeNode::new(
                 *__Cr_optional_15d95::<u8>::__Cr_op_deref_67575(&raw mut short_code),
-                BytecodeSourceInfo::new(),
+                &mut BytecodeSourceInfo::new(),
             )
         } else {
-            BytecodeNode::Star_u32(BytecodeSourceInfo::new(), operand)
+            BytecodeNode::Star_u32(&mut BytecodeSourceInfo::new(), operand)
         };
         Self::Write(this, &raw mut node);
     }
@@ -324,7 +358,7 @@ impl BytecodeArrayBuilder {
     pub unsafe fn OutputMovRaw(this: *mut Self, src: Register, dest: Register) {
         let operand0 = src.ToOperand() as u32;
         let operand1 = dest.ToOperand() as u32;
-        let mut node = BytecodeNode::Mov_u32_u32(BytecodeSourceInfo::new(), operand0, operand1);
+        let mut node = BytecodeNode::Mov_u32_u32(&mut BytecodeSourceInfo::new(), operand0, operand1);
         Self::Write(this, &raw mut node);
     }
 }
@@ -834,10 +868,14 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES0: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, OPERAND_TYPES0>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            UnsignedOperandHelper::<N>::Convert(builder, operands),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, OPERAND_TYPES0>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<N>::Convert(builder, operands),
+            )
+        }
     }
 }
 
@@ -858,11 +896,15 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 15, OPERAND_TYPES1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper::<N>::Convert(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 15, OPERAND_TYPES1>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                UnsignedOperandHelper::<N>::Convert(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -883,11 +925,15 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 14, OPERAND_TYPES1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_14::Convert(builder, operands),
-            UnsignedOperandHelper::<N>::Convert(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 14, OPERAND_TYPES1>(
+                &raw mut t_1,
+                OperandHelper_14::Convert(builder, operands),
+                UnsignedOperandHelper::<N>::Convert(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -907,12 +953,16 @@ impl BytecodeNodeBuilder_80_3_15_9_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<80, 15, 9, 1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 80),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-            UnsignedOperandHelper::<3>::Convert(builder, operands_4 as i32),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 80);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<80, 15, 9, 1>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+                UnsignedOperandHelper::<3>::Convert(builder, operands_4 as i32),
+            )
+        }
     }
 }
 
@@ -931,11 +981,15 @@ impl BytecodeNodeBuilder_196_5_19_13 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<196, 19, 13>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 196),
-            OperandHelper_19::Convert(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 196);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<196, 19, 13>(
+                &raw mut t_1,
+                OperandHelper_19::Convert(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -958,13 +1012,17 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES3: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 16, 13, OPERAND_TYPES3>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 16, 13, OPERAND_TYPES3>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_16::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_5),
+            )
+        }
     }
 }
 
@@ -986,12 +1044,16 @@ impl<const BYTECODE: u8, const OPERAND_TYPES0: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, OPERAND_TYPES0, 16, 13>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            UnsignedOperandHelper::<N>::Convert(builder, operands),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, OPERAND_TYPES0, 16, 13>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<N>::Convert(builder, operands),
+                OperandHelper_16::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1013,12 +1075,16 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, 15, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, 15, 9>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1041,13 +1107,17 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 15, 15, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_15::Convert(builder, operands_4),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 15, 15, 9>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                OperandHelper_15::Convert(builder, operands_4),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_5),
+            )
+        }
     }
 }
 
@@ -1069,14 +1139,18 @@ impl BytecodeNodeBuilder_108_2_15_15_15_15_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<108, 15, 15>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 108),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_15::Convert(builder, operands_4),
-            OperandHelper_15::Convert(builder, operands_5),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_6),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 108);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<108, 15, 15>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                OperandHelper_15::Convert(builder, operands_4),
+                OperandHelper_15::Convert(builder, operands_5),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_6),
+            )
+        }
     }
 }
 
@@ -1097,13 +1171,17 @@ impl BytecodeNodeBuilder_115_4_4_16_13_20 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<115, 4, 16, 13, 20>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 115),
-            UnsignedOperandHelper::<4>::Convert(builder, operands as i32),
-            OperandHelper_16::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-            OperandHelper_20::Convert(builder, operands_5),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 115);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<115, 4, 16, 13, 20>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<4>::Convert(builder, operands as i32),
+                OperandHelper_16::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+                OperandHelper_20::Convert(builder, operands_5),
+            )
+        }
     }
 }
 
@@ -1125,12 +1203,16 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, OPERAND_TYPES1, OPERAND_TYPES2>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper::<N>::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, OPERAND_TYPES1, OPERAND_TYPES2>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                UnsignedOperandHelper::<N>::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1147,7 +1229,11 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create::<BYTECODE>(BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE))
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create::<BYTECODE>(&raw mut t_1)
+        }
     }
 }
 
@@ -1169,12 +1255,16 @@ impl<const BYTECODE: u8, const OPERAND_TYPES1: u8, const OPERAND_TYPES2: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 8, OPERAND_TYPES1, OPERAND_TYPES2>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-            UnsignedOperandHelper::<N>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 8, OPERAND_TYPES1, OPERAND_TYPES2>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+                UnsignedOperandHelper::<N>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1191,10 +1281,14 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 8>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 8>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+            )
+        }
     }
 }
 
@@ -1213,11 +1307,15 @@ impl<const BYTECODE: u8> interpreter_BytecodeNodeBuilder_d6385<BYTECODE, 2, 15, 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 15, 8>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 15, 8>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -1234,11 +1332,15 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES1: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 8, OPERAND_TYPES1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<BYTECODE, 8, OPERAND_TYPES1>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -1250,7 +1352,7 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         builder: *mut BytecodeArrayBuilder,
         operands: Register,
         operands_3: Register,
-        operands_4: Flags<i32, i32>,
+        operands_4: Flags<i32>,
         operands_5: i32,
     ) -> BytecodeNode {
         BytecodeArrayBuilder::PrepareToOutputBytecode::<BYTECODE, IMPLICIT_REGISTER_USE>(builder);
@@ -1261,13 +1363,17 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 15, 1, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            UnsignedOperandHelper::<3>::Convert(builder, operands_4.to_i32()),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<BYTECODE, 15, 15, 1, 9>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                UnsignedOperandHelper::<3>::Convert(builder, operands_4.to_i32()),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_5),
+            )
+        }
     }
 }
 
@@ -1289,12 +1395,16 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8, const OPERAND_TYPES2: 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, 8, OPERAND_TYPES2>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<BYTECODE, 15, 8, OPERAND_TYPES2>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1314,10 +1424,14 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 15>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 15>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+            )
+        }
     }
 }
 
@@ -1337,12 +1451,16 @@ impl BytecodeNodeBuilder_103_0_15_15_20 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<103, 15, 15, 20>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 103),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_20::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 103);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<103, 15, 15, 20>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                OperandHelper_20::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1363,13 +1481,17 @@ impl BytecodeNodeBuilder_181_2_15_15_17_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<181, 15, 15, 17, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 181),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_17::Convert(builder, operands_4),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_5),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 181);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_197::<181, 15, 15, 17, 9>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                OperandHelper_17::Convert(builder, operands_4),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_5),
+            )
+        }
     }
 }
 
@@ -1388,11 +1510,15 @@ impl BytecodeNodeBuilder_180_5_21_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<180, 21, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 180),
-            OperandHelper_21::Convert(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 180);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<180, 21, 9>(
+                &raw mut t_1,
+                OperandHelper_21::Convert(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -1410,10 +1536,14 @@ impl BytecodeNodeBuilder_182_0_22 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<182, 22>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 182),
-            OperandHelper_22::Convert(builder, operands),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 182);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<182, 22>(
+                &raw mut t_1,
+                OperandHelper_22::Convert(builder, operands),
+            )
+        }
     }
 }
 
@@ -1437,14 +1567,18 @@ impl<const BYTECODE: u8, const IMPLICIT_REGISTER_USE: u8>
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<BYTECODE, 10, 12>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_15::Convert(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-            OperandHelper_15::Convert(builder, operands_5),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_6),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_u32_u32_217::<BYTECODE, 10, 12>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+                OperandHelper_15::Convert(builder, operands_5),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_6),
+            )
+        }
     }
 }
 
@@ -1462,10 +1596,14 @@ impl<const BYTECODE: u8> interpreter_BytecodeNodeBuilder_211bf<BYTECODE, 1, 18> 
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 18>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, BYTECODE),
-            OperandHelper_18::Convert(builder, operands),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, BYTECODE);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<BYTECODE, 18>(
+                &raw mut t_1,
+                OperandHelper_18::Convert(builder, operands),
+            )
+        }
     }
 }
 
@@ -1485,12 +1623,16 @@ impl BytecodeNodeBuilder_177_0_12_15_15 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<177, 12, 15, 15>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 177),
-            UnsignedOperandHelper::<2>::Convert(builder, operands),
-            OperandHelper_15::Convert(builder, operands_3),
-            OperandHelper_15::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 177);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<177, 12, 15, 15>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert(builder, operands),
+                OperandHelper_15::Convert(builder, operands_3),
+                OperandHelper_15::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1510,12 +1652,16 @@ impl BytecodeNodeBuilder_153_4_12_14_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<153, 12, 14, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 153),
-            UnsignedOperandHelper::<2>::Convert(builder, operands),
-            OperandHelper_14::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 153);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<153, 12, 14, 9>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert(builder, operands),
+                OperandHelper_14::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1530,10 +1676,14 @@ impl BytecodeNodeBuilder_13_2_14 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<13, 14>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 13),
-            OperandHelper_14::Convert(builder, operands),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 13);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<13, 14>(
+                &raw mut t_1,
+                OperandHelper_14::Convert(builder, operands),
+            )
+        }
     }
 }
 
@@ -1552,11 +1702,15 @@ impl BytecodeNodeBuilder_28_0_15_18 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<28, 15, 18>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 28),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_18::Convert(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 28);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<28, 15, 18>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_18::Convert(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -1576,12 +1730,16 @@ impl BytecodeNodeBuilder_194_2_15_19_13 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<194, 15, 19, 13>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 194),
-            OperandHelper_15::Convert(builder, operands),
-            OperandHelper_19::Convert(builder, operands_3),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 194);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<194, 15, 19, 13>(
+                &raw mut t_1,
+                OperandHelper_15::Convert(builder, operands),
+                OperandHelper_19::Convert(builder, operands_3),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1600,11 +1758,15 @@ impl BytecodeNodeBuilder_66_5_8_9 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<66, 8, 9>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 66),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 66);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<66, 8, 9>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands_3),
+            )
+        }
     }
 }
 
@@ -1619,11 +1781,15 @@ impl BytecodeNodeBuilder_51_3_8_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<51, 8, 1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 51),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
-            UnsignedOperandHelper::<3>::Convert(builder, operands_3 as i32),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 51);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_167::<51, 8, 1>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+                UnsignedOperandHelper::<3>::Convert(builder, operands_3 as i32),
+            )
+        }
     }
 }
 
@@ -1643,12 +1809,16 @@ impl BytecodeNodeBuilder_178_1_8_12_14 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<178, 8, 12, 14>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 178),
-            UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
-            UnsignedOperandHelper::<2>::Convert(builder, operands_3),
-            OperandHelper_14::Convert(builder, operands_4),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 178);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_u32_u32_180::<178, 8, 12, 14>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<2>::Convert_usize(builder, operands),
+                UnsignedOperandHelper::<2>::Convert(builder, operands_3),
+                OperandHelper_14::Convert(builder, operands_4),
+            )
+        }
     }
 }
 
@@ -1663,10 +1833,14 @@ impl BytecodeNodeBuilder_35_3_1 {
         // the code will expand into:
         //    OperandHelper<OperandType::kReg>::Convert(builder, reg),
         //    OperandHelper<OperandType::kImm>::Convert(builder, immediate),
-        BytecodeNode::Create_BytecodeSourceInfo_u32_157::<35, 1>(
-            BytecodeArrayBuilder::CurrentSourcePosition(builder, 35),
-            UnsignedOperandHelper::<3>::Convert(builder, operands as i32),
-        )
+        {
+            let mut t_1 = rt::room!(BytecodeSourceInfo);
+            BytecodeArrayBuilder::CurrentSourcePosition(&raw mut t_1, builder, 35);
+            BytecodeNode::Create_BytecodeSourceInfo_u32_157::<35, 1>(
+                &raw mut t_1,
+                UnsignedOperandHelper::<3>::Convert(builder, operands as i32),
+            )
+        }
     }
 }
 
@@ -2076,7 +2250,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: Flags<i32, i32>,
+        operands_3: Flags<i32>,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilder_65_1_15_15_1_9::Make(this, operands, operands_2, operands_3, operands_4)
@@ -2087,7 +2261,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: Flags<i32, i32>,
+        operands_3: Flags<i32>,
         operands_4: i32,
     ) -> BytecodeNode {
         BytecodeNodeBuilder_63_5_15_15_1_9::Make(this, operands, operands_2, operands_3, operands_4)
@@ -3411,7 +3585,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: Flags<i32, i32>,
+        operands_3: Flags<i32>,
         operands_4: i32,
     ) {
         let mut node =
@@ -3424,7 +3598,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         operands: Register,
         operands_2: Register,
-        operands_3: Flags<i32, i32>,
+        operands_3: Flags<i32>,
         operands_4: i32,
     ) {
         let mut node = Self::CreateDefineKeyedOwnPropertyInLiteralNode_Register_b2d3(
@@ -4705,7 +4879,11 @@ impl BytecodeArrayBuilder {
         if !(*this).register_optimizer_.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
-            Self::SetDeferredSourceInfo(this, Self::CurrentSourcePosition(this, bytecode::kLdar));
+            {
+                let mut t_1 = rt::room!(BytecodeSourceInfo);
+                Self::CurrentSourcePosition(&raw mut t_1, this, bytecode::kLdar);
+                Self::SetDeferredSourceInfo(this, &raw mut t_1);
+            }
             BytecodeRegisterOptimizer::DoLdar((*this).register_optimizer_, reg);
         } else {
             Self::OutputLdar_Register(this, reg);
@@ -4717,7 +4895,11 @@ impl BytecodeArrayBuilder {
         if !(*this).register_optimizer_.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
-            Self::SetDeferredSourceInfo(this, Self::CurrentSourcePosition(this, bytecode::kStar));
+            {
+                let mut t_1 = rt::room!(BytecodeSourceInfo);
+                Self::CurrentSourcePosition(&raw mut t_1, this, bytecode::kStar);
+                Self::SetDeferredSourceInfo(this, &raw mut t_1);
+            }
             BytecodeRegisterOptimizer::DoStar((*this).register_optimizer_, reg);
         } else {
             Self::OutputStarRaw(this, reg);
@@ -4730,7 +4912,11 @@ impl BytecodeArrayBuilder {
         if !(*this).register_optimizer_.is_null() {
             // Defer source info so that if we elide the bytecode transfer, we attach
             // the source info to a subsequent bytecode if it exists.
-            Self::SetDeferredSourceInfo(this, Self::CurrentSourcePosition(this, bytecode::kMov));
+            {
+                let mut t_1 = rt::room!(BytecodeSourceInfo);
+                Self::CurrentSourcePosition(&raw mut t_1, this, bytecode::kMov);
+                Self::SetDeferredSourceInfo(this, &raw mut t_1);
+            }
             BytecodeRegisterOptimizer::DoMov((*this).register_optimizer_, from, to);
         } else {
             Self::OutputMov_Register_Register(this, from, to);
@@ -5034,7 +5220,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         object: Register,
         name: Register,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         feedback_slot: i32,
     ) -> *mut Self {
         Self::OutputDefineKeyedOwnPropertyInLiteral_Register_2f5a(this, object, name, flags, feedback_slot);
@@ -5123,7 +5309,7 @@ impl BytecodeArrayBuilder {
         this: *mut Self,
         object: Register,
         key: Register,
-        flags: Flags<i32, i32>,
+        flags: Flags<i32>,
         feedback_slot: i32,
     ) -> *mut Self {
         // Ensure that the IC uses a strict language mode, as this is the only
@@ -6219,17 +6405,19 @@ impl BytecodeArrayBuilder {
 
     #[inline]
     pub unsafe fn MaybePopSourcePosition(this: *mut Self, scope_start: i32) -> __Cr_optional_15d95<BytecodeSourceInfo> {
-        if !(*this).latest_source_info_.is_valid() || (*this).latest_source_info_.source_position() < scope_start {
+        if !BytecodeSourceInfo::is_valid(&raw const (*this).latest_source_info_)
+            || BytecodeSourceInfo::source_position(&raw const (*this).latest_source_info_) < scope_start
+        {
             return __Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_new_nullopt_t_7c9c5(nullopt);
         }
-        let source_info = (*this).latest_source_info_;
+        let mut source_info = (*this).latest_source_info_;
         BytecodeSourceInfo::set_invalid(&raw mut (*this).latest_source_info_);
-        __Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_new_T_389_124fd(source_info)
+        __Cr_optional_15d95::<BytecodeSourceInfo>::__Cr_new_T_389_566ab(&raw mut source_info)
     }
 
     #[inline]
-    pub unsafe fn PushSourcePosition(this: *mut Self, source_info: BytecodeSourceInfo) {
-        (*this).latest_source_info_ = source_info;
+    pub unsafe fn PushSourcePosition(this: *mut Self, source_info: *mut BytecodeSourceInfo) {
+        (*this).latest_source_info_ = *source_info;
     }
 
     #[inline]
@@ -6250,7 +6438,7 @@ impl BytecodeArrayBuilder {
         if position == kNoSourcePosition {
             return;
         }
-        if !(*this).latest_source_info_.is_statement() {
+        if !BytecodeSourceInfo::is_statement(&raw const (*this).latest_source_info_) {
             // Ensure the current expression position is overwritten with the
             // latest value.
             BytecodeSourceInfo::MakeExpressionPosition(&raw mut (*this).latest_source_info_, position);
@@ -6331,4 +6519,42 @@ impl ThrowTrackingScope {
     pub unsafe fn HasEmittedThrowingBytecode(self) -> bool {
         BytecodeArrayBuilder::potentially_throwing_bytecode_count(self.builder_) > self.start_count_
     }
+}
+
+/// It loads the accumulator and does nothing else.
+const LOADS: u8 = 1;
+
+/// Nothing behind it in its block is reached.
+const LEAVES: u8 = 2;
+
+/// It may throw, or somebody else sees what it does.
+const ACTS: u8 = 4;
+
+/// What `Write` has to know about each bytecode. C++ compares it with one range after the other.
+static FACTS: [u8; 256] = {
+    let all = [ACTS; 256];
+    let all = set(all, bytecode::kLdar, bytecode::kLdaImmutableCurrentContextSlot, LOADS);
+    let all = set(all, bytecode::kFirstShortStar, bytecode::kLastShortStar, 0);
+    let all = set(all, bytecode::kStar, bytecode::kPopContext, 0);
+    let all = set(all, bytecode::kTestReferenceEqual, bytecode::kTestTypeOf, 0);
+    let all = set(all, bytecode::kJumpLoop, bytecode::kJumpIfForInDone, 0);
+    let all = set(all, bytecode::kSwitchOnSmiNoFeedback, bytecode::kSwitchOnSmiNoFeedback, 0);
+    let all = set(all, bytecode::kSwitchOnGeneratorState, bytecode::kSwitchOnGeneratorState, 0);
+    let all = set(all, bytecode::kReturn, bytecode::kReturn, LEAVES);
+    let all = set(all, bytecode::kJump, bytecode::kJump, LEAVES);
+    let all = set(all, bytecode::kJumpConstant, bytecode::kJumpConstant, LEAVES);
+    let all = set(all, bytecode::kJumpLoop, bytecode::kJumpLoop, LEAVES | ACTS);
+    let all = set(all, bytecode::kThrow, bytecode::kThrow, LEAVES | ACTS);
+    let all = set(all, bytecode::kReThrow, bytecode::kReThrow, LEAVES | ACTS);
+    let all = set(all, bytecode::kAbort, bytecode::kAbort, LEAVES | ACTS);
+    set(all, bytecode::kSuspendGenerator, bytecode::kSuspendGenerator, LEAVES | ACTS)
+};
+
+const fn set(mut all: [u8; 256], first: Bytecode, last: Bytecode, what: u8) -> [u8; 256] {
+    let mut at = first as usize;
+    while at <= last as usize {
+        all[at] = what;
+        at += 1;
+    }
+    all
 }

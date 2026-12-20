@@ -11,7 +11,7 @@ use crate::src::copies::lib::__memory::shared_ptr::make_shared_bool_bool_0;
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SingleThreadedHandle {
-    pub is_cancelled_: shared_ptr<bool, *mut bool>,
+    pub is_cancelled_: shared_ptr<bool>,
 }
 
 impl rt::Destroy for SingleThreadedHandle {
@@ -22,20 +22,17 @@ impl rt::Destroy for SingleThreadedHandle {
 impl SingleThreadedHandle {
     #[inline]
     pub unsafe fn new_SingleThreadedHandle_ref(p1: Self) -> Self {
-        Self { is_cancelled_: shared_ptr::<bool, *mut bool>::__Cr_new_T_d58d3(p1.is_cancelled_) }
+        Self { is_cancelled_: <shared_ptr<bool>>::__Cr_new_T_d58d3(p1.is_cancelled_) }
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *mut Self) -> *mut Self {
-        shared_ptr::<bool, *mut bool>::__Cr_op_assign_T_9eac1(
-            &raw mut (*this).is_cancelled_,
-            &raw mut (*p1).is_cancelled_,
-        );
+        <shared_ptr<bool>>::__Cr_op_assign_T_9eac1(&raw mut (*this).is_cancelled_, &raw mut (*p1).is_cancelled_);
         this
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { shared_ptr::<bool, *mut bool>::dtor(&raw mut (*this).is_cancelled_); }
+    pub unsafe fn dtor(this: *mut Self) { <shared_ptr<bool>>::dtor(&raw mut (*this).is_cancelled_); }
 }
 
 #[repr(C)]
@@ -47,7 +44,7 @@ pub struct SingleThreadedHandle_NonEmptyTag {
 impl SingleThreadedHandle {
     /// Default construction results in empty handle.
     #[inline]
-    pub unsafe fn new() -> Self { Self { is_cancelled_: shared_ptr::<bool, *mut bool>::__Cr_new_2f63b() } }
+    pub unsafe fn new() -> Self { Self { is_cancelled_: <shared_ptr<bool>>::__Cr_new_2f63b() } }
 
     #[inline]
     pub unsafe fn new_NonEmptyTag(p1: SingleThreadedHandle_NonEmptyTag) -> Self {

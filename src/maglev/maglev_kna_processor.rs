@@ -7,7 +7,7 @@
 
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_3dab3;
 use crate::src::base::logging::V8_Fatal;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::codegen::bailout_reason::abort_reason;
 use crate::src::common::globals::{MaybeAssignedFlag, kMaybeAssigned, kNotAssigned};
 use crate::src::compiler::heap_refs::MapRef;
@@ -43,7 +43,7 @@ use crate::src::maglev::maglev_ir::{
     UnsafeNumberToFloat64, UnsafeSmiTagFloat64, UnsafeSmiTagHoleyFloat64, UnsafeSmiTagInt32, UnsafeSmiTagIntPtr,
     UnsafeSmiTagUint32, UnsafeSmiUntag, ValueNode, opcode,
 };
-use crate::src::maglev::maglev_kna_map::KnaMap_ValueNode_ptr_ValueNode_ptr;
+use crate::src::maglev::maglev_kna_map::maglev_KnaMap_0a1cf;
 use crate::src::maglev::maglev_known_node_aspects::{
     KnownMapsMerger, KnownNodeAspects, KnownNodeAspects_ContextStoreResult, KnownNodeAspects_Deleter, NodeInfo,
     NodeInfo_AlternativeNodes, ensure_type_result,
@@ -728,10 +728,10 @@ impl RecomputeKnownNodeAspectsProcessor {
         loop {
             changed = false;
             let range_1 = MergePointInterpreterFrameState::phis(BasicBlock::state(block));
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 let mut new_type = node_type::kNone;
                 let mut i: i32 = 0;
                 while i < NodeBase::input_count(&raw const (*phi).base.base) {
@@ -753,7 +753,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 NodeInfo::IntersectType(info, new_type);
                 changed |= NodeInfo::type_(info) != old_type;
                 Phi::set_type(phi, NodeInfo::type_(info));
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
             if !(changed && BasicBlock::is_loop(block)) {
                 break;
@@ -2141,8 +2141,10 @@ impl RecomputeKnownNodeAspectsProcessor {
                 LoadTaggedField::constness(node),
                 LoadTaggedField::property_key(node),
             );
-            *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(props_for_key, &LoadTaggedField::ValueInput(node).node()) =
-                node as *mut ValueNode;
+            *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
+                props_for_key,
+                &LoadTaggedField::ValueInput(node).node(),
+            ) = node as *mut ValueNode;
         }
         process_result::kContinue
     }
@@ -2176,7 +2178,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             constness,
             PropertyKey::ArrayBufferViewByteLength(),
         );
-        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
+        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
             props_for_key,
             &LoadDataViewByteLength::ValueInput(node).node(),
         ) = &raw mut (*node).base.base.base.base;
@@ -2198,7 +2200,7 @@ impl RecomputeKnownNodeAspectsProcessor {
             constness,
             PropertyKey::ArrayBufferViewDataPointer(),
         );
-        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
+        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
             props_for_key,
             &LoadDataViewDataPointer::ValueInput(node).node(),
         ) = &raw mut (*node).base.base.base.base;
@@ -2221,7 +2223,7 @@ impl RecomputeKnownNodeAspectsProcessor {
                 constness,
                 PropertyKey::TypedArrayLength(),
             );
-            *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
+            *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
                 props_for_key,
                 &LoadTypedArrayLength::ValueInput(node).node(),
             ) = node as *mut ValueNode;
@@ -2297,8 +2299,8 @@ impl RecomputeKnownNodeAspectsProcessor {
         // change and therefore can't be clobbered.
         // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
         // whether there's an intersection of known maps.
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_7782b(props_for_key);
-        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
+        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
             props_for_key,
             &StoreTaggedFieldNoWriteBarrier::ObjectInput(node).node(),
         ) = StoreTaggedFieldNoWriteBarrier::ValueInput(node).node();
@@ -2350,8 +2352,8 @@ impl RecomputeKnownNodeAspectsProcessor {
         // change and therefore can't be clobbered.
         // TODO(leszeks): Do some light aliasing analysis here, e.g. checking
         // whether there's an intersection of known maps.
-        KnaMap_ValueNode_ptr_ValueNode_ptr::maglev_clear_7782b(props_for_key);
-        *KnaMap_ValueNode_ptr_ValueNode_ptr::op_index(
+        <maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::maglev_clear_7782b(props_for_key);
+        *<maglev_KnaMap_0a1cf<*mut ValueNode, *mut ValueNode>>::op_index(
             props_for_key,
             &StoreTaggedFieldWithWriteBarrier::ObjectInput(node).node(),
         ) = StoreTaggedFieldWithWriteBarrier::ValueInput(node).node();

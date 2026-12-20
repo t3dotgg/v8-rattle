@@ -7,8 +7,7 @@
 use crate::src::ast::ast::Declaration;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_a67a9, base_CmpEQImpl_T_T_424_b3773};
 use crate::src::base::threaded_list::{
-    ThreadedListBase, ThreadedListBase_ConstIterator, ThreadedListBase_Declaration_EmptyBase,
-    ThreadedListBase_Declaration_EmptyBase_Iterator_, ThreadedListBase_Iterator_,
+    ThreadedListBase, ThreadedListBase_ConstIterator, ThreadedListBase_Iterator_,
     ThreadedListBase_ThreadedListTestNode_EmptyBase, ThreadedListBase_ThreadedListTestNode_EmptyBase_Iterator_,
     ThreadedListTraits,
 };
@@ -280,7 +279,7 @@ impl ThreadedListBase_ConstIterator<ThreadedListTestNode, ThreadedListTestNode_O
     }
 }
 
-impl ThreadedListBase_Declaration_EmptyBase {
+impl ThreadedListBase<Declaration> {
     #[inline]
     pub unsafe fn base_LengthForTest_116c4(this: *mut Self) -> i32 {
         let mut result: i32 = 0;
@@ -290,7 +289,7 @@ impl ThreadedListBase_Declaration_EmptyBase {
             t.op_eq(a_1)
         } {
             result = result.wrapping_add(1);
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut t);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut t);
         }
         result
     }
@@ -304,8 +303,8 @@ impl ThreadedListBase_Declaration_EmptyBase {
             v_1
         } > 0
         {
-            ThreadedListBase_Declaration_EmptyBase_Iterator_::base_op_inc_7d594(&raw mut t);
+            <ThreadedListBase_Iterator_<Declaration>>::base_op_inc_7d594(&raw mut t);
         }
-        *ThreadedListBase_Declaration_EmptyBase_Iterator_::op_deref(&raw mut t)
+        *<ThreadedListBase_Iterator_<Declaration>>::op_deref(&raw mut t)
     }
 }

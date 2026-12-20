@@ -45,7 +45,7 @@ use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::api::api::{RegisterExtension, Utils};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
@@ -83,7 +83,7 @@ use crate::src::objects::code::Code;
 use crate::src::objects::code_kind::code_kind;
 use crate::src::objects::contexts::{Context, NativeContext};
 use crate::src::objects::feedback_vector::FeedbackVector;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_WeakFixedArray_MaybeObject, WeakFixedArray};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase, WeakFixedArray};
 use crate::src::objects::heap_object::{
     IsJSFunction, IsJSFunction_Tagged_HeapObject, IsSharedFunctionInfo_Tagged_HeapObject,
 };
@@ -97,7 +97,7 @@ use crate::src::objects::smi::Smi;
 use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::objects::tagged::{MakeWeak, Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::tagged_impl::TaggedImpl;
-use crate::src::objects::union::JSAny;
+use crate::src::objects::union::{JSAny, MaybeObject};
 use crate::src::runtime::runtime::Runtime;
 use crate::src::sandbox::isolate::IsolateForSandbox;
 use crate::src::utils::memcopy::MemCopy;
@@ -115,8 +115,8 @@ use crate::test_::unittests::copies::third_party::googletest::src::googletest::i
 };
 use crate::test_::unittests::heap::heap_utils::ManualGCScope;
 use crate::test_::unittests::test_utils::{
-    PrintExtension, PrintExtension_kName, StreamerThread, TestWithNativeContext, WithContextMixin,
-    WithDefaultPlatformMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
+    PrintExtension, PrintExtension_kName, StreamerThread, TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin,
+    WithInternalIsolateMixin,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
@@ -127,7 +127,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, SuiteApiResolver_TestWithNativeContext, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
@@ -153,9 +153,9 @@ pub unsafe fn SetGlobalProperty(name: *const i8, value: Tagged_Object) {
         basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(name),
     ));
     let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-            Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+            crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+        )),
         isolate,
     );
     Runtime::SetObjectProperty(
@@ -205,15 +205,15 @@ pub unsafe fn Compile(source: *const i8) -> DirectHandle<JSFunction> {
 pub unsafe fn Inc(isolate: *mut crate::src::execution::isolate::Isolate, x: i32) -> f64 {
     let source: *const i8 = c"result = %d + 1;".as_ptr();
     rt::local!(buffer, __Cr_array_b7f31<i8, 512>);
-    SNPrintF(__Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<512>(buffer), source, rt::va!(x));
+    SNPrintF(<__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<512>(buffer), source, rt::va!(x));
     let fun = Compile(__Cr_array_b7f31::<i8, 512>::data(buffer));
     if fun.is_null() {
         return -1.0;
     }
     let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-            Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+            crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+        )),
         isolate,
     );
     Execution::CallScript(
@@ -233,7 +233,7 @@ pub unsafe fn Inc(isolate: *mut crate::src::execution::isolate::Isolate, x: i32)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Inc_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -267,16 +267,12 @@ pub static CompilerTest_Inc_Test_VTABLE: rt::Const<(rt::VTable<CompilerTest_Inc_
 impl CompilerTest_Inc_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const CompilerTest_Inc_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -284,12 +280,7 @@ impl CompilerTest_Inc_Test {
                 c"4.0".as_ptr(),
                 c"Inc(i_isolate(), 3)".as_ptr(),
                 &4.0,
-                &Inc(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    3,
-                ),
+                &Inc(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 3),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -316,11 +307,11 @@ pub static CompilerTest_Inc_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_CompilerTest_Inc_Test_test_info_() {
     *CompilerTest_Inc_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f558);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Inc".as_ptr(),
@@ -330,7 +321,7 @@ pub unsafe fn start_CompilerTest_Inc_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -342,11 +333,11 @@ pub unsafe fn start_CompilerTest_Inc_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 90,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 90,
             ),
@@ -364,9 +355,7 @@ pub unsafe fn start_CompilerTest_Inc_Test_test_info_() {
 impl CompilerTest_Inc_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -378,9 +367,9 @@ pub unsafe fn Add(isolate: *mut crate::src::execution::isolate::Isolate, x: i32,
     SetGlobalProperty(c"x".as_ptr(), Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(x).base));
     SetGlobalProperty(c"y".as_ptr(), Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(y).base));
     let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-            Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+            crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+        )),
         isolate,
     );
     Execution::CallScript(
@@ -400,7 +389,7 @@ pub unsafe fn Add(isolate: *mut crate::src::execution::isolate::Isolate, x: i32,
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Add_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -434,16 +423,12 @@ pub static CompilerTest_Add_Test_VTABLE: rt::Const<(rt::VTable<CompilerTest_Add_
 impl CompilerTest_Add_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const CompilerTest_Add_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -451,13 +436,7 @@ impl CompilerTest_Add_Test {
                 c"5.0".as_ptr(),
                 c"Add(i_isolate(), 2, 3)".as_ptr(),
                 &5.0,
-                &Add(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    2,
-                    3,
-                ),
+                &Add(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 2, 3),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -484,11 +463,11 @@ pub static CompilerTest_Add_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_CompilerTest_Add_Test_test_info_() {
     *CompilerTest_Add_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b79f);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Add".as_ptr(),
@@ -498,7 +477,7 @@ pub unsafe fn start_CompilerTest_Add_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -510,11 +489,11 @@ pub unsafe fn start_CompilerTest_Add_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 108,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 108,
             ),
@@ -532,9 +511,7 @@ pub unsafe fn start_CompilerTest_Add_Test_test_info_() {
 impl CompilerTest_Add_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -545,9 +522,9 @@ pub unsafe fn Abs(isolate: *mut crate::src::execution::isolate::Isolate, x: i32)
     }
     SetGlobalProperty(c"x".as_ptr(), Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(x).base));
     let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-            Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+            crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+        )),
         isolate,
     );
     Execution::CallScript(
@@ -567,7 +544,7 @@ pub unsafe fn Abs(isolate: *mut crate::src::execution::isolate::Isolate, x: i32)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Abs_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -601,16 +578,12 @@ pub static CompilerTest_Abs_Test_VTABLE: rt::Const<(rt::VTable<CompilerTest_Abs_
 impl CompilerTest_Abs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const CompilerTest_Abs_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -618,12 +591,7 @@ impl CompilerTest_Abs_Test {
                 c"3.0".as_ptr(),
                 c"Abs(i_isolate(), -3)".as_ptr(),
                 &3.0,
-                &Abs(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    -3,
-                ),
+                &Abs(TestWithIsolate::i_isolate(this as *const TestWithIsolate), -3),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -650,11 +618,11 @@ pub static CompilerTest_Abs_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_CompilerTest_Abs_Test_test_info_() {
     *CompilerTest_Abs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2635);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Abs".as_ptr(),
@@ -664,7 +632,7 @@ pub unsafe fn start_CompilerTest_Abs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -676,11 +644,11 @@ pub unsafe fn start_CompilerTest_Abs_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 126,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 126,
             ),
@@ -698,9 +666,7 @@ pub unsafe fn start_CompilerTest_Abs_Test_test_info_() {
 impl CompilerTest_Abs_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -711,9 +677,9 @@ pub unsafe fn Sum(isolate: *mut crate::src::execution::isolate::Isolate, n: i32)
     }
     SetGlobalProperty(c"n".as_ptr(), Tagged_Object::new_TaggedImpl_1_usize(Smi::FromInt(n).base));
     let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-        internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-            Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-        ),
+        <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+            crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+        )),
         isolate,
     );
     Execution::CallScript(
@@ -733,7 +699,7 @@ pub unsafe fn Sum(isolate: *mut crate::src::execution::isolate::Isolate, n: i32)
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Sum_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -767,16 +733,12 @@ pub static CompilerTest_Sum_Test_VTABLE: rt::Const<(rt::VTable<CompilerTest_Sum_
 impl CompilerTest_Sum_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const CompilerTest_Sum_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_f64_f64(
@@ -784,12 +746,7 @@ impl CompilerTest_Sum_Test {
                 c"5050.0".as_ptr(),
                 c"Sum(i_isolate(), 100)".as_ptr(),
                 &5050.0,
-                &Sum(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                    100,
-                ),
+                &Sum(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 100),
             );
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
@@ -816,11 +773,11 @@ pub static CompilerTest_Sum_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_CompilerTest_Sum_Test_test_info_() {
     *CompilerTest_Sum_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9977);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Sum".as_ptr(),
@@ -830,7 +787,7 @@ pub unsafe fn start_CompilerTest_Sum_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -842,11 +799,11 @@ pub unsafe fn start_CompilerTest_Sum_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 144,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 144,
             ),
@@ -864,16 +821,14 @@ pub unsafe fn start_CompilerTest_Sum_Test_test_info_() {
 impl CompilerTest_Sum_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTestWithPrintExtension {
-    pub base: WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+    pub base: TestWithIsolate,
 }
 
 #[repr(C)]
@@ -906,17 +861,11 @@ pub static CompilerTestWithPrintExtension_VTABLE: rt::Const<(rt::VTable<Compiler
 
 impl CompilerTestWithPrintExtension {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_dtor_a815d(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
-    }
+    pub unsafe fn dtor(this: *mut Self) { TestWithIsolate::v8_dtor_a815d(this as *mut TestWithIsolate); }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::v8_ctor_2cb12(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        TestWithIsolate::v8_ctor_2cb12(this as *mut TestWithIsolate);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTestWithPrintExtension_VTABLE.0.0.slots as *const rt::Table;
         RegisterExtension(unique_ptr_Extension::__Cr_new_T_192_5224d::<PrintExtension>(
@@ -969,15 +918,11 @@ impl CompilerTestWithPrintExtension_Print_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut extension_names: [*const i8; 1] = [*PrintExtension_kName.p()];
         let mut config = ExtensionConfiguration::new_i32(1, &raw mut extension_names as *mut *const i8);
         let context = crate::include::v8_context::Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut config,
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -995,32 +940,22 @@ impl CompilerTestWithPrintExtension_Print_Test {
             return;
         }
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                Context::global_object(
-                    crate::src::execution::isolate::Isolate::context(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                    .op_arrow(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                crate::src::execution::isolate::Isolate::context(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate,
+                ))
+                .op_arrow(),
+            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         Execution::CallScript(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             fun,
             DirectHandle::<Object>::new_T_669::<JSObject>(global),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<FixedArray>(
                 FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                    crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )) as *mut FactoryBase<Factory>,
                 ),
             ),
@@ -1034,11 +969,11 @@ pub static CompilerTestWithPrintExtension_Print_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_CompilerTestWithPrintExtension_Print_Test_test_info_() {
     *CompilerTestWithPrintExtension_Print_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_bfb8);
-            string::ctor_0(t_1.p(), c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"Print".as_ptr(),
@@ -1048,7 +983,7 @@ pub unsafe fn start_CompilerTestWithPrintExtension_Print_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1090,7 +1025,7 @@ impl CompilerTestWithPrintExtension_Print_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Stuff_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1124,18 +1059,14 @@ pub static CompilerTest_Stuff_Test_VTABLE: rt::Const<(rt::VTable<CompilerTest_St
 impl CompilerTest_Stuff_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) = &raw const CompilerTest_Stuff_Test_VTABLE.0.0.slots as *const rt::Table;
         // The following test method stems from my coding efforts today. It
         // tests all the functionality I have added to the compiler today
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // 1
         // 2
         // 4
@@ -1155,7 +1086,7 @@ impl CompilerTest_Stuff_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1168,7 +1099,7 @@ impl CompilerTest_Stuff_Test {
                             _of: std::marker::PhantomData,
                         },
                         196,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1184,32 +1115,22 @@ impl CompilerTest_Stuff_Test {
             }
         }
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                Context::global_object(
-                    crate::src::execution::isolate::Isolate::context(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ))
-                    .op_arrow(),
-                ),
-            ),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                crate::src::execution::isolate::Isolate::context(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate,
+                ))
+                .op_arrow(),
+            )),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         Execution::CallScript(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             fun,
             DirectHandle::<Object>::new_T_669::<JSObject>(global),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<FixedArray>(
                 FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                    crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+                        this as *const TestWithIsolate,
                     )) as *mut FactoryBase<Factory>,
                 ),
             ),
@@ -1249,11 +1170,11 @@ pub static CompilerTest_Stuff_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_CompilerTest_Stuff_Test_test_info_() {
     *CompilerTest_Stuff_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_b4ab);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Stuff".as_ptr(),
@@ -1263,7 +1184,7 @@ pub unsafe fn start_CompilerTest_Stuff_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1275,11 +1196,11 @@ pub unsafe fn start_CompilerTest_Stuff_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 174,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 174,
             ),
@@ -1297,16 +1218,14 @@ pub unsafe fn start_CompilerTest_Stuff_Test_test_info_() {
 impl CompilerTest_Stuff_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_UncaughtThrow_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1340,17 +1259,13 @@ pub static CompilerTest_UncaughtThrow_Test_VTABLE: rt::Const<(rt::VTable<Compile
 impl CompilerTest_UncaughtThrow_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_UncaughtThrow_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let source: *const i8 = c"throw 42;".as_ptr();
         let fun = Compile(source);
         {
@@ -1362,7 +1277,7 @@ impl CompilerTest_UncaughtThrow_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1375,7 +1290,7 @@ impl CompilerTest_UncaughtThrow_Test {
                             _of: std::marker::PhantomData,
                         },
                         210,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1390,13 +1305,11 @@ impl CompilerTest_UncaughtThrow_Test {
                 }
             }
         }
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+            )),
             isolate,
         );
         {
@@ -1421,7 +1334,7 @@ impl CompilerTest_UncaughtThrow_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1434,7 +1347,7 @@ impl CompilerTest_UncaughtThrow_Test {
                             _of: std::marker::PhantomData,
                         },
                         215,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"Execution::CallScript(isolate, fun, global, isolate->factory()->empty_fixed_array()) .is_null()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_8.live()
                         }),
@@ -1477,11 +1390,11 @@ pub static CompilerTest_UncaughtThrow_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CompilerTest_UncaughtThrow_Test_test_info_() {
     *CompilerTest_UncaughtThrow_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_5d29);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UncaughtThrow".as_ptr(),
@@ -1491,7 +1404,7 @@ pub unsafe fn start_CompilerTest_UncaughtThrow_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1503,11 +1416,11 @@ pub unsafe fn start_CompilerTest_UncaughtThrow_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 205,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 205,
             ),
@@ -1525,9 +1438,7 @@ pub unsafe fn start_CompilerTest_UncaughtThrow_Test_test_info_() {
 impl CompilerTest_UncaughtThrow_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1589,15 +1500,11 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
 
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).expose_gc, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut extension_names: [*const i8; 2] = [c"v8/gc".as_ptr(), *PrintExtension_kName.p()];
         let mut config = ExtensionConfiguration::new_i32(2, &raw mut extension_names as *mut *const i8);
         let context = crate::include::v8_context::Context::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             &raw mut config,
             MaybeLocal::<ObjectTemplate>::new(),
             MaybeLocal::<Value>::new(),
@@ -1620,7 +1527,7 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -1633,7 +1540,7 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
                             _of: std::marker::PhantomData,
                         },
                         236,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1648,14 +1555,12 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
                 }
             }
         }
-        let isolate = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        );
+        let isolate = TestWithIsolate::i_isolate(this as *const TestWithIsolate);
         // Run the generated code to populate the global object with 'foo'.
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                Context::global_object(crate::src::execution::isolate::Isolate::context(isolate).op_arrow()),
-            ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                crate::src::execution::isolate::Isolate::context(isolate).op_arrow(),
+            )),
             isolate,
         );
         Execution::CallScript(
@@ -1688,7 +1593,7 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -1701,7 +1606,7 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
                             _of: std::marker::PhantomData,
                         },
                         248,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1745,11 +1650,11 @@ pub static CompilerTestWithPrintExtension_C2JSFrames_Test_test_info_: rt::Late<*
 
 pub unsafe fn start_CompilerTestWithPrintExtension_C2JSFrames_Test_test_info_() {
     *CompilerTestWithPrintExtension_C2JSFrames_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e90f);
-        string::ctor_0(t_1.p(), c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTestWithPrintExtension".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"C2JSFrames".as_ptr(),
@@ -1759,7 +1664,7 @@ pub unsafe fn start_CompilerTestWithPrintExtension_C2JSFrames_Test_test_info_() 
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1801,7 +1706,7 @@ impl CompilerTestWithPrintExtension_C2JSFrames_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_Regression236_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1835,9 +1740,7 @@ pub static CompilerTest_Regression236_Test_VTABLE: rt::Const<(rt::VTable<Compile
 impl CompilerTest_Regression236_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_Regression236_Test_VTABLE.0.0.slots as *const rt::Table;
         // Regression 236. Calling InitLineEnds on a Script with undefined
@@ -1845,14 +1748,10 @@ impl CompilerTest_Regression236_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let factory = crate::src::execution::isolate::Isolate::factory(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let factory = crate::src::execution::isolate::Isolate::factory(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         ));
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let script = DirectHandle::<Script>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewScript_DirectHandle_Union_String__Undefined_ScriptEven_db99e(
                 factory as *mut FactoryBase<Factory>,
@@ -1950,11 +1849,11 @@ pub static CompilerTest_Regression236_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_CompilerTest_Regression236_Test_test_info_() {
     *CompilerTest_Regression236_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fc47);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Regression236".as_ptr(),
@@ -1964,7 +1863,7 @@ pub unsafe fn start_CompilerTest_Regression236_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1976,11 +1875,11 @@ pub unsafe fn start_CompilerTest_Regression236_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 258,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 258,
             ),
@@ -1998,16 +1897,14 @@ pub unsafe fn start_CompilerTest_Regression236_Test_test_info_() {
 impl CompilerTest_Regression236_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_GetScriptLineNumber_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2042,24 +1939,18 @@ pub static CompilerTest_GetScriptLineNumber_Test_VTABLE: rt::Const<(
 impl CompilerTest_GetScriptLineNumber_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_GetScriptLineNumber_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut origin = rt::room!(ScriptOrigin);
         ScriptOrigin::ctor(
             &raw mut origin,
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"test".as_ptr(),
             )),
             0,
@@ -2091,52 +1982,38 @@ impl CompilerTest_GetScriptLineNumber_Test {
                 CompilerTest_GetScriptLineNumber_Test_TestBody_function_f.p() as *const rt::c_void,
                 size_of::<[i8; 16]>() - 1,
             );
-            let script_body = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                __Cr_array_b7f31::<i8, 1016>::data(buffer),
-            );
+            let script_body =
+                TestWithIsolate::NewString(this as *mut TestWithIsolate, __Cr_array_b7f31::<i8, 1016>::data(buffer));
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
                 Local::<crate::include::v8_script::Script>::op_arrow(
                     &MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(
                         &mut crate::include::v8_script::Script::Compile(
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             script_body,
                             &raw mut origin,
                         ),
                     ),
                 ),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             let f = Local::<Function>::v8_Cast_T_416_d5435::<Value>(MaybeLocal::<Value>::ToLocalChecked(
                 &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                     Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                        )),
+                        Local::<crate::include::v8_context::Context>::op_arrow(
+                            &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                        ),
                     )),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
-                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"f".as_ptr(),
                     )),
                 ),
@@ -2177,11 +2054,11 @@ pub static CompilerTest_GetScriptLineNumber_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_CompilerTest_GetScriptLineNumber_Test_test_info_() {
     *CompilerTest_GetScriptLineNumber_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0056);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetScriptLineNumber".as_ptr(),
@@ -2191,7 +2068,7 @@ pub unsafe fn start_CompilerTest_GetScriptLineNumber_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2203,11 +2080,11 @@ pub unsafe fn start_CompilerTest_GetScriptLineNumber_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 268,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 268,
             ),
@@ -2226,9 +2103,7 @@ pub unsafe fn start_CompilerTest_GetScriptLineNumber_Test_test_info_() {
 impl CompilerTest_GetScriptLineNumber_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2238,7 +2113,7 @@ pub static CompilerTest_GetScriptLineNumber_Test_TestBody_function_f: rt::Const<
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2275,9 +2150,7 @@ pub static CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_VTABLE: rt:
 impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2287,19 +2160,15 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        if !crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        if !crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+            this as *const TestWithIsolate,
         )) {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         // Make sure function f has a call that uses a type feedback slot.
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"function fun() {};fun1 = fun;%PrepareFunctionForOptimization(f);function f(a) { a(); } f(fun1);".as_ptr(),
         );
         let f = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
@@ -2308,30 +2177,19 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                     MaybeLocal::<Value>::ToLocalChecked(
                         &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                             Local::<crate::include::v8_object::Object>::op_arrow(
-                                &crate::include::v8_context::Context::Global(
-                                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >::context::<
-                                        WithDefaultPlatformMixin<Test>,
-                                    >(
-                                        this as *const WithContextMixin<
-                                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        >,
-                                    )),
-                                ),
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
+                                )),
                             ),
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    c"f".as_ptr(),
-                                ),
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"f".as_ptr()),
                             ),
                         ),
                     ),
@@ -2343,9 +2201,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
         // Verify that we gathered feedback.
         let feedback_vector = DirectHandle::<FeedbackVector>::internal_new_T_Isolate_ptr_439a9(
             JSFunction::feedback_vector(f.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         );
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2358,7 +2214,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2371,7 +2227,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                             _of: std::marker::PhantomData,
                         },
                         312,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2401,7 +2257,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2414,7 +2270,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                             _of: std::marker::PhantomData,
                         },
                         317,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2438,7 +2294,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2451,7 +2307,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                             _of: std::marker::PhantomData,
                         },
                         318,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2466,21 +2322,14 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"%OptimizeFunctionOnNextCall(f); f(fun1);".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"%OptimizeFunctionOnNextCall(f); f(fun1);".as_ptr());
         // Verify that the feedback is still "gathered" despite a recompilation
         // of the full code.
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(JSFunction::HasAttachedOptimizedCode(
                     f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                    IsolateForSandbox::new_Isolate(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ),
+                    IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 )),
                 expected_result: true,
             };
@@ -2488,7 +2337,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -2501,7 +2350,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                             _of: std::marker::PhantomData,
                         },
                         325,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2532,7 +2381,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -2545,7 +2394,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                             _of: std::marker::PhantomData,
                         },
                         329,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2569,7 +2418,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -2582,7 +2431,7 @@ impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
                             _of: std::marker::PhantomData,
                         },
                         330,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2605,11 +2454,11 @@ pub static CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_test_info_:
 
 pub unsafe fn start_CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_test_info_() {
     *CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_efcb);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FeedbackVectorPreservedAcrossRecompiles".as_ptr(),
@@ -2619,7 +2468,7 @@ pub unsafe fn start_CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_te
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2631,11 +2480,11 @@ pub unsafe fn start_CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_te
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 292,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 292,
             ),
@@ -2654,16 +2503,14 @@ pub unsafe fn start_CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test_te
 impl CompilerTest_FeedbackVectorPreservedAcrossRecompiles_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2700,9 +2547,7 @@ pub static CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_VTABLE: rt::
 impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -2711,40 +2556,27 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
         if !(*v8_flags.p()).lazy.to_bool() || (*v8_flags.p()).lite_mode.to_bool() {
             return;
         }
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function builder() {  call_target = function() { return 3; };  return (function() {    eval('');    return function() {      'use strict';      call_target();    }  })();}morphing_call = builder();".as_ptr());
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function builder() {  call_target = function() { return 3; };  return (function() {    eval('');    return function() {      'use strict';      call_target();    }  })();}morphing_call = builder();".as_ptr());
         let f = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
             Utils::OpenDirectHandle_Function_ptr(
                 Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(
                     MaybeLocal::<Value>::ToLocalChecked(
                         &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                             Local::<crate::include::v8_object::Object>::op_arrow(
-                                &crate::include::v8_context::Context::Global(
-                                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >::context::<
-                                        WithDefaultPlatformMixin<Test>,
-                                    >(
-                                        this as *const WithContextMixin<
-                                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        >,
-                                    )),
-                                ),
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
+                                )),
                             ),
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    c"morphing_call".as_ptr(),
-                                ),
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"morphing_call".as_ptr()),
                             ),
                         ),
                     ),
@@ -2766,7 +2598,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -2779,7 +2611,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         362,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2794,10 +2626,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"morphing_call();".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"morphing_call();".as_ptr());
         // Now a feedback vector / closure feedback cell array is allocated.
         {
             let mut gtest_are_ = AssertionResultExpectation {
@@ -2810,7 +2639,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -2823,7 +2652,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         367,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2852,7 +2681,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -2865,7 +2694,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
                             _of: std::marker::PhantomData,
                         },
                         368,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2888,11 +2717,11 @@ pub static CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_test_info_: 
 
 pub unsafe fn start_CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_test_info_() {
     *CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_554c_e554c);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FeedbackVectorUnaffectedByScopeChanges".as_ptr(),
@@ -2902,7 +2731,7 @@ pub unsafe fn start_CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2914,11 +2743,11 @@ pub unsafe fn start_CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 334,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 334,
             ),
@@ -2935,9 +2764,7 @@ pub unsafe fn start_CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test_tes
 impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -2945,7 +2772,7 @@ impl CompilerTest_FeedbackVectorUnaffectedByScopeChanges_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_OptimizedCodeSharing1_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -2980,9 +2807,7 @@ pub static CompilerTest_OptimizedCodeSharing1_Test_VTABLE: rt::Const<(
 impl CompilerTest_OptimizedCodeSharing1_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_OptimizedCodeSharing1_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test that optimized code for different closures is actually shared.
@@ -2991,73 +2816,52 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).stress_compaction, false);
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         for i in 0..3i32 {
             Maybe::<bool>::v8_FromJust_d919d(
                 &mut crate::include::v8_object::Object::Set_Local_Context_Local_Value_Local_Value(
                     Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                        )),
+                        Local::<crate::include::v8_context::Context>::op_arrow(
+                            &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                        ),
                     )),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
-                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"x".as_ptr(),
                     )),
                     Local::<Value>::new_T_373::<Integer>(Integer::New(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         i,
                     )),
                 ),
             );
             // We only share optimized code
             // if there are at least two closures.
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function MakeClosure() {  return function() { return x; };}var closure0 = MakeClosure();var closure1 = MakeClosure();%PrepareFunctionForOptimization(closure0);%DebugPrint(closure0());%OptimizeFunctionOnNextCall(closure0);%DebugPrint(closure0());closure1();var closure2 = MakeClosure(); closure2();".as_ptr());
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function MakeClosure() {  return function() { return x; };}var closure0 = MakeClosure();var closure1 = MakeClosure();%PrepareFunctionForOptimization(closure0);%DebugPrint(closure0());%OptimizeFunctionOnNextCall(closure0);%DebugPrint(closure0());closure1();var closure2 = MakeClosure(); closure2();".as_ptr());
             let fun1 = internal_Cast_T_SourceLocation_520_cef79::<JSReceiver, JSFunction>(
                 Utils::OpenDirectHandle_Function_ptr(
                     Local::<Function>::op_deref(&Local::<Function>::v8_Cast_T_416_d5435::<Value>(
                         MaybeLocal::<Value>::ToLocalChecked(
                             &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                                 Local::<crate::include::v8_object::Object>::op_arrow(
-                                    &crate::include::v8_context::Context::Global(
-                                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        >::context::<
-                                            WithDefaultPlatformMixin<Test>,
-                                        >(
-                                            this as *const WithContextMixin<
-                                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                            >,
-                                        )),
-                                    ),
+                                    &crate::include::v8_context::Context::Global(Local::<
+                                        crate::include::v8_context::Context,
+                                    >::op_arrow(
+                                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                            this as *const WithContextMixin<TestWithIsolate>,
+                                        ),
+                                    )),
                                 ),
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        c"closure1".as_ptr(),
-                                    ),
+                                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"closure1".as_ptr()),
                                 ),
                             ),
                         ),
@@ -3072,30 +2876,19 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                         MaybeLocal::<Value>::ToLocalChecked(
                             &mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                                 Local::<crate::include::v8_object::Object>::op_arrow(
-                                    &crate::include::v8_context::Context::Global(
-                                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        >::context::<
-                                            WithDefaultPlatformMixin<Test>,
-                                        >(
-                                            this as *const WithContextMixin<
-                                                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                            >,
-                                        )),
-                                    ),
+                                    &crate::include::v8_context::Context::Global(Local::<
+                                        crate::include::v8_context::Context,
+                                    >::op_arrow(
+                                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                            this as *const WithContextMixin<TestWithIsolate>,
+                                        ),
+                                    )),
                                 ),
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                        c"closure2".as_ptr(),
-                                    ),
+                                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"closure2".as_ptr()),
                                 ),
                             ),
                         ),
@@ -3109,15 +2902,9 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                     assertion_result: AssertionResult::new_bool_0(
                         JSFunction::HasAttachedOptimizedCode(
                             fun1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            IsolateForSandbox::new_Isolate(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
-                            ),
-                        ) || !crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                        ) || !crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                            this as *const TestWithIsolate,
                         )),
                     ),
                     expected_result: true,
@@ -3126,7 +2913,7 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -3139,7 +2926,7 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             407,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3160,15 +2947,9 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                     assertion_result: AssertionResult::new_bool_0(
                         JSFunction::HasAttachedOptimizedCode(
                             fun2.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                            IsolateForSandbox::new_Isolate(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                ),
-                            ),
-                        ) || !crate::src::execution::isolate::Isolate::use_optimizer(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                            IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
+                        ) || !crate::src::execution::isolate::Isolate::use_optimizer(TestWithIsolate::i_isolate(
+                            this as *const TestWithIsolate,
                         )),
                     ),
                     expected_result: true,
@@ -3177,7 +2958,7 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -3190,7 +2971,7 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                                 _of: std::marker::PhantomData,
                             },
                             409,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -3214,19 +2995,11 @@ impl CompilerTest_OptimizedCodeSharing1_Test {
                     c"fun2->code(i_isolate())".as_ptr(),
                     &JSFunction::code(
                         fun1.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ),
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     ),
                     &JSFunction::code(
                         fun2.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                        IsolateForSandbox::new_Isolate(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
-                        ),
+                        IsolateForSandbox::new_Isolate(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                     ),
                 );
                 let _gtest_ar = rt::guard(&raw mut gtest_ar);
@@ -3256,11 +3029,11 @@ pub static CompilerTest_OptimizedCodeSharing1_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_CompilerTest_OptimizedCodeSharing1_Test_test_info_() {
     *CompilerTest_OptimizedCodeSharing1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_f700);
-            string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"OptimizedCodeSharing1".as_ptr(),
@@ -3270,7 +3043,7 @@ pub unsafe fn start_CompilerTest_OptimizedCodeSharing1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3282,11 +3055,11 @@ pub unsafe fn start_CompilerTest_OptimizedCodeSharing1_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     372,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     372,
                 ),
@@ -3303,16 +3076,14 @@ pub unsafe fn start_CompilerTest_OptimizedCodeSharing1_Test_test_info_() {
 impl CompilerTest_OptimizedCodeSharing1_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunction_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -3347,46 +3118,35 @@ pub static CompilerTest_CompileFunction_Test_VTABLE: rt::Const<
 impl CompilerTest_CompileFunction_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunction_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var r = 10;".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var r = 10;".as_ptr());
         let mut math = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"Math".as_ptr(),
                 )),
             )),
         );
         let mut script_source = ScriptCompiler_Source::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"a = PI * r * r;x = r * cos(PI);y = r * sin(PI / 2);".as_ptr(),
             ),
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -3394,9 +3154,9 @@ impl CompilerTest_CompileFunction_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             0,
             std::ptr::null_mut::<Local<crate::include::v8_primitive::String_>>(),
@@ -3414,7 +3174,7 @@ impl CompilerTest_CompileFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3427,7 +3187,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         427,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3443,24 +3203,17 @@ impl CompilerTest_CompileFunction_Test {
             }
         }
         rt::local!(no_compile, DisallowCompilation);
-        DisallowCompilation::ctor_Isolate_ptr(
-            no_compile,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        DisallowCompilation::ctor_Isolate_ptr(no_compile, TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _no_compile = rt::guard(no_compile);
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const fun),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                 crate::include::v8_context::Context::Global(Local::<crate::include::v8_context::Context>::op_arrow(
-                    &WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             ),
@@ -3468,42 +3221,34 @@ impl CompilerTest_CompileFunction_Test {
             std::ptr::null_mut::<Local<Value>>(),
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
-                    &mut crate::include::v8_object::Object::Has_Local_Value(
-                        Local::<crate::include::v8_object::Object>::op_arrow(
-                            &crate::include::v8_context::Context::Global(
-                                Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                        &mut crate::include::v8_object::Object::Has_Local_Value(
+                            Local::<crate::include::v8_object::Object>::op_arrow(
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
                                 )),
                             ),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"a".as_ptr()),
+                            ),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"a".as_ptr(),
-                        )),
-                    ),
-                )),
-                expected_result: true,
-            };
+                    )),
+                    expected_result: true,
+                };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3516,7 +3261,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         431,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3534,21 +3279,17 @@ impl CompilerTest_CompileFunction_Test {
         let a =
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"a".as_ptr(),
                 )),
             ));
@@ -3561,7 +3302,7 @@ impl CompilerTest_CompileFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3574,7 +3315,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         434,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3590,42 +3331,34 @@ impl CompilerTest_CompileFunction_Test {
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
-                    &mut crate::include::v8_object::Object::Has_Local_Value(
-                        Local::<crate::include::v8_object::Object>::op_arrow(
-                            &crate::include::v8_context::Context::Global(
-                                Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                        &mut crate::include::v8_object::Object::Has_Local_Value(
+                            Local::<crate::include::v8_object::Object>::op_arrow(
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
                                 )),
                             ),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"x".as_ptr()),
+                            ),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"x".as_ptr(),
-                        )),
-                    ),
-                )),
-                expected_result: true,
-            };
+                    )),
+                    expected_result: true,
+                };
             let _gtest_are__4 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -3638,7 +3371,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         435,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3656,21 +3389,17 @@ impl CompilerTest_CompileFunction_Test {
         let x =
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"x".as_ptr(),
                 )),
             ));
@@ -3683,7 +3412,7 @@ impl CompilerTest_CompileFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -3696,7 +3425,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         438,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3712,42 +3441,34 @@ impl CompilerTest_CompileFunction_Test {
             }
         }
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
-                    &mut crate::include::v8_object::Object::Has_Local_Value(
-                        Local::<crate::include::v8_object::Object>::op_arrow(
-                            &crate::include::v8_context::Context::Global(
-                                Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                        &mut crate::include::v8_object::Object::Has_Local_Value(
+                            Local::<crate::include::v8_object::Object>::op_arrow(
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
                                 )),
                             ),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"y".as_ptr()),
+                            ),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"y".as_ptr(),
-                        )),
-                    ),
-                )),
-                expected_result: true,
-            };
+                    )),
+                    expected_result: true,
+                };
             let _gtest_are__6 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -3760,7 +3481,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         439,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3778,21 +3499,17 @@ impl CompilerTest_CompileFunction_Test {
         let y =
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"y".as_ptr(),
                 )),
             ));
@@ -3805,7 +3522,7 @@ impl CompilerTest_CompileFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -3818,7 +3535,7 @@ impl CompilerTest_CompileFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         442,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3842,10 +3559,8 @@ impl CompilerTest_CompileFunction_Test {
                 &314.1592653589793,
                 &Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
                     Local::<Value>::op_arrow(&raw const a),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -3876,10 +3591,8 @@ impl CompilerTest_CompileFunction_Test {
                 &-10.0,
                 &Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
                     Local::<Value>::op_arrow(&raw const x),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -3910,10 +3623,8 @@ impl CompilerTest_CompileFunction_Test {
                 &10.0,
                 &Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
                     Local::<Value>::op_arrow(&raw const y),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -3942,11 +3653,11 @@ pub static CompilerTest_CompileFunction_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_CompilerTest_CompileFunction_Test_test_info_() {
     *CompilerTest_CompileFunction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e467);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFunction".as_ptr(),
@@ -3956,7 +3667,7 @@ pub unsafe fn start_CompilerTest_CompileFunction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3968,11 +3679,11 @@ pub unsafe fn start_CompilerTest_CompileFunction_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 414,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 414,
             ),
@@ -3990,16 +3701,14 @@ pub unsafe fn start_CompilerTest_CompileFunction_Test_test_info_() {
 impl CompilerTest_CompileFunction_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionComplex_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4034,19 +3743,15 @@ pub static CompilerTest_CompileFunctionComplex_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionComplex_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionComplex_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::RunJS(
+            this as *mut TestWithIsolate,
             c"var x = 1;var y = 2;var z = 4;var a = {x: 8, y: 16};var b = {x: 32};".as_ptr(),
         );
         let mut ext = rt::room!([Local<crate::include::v8_object::Object>; 2]);
@@ -4058,21 +3763,17 @@ impl CompilerTest_CompileFunctionComplex_Test {
         ext[0] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"a".as_ptr(),
                 )),
             )),
@@ -4080,38 +3781,31 @@ impl CompilerTest_CompileFunctionComplex_Test {
         ext[1] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"b".as_ptr(),
                 )),
             )),
         );
         let mut script_source = ScriptCompiler_Source::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"result = x + y + z".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"result = x + y + z".as_ptr()),
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             0,
             std::ptr::null_mut::<Local<crate::include::v8_primitive::String_>>(),
@@ -4129,7 +3823,7 @@ impl CompilerTest_CompileFunctionComplex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -4142,7 +3836,7 @@ impl CompilerTest_CompileFunctionComplex_Test {
                             _of: std::marker::PhantomData,
                         },
                         466,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4159,15 +3853,13 @@ impl CompilerTest_CompileFunctionComplex_Test {
         }
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const fun),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                 crate::include::v8_context::Context::Global(Local::<crate::include::v8_context::Context>::op_arrow(
-                    &WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             ),
@@ -4175,42 +3867,34 @@ impl CompilerTest_CompileFunctionComplex_Test {
             std::ptr::null_mut::<Local<Value>>(),
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
-                    &mut crate::include::v8_object::Object::Has_Local_Value(
-                        Local::<crate::include::v8_object::Object>::op_arrow(
-                            &crate::include::v8_context::Context::Global(
-                                Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                        &mut crate::include::v8_object::Object::Has_Local_Value(
+                            Local::<crate::include::v8_object::Object>::op_arrow(
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
                                 )),
                             ),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"result".as_ptr()),
+                            ),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"result".as_ptr(),
-                        )),
-                    ),
-                )),
-                expected_result: true,
-            };
+                    )),
+                    expected_result: true,
+                };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -4223,7 +3907,7 @@ impl CompilerTest_CompileFunctionComplex_Test {
                             _of: std::marker::PhantomData,
                         },
                         469,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4241,21 +3925,17 @@ impl CompilerTest_CompileFunctionComplex_Test {
         let result =
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"result".as_ptr(),
                 )),
             ));
@@ -4270,7 +3950,7 @@ impl CompilerTest_CompileFunctionComplex_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -4283,7 +3963,7 @@ impl CompilerTest_CompileFunctionComplex_Test {
                             _of: std::marker::PhantomData,
                         },
                         472,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4307,10 +3987,8 @@ impl CompilerTest_CompileFunctionComplex_Test {
                 &52.0,
                 &Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
                     Local::<Value>::op_arrow(&raw const result),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -4340,11 +4018,11 @@ pub static CompilerTest_CompileFunctionComplex_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_CompilerTest_CompileFunctionComplex_Test_test_info_() {
     *CompilerTest_CompileFunctionComplex_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_e9e0);
-            string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CompileFunctionComplex".as_ptr(),
@@ -4354,7 +4032,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionComplex_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -4366,11 +4044,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionComplex_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     448,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     448,
                 ),
@@ -4387,16 +4065,14 @@ pub unsafe fn start_CompilerTest_CompileFunctionComplex_Test_test_info_() {
 impl CompilerTest_CompileFunctionComplex_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionArgs_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4431,21 +4107,14 @@ pub static CompilerTest_CompileFunctionArgs_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionArgs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionArgs_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var a = {x: 23};".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var a = {x: 23};".as_ptr());
         let mut ext = rt::room!([Local<crate::include::v8_object::Object>; 1]);
         rt::construct_array(
             &raw mut ext as *mut Local<crate::include::v8_object::Object>,
@@ -4455,42 +4124,32 @@ impl CompilerTest_CompileFunctionArgs_Test {
         ext[0] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"a".as_ptr(),
                 )),
             )),
         );
         let mut script_source = ScriptCompiler_Source::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"result = x + abc".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"result = x + abc".as_ptr()),
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
-        let mut arg = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"abc".as_ptr(),
-        );
+        let mut arg = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"abc".as_ptr());
         let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             1,
             &raw mut arg,
@@ -4501,7 +4160,7 @@ impl CompilerTest_CompileFunctionArgs_Test {
         ));
         {
             let mut gtest_ar = rt::room!(AssertionResult);
-            EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1".as_ptr(), c"fun->Get(context(), NewString(\"length\")) .ToLocalChecked() ->ToInt32(context()) .ToLocalChecked() ->Value()".as_ptr(), &1, &Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(&mut Value::ToInt32(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(Local::<Function>::op_arrow(&raw const fun) as *mut crate::include::v8_object::Object, WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>), Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"length".as_ptr()))))), WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>))))));
+            EqHelper::Compare_i32_i32(&raw mut gtest_ar, c"1".as_ptr(), c"fun->Get(context(), NewString(\"length\")) .ToLocalChecked() ->ToInt32(context()) .ToLocalChecked() ->Value()".as_ptr(), &1, &Int32::Value(Local::<Int32>::op_arrow(&MaybeLocal::<Int32>::ToLocalChecked(&mut Value::ToInt32(Local::<Value>::op_arrow(&MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(Local::<Function>::op_arrow(&raw const fun) as *mut crate::include::v8_object::Object, WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>), Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(this as *mut TestWithIsolate, c"length".as_ptr()))))), WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(this as *const WithContextMixin<TestWithIsolate>))))));
             let _gtest_ar = rt::guard(&raw mut gtest_ar);
             if !AssertionResult::to_bool(&raw const gtest_ar) {
                 {
@@ -4521,22 +4180,18 @@ impl CompilerTest_CompileFunctionArgs_Test {
             }
         }
         let mut arg_value = Local::<Value>::new_T_373::<Number>(Number::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             42.0,
         ));
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const fun),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                 crate::include::v8_context::Context::Global(Local::<crate::include::v8_context::Context>::op_arrow(
-                    &WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             ),
@@ -4544,42 +4199,34 @@ impl CompilerTest_CompileFunctionArgs_Test {
             &raw mut arg_value,
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
-                    &mut crate::include::v8_object::Object::Has_Local_Value(
-                        Local::<crate::include::v8_object::Object>::op_arrow(
-                            &crate::include::v8_context::Context::Global(
-                                Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                        &mut crate::include::v8_object::Object::Has_Local_Value(
+                            Local::<crate::include::v8_object::Object>::op_arrow(
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
                                 )),
                             ),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"result".as_ptr()),
+                            ),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"result".as_ptr(),
-                        )),
-                    ),
-                )),
-                expected_result: true,
-            };
+                    )),
+                    expected_result: true,
+                };
             let _gtest_are_ = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -4592,7 +4239,7 @@ impl CompilerTest_CompileFunctionArgs_Test {
                             _of: std::marker::PhantomData,
                         },
                         495,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4610,21 +4257,17 @@ impl CompilerTest_CompileFunctionArgs_Test {
         let result =
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"result".as_ptr(),
                 )),
             ));
@@ -4639,7 +4282,7 @@ impl CompilerTest_CompileFunctionArgs_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -4652,7 +4295,7 @@ impl CompilerTest_CompileFunctionArgs_Test {
                             _of: std::marker::PhantomData,
                         },
                         498,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4676,10 +4319,8 @@ impl CompilerTest_CompileFunctionArgs_Test {
                 &65.0,
                 &Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
                     Local::<Value>::op_arrow(&raw const result),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -4708,11 +4349,11 @@ pub static CompilerTest_CompileFunctionArgs_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_CompilerTest_CompileFunctionArgs_Test_test_info_() {
     *CompilerTest_CompileFunctionArgs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1127);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFunctionArgs".as_ptr(),
@@ -4722,7 +4363,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionArgs_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4734,11 +4375,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionArgs_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 476,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 476,
             ),
@@ -4757,16 +4398,14 @@ pub unsafe fn start_CompilerTest_CompileFunctionArgs_Test_test_info_() {
 impl CompilerTest_CompileFunctionArgs_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionComments_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -4801,21 +4440,14 @@ pub static CompilerTest_CompileFunctionComments_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionComments_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionComments_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"var a = {x: 23, y: 1, z: 2};".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"var a = {x: 23, y: 1, z: 2};".as_ptr());
         let mut ext = rt::room!([Local<crate::include::v8_object::Object>; 1]);
         rt::construct_array(
             &raw mut ext as *mut Local<crate::include::v8_object::Object>,
@@ -4825,45 +4457,36 @@ impl CompilerTest_CompileFunctionComments_Test {
         ext[0] = Local::<crate::include::v8_object::Object>::v8_Cast_T_416_d5435::<Value>(
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"a".as_ptr(),
                 )),
             )),
         );
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'result = /* y + */ x + a\\u4e00 // + z'".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let source =
+            TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'result = /* y + */ x + a\\u4e00 // + z'".as_ptr())
+                .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
         let mut script_source = ScriptCompiler_Source::new(
             source,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
-        let mut arg = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"'a\\u4e00'".as_ptr(),
-        )
-        .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
+        let mut arg = TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"'a\\u4e00'".as_ptr())
+            .v8_As_const_432_fa655::<crate::include::v8_primitive::String_>();
         let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             1,
             &raw mut arg,
@@ -4881,7 +4504,7 @@ impl CompilerTest_CompileFunctionComments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -4894,7 +4517,7 @@ impl CompilerTest_CompileFunctionComments_Test {
                             _of: std::marker::PhantomData,
                         },
                         515,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4910,22 +4533,18 @@ impl CompilerTest_CompileFunctionComments_Test {
             }
         }
         let mut arg_value = Local::<Value>::new_T_373::<Number>(Number::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             42.0,
         ));
         MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
             Local::<Function>::op_arrow(&raw const fun),
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                 crate::include::v8_context::Context::Global(Local::<crate::include::v8_context::Context>::op_arrow(
-                    &WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             ),
@@ -4933,42 +4552,34 @@ impl CompilerTest_CompileFunctionComments_Test {
             &raw mut arg_value,
         ));
         {
-            let mut gtest_are_ = AssertionResultExpectation {
-                assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
-                    &mut crate::include::v8_object::Object::Has_Local_Value(
-                        Local::<crate::include::v8_object::Object>::op_arrow(
-                            &crate::include::v8_context::Context::Global(
-                                Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+            let mut gtest_are_ =
+                AssertionResultExpectation {
+                    assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
+                        &mut crate::include::v8_object::Object::Has_Local_Value(
+                            Local::<crate::include::v8_object::Object>::op_arrow(
+                                &crate::include::v8_context::Context::Global(Local::<
+                                    crate::include::v8_context::Context,
+                                >::op_arrow(
+                                    &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                        this as *const WithContextMixin<TestWithIsolate>,
+                                    ),
                                 )),
                             ),
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"result".as_ptr()),
+                            ),
                         ),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
-                        ),
-                        Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                            WithIsolateMixin_TestWithPlatform,
-                        >::NewString(
-                            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            c"result".as_ptr(),
-                        )),
-                    ),
-                )),
-                expected_result: true,
-            };
+                    )),
+                    expected_result: true,
+                };
             let _gtest_are__2 = rt::guard(&raw mut gtest_are_);
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_6, Message);
-                    rt::temp!(t_9, string);
+                    rt::temp!(t_9, basic_string<i8>);
                     rt::temp!(t_8, AssertHelper);
                     Message::ctor(t_6.p());
                     let a_7 = t_6.live() as *const Message;
@@ -4981,7 +4592,7 @@ impl CompilerTest_CompileFunctionComments_Test {
                             _of: std::marker::PhantomData,
                         },
                         519,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_9.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -4999,21 +4610,17 @@ impl CompilerTest_CompileFunctionComments_Test {
         let result =
             MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_object::Object::Get_Local_Context_Local_Value(
                 Local::<crate::include::v8_object::Object>::op_arrow(&crate::include::v8_context::Context::Global(
-                    Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    >::context::<WithDefaultPlatformMixin<Test>>(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                    )),
+                    Local::<crate::include::v8_context::Context>::op_arrow(
+                        &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
+                        ),
+                    ),
                 )),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
-                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"result".as_ptr(),
                 )),
             ));
@@ -5028,7 +4635,7 @@ impl CompilerTest_CompileFunctionComments_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -5041,7 +4648,7 @@ impl CompilerTest_CompileFunctionComments_Test {
                             _of: std::marker::PhantomData,
                         },
                         522,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5065,10 +4672,8 @@ impl CompilerTest_CompileFunctionComments_Test {
                 &65.0,
                 &Maybe::<f64>::v8_FromJust_d919d(&mut Value::NumberValue(
                     Local::<Value>::op_arrow(&raw const result),
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 )),
             );
@@ -5098,11 +4703,11 @@ pub static CompilerTest_CompileFunctionComments_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_CompilerTest_CompileFunctionComments_Test_test_info_() {
     *CompilerTest_CompileFunctionComments_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_878a);
-            string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CompileFunctionComments".as_ptr(),
@@ -5112,7 +4717,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionComments_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -5124,11 +4729,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionComments_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     502,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     502,
                 ),
@@ -5145,16 +4750,14 @@ pub unsafe fn start_CompilerTest_CompileFunctionComments_Test_test_info_() {
 impl CompilerTest_CompileFunctionComments_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionNonIdentifierArgs_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5190,38 +4793,26 @@ pub static CompilerTest_CompileFunctionNonIdentifierArgs_Test_VTABLE: rt::Const<
 impl CompilerTest_CompileFunctionNonIdentifierArgs_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionNonIdentifierArgs_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let mut script_source = ScriptCompiler_Source::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"result = 1".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"result = 1".as_ptr()),
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
-        let mut arg = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"b }".as_ptr(),
-        );
+        let mut arg = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"b }".as_ptr());
         {
             let mut gtest_are_ = AssertionResultExpectation {
                 assertion_result: AssertionResult::new_bool_0(
                     ScriptCompiler::CompileFunction(
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         &raw mut script_source,
                         1,
@@ -5239,7 +4830,7 @@ impl CompilerTest_CompileFunctionNonIdentifierArgs_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -5252,7 +4843,7 @@ impl CompilerTest_CompileFunctionNonIdentifierArgs_Test {
                             _of: std::marker::PhantomData,
                         },
                         532,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5275,11 +4866,11 @@ pub static CompilerTest_CompileFunctionNonIdentifierArgs_Test_test_info_: rt::La
 
 pub unsafe fn start_CompilerTest_CompileFunctionNonIdentifierArgs_Test_test_info_() {
     *CompilerTest_CompileFunctionNonIdentifierArgs_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f48);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFunctionNonIdentifierArgs".as_ptr(),
@@ -5289,7 +4880,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionNonIdentifierArgs_Test_test_info
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5301,11 +4892,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionNonIdentifierArgs_Test_test_info
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 526,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 526,
             ),
@@ -5322,16 +4913,14 @@ pub unsafe fn start_CompilerTest_CompileFunctionNonIdentifierArgs_Test_test_info
 impl CompilerTest_CompileFunctionNonIdentifierArgs_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionRenderCallSite_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5367,21 +4956,17 @@ pub static CompilerTest_CompileFunctionRenderCallSite_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionRenderCallSite_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionRenderCallSite_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut script_source = ScriptCompiler_Source::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     *CompilerTest_CompileFunctionRenderCallSite_Test_TestBody_source1.p(),
                 ),
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -5389,10 +4974,8 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 0,
@@ -5411,7 +4994,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -5424,7 +5007,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                                 _of: std::marker::PhantomData,
                             },
                             560,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -5441,20 +5024,16 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
             }
             let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
                 Local::<Function>::op_arrow(&raw const fun),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                     crate::include::v8_context::Context::Global(
-                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                        )),
+                        Local::<crate::include::v8_context::Context>::op_arrow(
+                            &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                        ),
                     ),
                 ),
                 0,
@@ -5471,7 +5050,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -5484,7 +5063,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                                 _of: std::marker::PhantomData,
                             },
                             563,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -5508,16 +5087,12 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                             >::v8_Cast_T_416_d5435::<Value>(
                                 result
                             )) as *const Value,
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                TestWithIsolate::NewString(
+                                    this as *mut TestWithIsolate,
                                     *CompilerTest_CompileFunctionRenderCallSite_Test_TestBody_expect1.p(),
                                 ),
                             ),
@@ -5529,7 +5104,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -5542,7 +5117,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                                 _of: std::marker::PhantomData,
                             },
                             566,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"v8::Local<v8::String>::Cast(result) ->Equals(context(), NewString(expect1)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_12.live()
                             }),
@@ -5554,8 +5129,8 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
         }
         {
             let mut script_source = ScriptCompiler_Source::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     *CompilerTest_CompileFunctionRenderCallSite_Test_TestBody_source2.p(),
                 ),
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -5563,10 +5138,8 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
             );
             let _script_source_2 = rt::guard(&raw mut script_source);
             let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 0,
@@ -5578,20 +5151,16 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
             ));
             let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
                 Local::<Function>::op_arrow(&raw const fun),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                     crate::include::v8_context::Context::Global(
-                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                        )),
+                        Local::<crate::include::v8_context::Context>::op_arrow(
+                            &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                        ),
                     ),
                 ),
                 0,
@@ -5608,7 +5177,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -5621,7 +5190,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                                 _of: std::marker::PhantomData,
                             },
                             575,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -5645,16 +5214,12 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                             >::v8_Cast_T_416_d5435::<Value>(
                                 result
                             )) as *const Value,
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                TestWithIsolate::NewString(
+                                    this as *mut TestWithIsolate,
                                     *CompilerTest_CompileFunctionRenderCallSite_Test_TestBody_expect2.p(),
                                 ),
                             ),
@@ -5666,7 +5231,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -5679,7 +5244,7 @@ impl CompilerTest_CompileFunctionRenderCallSite_Test {
                                 _of: std::marker::PhantomData,
                             },
                             578,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_20.p(), &raw const gtest_are_.assertion_result, c"v8::Local<v8::String>::Cast(result) ->Equals(context(), NewString(expect2)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_20.live()
                             }),
@@ -5696,11 +5261,11 @@ pub static CompilerTest_CompileFunctionRenderCallSite_Test_test_info_: rt::Late<
 
 pub unsafe fn start_CompilerTest_CompileFunctionRenderCallSite_Test_test_info_() {
     *CompilerTest_CompileFunctionRenderCallSite_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e254);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFunctionRenderCallSite".as_ptr(),
@@ -5710,7 +5275,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionRenderCallSite_Test_test_info_()
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -5722,11 +5287,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionRenderCallSite_Test_test_info_()
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 535,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 535,
             ),
@@ -5743,9 +5308,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionRenderCallSite_Test_test_info_()
 impl CompilerTest_CompileFunctionRenderCallSite_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -5765,7 +5328,7 @@ pub static CompilerTest_CompileFunctionRenderCallSite_Test_TestBody_expect2: rt:
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionQuirks_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -5800,21 +5363,17 @@ pub static CompilerTest_CompileFunctionQuirks_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionQuirks_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionQuirks_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         {
             let mut script_source = ScriptCompiler_Source::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     *CompilerTest_CompileFunctionQuirks_Test_TestBody_source_585.p(),
                 ),
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -5822,10 +5381,8 @@ impl CompilerTest_CompileFunctionQuirks_Test {
             );
             let _script_source = rt::guard(&raw mut script_source);
             let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 0,
@@ -5837,20 +5394,16 @@ impl CompilerTest_CompileFunctionQuirks_Test {
             ));
             let result = MaybeLocal::<Value>::ToLocalChecked(&mut Function::Call(
                 Local::<Function>::op_arrow(&raw const fun),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                     crate::include::v8_context::Context::Global(
-                        Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                            WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        >::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-                        )),
+                        Local::<crate::include::v8_context::Context>::op_arrow(
+                            &WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
+                            ),
+                        ),
                     ),
                 ),
                 0,
@@ -5867,7 +5420,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -5880,7 +5433,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             595,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -5904,16 +5457,12 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                             >::v8_Cast_T_416_d5435::<Value>(
                                 result
                             )) as *const Value,
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                TestWithIsolate::NewString(
+                                    this as *mut TestWithIsolate,
                                     *CompilerTest_CompileFunctionQuirks_Test_TestBody_expect.p(),
                                 ),
                             ),
@@ -5925,7 +5474,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -5938,7 +5487,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             598,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(t_8.p(), &raw const gtest_are_.assertion_result, c"v8::Local<v8::String>::Cast(result) ->Equals(context(), NewString(expect)) .FromJust()".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                                 t_8.live()
                             }),
@@ -5950,8 +5499,8 @@ impl CompilerTest_CompileFunctionQuirks_Test {
         }
         {
             let mut script_source = ScriptCompiler_Source::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     *CompilerTest_CompileFunctionQuirks_Test_TestBody_source_601.p(),
                 ),
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -5959,23 +5508,14 @@ impl CompilerTest_CompileFunctionQuirks_Test {
             );
             let _script_source_2 = rt::guard(&raw mut script_source);
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
                         ScriptCompiler::CompileFunction(
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             &raw mut script_source,
                             0,
@@ -5993,7 +5533,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -6006,7 +5546,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             605,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6031,7 +5571,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -6044,7 +5584,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             606,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6062,8 +5602,8 @@ impl CompilerTest_CompileFunctionQuirks_Test {
         }
         {
             let mut script_source = ScriptCompiler_Source::new(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     *CompilerTest_CompileFunctionQuirks_Test_TestBody_source_609.p(),
                 ),
                 std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -6071,23 +5611,14 @@ impl CompilerTest_CompileFunctionQuirks_Test {
             );
             let _script_source_3 = rt::guard(&raw mut script_source);
             rt::local!(try_catch, TryCatch);
-            TryCatch::ctor(
-                try_catch,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-            );
+            TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
             let _try_catch_2 = rt::guard(try_catch);
             {
                 let mut gtest_are_ = AssertionResultExpectation {
                     assertion_result: AssertionResult::new_bool_0(
                         ScriptCompiler::CompileFunction(
-                            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                WithDefaultPlatformMixin<Test>,
-                            >(
-                                this as *const WithContextMixin<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                >,
+                            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                this as *const WithContextMixin<TestWithIsolate>,
                             ),
                             &raw mut script_source,
                             0,
@@ -6105,7 +5636,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_17, Message);
-                        rt::temp!(t_20, string);
+                        rt::temp!(t_20, basic_string<i8>);
                         rt::temp!(t_19, AssertHelper);
                         Message::ctor(t_17.p());
                         let a_18 = t_17.live() as *const Message;
@@ -6118,7 +5649,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             613,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_20.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6143,7 +5674,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_21, Message);
-                        rt::temp!(t_24, string);
+                        rt::temp!(t_24, basic_string<i8>);
                         rt::temp!(t_23, AssertHelper);
                         Message::ctor(t_21.p());
                         let a_22 = t_21.live() as *const Message;
@@ -6156,7 +5687,7 @@ impl CompilerTest_CompileFunctionQuirks_Test {
                                 _of: std::marker::PhantomData,
                             },
                             614,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_24.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -6180,11 +5711,11 @@ pub static CompilerTest_CompileFunctionQuirks_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_CompilerTest_CompileFunctionQuirks_Test_test_info_() {
     *CompilerTest_CompileFunctionQuirks_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_063c);
-            string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CompileFunctionQuirks".as_ptr(),
@@ -6194,7 +5725,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionQuirks_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -6206,11 +5737,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionQuirks_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     582,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     582,
                 ),
@@ -6227,9 +5758,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionQuirks_Test_test_info_() {
 impl CompilerTest_CompileFunctionQuirks_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -6248,7 +5777,7 @@ pub static CompilerTest_CompileFunctionQuirks_Test_TestBody_source_609: rt::Glob
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionScriptOrigin_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6283,24 +5812,18 @@ pub static CompilerTest_CompileFunctionScriptOrigin_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionScriptOrigin_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionScriptOrigin_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         rt::local!(origin, ScriptOrigin);
         ScriptOrigin::ctor(
             origin,
-            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                this as *mut TestWithIsolate,
                 c"test".as_ptr(),
             )),
             22,
@@ -6314,19 +5837,16 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             Local::<Data>::new(),
         );
         let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                c"throw new Error()".as_ptr(),
-            ),
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"throw new Error()".as_ptr()),
             origin,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
             std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
         );
         let _script_source = rt::guard(&raw mut script_source);
         let fun = MaybeLocal::<Function>::ToLocalChecked(&mut ScriptCompiler::CompileFunction(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             0,
             std::ptr::null_mut::<Local<crate::include::v8_primitive::String_>>(),
@@ -6344,7 +5864,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -6357,7 +5877,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         626,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6387,7 +5907,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -6400,7 +5920,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         628,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6428,14 +5948,10 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             )
                             .op_arrow(),
                         ),
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                     ))),
-                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"test".as_ptr(),
                     )),
                 )),
@@ -6445,7 +5961,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -6458,7 +5974,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         633,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(t_12.p(), &raw const gtest_are_.assertion_result, c"Utils::ToLocal(i::direct_handle( i::Cast<i::Script>(fun_i->shared()->script())->name(), i_isolate())) ->StrictEquals(NewString(\"test\"))".as_ptr(), c"false".as_ptr(), c"true".as_ptr());
                             t_12.live()
                         }),
@@ -6468,17 +5984,10 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             }
         }
         rt::local!(try_catch, TryCatch);
-        TryCatch::ctor(
-            try_catch,
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-        );
+        TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
         let _try_catch = rt::guard(try_catch);
         Isolate::SetCaptureStackTraceForUncaughtExceptions(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             true,
             10,
             StackTrace::kOverview,
@@ -6488,21 +5997,17 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                 assertion_result: AssertionResult::new_bool_0(
                     Function::Call(
                         Local::<Function>::op_arrow(&raw const fun),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                         Local::<Value>::new_T_373::<crate::include::v8_object::Object>(
                             crate::include::v8_context::Context::Global(
                                 Local::<crate::include::v8_context::Context>::op_arrow(&WithContextMixin::<
-                                    WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                                    TestWithIsolate,
                                 >::context::<
                                     WithDefaultPlatformMixin<Test>,
                                 >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 )),
                             ),
                         ),
@@ -6517,7 +6022,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -6530,7 +6035,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         636,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6554,7 +6059,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -6567,7 +6072,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         637,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6591,7 +6096,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_21, Message);
-                    rt::temp!(t_24, string);
+                    rt::temp!(t_24, basic_string<i8>);
                     rt::temp!(t_23, AssertHelper);
                     Message::ctor(t_21.p());
                     let a_22 = t_21.live() as *const Message;
@@ -6604,7 +6109,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         638,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_24.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6629,7 +6134,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_25, Message);
-                    rt::temp!(t_28, string);
+                    rt::temp!(t_28, basic_string<i8>);
                     rt::temp!(t_27, AssertHelper);
                     Message::ctor(t_25.p());
                     let a_26 = t_25.live() as *const Message;
@@ -6642,7 +6147,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
                             _of: std::marker::PhantomData,
                         },
                         641,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_28.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6686,9 +6191,7 @@ impl CompilerTest_CompileFunctionScriptOrigin_Test {
         }
         let frame = StackTrace::GetFrame(
             Local::<StackTrace>::op_arrow(&raw const stack),
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             0,
         );
         {
@@ -6752,11 +6255,11 @@ pub static CompilerTest_CompileFunctionScriptOrigin_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_CompilerTest_CompileFunctionScriptOrigin_Test_test_info_() {
     *CompilerTest_CompileFunctionScriptOrigin_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_1e67);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFunctionScriptOrigin".as_ptr(),
@@ -6766,7 +6269,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionScriptOrigin_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -6778,11 +6281,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionScriptOrigin_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 618,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 618,
             ),
@@ -6799,16 +6302,14 @@ pub unsafe fn start_CompilerTest_CompileFunctionScriptOrigin_Test_test_info_() {
 impl CompilerTest_CompileFunctionScriptOrigin_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_CompileFunctionFunctionToString_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -6844,28 +6345,21 @@ pub static CompilerTest_CompileFunctionFunctionToString_Test_VTABLE: rt::Const<(
 impl CompilerTest_CompileFunctionFunctionToString_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_CompileFunctionFunctionToString_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         {
-            let _scope =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             // Regression test for v8:6190
             {
                 rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
                     origin,
-                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"test".as_ptr(),
                     )),
                     22,
@@ -6879,33 +6373,20 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     Local::<Data>::new(),
                 );
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"return event".as_ptr(),
-                    ),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"return event".as_ptr()),
                     origin,
                     std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
                 let _script_source = rt::guard(&raw mut script_source);
                 let mut params: [Local<crate::include::v8_primitive::String_>; 1] =
-                    [WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"event".as_ptr(),
-                    )];
+                    [TestWithIsolate::NewString(this as *mut TestWithIsolate, c"event".as_ptr())];
                 rt::local!(try_catch, TryCatch);
-                TryCatch::ctor(
-                    try_catch,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                );
+                TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
                 let _try_catch = rt::guard(try_catch);
                 let mut maybe_fun = ScriptCompiler::CompileFunction(
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                     &raw mut script_source,
                     rt::len(&raw const params),
@@ -6920,20 +6401,14 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     rt::local!(error, String__Utf8Value);
                     String__Utf8Value::ctor(
                         error,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(MaybeLocal::<
                             crate::include::v8_primitive::String_,
                         >::ToLocalChecked(
                             &mut Value::ToString(
                                 Local::<Value>::op_arrow(&TryCatch::Exception(try_catch)),
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                             ),
                         )),
@@ -6954,7 +6429,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_1, Message);
-                            rt::temp!(t_4, string);
+                            rt::temp!(t_4, basic_string<i8>);
                             rt::temp!(t_3, AssertHelper);
                             Message::ctor(t_1.p());
                             let a_2 = t_1.live() as *const Message;
@@ -6967,7 +6442,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 679,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_4.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -6991,7 +6466,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_5, Message);
-                            rt::temp!(t_8, string);
+                            rt::temp!(t_8, basic_string<i8>);
                             rt::temp!(t_7, AssertHelper);
                             Message::ctor(t_5.p());
                             let a_6 = t_5.live() as *const Message;
@@ -7004,7 +6479,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 680,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_8.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7021,14 +6496,12 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 }
                 let result = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(&mut Value::ToString(
                     Local::<Function>::op_arrow(&raw const fun) as *const Value,
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 ));
-                let expected = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                let expected = TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"function (event) {\nreturn event\n}".as_ptr(),
                 );
                 {
@@ -7037,12 +6510,8 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                             &mut Value::Equals(
                                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const expected)
                                     as *const Value,
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(result),
                             ),
@@ -7053,7 +6522,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_9, Message);
-                            rt::temp!(t_12, string);
+                            rt::temp!(t_12, basic_string<i8>);
                             rt::temp!(t_11, AssertHelper);
                             Message::ctor(t_9.p());
                             let a_10 = t_9.live() as *const Message;
@@ -7066,7 +6535,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 686,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_12.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7087,10 +6556,8 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
                     origin,
-                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"test".as_ptr(),
                     )),
                     17,
@@ -7104,28 +6571,18 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     Local::<Data>::new(),
                 );
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"return 0".as_ptr(),
-                    ),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"return 0".as_ptr()),
                     origin,
                     std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
                 let _script_source_2 = rt::guard(&raw mut script_source);
                 rt::local!(try_catch, TryCatch);
-                TryCatch::ctor(
-                    try_catch,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                );
+                TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
                 let _try_catch_2 = rt::guard(try_catch);
                 let mut maybe_fun = ScriptCompiler::CompileFunction(
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                     &raw mut script_source,
                     0,
@@ -7140,20 +6597,14 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     rt::local!(error, String__Utf8Value);
                     String__Utf8Value::ctor(
                         error,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(MaybeLocal::<
                             crate::include::v8_primitive::String_,
                         >::ToLocalChecked(
                             &mut Value::ToString(
                                 Local::<Value>::op_arrow(&TryCatch::Exception(try_catch)),
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                             ),
                         )),
@@ -7174,7 +6625,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_13, Message);
-                            rt::temp!(t_16, string);
+                            rt::temp!(t_16, basic_string<i8>);
                             rt::temp!(t_15, AssertHelper);
                             Message::ctor(t_13.p());
                             let a_14 = t_13.live() as *const Message;
@@ -7187,7 +6638,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 702,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_16.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7211,7 +6662,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_17, Message);
-                            rt::temp!(t_20, string);
+                            rt::temp!(t_20, basic_string<i8>);
                             rt::temp!(t_19, AssertHelper);
                             Message::ctor(t_17.p());
                             let a_18 = t_17.live() as *const Message;
@@ -7224,7 +6675,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 703,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_20.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7241,28 +6692,20 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 }
                 let result = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(&mut Value::ToString(
                     Local::<Function>::op_arrow(&raw const fun) as *const Value,
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 ));
-                let expected = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    c"function () {\nreturn 0\n}".as_ptr(),
-                );
+                let expected =
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"function () {\nreturn 0\n}".as_ptr());
                 {
                     let mut gtest_are_ = AssertionResultExpectation {
                         assertion_result: AssertionResult::new_bool_0(Maybe::<bool>::v8_FromJust_d919d(
                             &mut Value::Equals(
                                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const expected)
                                     as *const Value,
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(result),
                             ),
@@ -7273,7 +6716,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_21, Message);
-                            rt::temp!(t_24, string);
+                            rt::temp!(t_24, basic_string<i8>);
                             rt::temp!(t_23, AssertHelper);
                             Message::ctor(t_21.p());
                             let a_22 = t_21.live() as *const Message;
@@ -7286,7 +6729,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 709,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_24.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7307,10 +6750,8 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 rt::local!(origin, ScriptOrigin);
                 ScriptOrigin::ctor(
                     origin,
-                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(WithIsolateScopeMixin::<
-                        WithIsolateMixin_TestWithPlatform,
-                    >::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(TestWithIsolate::NewString(
+                        this as *mut TestWithIsolate,
                         c"test".as_ptr(),
                     )),
                     17,
@@ -7324,28 +6765,18 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     Local::<Data>::new(),
                 );
                 let mut script_source = ScriptCompiler_Source::new_Local_String__ScriptOrigin_ref_CachedData_ptr_C(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"return 0".as_ptr(),
-                    ),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"return 0".as_ptr()),
                     origin,
                     std::ptr::null_mut::<ScriptCompiler_CachedData>(),
                     std::ptr::null_mut::<ScriptCompiler_ConsumeCodeCacheTask>(),
                 );
                 let _script_source_3 = rt::guard(&raw mut script_source);
                 rt::local!(try_catch, TryCatch);
-                TryCatch::ctor(
-                    try_catch,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
-                );
+                TryCatch::ctor(try_catch, TestWithIsolate::isolate(this as *const TestWithIsolate));
                 let _try_catch_3 = rt::guard(try_catch);
                 let mut maybe_fun = ScriptCompiler::CompileFunction(
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                     &raw mut script_source,
                     0,
@@ -7360,20 +6791,14 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     rt::local!(error, String__Utf8Value);
                     String__Utf8Value::ctor(
                         error,
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::isolate(this as *const TestWithIsolate),
                         Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(MaybeLocal::<
                             crate::include::v8_primitive::String_,
                         >::ToLocalChecked(
                             &mut Value::ToString(
                                 Local::<Value>::op_arrow(&TryCatch::Exception(try_catch)),
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                             ),
                         )),
@@ -7394,7 +6819,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_25, Message);
-                            rt::temp!(t_28, string);
+                            rt::temp!(t_28, basic_string<i8>);
                             rt::temp!(t_27, AssertHelper);
                             Message::ctor(t_25.p());
                             let a_26 = t_25.live() as *const Message;
@@ -7407,7 +6832,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 725,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_28.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7431,7 +6856,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_29, Message);
-                            rt::temp!(t_32, string);
+                            rt::temp!(t_32, basic_string<i8>);
                             rt::temp!(t_31, AssertHelper);
                             Message::ctor(t_29.p());
                             let a_30 = t_29.live() as *const Message;
@@ -7444,7 +6869,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 726,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_32.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7461,21 +6886,16 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                 }
                 Function::SetName(
                     Local::<Function>::op_arrow(&raw const fun),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        c"onclick".as_ptr(),
-                    ),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, c"onclick".as_ptr()),
                 );
                 let result = MaybeLocal::<crate::include::v8_primitive::String_>::ToLocalChecked(&mut Value::ToString(
                     Local::<Function>::op_arrow(&raw const fun) as *const Value,
-                    WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                        WithDefaultPlatformMixin<Test>,
-                    >(
-                        this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                    WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                        this as *const WithContextMixin<TestWithIsolate>,
                     ),
                 ));
-                let expected = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                let expected = TestWithIsolate::NewString(
+                    this as *mut TestWithIsolate,
                     c"function onclick() {\nreturn 0\n}".as_ptr(),
                 );
                 {
@@ -7484,12 +6904,8 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                             &mut Value::Equals(
                                 Local::<crate::include::v8_primitive::String_>::op_arrow(&raw const expected)
                                     as *const Value,
-                                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                                    WithDefaultPlatformMixin<Test>,
-                                >(
-                                    this as *const WithContextMixin<
-                                        WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    >,
+                                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                                    this as *const WithContextMixin<TestWithIsolate>,
                                 ),
                                 Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(result),
                             ),
@@ -7500,7 +6916,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                     if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                         {
                             rt::temp!(t_33, Message);
-                            rt::temp!(t_36, string);
+                            rt::temp!(t_36, basic_string<i8>);
                             rt::temp!(t_35, AssertHelper);
                             Message::ctor(t_33.p());
                             let a_34 = t_33.live() as *const Message;
@@ -7513,7 +6929,7 @@ impl CompilerTest_CompileFunctionFunctionToString_Test {
                                     _of: std::marker::PhantomData,
                                 },
                                 735,
-                                string::to_string_view({
+                                <basic_string<i8>>::to_string_view({
                                     GetBoolAssertionFailureMessage(
                                         t_36.p(),
                                         &raw const gtest_are_.assertion_result,
@@ -7537,11 +6953,11 @@ pub static CompilerTest_CompileFunctionFunctionToString_Test_test_info_: rt::Lat
 
 pub unsafe fn start_CompilerTest_CompileFunctionFunctionToString_Test_test_info_() {
     *CompilerTest_CompileFunctionFunctionToString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e007);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CompileFunctionFunctionToString".as_ptr(),
@@ -7551,7 +6967,7 @@ pub unsafe fn start_CompilerTest_CompileFunctionFunctionToString_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7563,11 +6979,11 @@ pub unsafe fn start_CompilerTest_CompileFunctionFunctionToString_Test_test_info_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 648,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 648,
             ),
@@ -7584,16 +7000,14 @@ pub unsafe fn start_CompilerTest_CompileFunctionFunctionToString_Test_test_info_
 impl CompilerTest_CompileFunctionFunctionToString_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_InvocationCount_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7628,9 +7042,7 @@ pub static CompilerTest_InvocationCount_Test_VTABLE: rt::Const<
 impl CompilerTest_InvocationCount_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_InvocationCount_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -7640,10 +7052,8 @@ impl CompilerTest_InvocationCount_Test {
             return;
         }
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).allow_natives_syntax, true);
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function bar() {};%EnsureFeedbackVectorForFunction(bar);function foo() { return bar(); };%EnsureFeedbackVectorForFunction(foo);foo();".as_ptr());
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"function bar() {};%EnsureFeedbackVectorForFunction(bar);function foo() { return bar(); };%EnsureFeedbackVectorForFunction(foo);foo();".as_ptr());
         let foo = internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(
             GetGlobalProperty(c"foo".as_ptr()),
             SourceLocation::CurrentIfDebug(),
@@ -7677,10 +7087,7 @@ impl CompilerTest_InvocationCount_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"foo()".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"foo()".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -7710,10 +7117,7 @@ impl CompilerTest_InvocationCount_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"bar()".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"bar()".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -7743,10 +7147,7 @@ impl CompilerTest_InvocationCount_Test {
                 }
             }
         }
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"foo(); foo()".as_ptr(),
-        );
+        TestWithIsolate::RunJS(this as *mut TestWithIsolate, c"foo(); foo()".as_ptr());
         {
             let mut gtest_ar = rt::room!(AssertionResult);
             EqHelper::Compare_i32_i32(
@@ -7783,11 +7184,11 @@ pub static CompilerTest_InvocationCount_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_CompilerTest_InvocationCount_Test_test_info_() {
     *CompilerTest_InvocationCount_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b17);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InvocationCount".as_ptr(),
@@ -7797,7 +7198,7 @@ pub unsafe fn start_CompilerTest_InvocationCount_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -7809,11 +7210,11 @@ pub unsafe fn start_CompilerTest_InvocationCount_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 741,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 741,
             ),
@@ -7831,16 +7232,14 @@ pub unsafe fn start_CompilerTest_InvocationCount_Test_test_info_() {
 impl CompilerTest_InvocationCount_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_ShallowEagerCompilation_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -7875,21 +7274,15 @@ pub static CompilerTest_ShallowEagerCompilation_Test_VTABLE: rt::Const<(
 impl CompilerTest_ShallowEagerCompilation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_ShallowEagerCompilation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"function f(x) {  return x + x;}f(2)".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let source =
+            TestWithIsolate::NewString(this as *mut TestWithIsolate, c"function f(x) {  return x + x;}f(2)".as_ptr());
         let mut script_source = ScriptCompiler_Source::new(
             source,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -7897,9 +7290,9 @@ impl CompilerTest_ShallowEagerCompilation_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kEagerCompile,
             ScriptCompiler::kNoCacheNoReason,
@@ -7908,17 +7301,13 @@ impl CompilerTest_ShallowEagerCompilation_Test {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(
                 no_compile_expected,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let _no_compile_expected = rt::guard(no_compile_expected);
             let result = MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
                 Local::<crate::include::v8_script::Script>::op_arrow(&raw const script),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             {
@@ -7930,10 +7319,8 @@ impl CompilerTest_ShallowEagerCompilation_Test {
                     &4,
                     &Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                         Local::<Value>::op_arrow(&raw const result),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                     )),
                 );
@@ -7964,11 +7351,11 @@ pub static CompilerTest_ShallowEagerCompilation_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_CompilerTest_ShallowEagerCompilation_Test_test_info_() {
     *CompilerTest_ShallowEagerCompilation_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1d26);
-            string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ShallowEagerCompilation".as_ptr(),
@@ -7978,7 +7365,7 @@ pub unsafe fn start_CompilerTest_ShallowEagerCompilation_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7990,11 +7377,11 @@ pub unsafe fn start_CompilerTest_ShallowEagerCompilation_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     762,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     762,
                 ),
@@ -8011,16 +7398,14 @@ pub unsafe fn start_CompilerTest_ShallowEagerCompilation_Test_test_info_() {
 impl CompilerTest_ShallowEagerCompilation_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_DeepEagerCompilation_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8055,18 +7440,14 @@ pub static CompilerTest_DeepEagerCompilation_Test_VTABLE: rt::Const<(
 impl CompilerTest_DeepEagerCompilation_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_DeepEagerCompilation_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function f(x) {  function g(x) {    function h(x) {      return x ** x;    }    return h(x) * h(x);  }  return g(x) + g(x);}f(2)".as_ptr());
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let source = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"function f(x) {  function g(x) {    function h(x) {      return x ** x;    }    return h(x) * h(x);  }  return g(x) + g(x);}f(2)".as_ptr());
         let mut script_source = ScriptCompiler_Source::new(
             source,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -8074,9 +7455,9 @@ impl CompilerTest_DeepEagerCompilation_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         let script = MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kEagerCompile,
             ScriptCompiler::kNoCacheNoReason,
@@ -8085,17 +7466,13 @@ impl CompilerTest_DeepEagerCompilation_Test {
             rt::local!(no_compile_expected, DisallowCompilation);
             DisallowCompilation::ctor_Isolate_ptr(
                 no_compile_expected,
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             );
             let _no_compile_expected = rt::guard(no_compile_expected);
             let result = MaybeLocal::<Value>::ToLocalChecked(&mut crate::include::v8_script::Script::Run(
                 Local::<crate::include::v8_script::Script>::op_arrow(&raw const script),
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
             ));
             {
@@ -8107,10 +7484,8 @@ impl CompilerTest_DeepEagerCompilation_Test {
                     &32,
                     &Maybe::<i32>::v8_FromJust_d919d(&mut Value::Int32Value(
                         Local::<Value>::op_arrow(&raw const result),
-                        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                            WithDefaultPlatformMixin<Test>,
-                        >(
-                            this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                        WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                            this as *const WithContextMixin<TestWithIsolate>,
                         ),
                     )),
                 );
@@ -8141,11 +7516,11 @@ pub static CompilerTest_DeepEagerCompilation_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_CompilerTest_DeepEagerCompilation_Test_test_info_() {
     *CompilerTest_DeepEagerCompilation_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_afc0);
-            string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"DeepEagerCompilation".as_ptr(),
@@ -8155,7 +7530,7 @@ pub unsafe fn start_CompilerTest_DeepEagerCompilation_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -8167,11 +7542,11 @@ pub unsafe fn start_CompilerTest_DeepEagerCompilation_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithContext(),
-                SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     781,
                 ),
-                SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     781,
                 ),
@@ -8188,16 +7563,14 @@ pub unsafe fn start_CompilerTest_DeepEagerCompilation_Test_test_info_() {
 impl CompilerTest_DeepEagerCompilation_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_DeepEagerCompilationPeakMemory_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8233,18 +7606,14 @@ pub static CompilerTest_DeepEagerCompilationPeakMemory_Test_VTABLE: rt::Const<(
 impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_DeepEagerCompilationPeakMemory_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let source = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>, c"function f() {  function g1() {    function h1() {      function i1() {}      function i2() {}    }    function h2() {      function i1() {}      function i2() {}    }  }  function g2() {    function h1() {      function i1() {}      function i2() {}    }    function h2() {      function i1() {}      function i2() {}    }  }}".as_ptr());
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let source = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"function f() {  function g1() {    function h1() {      function i1() {}      function i2() {}    }    function h2() {      function i1() {}      function i2() {}    }  }  function g2() {    function h1() {      function i1() {}      function i2() {}    }    function h2() {      function i1() {}      function i2() {}    }  }}".as_ptr());
         let mut script_source = ScriptCompiler_Source::new(
             source,
             std::ptr::null_mut::<ScriptCompiler_CachedData>(),
@@ -8252,18 +7621,11 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
         );
         let _script_source = rt::guard(&raw mut script_source);
         CompilationCache::DisableScriptAndEval(crate::src::execution::isolate::Isolate::compilation_cache(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
         ));
         rt::local!(heap_statistics, HeapStatistics);
         HeapStatistics::ctor(heap_statistics);
-        Isolate::GetHeapStatistics(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            heap_statistics,
-        );
+        Isolate::GetHeapStatistics(TestWithIsolate::isolate(this as *const TestWithIsolate), heap_statistics);
         let peak_mem_after_init = HeapStatistics::peak_malloced_memory(heap_statistics);
         rt::printf(c"peak memory after init:          %8zu\n".as_ptr(), rt::va!(peak_mem_after_init));
         // Peak memory during lazy compilation should converge to the same value
@@ -8273,21 +7635,14 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
         let kNumLazyCompiles: i32 = 5;
         for _ in 0..kNumLazyCompiles {
             MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-                WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                    WithDefaultPlatformMixin<Test>,
-                >(
-                    this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                    this as *const WithContextMixin<TestWithIsolate>,
                 ),
                 &raw mut script_source,
                 ScriptCompiler::kNoCompileOptions,
                 ScriptCompiler::kNoCacheNoReason,
             ));
-            Isolate::GetHeapStatistics(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
-                heap_statistics,
-            );
+            Isolate::GetHeapStatistics(TestWithIsolate::isolate(this as *const TestWithIsolate), heap_statistics);
             let peak_mem = HeapStatistics::peak_malloced_memory(heap_statistics);
             rt::printf(c"peak memory after lazy compile:  %8zu\n".as_ptr(), rt::va!(peak_mem));
             vector_ElementOfImplCorpusType::__Cr_push_back_usize_ref_dd770(
@@ -8306,19 +7661,14 @@ impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
             kNumLazyCompiles.wrapping_sub(1) as usize,
         );
         MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(&mut ScriptCompiler::Compile(
-            WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::context::<
-                WithDefaultPlatformMixin<Test>,
-            >(this as *const WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>),
+            WithContextMixin::<TestWithIsolate>::context::<WithDefaultPlatformMixin<Test>>(
+                this as *const WithContextMixin<TestWithIsolate>,
+            ),
             &raw mut script_source,
             ScriptCompiler::kEagerCompile,
             ScriptCompiler::kNoCacheNoReason,
         ));
-        Isolate::GetHeapStatistics(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            heap_statistics,
-        );
+        Isolate::GetHeapStatistics(TestWithIsolate::isolate(this as *const TestWithIsolate), heap_statistics);
         let peak_mem_after_eager_compile = HeapStatistics::peak_malloced_memory(heap_statistics);
         rt::printf(c"peak memory after eager compile: %8zu\n".as_ptr(), rt::va!(peak_mem_after_eager_compile));
         {
@@ -8438,11 +7788,11 @@ pub static CompilerTest_DeepEagerCompilationPeakMemory_Test_test_info_: rt::Late
 
 pub unsafe fn start_CompilerTest_DeepEagerCompilationPeakMemory_Test_test_info_() {
     *CompilerTest_DeepEagerCompilationPeakMemory_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2870);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DeepEagerCompilationPeakMemory".as_ptr(),
@@ -8452,7 +7802,7 @@ pub unsafe fn start_CompilerTest_DeepEagerCompilationPeakMemory_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8464,11 +7814,11 @@ pub unsafe fn start_CompilerTest_DeepEagerCompilationPeakMemory_Test_test_info_(
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 806,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 806,
             ),
@@ -8485,16 +7835,14 @@ pub unsafe fn start_CompilerTest_DeepEagerCompilationPeakMemory_Test_test_info_(
 impl CompilerTest_DeepEagerCompilationPeakMemory_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_FailedConcurrentCompileReleasesZones_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -8531,19 +7879,15 @@ pub static CompilerTest_FailedConcurrentCompileReleasesZones_Test_VTABLE: rt::Co
 impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_FailedConcurrentCompileReleasesZones_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
         if !(*v8_flags.p()).turbofan.to_bool()
-            || !crate::src::execution::isolate::Isolate::concurrent_recompilation_enabled(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            || !crate::src::execution::isolate::Isolate::concurrent_recompilation_enabled(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             ))
         {
             return;
@@ -8588,7 +7932,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
             ostream::op_shl_i32(op_shl_char_traits_i8_i8_ptr(js_stream as *mut ostream, c"v".as_ptr()), k);
         }
         op_shl_char_traits_i8_i8_ptr(js_stream as *mut ostream, c");\n      }\n      result = (x + i) | 0;\n    }\n    return result;\n  }\n  %PrepareFunctionForOptimization(wide_target);\n  wide_target(-1, 1);\n  wide_target(1, 1);\n  globalThis.wide_target = wide_target;\n}\n".as_ptr());
-        let mut js_source = rt::room!(string);
+        let mut js_source = rt::room!(basic_string<i8>);
         ostringstream::str__const(&raw mut js_source, js_stream);
         let _js_source = rt::guard(&raw mut js_source);
         let prepare_wide_target = CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda {
@@ -8612,35 +7956,25 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                         turbolev,
                     );
                     let _turbolev_scope = rt::guard(turbolev_scope);
-                    let _scope = rt::scoped(HandleScope::new(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
-                    ));
+                    let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
                     let wide = CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda::call(
                         &raw const prepare_wide_target,
                     );
                     OptimizingCompileDispatcher::set_finalize(
                         crate::src::execution::isolate::Isolate::optimizing_compile_dispatcher(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ),
                         false,
                     );
                     Compiler::CompileOptimized(
-                        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        ),
+                        TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         wide,
                         concurrency_mode::kConcurrent,
                         code_kind::TURBOFAN_JS,
                     );
                     OptimizingCompileDispatcher::WaitUntilCompilationJobsDone(
                         crate::src::execution::isolate::Isolate::optimizing_compile_dispatcher(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ),
                     );
                     // The failed job is now sitting in OptimizingCompileDispatcher's output
@@ -8651,9 +7985,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                         let mut gtest_are_ = AssertionResultExpectation {
                             assertion_result: AssertionResult::new_bool_0(OptimizingCompileDispatcher::HasJobs(
                                 crate::src::execution::isolate::Isolate::optimizing_compile_dispatcher(
-                                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    ),
+                                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                                 ),
                             )),
                             expected_result: true,
@@ -8662,7 +7994,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                         if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                             {
                                 rt::temp!(t_2, Message);
-                                rt::temp!(t_5, string);
+                                rt::temp!(t_5, basic_string<i8>);
                                 rt::temp!(t_4, AssertHelper);
                                 Message::ctor(t_2.p());
                                 let a_3 = t_2.live() as *const Message;
@@ -8675,7 +8007,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                                         _of: std::marker::PhantomData,
                                     },
                                     961,
-                                    string::to_string_view({
+                                    <basic_string<i8>>::to_string_view({
                                         GetBoolAssertionFailureMessage(
                                             t_5.p(),
                                             &raw const gtest_are_.assertion_result,
@@ -8691,36 +8023,28 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                             return;
                         }
                     }
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                    TestWithIsolate::InvokeMajorGC(
+                        this as *mut TestWithIsolate,
                         std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
                     );
                     let queued_zone_bytes =
                         AccountingAllocator::GetCurrentMemoryUsage(crate::src::execution::isolate::Isolate::allocator(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ));
                     OptimizingCompileDispatcher::InstallOptimizedFunctions(
                         crate::src::execution::isolate::Isolate::optimizing_compile_dispatcher(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ),
                     );
                     OptimizingCompileDispatcher::set_finalize(
                         crate::src::execution::isolate::Isolate::optimizing_compile_dispatcher(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ),
                         true,
                     );
                     let finalized_zone_bytes =
                         AccountingAllocator::GetCurrentMemoryUsage(crate::src::execution::isolate::Isolate::allocator(
-                            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                            ),
+                            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                         ));
                     {
                         let mut gtest_ar = rt::room!(AssertionResult);
@@ -8753,10 +8077,8 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
             }
         }
         if MaglevConcurrentDispatcher::is_enabled(
-            crate::src::execution::isolate::Isolate::maglev_concurrent_dispatcher(WithIsolateScopeMixin::<
-                WithIsolateMixin_TestWithPlatform,
-            >::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            crate::src::execution::isolate::Isolate::maglev_concurrent_dispatcher(TestWithIsolate::i_isolate(
+                this as *const TestWithIsolate,
             )),
         ) {
             rt::local!(maglev, FlagScope<bool>);
@@ -8769,26 +8091,19 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                 false,
             );
             let _destroy_sync = rt::guard(destroy_sync);
-            let _scope_2 =
-                rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )));
+            let _scope_2 = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
             let wide = CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda::call(
                 &raw const prepare_wide_target,
             );
             Compiler::CompileOptimized(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 wide,
                 concurrency_mode::kConcurrent,
                 code_kind::MAGLEV,
             );
             MaglevConcurrentDispatcher::AwaitCompileJobs(
-                crate::src::execution::isolate::Isolate::maglev_concurrent_dispatcher(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                crate::src::execution::isolate::Isolate::maglev_concurrent_dispatcher(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate,
                 )),
             );
             {
@@ -8802,7 +8117,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -8815,7 +8130,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                                 _of: std::marker::PhantomData,
                             },
                             984,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8831,27 +8146,21 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                     return;
                 }
             }
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::InvokeMajorGC(
+                this as *mut TestWithIsolate,
                 std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
             );
             let queued_zone_bytes =
                 AccountingAllocator::GetCurrentMemoryUsage(crate::src::execution::isolate::Isolate::allocator(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ));
             MaglevConcurrentDispatcher::FinalizeFinishedJobs(
-                crate::src::execution::isolate::Isolate::maglev_concurrent_dispatcher(WithIsolateScopeMixin::<
-                    WithIsolateMixin_TestWithPlatform,
-                >::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                crate::src::execution::isolate::Isolate::maglev_concurrent_dispatcher(TestWithIsolate::i_isolate(
+                    this as *const TestWithIsolate,
                 )),
             );
             StackGuard::ClearInstallMaglevCode(crate::src::execution::isolate::Isolate::stack_guard(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             ));
             {
                 let mut gtest_are_ = AssertionResultExpectation {
@@ -8864,7 +8173,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_13, Message);
-                        rt::temp!(t_16, string);
+                        rt::temp!(t_16, basic_string<i8>);
                         rt::temp!(t_15, AssertHelper);
                         Message::ctor(t_13.p());
                         let a_14 = t_13.live() as *const Message;
@@ -8877,7 +8186,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
                                 _of: std::marker::PhantomData,
                             },
                             990,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_16.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -8894,9 +8203,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
             }
             let finalized_zone_bytes =
                 AccountingAllocator::GetCurrentMemoryUsage(crate::src::execution::isolate::Isolate::allocator(
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 ));
             {
                 let mut gtest_ar = rt::room!(AssertionResult);
@@ -8934,11 +8241,11 @@ pub static CompilerTest_FailedConcurrentCompileReleasesZones_Test_test_info_: rt
 
 pub unsafe fn start_CompilerTest_FailedConcurrentCompileReleasesZones_Test_test_info_() {
     *CompilerTest_FailedConcurrentCompileReleasesZones_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ba04);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FailedConcurrentCompileReleasesZones".as_ptr(),
@@ -8948,7 +8255,7 @@ pub unsafe fn start_CompilerTest_FailedConcurrentCompileReleasesZones_Test_test_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -8960,11 +8267,11 @@ pub unsafe fn start_CompilerTest_FailedConcurrentCompileReleasesZones_Test_test_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 878,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 878,
             ),
@@ -8981,9 +8288,7 @@ pub unsafe fn start_CompilerTest_FailedConcurrentCompileReleasesZones_Test_test_
 impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -8991,7 +8296,7 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test {
 #[derive(Clone, Copy)]
 pub struct CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda {
     pub this_: *mut CompilerTest_FailedConcurrentCompileReleasesZones_Test,
-    pub js_source: *const string,
+    pub js_source: *const basic_string<i8>,
 }
 
 impl CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda {
@@ -9011,14 +8316,12 @@ impl CompilerTest_FailedConcurrentCompileReleasesZones_Test_TestBody_Lambda {
             c"~".as_ptr(),
         );
         let _no_maglev = rt::guard(no_maglev);
-        WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::RunJS(
-            (*this).this_ as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            string::__Cr_c_str_const_e0295((*this).js_source),
+        TestWithIsolate::RunJS(
+            (*this).this_ as *mut TestWithIsolate,
+            <basic_string<i8>>::__Cr_c_str_const_e0295((*this).js_source),
         );
-        crate::src::execution::isolate::Isolate::WaitForConcurrentOptimizationJobs(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::i_isolate(
-            (*this).this_ as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        crate::src::execution::isolate::Isolate::WaitForConcurrentOptimizationJobs(TestWithIsolate::i_isolate(
+            (*this).this_ as *const TestWithIsolate,
         ));
         internal_Cast_T_SourceLocation_520_cef79::<Object, JSFunction>(
             GetGlobalProperty(c"wide_target".as_ptr()),
@@ -9102,7 +8405,7 @@ impl DummySourceStream {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -9139,9 +8442,7 @@ pub static CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_VTABLE: rt::
 impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that doing something that causes source positions to need to be
@@ -9150,9 +8451,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
         let source: *const i8 = c"var a = 0;".as_ptr();
         rt::local!(streamed_source, ScriptCompiler_StreamedSource);
         ScriptCompiler_StreamedSource::ctor_unique_ptr_ExternalSourceStream(
@@ -9164,9 +8463,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
         );
         let _streamed_source = rt::guard(streamed_source);
         let mut task = unique_ptr_ScriptStreamingTask::new_165(ScriptCompiler::StartStreaming(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             streamed_source,
             script_type::kClassic,
             ScriptCompiler::kNoCompileOptions,
@@ -9178,17 +8475,9 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
         // block, so it's OK to just join the background task.
         StreamerThread::StartThreadForTaskAndJoin(task.get());
         // Enable the CPU profiler.
-        let cpu_profiler = CpuProfiler::New(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            kStandardNaming,
-            kLazyLogging,
-        );
-        let profile = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"profile".as_ptr(),
-        );
+        let cpu_profiler =
+            CpuProfiler::New(TestWithIsolate::isolate(this as *const TestWithIsolate), kStandardNaming, kLazyLogging);
+        let profile = TestWithIsolate::NewString(this as *mut TestWithIsolate, c"profile".as_ptr());
         CpuProfiler::StartProfiling(cpu_profiler, profile, false);
         // Finalize the background compilation task ensuring it completed
         // successfully.
@@ -9196,22 +8485,14 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
             let mut t_1 = rt::room!(ScriptOrigin);
             MaybeLocal::<crate::include::v8_script::Script>::ToLocalChecked(
                 &mut ScriptCompiler::Compile_StreamedSource_ptr(
-                    Isolate::GetCurrentContext(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    )),
+                    Isolate::GetCurrentContext(TestWithIsolate::isolate(this as *const TestWithIsolate)),
                     streamed_source,
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                        this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                        source,
-                    ),
+                    TestWithIsolate::NewString(this as *mut TestWithIsolate, source),
                     {
                         ScriptOrigin::ctor(
                             &raw mut t_1,
                             Local::<Value>::new_T_373::<crate::include::v8_primitive::String_>(
-                                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::NewString(
-                                    this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                                    c"foo".as_ptr(),
-                                ),
+                                TestWithIsolate::NewString(this as *mut TestWithIsolate, c"foo".as_ptr()),
                             ),
                             0,
                             0,
@@ -9243,9 +8524,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
                         .op_arrow(),
                     )
                     .op_arrow(),
-                    WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                        this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                    ),
+                    TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 )),
                 expected_result: true,
             };
@@ -9253,7 +8532,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_2, Message);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_2.p());
                     let a_3 = t_2.live() as *const Message;
@@ -9266,7 +8545,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
                             _of: std::marker::PhantomData,
                         },
                         1060,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -9291,11 +8570,11 @@ pub static CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_test_info_: 
 
 pub unsafe fn start_CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_test_info_() {
     *CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6c43);
-        string::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"CompilerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ProfilerEnabledDuringBackgroundCompile".as_ptr(),
@@ -9305,7 +8584,7 @@ pub unsafe fn start_CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_tes
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -9317,11 +8596,11 @@ pub unsafe fn start_CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_tes
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 1030,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                 1030,
             ),
@@ -9338,9 +8617,7 @@ pub unsafe fn start_CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test_tes
 impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -9348,7 +8625,7 @@ impl CompilerTest_ProfilerEnabledDuringBackgroundCompile_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTest_GCDuringMerge_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -9383,7 +8660,9 @@ pub static BackgroundMergeTest_GCDuringMerge_Test_VTABLE: rt::Const<(
 impl BackgroundMergeTest_GCDuringMerge_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BackgroundMergeTest_GCDuringMerge_Test_VTABLE.0.0.slots as *const rt::Table;
         // Tests that a GC during merge doesn't break the merge.
@@ -9392,21 +8671,21 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).verify_code_merge, true);
         let _handle_scope =
-            rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const TestWithNativeContext
+            rt::scoped(crate::src::handles::handles::HandleScope::new(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             )));
         // f is compiled eagerly thanks to the IIFE hack.
         // f is compiled eagerly, so g's SFI exists. But, it is not compiled.
         // g isn't compiled, so h's SFI does not exist.
         let source: *const i8 = c"f = (function f(x) {  let b = x;  return function g() {    return function h() {      return b;    }  }})".as_ptr();
         let mut source_string = Factory::NewStringFromUtf8(
-            crate::src::execution::isolate::Isolate::factory(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const TestWithNativeContext)),
+            crate::src::execution::isolate::Isolate::factory(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            )),
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(source),
             allocation_type::kYoung,
         )
@@ -9431,7 +8710,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 ),
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         // Make sure bytecode is cleared...
         for _ in 0..3i32 {
@@ -9440,32 +8721,36 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             rt::local!(no_stack_scanning, DisableConservativeStackScanningScopeForTesting);
             DisableConservativeStackScanningScopeForTesting::ctor(
                 no_stack_scanning,
-                crate::src::execution::isolate::Isolate::heap(TestWithNativeContext::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(this as *const TestWithNativeContext)),
+                crate::src::execution::isolate::Isolate::heap(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )),
             );
             let _no_stack_scanning = rt::guard(no_stack_scanning);
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::InvokeMajorGC(
-                this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+            TestWithIsolate::InvokeMajorGC(
+                this as *mut TestWithIsolate,
                 std::ptr::null_mut::<crate::src::execution::isolate::Isolate>(),
             );
         }
         rt::check!(
             !JSFunction::is_compiled(
                 old_g.internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new_Isolate(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>)
+                )
             ),
             V8_Fatal,
             c"!old_g->is_compiled(isolate())"
         );
         // The top-level script should now be dead.
         rt::check!(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 kTopLevelId as u32
             )
             .base
@@ -9475,9 +8760,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
         );
         // f should still be alive by global reference.
         rt::check!(
-            !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 kFId as u32
             )
             .base
@@ -9487,9 +8772,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
         );
         // g should be kept alive by our old_g handle.
         rt::check!(
-            !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 kGId as u32
             )
             .base
@@ -9499,9 +8784,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
         );
         // h should be dead since g's bytecode was flushed.
         rt::check!(
-            TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+            <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                    as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                    as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 kHId as u32
             )
             .base
@@ -9512,24 +8797,26 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
         // Copy the old_script_infos WeakFixedArray, so that we can inspect it after
         // the merge mutated the original.
         let unmutated_old_script_list = Factory::CopyWeakFixedArray(
-            crate::src::execution::isolate::Isolate::factory(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const TestWithNativeContext)),
+            crate::src::execution::isolate::Isolate::factory(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            )),
             internal_direct_handle_T_Isolate_ptr_140_6c2a3::<WeakFixedArray>(
                 Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()),
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
             ),
         );
         {
-            let _scope = rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const TestWithNativeContext,
-            )));
+            let _scope =
+                rt::scoped(crate::src::handles::handles::HandleScope::new(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
             rt::local!(streamed_source, ScriptStreamingData);
             ScriptStreamingData::ctor(
                 streamed_source,
@@ -9544,9 +8831,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 &raw mut (*streamed_source).task,
                 &mut rt::scoped(make_unique_BackgroundCompileTask_0(
                     streamed_source,
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     script_type::kClassic,
                     ScriptCompiler::kNoCompileOptions,
                     &raw mut details,
@@ -9557,9 +8845,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
             );
             BackgroundCompileTask::RunOnMainThread(
                 (*streamed_source).task.op_arrow(),
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
             );
             let top_level_sfi: DirectHandle<SharedFunctionInfo>;
             {
@@ -9568,17 +8857,18 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 rt::local!(manual_gc, ManualGCScope);
                 ManualGCScope::ctor(
                     manual_gc,
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 );
                 let _manual_gc = rt::guard(manual_gc);
                 // There's one more reference to the old_g -- clear it so that nothing is
                 // keeping it alive
                 rt::check!(
-                    !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         kGId as u32
                     )
                     .base
@@ -9587,9 +8877,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                     c"!old_script->infos()->get(kGId).IsCleared()"
                 );
                 rt::check!(
-                    !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         unmutated_old_script_list.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         kGId as u32
                     )
                     .base
@@ -9597,14 +8887,11 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                     V8_Fatal,
                     c"!unmutated_old_script_list->get(kGId).IsCleared()"
                 );
-                Handle::<JSFunction>::PatchValue(
-                    &raw mut old_g,
-                    internal_Tagged_c3d49::<JSFunction, Tagged_HeapObject>::new(),
-                );
+                Handle::<JSFunction>::PatchValue(&raw mut old_g, <internal_Tagged_c3d49<JSFunction>>::new());
                 rt::check!(
-                    !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         kFId as u32
                     )
                     .base
@@ -9616,8 +8903,11 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 top_level_sfi = DirectHandle::<SharedFunctionInfo>::internal_new_T_674_f08ef(
                     BackgroundCompileTask::FinalizeScript(
                         (*streamed_source).task.op_arrow(),
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext,
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         ),
                         DirectHandle::<String_>::internal_new_T_674_f08ef(source_string),
                         &ScriptDetails::new(),
@@ -9626,9 +8916,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                     .ToHandleChecked(),
                 );
                 rt::check!(
-                    !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                    !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                         Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                            as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                            as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                         kFId as u32
                     )
                     .base
@@ -9646,45 +8936,47 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 rt::local!(t_1, Factory_JSFunctionBuilder);
                 Factory_JSFunctionBuilder::ctor(
                     t_1,
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     top_level_sfi,
                     DirectHandle::<Context>::internal_new_T_674_84c5b::<NativeContext>(
-                        crate::src::execution::isolate::Isolate::native_context(TestWithNativeContext::isolate::<
+                        crate::src::execution::isolate::Isolate::native_context(WithInternalIsolateMixin::<
+                            WithContextMixin<TestWithIsolate>,
+                        >::isolate::<
                             WithDefaultPlatformMixin<Test>,
                             0,
                         >(
-                            this as *const TestWithNativeContext
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
                         )),
                     ),
                 );
                 DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
             };
             let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-                internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                    Context::global_object(
-                        crate::src::execution::isolate::Isolate::context(TestWithNativeContext::isolate::<
-                            WithDefaultPlatformMixin<Test>,
-                            0,
-                        >(
-                            this as *const TestWithNativeContext
-                        ))
-                        .op_arrow(),
-                    ),
-                ),
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                    crate::src::execution::isolate::Isolate::context(WithInternalIsolateMixin::<
+                        WithContextMixin<TestWithIsolate>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                    ))
+                    .op_arrow(),
+                )),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
             );
             let f = DirectHandle::<JSFunction>::internal_new_T_674_f08ef(internal_Cast_T_SourceLocation_520_d4b93::<
                 Object,
                 JSFunction,
             >(
                 JSReceiver::GetProperty(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     DirectHandle::<JSReceiver>::new_T_669::<JSObject>(global),
                     c"f".as_ptr(),
                 )
@@ -9702,9 +8994,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 JSFunction,
             >(
                 Execution::Call(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     DirectHandle::<Object>::new_T_669::<JSFunction>(f),
                     DirectHandle::<Object>::new_T_669::<JSObject>(global),
                     base_Vector_d161b::<DirectHandle<Object>>::new(),
@@ -9716,8 +9009,11 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 !JSFunction::is_compiled(
                     g.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IsolateForSandbox::new_Isolate(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )
                     )
                 ),
@@ -9730,9 +9026,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 JSFunction,
             >(
                 Execution::Call(
-                    TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    ),
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                     DirectHandle::<Object>::new_T_669::<JSFunction>(g),
                     DirectHandle::<Object>::new_T_669::<JSObject>(global),
                     base_Vector_d161b::<DirectHandle<Object>>::new(),
@@ -9744,8 +9041,11 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 JSFunction::is_compiled(
                     g.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IsolateForSandbox::new_Isolate(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )
                     )
                 ),
@@ -9756,8 +9056,11 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 !JSFunction::is_compiled(
                     h.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                     IsolateForSandbox::new_Isolate(
-                        TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                            this as *const TestWithNativeContext
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         )
                     )
                 ),
@@ -9828,9 +9131,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     top_level.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kTopLevelId as u32,
                 ),
             );
@@ -9839,9 +9142,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kFId as u32,
                 ),
             );
@@ -9850,9 +9153,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     g.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kGId as u32,
                 ),
             );
@@ -9861,9 +9164,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     h.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     Script::infos(old_script.internal_op_arrow_const_e867b().op_arrow()).op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kHId as u32,
                 ),
             );
@@ -9873,9 +9176,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     top_level.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     unmutated_old_script_list.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kTopLevelId as u32,
                 ),
             );
@@ -9885,9 +9188,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     unmutated_old_script_list.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kFId as u32,
                 ),
             );
@@ -9897,9 +9200,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     g.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     unmutated_old_script_list.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kGId as u32,
                 ),
             );
@@ -9909,9 +9212,9 @@ impl BackgroundMergeTest_GCDuringMerge_Test {
                 MakeWeak::<SharedFunctionInfo>(JSFunction::shared(
                     h.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
                 )),
-                TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
+                <TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
                     unmutated_old_script_list.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+                        as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                     kHId as u32,
                 ),
             );
@@ -9925,11 +9228,11 @@ pub static BackgroundMergeTest_GCDuringMerge_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_BackgroundMergeTest_GCDuringMerge_Test_test_info_() {
     *BackgroundMergeTest_GCDuringMerge_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_c974);
-            string::ctor_0(t_1.p(), c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"GCDuringMerge".as_ptr(),
@@ -9939,7 +9242,7 @@ pub unsafe fn start_BackgroundMergeTest_GCDuringMerge_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -9951,11 +9254,11 @@ pub unsafe fn start_BackgroundMergeTest_GCDuringMerge_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithNativeContext(),
-                SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     1068,
                 ),
-                SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     1068,
                 ),
@@ -9972,7 +9275,9 @@ pub unsafe fn start_BackgroundMergeTest_GCDuringMerge_Test_test_info_() {
 impl BackgroundMergeTest_GCDuringMerge_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -9989,16 +9294,16 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
     pub unsafe fn call(this: *const Self) {
         // Compile in a new handle scope inside a non-inlined function, so that the
         // script can die while select inner functions stay alive.
-        let mut scope =
-            crate::src::handles::handles::HandleScope::new(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >((*this).this_ as *const TestWithNativeContext));
+        let mut scope = crate::src::handles::handles::HandleScope::new(WithInternalIsolateMixin::<
+            WithContextMixin<TestWithIsolate>,
+        >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+            (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        ));
         let _scope = rt::guard(&raw mut scope);
         let mut compilation_details = ScriptCompiler_CompilationDetails::new();
         let top_level_sfi = Compiler::GetSharedFunctionInfoForScript(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                (*this).this_ as *const TestWithNativeContext,
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             ),
             *(*this).source_string,
             &ScriptDetails::new(),
@@ -10013,8 +9318,8 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             SourceLocation::CurrentIfDebug(),
         );
         rt::check!(
-            !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 0
             )
             .base
@@ -10023,8 +9328,8 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             c"!script->infos()->get(kTopLevelId).IsCleared()"
         );
         rt::check!(
-            !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 1
             )
             .base
@@ -10033,8 +9338,8 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             c"!script->infos()->get(kFId).IsCleared()"
         );
         rt::check!(
-            !TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            !<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 2
             )
             .base
@@ -10045,8 +9350,8 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
         // h in the script infos list was never initialized by the compilation, so
         // it's the default value for a WeakFixedArray, which is `undefined`.
         rt::check!(
-            Is_Undefined_MaybeObject(TaggedArrayBase_WeakFixedArray_MaybeObject::internal_get_u32_const_15473(
-                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase_WeakFixedArray_MaybeObject,
+            Is_Undefined_MaybeObject(<TaggedArrayBase<WeakFixedArray, MaybeObject>>::internal_get_u32_const_15473(
+                Script::infos(script.op_arrow()).op_arrow() as *const TaggedArrayBase<WeakFixedArray, MaybeObject>,
                 3
             )),
             V8_Fatal,
@@ -10056,50 +9361,46 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
                 t_1,
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >((*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 top_level_sfi,
                 DirectHandle::<Context>::internal_new_T_674_84c5b::<NativeContext>(
-                    crate::src::execution::isolate::Isolate::native_context(TestWithNativeContext::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        (*this).this_ as *const TestWithNativeContext,
+                    crate::src::execution::isolate::Isolate::native_context(WithInternalIsolateMixin::<
+                        WithContextMixin<TestWithIsolate>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
                     )),
                 ),
             );
             DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
         };
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                Context::global_object(
-                    crate::src::execution::isolate::Isolate::context(TestWithNativeContext::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        (*this).this_ as *const TestWithNativeContext
-                    ))
-                    .op_arrow(),
-                ),
-            ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                (*this).this_ as *const TestWithNativeContext,
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                crate::src::execution::isolate::Isolate::context(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ))
+                .op_arrow(),
+            )),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             ),
         );
         Execution::CallScript(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                (*this).this_ as *const TestWithNativeContext,
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             ),
             top_level,
             DirectHandle::<Object>::new_T_669::<JSObject>(global),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<FixedArray>(
                 FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                    crate::src::execution::isolate::Isolate::factory(TestWithNativeContext::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        (*this).this_ as *const TestWithNativeContext
+                    crate::src::execution::isolate::Isolate::factory(WithInternalIsolateMixin::<
+                        WithContextMixin<TestWithIsolate>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
                     )) as *mut FactoryBase<Factory>,
                 ),
             ),
@@ -10110,9 +9411,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             JSFunction,
         >(
             JSReceiver::GetProperty(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >((*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 DirectHandle::<JSReceiver>::new_T_669::<JSObject>(global),
                 c"f".as_ptr(),
             )
@@ -10122,9 +9424,14 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
         rt::check!(
             JSFunction::is_compiled(
                 f.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new_Isolate(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                    )
+                )
             ),
             V8_Fatal,
             c"f->is_compiled(isolate())"
@@ -10132,9 +9439,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
         // Execute f to get g's SFI (no g bytecode yet)
         let g = internal_Cast_T_SourceLocation_520_d4b93::<Object, JSFunction>(
             Execution::Call(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >((*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 DirectHandle::<Object>::new_T_669::<JSFunction>(f),
                 DirectHandle::<Object>::new_T_669::<JSObject>(global),
                 base_Vector_d161b::<DirectHandle<Object>>::new(),
@@ -10145,9 +9453,14 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
         rt::check!(
             !JSFunction::is_compiled(
                 g.internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new_Isolate(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                    )
+                )
             ),
             V8_Fatal,
             c"!g->is_compiled(isolate())"
@@ -10158,9 +9471,10 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
             JSFunction,
         >(
             Execution::Call(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >((*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 DirectHandle::<Object>::internal_new_T_674_84c5b::<JSFunction>(g),
                 DirectHandle::<Object>::new_T_669::<JSObject>(global),
                 base_Vector_d161b::<DirectHandle<Object>>::new(),
@@ -10171,9 +9485,14 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
         rt::check!(
             JSFunction::is_compiled(
                 g.internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new_Isolate(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                    )
+                )
             ),
             V8_Fatal,
             c"g->is_compiled(isolate())"
@@ -10181,9 +9500,14 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
         rt::check!(
             !JSFunction::is_compiled(
                 h.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-                IsolateForSandbox::new_Isolate(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    (*this).this_ as *const TestWithNativeContext
-                ))
+                IsolateForSandbox::new_Isolate(
+                    WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                        WithDefaultPlatformMixin<Test>,
+                        0,
+                    >(
+                        (*this).this_ as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                    )
+                )
             ),
             V8_Fatal,
             c"!h->is_compiled(isolate())"
@@ -10241,7 +9565,7 @@ impl BackgroundMergeTest_GCDuringMerge_Test_TestBody_Lambda {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct BackgroundMergeTest_MergeWithEval_Test {
-    pub base: TestWithNativeContext,
+    pub base: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -10276,7 +9600,9 @@ pub static BackgroundMergeTest_MergeWithEval_Test_VTABLE: rt::Const<(
 impl BackgroundMergeTest_MergeWithEval_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithNativeContext::internal_ctor_9bc85(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_ctor_9bc85(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const BackgroundMergeTest_MergeWithEval_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -10284,25 +9610,27 @@ impl BackgroundMergeTest_MergeWithEval_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).verify_code_merge, true);
         let _handle_scope =
-            rt::scoped(crate::src::handles::handles::HandleScope::new(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const TestWithNativeContext
+            rt::scoped(crate::src::handles::handles::HandleScope::new(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             )));
         let source: *const i8 = c"var f = () => {  'use strict';  return eval('1');};".as_ptr();
         let source_string = Factory::NewStringFromUtf8(
-            crate::src::execution::isolate::Isolate::factory(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const TestWithNativeContext)),
+            crate::src::execution::isolate::Isolate::factory(WithInternalIsolateMixin::<
+                WithContextMixin<TestWithIsolate>,
+            >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            )),
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(source),
             allocation_type::kYoung,
         )
         .ToHandleChecked();
         let mut compilation_details = ScriptCompiler_CompilationDetails::new();
         let top_level_sfi = Compiler::GetSharedFunctionInfoForScript(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             source_string,
             &ScriptDetails::new(),
             ScriptCompiler::kNoCompileOptions,
@@ -10316,52 +9644,54 @@ impl BackgroundMergeTest_MergeWithEval_Test {
                 SharedFunctionInfo::script(top_level_sfi.op_arrow().internal_op_arrow_const_e867b().op_arrow()),
                 SourceLocation::CurrentIfDebug(),
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         let top_level: DirectHandle<JSFunction> = {
             rt::local!(t_1, Factory_JSFunctionBuilder);
             Factory_JSFunctionBuilder::ctor(
                 t_1,
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 top_level_sfi,
                 DirectHandle::<Context>::internal_new_T_674_84c5b::<NativeContext>(
-                    crate::src::execution::isolate::Isolate::native_context(TestWithNativeContext::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const TestWithNativeContext
+                    crate::src::execution::isolate::Isolate::native_context(WithInternalIsolateMixin::<
+                        WithContextMixin<TestWithIsolate>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
                     )),
                 ),
             );
             DirectHandle::<JSFunction>::internal_new_T_674_f08ef(Factory_JSFunctionBuilder::Build(t_1))
         };
         let global = DirectHandle::<JSObject>::internal_new_T_Isolate_ptr_439a9(
-            internal_Tagged_c3d49::<JSObject, Tagged_HeapObject>::internal_new_T_768_2b277::<JSGlobalObject>(
-                Context::global_object(
-                    crate::src::execution::isolate::Isolate::context(TestWithNativeContext::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const TestWithNativeContext
-                    ))
-                    .op_arrow(),
-                ),
+            <internal_Tagged_c3d49<JSObject>>::internal_new_T_768_2b277::<JSGlobalObject>(Context::global_object(
+                crate::src::execution::isolate::Isolate::context(WithInternalIsolateMixin::<
+                    WithContextMixin<TestWithIsolate>,
+                >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                ))
+                .op_arrow(),
+            )),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             ),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
         );
         Execution::CallScript(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             top_level,
             DirectHandle::<Object>::new_T_669::<JSObject>(global),
             DirectHandle::<Object>::internal_new_T_674_84c5b::<FixedArray>(
                 FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(
-                    crate::src::execution::isolate::Isolate::factory(TestWithNativeContext::isolate::<
-                        WithDefaultPlatformMixin<Test>,
-                        0,
-                    >(
-                        this as *const TestWithNativeContext
+                    crate::src::execution::isolate::Isolate::factory(WithInternalIsolateMixin::<
+                        WithContextMixin<TestWithIsolate>,
+                    >::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                        this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
                     )) as *mut FactoryBase<Factory>,
                 ),
             ),
@@ -10372,9 +9702,10 @@ impl BackgroundMergeTest_MergeWithEval_Test {
             JSFunction,
         >(
             JSReceiver::GetProperty(
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 DirectHandle::<JSReceiver>::new_T_669::<JSObject>(global),
                 c"f".as_ptr(),
             )
@@ -10382,7 +9713,9 @@ impl BackgroundMergeTest_MergeWithEval_Test {
             SourceLocation::CurrentIfDebug(),
         ));
         Execution::Call(
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             DirectHandle::<Object>::new_T_669::<JSFunction>(f),
             DirectHandle::<Object>::new_T_669::<JSObject>(global),
             base_Vector_d161b::<DirectHandle<Object>>::new(),
@@ -10402,9 +9735,10 @@ impl BackgroundMergeTest_MergeWithEval_Test {
             &raw mut (*streamed_source).task,
             &mut rt::scoped(make_unique_BackgroundCompileTask_0(
                 streamed_source,
-                TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                    this as *const TestWithNativeContext,
-                ),
+                WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>),
                 script_type::kClassic,
                 ScriptCompiler::kNoCompileOptions,
                 &raw mut details,
@@ -10415,11 +9749,15 @@ impl BackgroundMergeTest_MergeWithEval_Test {
         );
         BackgroundCompileTask::RunOnMainThread(
             (*streamed_source).task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
         );
         BackgroundCompileTask::FinalizeScript(
             (*streamed_source).task.op_arrow(),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             DirectHandle::<String_>::internal_new_T_674_f08ef(source_string),
             &ScriptDetails::new(),
             MaybeDirectHandle::<Script>::new_T_259::<Script>(old_script),
@@ -10432,11 +9770,11 @@ pub static BackgroundMergeTest_MergeWithEval_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_BackgroundMergeTest_MergeWithEval_Test_test_info_() {
     *BackgroundMergeTest_MergeWithEval_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_59aa_159aa);
-            string::ctor_0(t_1.p(), c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"BackgroundMergeTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"MergeWithEval".as_ptr(),
@@ -10446,7 +9784,7 @@ pub unsafe fn start_BackgroundMergeTest_MergeWithEval_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -10458,11 +9796,11 @@ pub unsafe fn start_BackgroundMergeTest_MergeWithEval_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithNativeContext(),
-                SuiteApiResolver::<TestWithNativeContext>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithNativeContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     1278,
                 ),
-                SuiteApiResolver::<TestWithNativeContext>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithNativeContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/compiler-unittest.cc".as_ptr(),
                     1278,
                 ),
@@ -10479,6 +9817,8 @@ pub unsafe fn start_BackgroundMergeTest_MergeWithEval_Test_test_info_() {
 impl BackgroundMergeTest_MergeWithEval_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithNativeContext::internal_dtor_fe459(this as *mut TestWithNativeContext);
+        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::internal_dtor_fe459(
+            this as *mut WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+        );
     }
 }

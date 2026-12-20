@@ -8,14 +8,15 @@ use crate::imports::{exit, strcmp, strncmp};
 use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::__tree::{__tree_iterator_988f, __tree_node___value_type_string_i32_void_ptr};
-use crate::lib::__utility::pair::__Cr_make_pair_T_T_525_9be21;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_iterator_988f};
+use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair_const_string_i32};
 use crate::lib::__vector::vector::{__Cr_vector_LabelInfo_a1a71, vector_JsType, vector_const_i8_ptr};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::map::{__Cr_op_ne_T_T_c0603, __map_iterator, map_string_i32};
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::x86_64_linux_gnu::bits::types::struct_FILE::_IO_FILE;
+use crate::opaque::__value_type_string_i32;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::platform::wrappers::Fclose;
@@ -85,13 +86,13 @@ impl EmbeddedFileWriter {
         if is_default_variant {
             // Create nicer symbol names for the default mode.
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(builtin_symbol),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(builtin_symbol),
                 c"Builtins_%s".as_ptr(),
                 rt::va!(Builtins::name(builtin)),
             );
         } else {
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(builtin_symbol),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(builtin_symbol),
                 c"%s_Builtins_%s".as_ptr(),
                 rt::va!((*this).embedded_variant_, Builtins::name(builtin)),
             );
@@ -200,8 +201,8 @@ impl EmbeddedFileWriter {
             }
             if i == next_label_offset {
                 {
-                    rt::temp!(t_1, string);
-                    string::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*label.op_arrow()).name);
+                    rt::temp!(t_1, basic_string<i8>);
+                    <basic_string<i8>>::__Cr_ctor_string_ref_366d5(t_1.p(), &raw const (*label.op_arrow()).name);
                     Self::WriteBuiltinLabels(this, w, t_1.live());
                 }
                 __wrap_iter::<*const LabelInfo>::__Cr_op_post_inc_i32_051b7(&raw mut label, 0);
@@ -220,21 +221,21 @@ impl EmbeddedFileWriter {
                     __Cr_optional_15d95::<CodeCommentsIterator>::__Cr_op_arrow_35013(&raw mut cmt_it),
                 );
                 if strncmp(comment, c"CFI:".as_ptr(), 4) == 0 {
-                    rt::local!(dir, string);
-                    string::ctor_0(dir, comment.add(4), rt::zeroed!(allocator<i8>));
+                    rt::local!(dir, basic_string<i8>);
+                    <basic_string<i8>>::ctor_0(dir, comment.add(4), rt::zeroed!(allocator<i8>));
                     let _dir = rt::guard(dir);
-                    let pos = string::find_i8_ptr_usize_const(dir, c" - ".as_ptr(), 0);
+                    let pos = <basic_string<i8>>::find_i8_ptr_usize_const(dir, c" - ".as_ptr(), 0);
                     if pos != usize::MAX {
                         {
-                            rt::temp!(t_2, string);
-                            string::__Cr_substr_usize_usize_const_bd081(t_2.p(), dir, 0, pos);
-                            string::__Cr_op_assign_string_ref_7549b(dir, t_2.live());
+                            rt::temp!(t_2, basic_string<i8>);
+                            <basic_string<i8>>::__Cr_substr_usize_usize_const_bd081(t_2.p(), dir, 0, pos);
+                            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(dir, t_2.live());
                         }
                     }
                     rt::fprintf(
                         PlatformEmbeddedFileWriterBase::fp(w),
                         c"%s\n".as_ptr(),
-                        rt::va!(string::__Cr_c_str_const_e0295(dir)),
+                        rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(dir)),
                     );
                 } else {
                     ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).Comment)(w, comment);
@@ -265,10 +266,14 @@ impl EmbeddedFileWriter {
         );
     }
 
-    pub unsafe fn WriteBuiltinLabels(this: *const Self, w: *mut PlatformEmbeddedFileWriterBase, name: *mut string) {
+    pub unsafe fn WriteBuiltinLabels(
+        this: *const Self,
+        w: *mut PlatformEmbeddedFileWriterBase,
+        name: *mut basic_string<i8>,
+    ) {
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareLabel)(
             w,
-            string::__Cr_c_str_const_e0295(name),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(name),
         );
     }
 
@@ -309,35 +314,36 @@ impl EmbeddedFileWriter {
         );
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).AlignToCodeAlignment)(w);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareSymbolGlobal)(
                 w,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobCodeSymbol(t_1.p(), this);
                     t_1.live()
                 }),
             );
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareLabelProlog)(
                 w,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobCodeSymbol(t_2.p(), this);
                     t_2.live()
                 }),
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareLabel)(
                 w,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobCodeSymbol(t_3.p(), this);
                     t_3.live()
                 }),
             );
         }
+        const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
         for embedded_index in 0..crate::builtin_definitions::COUNT as u32 {
             let builtin = EmbeddedData::GetBuiltinId(blob, embedded_index);
             Self::WriteBuiltin(this, w, blob, builtin);
@@ -420,11 +426,11 @@ impl EmbeddedFileWriter {
             PointerSizeDirective(),
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             rt::fprintf(
                 fp,
                 c"%s\n".as_ptr(),
-                rt::va!(string::__Cr_c_str_const_e0295({
+                rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobCodeSymbol(t_1.p(), this);
                     t_1.live()
                 })),
@@ -474,7 +480,7 @@ impl EmbeddedFileWriter {
         {
             rt::local!(embedded_blob_code_size_symbol, __Cr_array_b7f31<i8, 256>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(embedded_blob_code_size_symbol),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(embedded_blob_code_size_symbol),
                 c"v8_%s_embedded_blob_code_size_".as_ptr(),
                 rt::va!((*this).embedded_variant_),
             );
@@ -492,7 +498,7 @@ impl EmbeddedFileWriter {
             PlatformEmbeddedFileWriterBase::Newline(w);
             rt::local!(embedded_blob_data_size_symbol, __Cr_array_b7f31<i8, 256>);
             SNPrintF(
-                __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(embedded_blob_data_size_symbol),
+                <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(embedded_blob_data_size_symbol),
                 c"v8_%s_embedded_blob_data_size_".as_ptr(),
                 rt::va!((*this).embedded_variant_),
             );
@@ -549,9 +555,15 @@ impl EmbeddedFileWriter {
 
     pub unsafe fn LookupOrAddExternallyCompiledFilename(this: *mut Self, filename: *const i8) -> i32 {
         let result = map_string_i32::find_i8_ptr_ref(&raw mut (*this).external_filenames_, &raw const filename);
-        if __Cr_op_ne_T_T_c0603::<string, i32, __tree_node___value_type_string_i32_void_ptr>(
+        if __Cr_op_ne_T_T_c0603::<
+            basic_string<i8>,
+            i32,
+            __Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>,
+        >(
             result,
-            map_string_i32::end::<__tree_node___value_type_string_i32_void_ptr>(&raw mut (*this).external_filenames_),
+            map_string_i32::end::<__Cr___tree_node_c55ed<__value_type_string_i32, pair_const_string_i32>>(
+                &raw mut (*this).external_filenames_,
+            ),
         ) {
             return (*__map_iterator::<__tree_iterator_988f>::__Cr_op_arrow_const_f7497(&raw const result)).second;
         }
@@ -819,25 +831,33 @@ impl EmbeddedFileWriter {
     }
 
     #[inline]
-    pub unsafe fn EmbeddedBlobCodeSymbol(ret: *mut string, this: *const Self) {
+    pub unsafe fn EmbeddedBlobCodeSymbol(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(embedded_blob_code_symbol, __Cr_array_b7f31<i8, 256>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(embedded_blob_code_symbol),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(embedded_blob_code_symbol),
             c"v8_%s_embedded_blob_code_".as_ptr(),
             rt::va!((*this).embedded_variant_),
         );
-        string::ctor_0(ret, __Cr_array_b7f31::<i8, 256>::data(embedded_blob_code_symbol), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            ret,
+            __Cr_array_b7f31::<i8, 256>::data(embedded_blob_code_symbol),
+            rt::zeroed!(allocator<i8>),
+        );
     }
 
     #[inline]
-    pub unsafe fn EmbeddedBlobDataSymbol(ret: *mut string, this: *const Self) {
+    pub unsafe fn EmbeddedBlobDataSymbol(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(embedded_blob_data_symbol, __Cr_array_b7f31<i8, 256>);
         SNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(embedded_blob_data_symbol),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(embedded_blob_data_symbol),
             c"v8_%s_embedded_blob_data_".as_ptr(),
             rt::va!((*this).embedded_variant_),
         );
-        string::ctor_0(ret, __Cr_array_b7f31::<i8, 256>::data(embedded_blob_data_symbol), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(
+            ret,
+            __Cr_array_b7f31::<i8, 256>::data(embedded_blob_data_symbol),
+            rt::zeroed!(allocator<i8>),
+        );
     }
 
     #[inline]
@@ -853,30 +873,30 @@ impl EmbeddedFileWriter {
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).SectionRoData)(w);
         ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).AlignToDataAlignment)(w);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareSymbolGlobal)(
                 w,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobDataSymbol(t_1.p(), this);
                     t_1.live()
                 }),
             );
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareLabelProlog)(
                 w,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobDataSymbol(t_2.p(), this);
                     t_2.live()
                 }),
             );
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             ((**(w as *const *const PlatformEmbeddedFileWriterBase_vtable)).DeclareLabel)(
                 w,
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Self::EmbeddedBlobDataSymbol(t_3.p(), this);
                     t_3.live()
                 }),

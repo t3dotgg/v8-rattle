@@ -26,7 +26,7 @@ use crate::lib::map::{
     map_const_string_const_string_less, map_string_map_string_usize, map_string_usize, map_string_vector_Hit,
     map_string_view_i32, map_usize_SignatureInfo, map_usize_vector_usize,
 };
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::tuple::{__Cr_forward_as_tuple_T_1154_3845f, __Cr_forward_as_tuple_T_1154_70407, forward_as_tuple};
 
@@ -71,12 +71,12 @@ impl map_const_string_const_string_less {
         this
     }
 
-    pub unsafe fn __Cr_op_index_string_ref_be01f(this: *mut Self, __k: *mut string) -> *mut string {
+    pub unsafe fn __Cr_op_index_string_ref_be01f(this: *mut Self, __k: *mut basic_string<i8>) -> *mut basic_string<i8> {
         &raw mut (*__tree_iterator_af2b::__Cr_op_arrow_const_e5f95(
             &__tree_9077::__emplace_unique_e49c(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_70407::<*mut basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -89,12 +89,15 @@ impl map_string_map_string_usize {
     #[inline]
     pub unsafe fn __Cr_dtor_108ff(this: *mut Self) { __tree_8156::__Cr_dtor_02a4f(&raw mut (*this).__tree_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_7b9c0(this: *mut Self, __k: *const string) -> *mut map_string_usize {
+    pub unsafe fn __Cr_op_index_string_ref_7b9c0(
+        this: *mut Self,
+        __k: *const basic_string<i8>,
+    ) -> *mut map_string_usize {
         &raw mut (*__tree_iterator_380e::__Cr_op_arrow_const_e5f95(
             &__tree_8156::__emplace_unique_6ea8(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,
@@ -107,12 +110,12 @@ impl map_string_vector_Hit {
     #[inline]
     pub unsafe fn __Cr_dtor_b8220(this: *mut Self) { __tree_6f32::__Cr_dtor_556cb(&raw mut (*this).__tree_); }
 
-    pub unsafe fn __Cr_op_index_string_ref_9e5be(this: *mut Self, __k: *const string) -> *mut vector_Hit {
+    pub unsafe fn __Cr_op_index_string_ref_9e5be(this: *mut Self, __k: *const basic_string<i8>) -> *mut vector_Hit {
         &raw mut (*__tree_iterator_60b0::__Cr_op_arrow_const_e5f95(
             &__tree_6f32::__emplace_unique_900a(
                 &raw mut (*this).__tree_,
                 piecewise_construct_.p(),
-                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const string>(__k),
+                &mut __Cr_forward_as_tuple_T_1154_3845f::<*const basic_string<i8>>(__k),
                 &mut forward_as_tuple(),
             )
             .first,

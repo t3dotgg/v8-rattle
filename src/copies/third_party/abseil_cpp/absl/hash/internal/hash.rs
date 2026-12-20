@@ -20,7 +20,7 @@
 
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::turboshaft::index::{
@@ -4305,9 +4305,14 @@ impl HashWithSeed {
     }
 
     #[inline]
-    pub unsafe fn hash_StringHash_string(self, hasher: StringHash, value: *const string, seed: usize) -> usize {
+    pub unsafe fn hash_StringHash_string(
+        self,
+        hasher: StringHash,
+        value: *const basic_string<i8>,
+        seed: usize,
+    ) -> usize {
         // NOLINTNEXTLINE(clang-diagnostic-sign-conversion)
-        hasher.hash_with_seed(string::to_string_view(value), seed)
+        hasher.hash_with_seed(<basic_string<i8>>::to_string_view(value), seed)
     }
 
     #[inline]

@@ -160,7 +160,7 @@ pub unsafe fn is_uniform_range_valid_u16(a: u16, b: u16) -> bool { a <= b }
 /// on the tag.
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct UniformDistributionWrapper<NumType, T> {
+pub struct UniformDistributionWrapper<NumType, T = uniform_int_distribution<NumType, NumType>> {
     pub base: T,
     pub _of: std::marker::PhantomData<NumType>,
 }
@@ -170,14 +170,6 @@ pub type UniformDistributionWrapper_i8 = UniformDistributionWrapper<i8, uniform_
 pub type UniformDistributionWrapper_f64 = UniformDistributionWrapper<f64, uniform_real_distribution<f64>>;
 
 pub type UniformDistributionWrapper_i32 = UniformDistributionWrapper<i32, uniform_int_distribution<i32, u32>>;
-
-pub type UniformDistributionWrapper_u8 = UniformDistributionWrapper<u8, uniform_int_distribution<u8, u8>>;
-
-pub type UniformDistributionWrapper_u32 = UniformDistributionWrapper<u32, uniform_int_distribution<u32, u32>>;
-
-pub type UniformDistributionWrapper_usize = UniformDistributionWrapper<usize, uniform_int_distribution<usize, usize>>;
-
-pub type UniformDistributionWrapper_u16 = UniformDistributionWrapper<u16, uniform_int_distribution<u16, u16>>;
 
 impl UniformDistributionWrapper_i8 {
     #[inline]
@@ -295,11 +287,11 @@ impl UniformDistributionWrapper_i32 {
     }
 }
 
-impl UniformDistributionWrapper_u8 {
+impl UniformDistributionWrapper<u8> {
     #[inline]
     pub unsafe fn new_IntervalClosedClosedTag_u8(p1: IntervalClosedClosedTag, lo: u8, hi: u8) -> Self {
         Self {
-            base: uniform_int_distribution::<u8, u8>::new_u8(
+            base: <uniform_int_distribution<u8>>::new_u8(
                 uniform_lower_bound::<IntervalClosedClosedTag, u8>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalClosedClosedTag, u8>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
             ),
@@ -310,7 +302,7 @@ impl UniformDistributionWrapper_u8 {
     #[inline]
     pub unsafe fn new_IntervalClosedOpenTag_u8(p1: IntervalClosedOpenTag, lo: u8, hi: u8) -> Self {
         Self {
-            base: uniform_int_distribution::<u8, u8>::new_u8(
+            base: <uniform_int_distribution<u8>>::new_u8(
                 uniform_lower_bound::<IntervalClosedOpenTag, u8>(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound_u8_IntervalClosedOpenTag(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
             ),
@@ -321,7 +313,7 @@ impl UniformDistributionWrapper_u8 {
     #[inline]
     pub unsafe fn new_IntervalOpenClosedTag_u8(p1: IntervalOpenClosedTag, lo: u8, hi: u8) -> Self {
         Self {
-            base: uniform_int_distribution::<u8, u8>::new_u8(
+            base: <uniform_int_distribution<u8>>::new_u8(
                 uniform_lower_bound_u8_IntervalOpenClosedTag(IntervalOpenClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalOpenClosedTag, u8>(IntervalOpenClosedTag { _empty: 0 }, lo, hi),
             ),
@@ -330,11 +322,11 @@ impl UniformDistributionWrapper_u8 {
     }
 }
 
-impl UniformDistributionWrapper_u32 {
+impl UniformDistributionWrapper<u32> {
     #[inline]
     pub unsafe fn new_IntervalClosedClosedTag_u32(p1: IntervalClosedClosedTag, lo: u32, hi: u32) -> Self {
         Self {
-            base: uniform_int_distribution::<u32, u32>::new_u32(
+            base: <uniform_int_distribution<u32>>::new_u32(
                 uniform_lower_bound::<IntervalClosedClosedTag, u32>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalClosedClosedTag, u32>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
             ),
@@ -345,7 +337,7 @@ impl UniformDistributionWrapper_u32 {
     #[inline]
     pub unsafe fn new_IntervalClosedOpenTag_u32(p1: IntervalClosedOpenTag, lo: u32, hi: u32) -> Self {
         Self {
-            base: uniform_int_distribution::<u32, u32>::new_u32(
+            base: <uniform_int_distribution<u32>>::new_u32(
                 uniform_lower_bound::<IntervalClosedOpenTag, u32>(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound_u32_IntervalClosedOpenTag(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
             ),
@@ -356,7 +348,7 @@ impl UniformDistributionWrapper_u32 {
     #[inline]
     pub unsafe fn new_IntervalOpenClosedTag_u32(p1: IntervalOpenClosedTag, lo: u32, hi: u32) -> Self {
         Self {
-            base: uniform_int_distribution::<u32, u32>::new_u32(
+            base: <uniform_int_distribution<u32>>::new_u32(
                 uniform_lower_bound_u32_IntervalOpenClosedTag(IntervalOpenClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalOpenClosedTag, u32>(IntervalOpenClosedTag { _empty: 0 }, lo, hi),
             ),
@@ -366,15 +358,15 @@ impl UniformDistributionWrapper_u32 {
 
     #[inline]
     pub unsafe fn new() -> Self {
-        Self { base: uniform_int_distribution::<u32, u32>::new_u32(u32::MIN, u32::MAX), _of: std::marker::PhantomData }
+        Self { base: <uniform_int_distribution<u32>>::new_u32(u32::MIN, u32::MAX), _of: std::marker::PhantomData }
     }
 }
 
-impl UniformDistributionWrapper_usize {
+impl UniformDistributionWrapper<usize> {
     #[inline]
     pub unsafe fn new_IntervalClosedClosedTag_usize(p1: IntervalClosedClosedTag, lo: usize, hi: usize) -> Self {
         Self {
-            base: uniform_int_distribution::<usize, usize>::new_usize(
+            base: <uniform_int_distribution<usize>>::new_usize(
                 uniform_lower_bound::<IntervalClosedClosedTag, usize>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalClosedClosedTag, usize>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
             ),
@@ -385,7 +377,7 @@ impl UniformDistributionWrapper_usize {
     #[inline]
     pub unsafe fn new_usize(lo: usize, hi: usize) -> Self {
         Self {
-            base: uniform_int_distribution::<usize, usize>::new_usize(
+            base: <uniform_int_distribution<usize>>::new_usize(
                 uniform_lower_bound::<IntervalClosedOpenTag, usize>(rt::zeroed!(IntervalClosedOpenTag), lo, hi),
                 uniform_upper_bound_usize_IntervalClosedOpenTag(rt::zeroed!(IntervalClosedOpenTag), lo, hi),
             ),
@@ -394,11 +386,11 @@ impl UniformDistributionWrapper_usize {
     }
 }
 
-impl UniformDistributionWrapper_u16 {
+impl UniformDistributionWrapper<u16> {
     #[inline]
     pub unsafe fn new_IntervalClosedClosedTag_u16(p1: IntervalClosedClosedTag, lo: u16, hi: u16) -> Self {
         Self {
-            base: uniform_int_distribution::<u16, u16>::new_u16(
+            base: <uniform_int_distribution<u16>>::new_u16(
                 uniform_lower_bound::<IntervalClosedClosedTag, u16>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalClosedClosedTag, u16>(IntervalClosedClosedTag { _empty: 0 }, lo, hi),
             ),
@@ -409,7 +401,7 @@ impl UniformDistributionWrapper_u16 {
     #[inline]
     pub unsafe fn new_IntervalClosedOpenTag_u16(p1: IntervalClosedOpenTag, lo: u16, hi: u16) -> Self {
         Self {
-            base: uniform_int_distribution::<u16, u16>::new_u16(
+            base: <uniform_int_distribution<u16>>::new_u16(
                 uniform_lower_bound::<IntervalClosedOpenTag, u16>(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound_u16_IntervalClosedOpenTag(IntervalClosedOpenTag { _empty: 0 }, lo, hi),
             ),
@@ -420,7 +412,7 @@ impl UniformDistributionWrapper_u16 {
     #[inline]
     pub unsafe fn new_IntervalOpenClosedTag_u16(p1: IntervalOpenClosedTag, lo: u16, hi: u16) -> Self {
         Self {
-            base: uniform_int_distribution::<u16, u16>::new_u16(
+            base: <uniform_int_distribution<u16>>::new_u16(
                 uniform_lower_bound_u16_IntervalOpenClosedTag(IntervalOpenClosedTag { _empty: 0 }, lo, hi),
                 uniform_upper_bound::<IntervalOpenClosedTag, u16>(IntervalOpenClosedTag { _empty: 0 }, lo, hi),
             ),

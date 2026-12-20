@@ -10,7 +10,7 @@ use crate::lib::__iterator::access::{__Cr_begin_T_23_2e67b, __Cr_end_T_28_45b61}
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__vector::vector::{vector_ExportData, vector_JsType, vector_tuple_i32_i32_vector_u8_bool};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::types::span::Span;
 use crate::lib::tuple::tuple_i32_i32_vector_u8_bool;
 use crate::src::base::enum_set::EnumSet;
@@ -25,7 +25,7 @@ use crate::src::zone::accounting_allocator::AccountingAllocator;
 use crate::src::zone::zone::Zone;
 use crate::test_::common::flag_utils::FlagScope;
 use crate::test_::common::wasm::fuzzer_common::{EnableExperimentalWasmFeatures, SyncCompileAndExecuteAgainstReference};
-use crate::test_::unittests::test_utils::{WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithContextMixin};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_bool, Arbitrary_i32, Arbitrary_u8, VectorOf_ArbitraryImpl_u8,
 };
@@ -48,7 +48,7 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Tes
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ModuleGenerationTest {
-    pub base_TestWithContext: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base_TestWithContext: WithContextMixin<TestWithIsolate>,
     pub allocator_: AccountingAllocator,
     pub zone_: Zone,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
@@ -199,9 +199,7 @@ impl ModuleGenerationTest {
         // limit so something even smaller, so we catch stack overflows before
         // Centipede terminates the process.
         Isolate::SetStackLimit(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             Stack::GetStackStart().to_usize().wrapping_sub((100 * KB) as usize),
         );
         // Enable GC, required by `ResetTypeCanonicalizer`.
@@ -211,9 +209,7 @@ impl ModuleGenerationTest {
         // Note that for libfuzzer fuzzers this is implied by `--fuzzing`, but for
         // now we are more selective here and only enable this one flag.
         FlagValue::<bool>::Set_bool(&raw mut (*v8_flags.p()).wasm_allow_mixed_eh_for_testing, true);
-        EnableExperimentalWasmFeatures(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        ));
+        EnableExperimentalWasmFeatures(TestWithIsolate::isolate(this as *const TestWithIsolate));
     }
 
     #[inline]
@@ -274,9 +270,7 @@ impl ModuleGenerationTest {
             .to_Vector_const_u8_u8();
         let kRequireValid = true;
         SyncCompileAndExecuteAgainstReference(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             wire_bytes,
             kRequireValid,
         );
@@ -324,9 +318,7 @@ impl ModuleGenerationTest {
         .to_Vector_const_u8_u8();
         let kRequireValid = true;
         SyncCompileAndExecuteAgainstReference(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::isolate(this as *const TestWithIsolate),
             wire_bytes,
             kRequireValid,
         );
@@ -401,9 +393,9 @@ pub static fuzztest_reg___ModuleGenerationTest___TestAll: rt::Global<Registratio
 
 pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestAll() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_040b);
         rt::temp!(t_6, ArbitraryImpl<i32>);
         rt::temp!(t_7, ArbitraryImpl<i32>);
@@ -416,15 +408,19 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestAll() {
                     GetRegistrationWithFixture::<ModuleGenerationTest, DefaultRegistrationBase_i32_i32_vector_u8>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"ModuleGenerationTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestAll".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"TestAll".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -461,9 +457,9 @@ pub static fuzztest_reg___ModuleGenerationTest___TestSimd: rt::Global<Registrati
 
 pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestSimd() {
     _ = {
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         rt::temp!(t_3, Registration_5795);
         rt::temp!(t_7, ArbitraryImpl<i32>);
         rt::temp!(t_8, ArbitraryImpl<i32>);
@@ -485,7 +481,7 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestSimd() {
                             >(
                                 t_3.p(),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_4.p(),
                                         c"ModuleGenerationTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -493,11 +489,15 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestSimd() {
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestSimd".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_5.p(),
+                                        c"TestSimd".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_5.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -531,7 +531,7 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestSimd() {
                     );
                     t_2.live()
                 },
-                Span::<tuple_i32_i32_vector_u8_bool, *const tuple_i32_i32_vector_u8_bool>::new_T_247({
+                <Span<tuple_i32_i32_vector_u8_bool>>::new_T_247({
                     SimdSeeds(t_11.p());
                     t_11.live()
                 }),
@@ -545,9 +545,9 @@ pub static fuzztest_reg___ModuleGenerationTest___TestGC: rt::Global<Registration
 
 pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestGC() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_040b);
         rt::temp!(t_6, ArbitraryImpl<i32>);
         rt::temp!(t_7, ArbitraryImpl<i32>);
@@ -560,15 +560,19 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestGC() {
                     GetRegistrationWithFixture::<ModuleGenerationTest, DefaultRegistrationBase_i32_i32_vector_u8>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"ModuleGenerationTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestGC".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"TestGC".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -605,9 +609,9 @@ pub static fuzztest_reg___ModuleGenerationTest___TestMVP: rt::Global<Registratio
 
 pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestMVP() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_040b);
         rt::temp!(t_6, ArbitraryImpl<i32>);
         rt::temp!(t_7, ArbitraryImpl<i32>);
@@ -620,15 +624,19 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestMVP() {
                     GetRegistrationWithFixture::<ModuleGenerationTest, DefaultRegistrationBase_i32_i32_vector_u8>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"ModuleGenerationTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestMVP".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"TestMVP".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -665,9 +673,9 @@ pub static fuzztest_reg___ModuleGenerationTest___TestRevec: rt::Global<Registrat
 
 pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestRevec() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_040b);
         rt::temp!(t_6, ArbitraryImpl<i32>);
         rt::temp!(t_7, ArbitraryImpl<i32>);
@@ -680,15 +688,19 @@ pub unsafe fn start_fuzztest_reg___ModuleGenerationTest___TestRevec() {
                     GetRegistrationWithFixture::<ModuleGenerationTest, DefaultRegistrationBase_i32_i32_vector_u8>(
                         t_2.p(),
                         {
-                            string::ctor_0(t_3.p(), c"ModuleGenerationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_3.p(),
+                                c"ModuleGenerationTest".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestRevec".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(t_4.p(), c"TestRevec".as_ptr(), rt::zeroed!(allocator<i8>));
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/module-generation-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

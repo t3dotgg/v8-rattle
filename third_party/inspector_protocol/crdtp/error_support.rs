@@ -6,7 +6,7 @@
 
 use crate::lib::__vector::vector::__Cr_vector_Segment_cdbb0;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::inspector_protocol::crdtp::span::SpanFrom_string_ref;
 use crate::third_party::libc__::src::src::string::to_string_usize;
 
@@ -35,30 +35,30 @@ impl ErrorSupport {
     /// Materializes the error internally. |error| must be a C++ string literal
     /// in 7 bit US-ASCII.
     pub unsafe fn AddError(this: *mut Self, error: *const i8) {
-        if !string::__Cr_empty_const_672c8(&raw const (*this).errors_) {
-            string::op_add_assign_i8_ptr(&raw mut (*this).errors_, c"; ".as_ptr());
+        if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).errors_) {
+            <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).errors_, c"; ".as_ptr());
         }
         let mut ii: usize = 0;
         while ii < __Cr_vector_Segment_cdbb0::size(&raw const (*this).stack_) {
             if ii != 0 {
-                string::op_add_assign(&raw mut (*this).errors_, b'.' as i8);
+                <basic_string<i8>>::op_add_assign(&raw mut (*this).errors_, b'.' as i8);
             }
             let s = __Cr_vector_Segment_cdbb0::op_index(&raw mut (*this).stack_, ii) as *const ErrorSupport_Segment;
             match (*s).type_ {
                 Self::NAME => {
-                    string::op_add_assign_i8_ptr(&raw mut (*this).errors_, (*s).name);
+                    <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).errors_, (*s).name);
                 }
                 Self::INDEX => {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     to_string_usize(t_1.p(), *(*s).index());
-                    string::op_add_assign_string_ref(&raw mut (*this).errors_, t_1.live());
+                    <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).errors_, t_1.live());
                 }
                 _ => {}
             }
             ii = ii.wrapping_add(1);
         }
-        string::op_add_assign_i8_ptr(&raw mut (*this).errors_, c": ".as_ptr());
-        string::op_add_assign_i8_ptr(&raw mut (*this).errors_, error);
+        <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).errors_, c": ".as_ptr());
+        <basic_string<i8>>::op_add_assign_i8_ptr(&raw mut (*this).errors_, error);
     }
 
     /// Returns the semicolon-separated list of errors as in 7 bit ASCII.
@@ -83,7 +83,7 @@ impl ErrorSupport {
 #[derive(Clone, Copy)]
 pub struct ErrorSupport {
     pub stack_: __Cr_vector_Segment_cdbb0,
-    pub errors_: string,
+    pub errors_: basic_string<i8>,
 }
 
 #[cfg(feature = "unittests")]
@@ -97,13 +97,13 @@ impl ErrorSupport {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         (*this).stack_ = __Cr_vector_Segment_cdbb0::new();
-        string::ctor(&raw mut (*this).errors_);
+        <basic_string<i8>>::ctor(&raw mut (*this).errors_);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).errors_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).errors_);
         __Cr_vector_Segment_cdbb0::__Cr_dtor_6810b(&raw mut (*this).stack_);
     }
 }

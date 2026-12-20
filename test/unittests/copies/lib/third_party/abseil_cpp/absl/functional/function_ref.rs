@@ -50,14 +50,14 @@ use crate::lib::__functional::bind_front::__bind_front_t;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::in_place::{in_place, in_place_t};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::fast_type_id::FastTypeIdType;
 use crate::lib::third_party::abseil_cpp::absl::functional::any_invocable::AnyInvocable;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::{
-    FunctionRef, absl_FunctionRef_fn_1218e, absl_FunctionRef_fn_280ac, absl_FunctionRef_fn_690f6,
-    absl_FunctionRef_fn_99a9d, absl_FunctionRef_fn_deeb6, absl_FunctionRef_fn_e1379, absl_FunctionRef_fn_efbbf,
-    absl_FunctionRef_fn_f1771, absl_FunctionRef_fn_f86fb,
+    FunctionRef, absl_FunctionRef_fn_1218e, absl_FunctionRef_fn_280ac, absl_FunctionRef_fn_60d35,
+    absl_FunctionRef_fn_690f6, absl_FunctionRef_fn_99a9d, absl_FunctionRef_fn_deeb6, absl_FunctionRef_fn_e1379,
+    absl_FunctionRef_fn_efbbf, absl_FunctionRef_fn_f1771, absl_FunctionRef_fn_f86fb,
 };
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::any_invocable::{CoreImpl_0_void_ce91, Impl};
 use crate::lib::third_party::abseil_cpp::absl::functional::internal::function_ref::VoidPtr;
@@ -171,7 +171,7 @@ impl absl_FunctionRef_fn_e1379 {
         this: Self,
         args: basic_string_view<i8, char_traits_i8>,
         args_2: __Cr_optional_15d95<i32>,
-        args_3: *mut string,
+        args_3: *mut basic_string<i8>,
     ) {
         rt::known(this.invoker_)(ret, rt::same_bytes(this.ptr_), args, rt::same_bytes(args_2), args_3);
     }
@@ -378,7 +378,7 @@ impl absl_FunctionRef_fn_f86fb {
     }
 }
 
-impl FunctionRef<unsafe fn(usize, FormatRawSink, usize, basic_string_view<i8, char_traits_i8>)> {
+impl absl_FunctionRef_fn_60d35 {
     #[inline]
     pub unsafe fn absl_new_Lambda_in_place_t_Lambda_ref_99_70a36(
         p1: in_place_t,

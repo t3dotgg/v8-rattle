@@ -105,8 +105,8 @@ impl GrowableStacksReducer_5e3e {
                         Assembler_GraphVisitor_81c9::graph_zone(Self::Asm(this)),
                         &WasmGrowableStackGuardDescriptor::new().base.base,
                         stack_parameter_count,
-                        Flags::<u32, u32>::base_new_T_a7beb(CallDescriptor::kNoFlags),
-                        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+                        <Flags<u32>>::base_new_T_a7beb(CallDescriptor::kNoFlags),
+                        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
                         stub_call_mode::kCallWasmRuntimeStub,
                     ) as *const CallDescriptor;
                     let ts_stub_call_descriptor = TSCallDescriptor::Create(

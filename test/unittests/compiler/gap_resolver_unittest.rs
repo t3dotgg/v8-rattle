@@ -17,7 +17,7 @@ use crate::lib::map::{
     __Cr_op_eq_T_T_70eaf, __Cr_op_ne_T_T_c0603, __map_const_iterator, __map_iterator, map_3020, map_Key_Key,
 };
 use crate::lib::set::set_425b;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{
     CmpEQImpl_usize_usize, CmpLTImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_100d3, base_CmpEQImpl_T_T_424_52daf,
     base_CmpEQImpl_T_T_424_b1995,
@@ -40,14 +40,12 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::lib::map::op_eq_Key_Key_less_Key_cd27;
 use crate::test_::unittests::copies::src::base::logging::CmpEQImpl_5789;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithIsolateAndZone;
-use crate::test_::unittests::test_utils::{
-    TestWithIsolateAndZone, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver_TestWithIsolateAndZone, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -837,7 +835,7 @@ pub unsafe fn RunTest(pm: *mut ParallelMove, zone: *mut Zone) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapResolverTest_Aliasing_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -871,7 +869,9 @@ pub static GapResolverTest_Aliasing_Test_VTABLE: rt::Const<(rt::VTable<GapResolv
 impl GapResolverTest_Aliasing_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GapResolverTest_Aliasing_Test_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -881,7 +881,14 @@ impl GapResolverTest_Aliasing_Test {
         if kFPAliasing != aliasing_kind::kCombine {
             return;
         }
-        let mut pmc = ParallelMoveCreator::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::random_number_generator(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>));
+        let mut pmc = ParallelMoveCreator::new(
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            WithInternalIsolateMixin::<TestWithIsolate>::random_number_generator(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            ),
+        );
         let s0 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 0);
         let s1 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 1);
         let s2 = AllocatedOperand::new(LocationOperand::REGISTER, machine_representation::kFloat32, 2);
@@ -910,7 +917,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         {
@@ -930,7 +939,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_2 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         {
@@ -950,7 +961,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_3 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         {
@@ -970,7 +983,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_4 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // Two cycles involving a single d-register.
@@ -993,7 +1008,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_5 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // Cycle with a float move that must be deferred until after swaps.
@@ -1016,7 +1033,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_6 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // Cycles involving s-registers and a non-aliased d-register.
@@ -1039,7 +1058,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_7 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         {
@@ -1061,7 +1082,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_8 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         {
@@ -1083,7 +1106,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_9 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // Cycle involving aliasing registers and a slot.
@@ -1106,7 +1131,9 @@ impl GapResolverTest_Aliasing_Test {
             let _moves_10 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
     }
@@ -1116,11 +1143,11 @@ pub static GapResolverTest_Aliasing_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_GapResolverTest_Aliasing_Test_test_info_() {
     *GapResolverTest_Aliasing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3300);
-        string::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Aliasing".as_ptr(),
@@ -1130,7 +1157,7 @@ pub unsafe fn start_GapResolverTest_Aliasing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1142,11 +1169,11 @@ pub unsafe fn start_GapResolverTest_Aliasing_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 517,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 517,
             ),
@@ -1164,7 +1191,9 @@ pub unsafe fn start_GapResolverTest_Aliasing_Test_test_info_() {
 impl GapResolverTest_Aliasing_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
@@ -1173,7 +1202,7 @@ impl GapResolverTest_Aliasing_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapResolverTest_ComplexParallelMoves_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1208,7 +1237,9 @@ pub static GapResolverTest_ComplexParallelMoves_Test_VTABLE: rt::Const<(
 impl GapResolverTest_ComplexParallelMoves_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GapResolverTest_ComplexParallelMoves_Test_VTABLE.0.0.slots as *const rt::Table;
         // Test parallel moves that change the frame layout. These typically happen when
@@ -1216,7 +1247,14 @@ impl GapResolverTest_ComplexParallelMoves_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut pmc = ParallelMoveCreator::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::random_number_generator(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>));
+        let mut pmc = ParallelMoveCreator::new(
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            WithInternalIsolateMixin::<TestWithIsolate>::random_number_generator(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            ),
+        );
         let w64_2 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 2);
         let w64_5 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kWord64, 5);
         let s128_1 = AllocatedOperand::new(LocationOperand::STACK_SLOT, machine_representation::kSimd128, 1);
@@ -1251,7 +1289,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             let _moves = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // Regression test for https://crbug.com/1335537.
@@ -1274,7 +1314,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             let _moves_2 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // A cycle with 2 moves that should not use a swap, because the
@@ -1296,7 +1338,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             let _moves_3 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         // Another cycle with 2 moves that should not use a swap, because the
@@ -1318,7 +1362,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
             let _moves_4 = rt::guard(moves);
             RunTest(
                 ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                    this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                ),
             );
         }
         if kFPAliasing == aliasing_kind::kOverlap {
@@ -1348,7 +1394,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                 let _moves_5 = rt::guard(moves);
                 RunTest(
                     ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                 );
             }
             // Cycle with a stack-to-stack move and a wider-to-narrower FP move.
@@ -1374,7 +1422,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                 let _moves_6 = rt::guard(moves);
                 RunTest(
                     ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                 );
             }
             // A 2-move cycle between mixed-width FP operands must not use AssembleSwap.
@@ -1397,7 +1447,9 @@ impl GapResolverTest_ComplexParallelMoves_Test {
                 let _moves_7 = rt::guard(moves);
                 RunTest(
                     ParallelMoveCreator::Create_vector_InstructionOperand_ref(&raw mut pmc, moves),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                 );
             }
         }
@@ -1409,11 +1461,11 @@ pub static GapResolverTest_ComplexParallelMoves_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_GapResolverTest_ComplexParallelMoves_Test_test_info_() {
     *GapResolverTest_ComplexParallelMoves_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_9ecf);
-            string::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ComplexParallelMoves".as_ptr(),
@@ -1423,7 +1475,7 @@ pub unsafe fn start_GapResolverTest_ComplexParallelMoves_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1435,11 +1487,11 @@ pub unsafe fn start_GapResolverTest_ComplexParallelMoves_Test_test_info_() {
                     t_2.live()
                 },
                 GetTypeId_TestWithIsolateAndZone(),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                     c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                     630,
                 ),
-                SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+                SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                     c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                     630,
                 ),
@@ -1456,14 +1508,16 @@ pub unsafe fn start_GapResolverTest_ComplexParallelMoves_Test_test_info_() {
 impl GapResolverTest_ComplexParallelMoves_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct GapResolverTest_FuzzResolver_Test {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
 }
 
 #[repr(C)]
@@ -1498,18 +1552,29 @@ pub static GapResolverTest_FuzzResolver_Test_VTABLE: rt::Const<
 impl GapResolverTest_FuzzResolver_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const GapResolverTest_FuzzResolver_Test_VTABLE.0.0.slots as *const rt::Table;
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let mut pmc = ParallelMoveCreator::new(TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone), WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::random_number_generator(this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>));
+        let mut pmc = ParallelMoveCreator::new(
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+            WithInternalIsolateMixin::<TestWithIsolate>::random_number_generator(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
+            ),
+        );
         for size in 0..80i32 {
             for _ in 0..50i32 {
                 RunTest(
                     ParallelMoveCreator::Create(&raw mut pmc, size),
-                    TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+                    WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                        this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+                    ),
                 );
             }
         }
@@ -1520,11 +1585,11 @@ pub static GapResolverTest_FuzzResolver_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_GapResolverTest_FuzzResolver_Test_test_info_() {
     *GapResolverTest_FuzzResolver_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_faa0);
-        string::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"GapResolverTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FuzzResolver".as_ptr(),
@@ -1534,7 +1599,7 @@ pub unsafe fn start_GapResolverTest_FuzzResolver_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1546,11 +1611,11 @@ pub unsafe fn start_GapResolverTest_FuzzResolver_Test_test_info_() {
                 t_2.live()
             },
             GetTypeId_TestWithIsolateAndZone(),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 734,
             ),
-            SuiteApiResolver::<TestWithIsolateAndZone>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver_TestWithIsolateAndZone::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/compiler/gap-resolver-unittest.cc".as_ptr(),
                 734,
             ),
@@ -1568,6 +1633,8 @@ pub unsafe fn start_GapResolverTest_FuzzResolver_Test_test_info_() {
 impl GapResolverTest_FuzzResolver_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 }

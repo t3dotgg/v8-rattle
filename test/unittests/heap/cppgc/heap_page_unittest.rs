@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__vector::vector::{vector_f70f, vector_f974};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::free_list::{FreeList, FreeList_Block};
 use crate::src::heap::cppgc_internal::globals::kLargeObjectSizeThreshold;
@@ -355,11 +355,11 @@ pub static PageTest_SpaceIndexing_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_PageTest_SpaceIndexing_Test_test_info_() {
     *PageTest_SpaceIndexing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fdcb);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"SpaceIndexing".as_ptr(),
@@ -369,7 +369,7 @@ pub unsafe fn start_PageTest_SpaceIndexing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -516,7 +516,7 @@ impl PageTest_PredefinedSpaces_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_7, Message);
-                    rt::temp!(t_10, string);
+                    rt::temp!(t_10, basic_string<i8>);
                     rt::temp!(t_9, AssertHelper);
                     Message::ctor(t_7.p());
                     let a_8 = t_7.live() as *const Message;
@@ -529,7 +529,7 @@ impl PageTest_PredefinedSpaces_Test {
                             _of: std::marker::PhantomData,
                         },
                         60,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_10.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -611,7 +611,7 @@ impl PageTest_PredefinedSpaces_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_17, Message);
-                    rt::temp!(t_20, string);
+                    rt::temp!(t_20, basic_string<i8>);
                     rt::temp!(t_19, AssertHelper);
                     Message::ctor(t_17.p());
                     let a_18 = t_17.live() as *const Message;
@@ -624,7 +624,7 @@ impl PageTest_PredefinedSpaces_Test {
                             _of: std::marker::PhantomData,
                         },
                         67,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_20.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -706,7 +706,7 @@ impl PageTest_PredefinedSpaces_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_27, Message);
-                    rt::temp!(t_30, string);
+                    rt::temp!(t_30, basic_string<i8>);
                     rt::temp!(t_29, AssertHelper);
                     Message::ctor(t_27.p());
                     let a_28 = t_27.live() as *const Message;
@@ -719,7 +719,7 @@ impl PageTest_PredefinedSpaces_Test {
                             _of: std::marker::PhantomData,
                         },
                         74,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_30.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -801,7 +801,7 @@ impl PageTest_PredefinedSpaces_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_37, Message);
-                    rt::temp!(t_40, string);
+                    rt::temp!(t_40, basic_string<i8>);
                     rt::temp!(t_39, AssertHelper);
                     Message::ctor(t_37.p());
                     let a_38 = t_37.live() as *const Message;
@@ -814,7 +814,7 @@ impl PageTest_PredefinedSpaces_Test {
                             _of: std::marker::PhantomData,
                         },
                         81,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_40.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -896,7 +896,7 @@ impl PageTest_PredefinedSpaces_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_47, Message);
-                    rt::temp!(t_50, string);
+                    rt::temp!(t_50, basic_string<i8>);
                     rt::temp!(t_49, AssertHelper);
                     Message::ctor(t_47.p());
                     let a_48 = t_47.live() as *const Message;
@@ -909,7 +909,7 @@ impl PageTest_PredefinedSpaces_Test {
                             _of: std::marker::PhantomData,
                         },
                         89,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_50.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -931,11 +931,11 @@ pub static PageTest_PredefinedSpaces_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_PageTest_PredefinedSpaces_Test_test_info_() {
     *PageTest_PredefinedSpaces_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_dd40);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PredefinedSpaces".as_ptr(),
@@ -945,7 +945,7 @@ pub unsafe fn start_PageTest_PredefinedSpaces_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1079,7 +1079,7 @@ impl PageTest_NormalPageIndexing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -1092,7 +1092,7 @@ impl PageTest_NormalPageIndexing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             114,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1171,11 +1171,11 @@ pub static PageTest_NormalPageIndexing_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_PageTest_NormalPageIndexing_Test_test_info_() {
     *PageTest_NormalPageIndexing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_288b);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NormalPageIndexing".as_ptr(),
@@ -1185,7 +1185,7 @@ pub unsafe fn start_PageTest_NormalPageIndexing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1322,7 +1322,7 @@ impl PageTest_LargePageIndexing_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_4, Message);
-                        rt::temp!(t_7, string);
+                        rt::temp!(t_7, basic_string<i8>);
                         rt::temp!(t_6, AssertHelper);
                         Message::ctor(t_4.p());
                         let a_5 = t_4.live() as *const Message;
@@ -1335,7 +1335,7 @@ impl PageTest_LargePageIndexing_Test {
                                 _of: std::marker::PhantomData,
                             },
                             139,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_7.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1387,11 +1387,11 @@ pub static PageTest_LargePageIndexing_Test_test_info_: rt::Late<*mut TestInfo> =
 
 pub unsafe fn start_PageTest_LargePageIndexing_Test_test_info_() {
     *PageTest_LargePageIndexing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_3d2a_73d2a);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargePageIndexing".as_ptr(),
@@ -1401,7 +1401,7 @@ pub unsafe fn start_PageTest_LargePageIndexing_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1605,11 +1605,11 @@ pub static PageTest_HeapObjectHeaderOnBasePageIndexing_Test_test_info_: rt::Late
 
 pub unsafe fn start_PageTest_HeapObjectHeaderOnBasePageIndexing_Test_test_info_() {
     *PageTest_HeapObjectHeaderOnBasePageIndexing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2910);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HeapObjectHeaderOnBasePageIndexing".as_ptr(),
@@ -1619,7 +1619,7 @@ pub unsafe fn start_PageTest_HeapObjectHeaderOnBasePageIndexing_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1766,11 +1766,11 @@ pub static PageTest_HeapObjectHeaderOnLargePageIndexing_Test_test_info_: rt::Lat
 
 pub unsafe fn start_PageTest_HeapObjectHeaderOnLargePageIndexing_Test_test_info_() {
     *PageTest_HeapObjectHeaderOnLargePageIndexing_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a430);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"HeapObjectHeaderOnLargePageIndexing".as_ptr(),
@@ -1780,7 +1780,7 @@ pub unsafe fn start_PageTest_HeapObjectHeaderOnLargePageIndexing_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1974,7 +1974,7 @@ impl PageTest_NormalPageCreationDestruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_10, Message);
-                    rt::temp!(t_13, string);
+                    rt::temp!(t_13, basic_string<i8>);
                     rt::temp!(t_12, AssertHelper);
                     Message::ctor(t_10.p());
                     let a_11 = t_10.live() as *const Message;
@@ -1987,7 +1987,7 @@ impl PageTest_NormalPageCreationDestruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         200,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_13.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2019,7 +2019,7 @@ impl PageTest_NormalPageCreationDestruction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_14, Message);
-                    rt::temp!(t_17, string);
+                    rt::temp!(t_17, basic_string<i8>);
                     rt::temp!(t_16, AssertHelper);
                     Message::ctor(t_14.p());
                     let a_15 = t_14.live() as *const Message;
@@ -2032,7 +2032,7 @@ impl PageTest_NormalPageCreationDestruction_Test {
                             _of: std::marker::PhantomData,
                         },
                         204,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_17.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -2115,11 +2115,11 @@ pub static PageTest_NormalPageCreationDestruction_Test_test_info_: rt::Late<*mut
 
 pub unsafe fn start_PageTest_NormalPageCreationDestruction_Test_test_info_() {
     *PageTest_NormalPageCreationDestruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_35d0);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NormalPageCreationDestruction".as_ptr(),
@@ -2129,7 +2129,7 @@ pub unsafe fn start_PageTest_NormalPageCreationDestruction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2368,11 +2368,11 @@ pub static PageTest_LargePageCreationDestruction_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_PageTest_LargePageCreationDestruction_Test_test_info_() {
     *PageTest_LargePageCreationDestruction_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7198_77198);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LargePageCreationDestruction".as_ptr(),
@@ -2382,7 +2382,7 @@ pub unsafe fn start_PageTest_LargePageCreationDestruction_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2544,11 +2544,11 @@ pub static PageTest_ObjectHeaderFromInnerAddress_Test_test_info_: rt::Late<*mut 
 
 pub unsafe fn start_PageTest_ObjectHeaderFromInnerAddress_Test_test_info_() {
     *PageTest_ObjectHeaderFromInnerAddress_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0626);
-        string::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"PageTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ObjectHeaderFromInnerAddress".as_ptr(),
@@ -2558,7 +2558,7 @@ pub unsafe fn start_PageTest_ObjectHeaderFromInnerAddress_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/heap-page-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

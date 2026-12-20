@@ -43,7 +43,7 @@ use crate::src::codegen::tnode::{
 use crate::src::common::globals::goto_hint;
 use crate::src::common::message_template::message_template;
 use crate::src::compiler::code_assembler::{
-    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode_Object_1, ScopedExceptionHandler,
+    CodeAssembler, CodeAssemblerLabel, CodeAssemblerState, CodeAssembler_CheckedNode, ScopedExceptionHandler,
     TypedCodeAssemblerVariable,
 };
 use crate::src::interpreter::bytecode_register::Register;
@@ -329,12 +329,13 @@ impl GeneratorBuiltinsAssembler {
             instance_types::JS_GENERATOR_OBJECT_TYPE,
             method_name,
         );
-        let generator =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSGeneratorObject(&mut CodeAssembler::Cast_T::<Object>(
+        let generator = <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSGeneratorObject(
+            &mut CodeAssembler::Cast_T::<Object>(
                 &raw mut (*this).base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),
-            ));
+            ),
+        );
         Self::InnerResume(this, args, generator, value, context, resume_mode, method_name);
     }
 }
@@ -382,7 +383,9 @@ impl AsyncModuleEvaluateAssembler {
             method_name,
         );
         let async_function =
-            CodeAssembler_CheckedNode_Object_1::to_TNode_JSAsyncFunctionObject(&mut CodeAssembler::Cast_T::<Object>(
+            <CodeAssembler_CheckedNode<Object, true>>::to_TNode_JSAsyncFunctionObject(&mut CodeAssembler::Cast_T::<
+                Object,
+            >(
                 &raw mut (*this).base.base.base_CodeAssembler,
                 receiver,
                 rt::EMPTY.as_ptr(),

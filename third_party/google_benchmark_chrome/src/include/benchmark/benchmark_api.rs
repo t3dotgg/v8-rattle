@@ -18,7 +18,7 @@ use crate::lib::__functional::function::{__Cr_function_703b7, __Cr_function_8eaa
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::unique_ptr_ThreadRunnerBase;
 use crate::lib::__vector::vector::{vector_Statistics, vector_i32, vector_string, vector_vector_isize};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::state::State;
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::statistics::{AggregationReportMode, BigO};
 use crate::third_party::google_benchmark_chrome::src::include::benchmark::types::TimeUnit;
@@ -73,7 +73,7 @@ pub struct Benchmark_vtable {
 #[derive(Clone, Copy)]
 pub struct Benchmark {
     pub vptr: *const rt::Table,
-    pub name_: string,
+    pub name_: basic_string<i8>,
     pub aggregation_report_mode_: AggregationReportMode,
     pub arg_names_: vector_string,
     pub args_: vector_vector_isize,
@@ -147,7 +147,7 @@ impl FunctionBenchmark {
     pub unsafe fn dtor(this: *mut Self) { Benchmark::dtor(this as *mut Benchmark); }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, name: *const string, func: Option<unsafe fn(*mut State)>) {
+    pub unsafe fn ctor(this: *mut Self, name: *const basic_string<i8>, func: Option<unsafe fn(*mut State)>) {
         Benchmark::ctor(this as *mut Benchmark, name);
         (*this).base.vptr = &raw const FunctionBenchmark_VTABLE.0.0.slots as *const rt::Table;
         (*this).func_ = func;
@@ -198,8 +198,8 @@ impl Fixture {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), rt::EMPTY.as_ptr(), rt::zeroed!(allocator<i8>));
             Benchmark::ctor(this as *mut Benchmark, t_1.live());
         }
         (*this).base.vptr = &raw const Fixture_VTABLE.0.0.slots as *const rt::Table;

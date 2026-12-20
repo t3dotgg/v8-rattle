@@ -12,10 +12,10 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::heap::heap::Heap;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::heap_object::HeapObject;
-use crate::src::objects::objects::{UPDATE_WRITE_BARRIER, WriteBarrierMode};
+use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER, WriteBarrierMode};
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{TaggedMember_Object, TaggedMember_Smi};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
 use rt::offset_of;
 
@@ -31,12 +31,12 @@ impl PropertyArray {
 
     #[inline]
     pub unsafe fn length_and_hash_AcquireLoadTag(this: *const Self, p1: AcquireLoadTag) -> i32 {
-        TaggedMember_Smi::internal_Acquire_Load_const_11e33(&raw const (*this).length_and_hash_).value()
+        <TaggedMember<Smi>>::internal_Acquire_Load_const_11e33(&raw const (*this).length_and_hash_).value()
     }
 
     #[inline]
     pub unsafe fn set_length_and_hash(this: *mut Self, value: i32) {
-        TaggedMember_Smi::store_Tagged_Smi(
+        <TaggedMember<Smi>>::store_Tagged_Smi(
             &raw mut (*this).length_and_hash_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -46,7 +46,7 @@ impl PropertyArray {
 
     #[inline]
     pub unsafe fn set_length_and_hash_ReleaseStoreTag(this: *mut Self, value: i32, p2: ReleaseStoreTag) {
-        TaggedMember_Smi::Release_Store_Tagged_Smi(
+        <TaggedMember<Smi>>::Release_Store_Tagged_Smi(
             &raw mut (*this).length_and_hash_,
             this as *mut HeapObject,
             Smi::FromInt(value),
@@ -56,15 +56,15 @@ impl PropertyArray {
 
     #[inline]
     pub unsafe fn get(this: *const Self, index: i32) -> Tagged_Object {
-        TaggedMember_Object::internal_Relaxed_Load_const_40312(
-            (Self::objects_const(this) as *const TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::internal_Relaxed_Load_const_40312(
+            (Self::objects_const(this) as *const TaggedMember<Object>).offset(index as isize),
         )
     }
 
     #[inline]
     pub unsafe fn set(this: *mut Self, index: i32, value: Tagged_Object) {
-        TaggedMember_Object::Relaxed_Store_Tagged_Object(
-            (Self::objects(this) as *mut TaggedMember_Object).offset(index as isize),
+        <TaggedMember<Object>>::Relaxed_Store_Tagged_Object(
+            (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize),
             this as *mut HeapObject,
             value,
             UPDATE_WRITE_BARRIER,
@@ -80,7 +80,7 @@ impl PropertyArray {
     #[inline]
     pub unsafe fn RawFieldOfElementAt(this: *mut Self, index: i32) -> CompressedObjectSlot {
         CompressedObjectSlot::new_TaggedImpl_0_u32_ptr(
-            (Self::objects(this) as *mut TaggedMember_Object).offset(index as isize) as *const TaggedImpl<0, u32>,
+            (Self::objects(this) as *mut TaggedMember<Object>).offset(index as isize) as *const TaggedImpl<0, u32>,
         )
     }
 
@@ -132,9 +132,9 @@ impl PropertyArray {
     #[inline]
     pub unsafe fn CopyElements(
         isolate: *mut Isolate,
-        dst: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        dst: internal_Tagged_c3d49<Self>,
         dst_index: i32,
-        src: internal_Tagged_c3d49<Self, Tagged_HeapObject>,
+        src: internal_Tagged_c3d49<Self>,
         src_index: i32,
         len: i32,
         mode: WriteBarrierMode,
@@ -152,8 +152,8 @@ impl PropertyArray {
 #[derive(Clone, Copy)]
 pub struct PropertyArray {
     pub base: HeapObject,
-    pub length_and_hash_: TaggedMember_Smi,
-    pub flexible_array_member_data_: [TaggedMember_Object; 0],
+    pub length_and_hash_: TaggedMember<Smi>,
+    pub flexible_array_member_data_: [TaggedMember<Object>; 0],
 }
 
 impl PropertyArray {
@@ -163,12 +163,12 @@ impl PropertyArray {
     pub unsafe fn OffsetOfDataStart_PropertyArray() -> i32 { offset_of!(Self, flexible_array_member_data_) as i32 }
 
     #[inline]
-    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember_Object; 0] {
+    pub unsafe fn objects_const(this: *const Self) -> *const [TaggedMember<Object>; 0] {
         &raw const (*this).flexible_array_member_data_
     }
 
     #[inline]
-    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember_Object; 0] {
+    pub unsafe fn objects(this: *mut Self) -> *mut [TaggedMember<Object>; 0] {
         &raw mut (*this).flexible_array_member_data_
     }
 

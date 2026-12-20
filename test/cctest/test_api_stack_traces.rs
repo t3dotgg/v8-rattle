@@ -32,7 +32,9 @@ use crate::lib::__vector::vector::{
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::{op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, string, strstr_i8_ptr_i8_ptr_f5909};
+use crate::lib::string::{
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753, strstr_i8_ptr_i8_ptr_f5909,
+};
 use crate::src::api::api::ValidateCallbackInfo_Value;
 use crate::src::base::logging::{
     CmpEQImpl_bool_bool, CmpEQImpl_usize_usize, CmpLEImpl_i32_i32, V8_Fatal, base_CmpEQImpl_T_T_424_52daf,
@@ -1103,14 +1105,14 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
         *(&raw mut t_1 as *mut *const i8).add(2) = c"Infinity".as_ptr();
         let range_1 = initializer_list::<*const i8> { __begin_: &raw mut t_1 as *const *const i8, __size_: 3 };
         for limit in rt::values(range_1.begin(), range_1.end()) {
-            let mut source = rt::room!(string);
+            let mut source = rt::room!(basic_string<i8>);
             {
-                rt::temp!(t_3, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_3, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                     t_2.p(),
                     {
-                        string::ctor_0(t_3.p(), c"stackWithLimit(".as_ptr(), rt::zeroed!(allocator<i8>));
+                        <basic_string<i8>>::ctor_0(t_3.p(), c"stackWithLimit(".as_ptr(), rt::zeroed!(allocator<i8>));
                         t_3.live()
                     },
                     limit,
@@ -1124,7 +1126,9 @@ pub unsafe fn TestCaptureStackTraceForUncaughtExceptionHugeStackTraceLimit() {
             let _source = rt::guard(&raw mut source);
             rt::check!(
                 Value::StrictEquals(
-                    Local::<Value>::op_arrow(&CompileRun(string::__Cr_c_str_const_e0295(&raw const source))),
+                    Local::<Value>::op_arrow(&CompileRun(<basic_string<i8>>::__Cr_c_str_const_e0295(
+                        &raw const source
+                    ))),
                     expected
                 ),
                 V8_Fatal,
@@ -1670,7 +1674,7 @@ pub unsafe fn TestSourceURLInStackTrace() {
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfEvalWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\neval('(' + outer +')()%s');".as_ptr();
     rt::local!(code, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//# sourceURL=eval_url".as_ptr()),
     );
@@ -1680,7 +1684,7 @@ pub unsafe fn TestSourceURLInStackTrace() {
         c"CompileRun(code.data())->IsUndefined()"
     );
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//@ sourceURL=eval_url".as_ptr()),
     );
@@ -1895,7 +1899,13 @@ pub unsafe fn CaptureStackIdsAndContexts(info: *const FunctionCallbackInfo<Value
     rt::local!(results, vector_ScriptIdAndContext);
     vector_ScriptIdAndContext::__Cr_ctor_usize_f7b32(results, 10);
     let _results = rt::guard(results);
-    let result_span = StackTrace::CurrentScriptIdsAndContexts(isolate, __Cr_span_af3c9::<StackTrace_ScriptIdAndContext, *mut StackTrace_ScriptIdAndContext>::__Cr_new_T_usize_439_06eeb(vector_ScriptIdAndContext::data(results), frame_limit as usize));
+    let result_span = StackTrace::CurrentScriptIdsAndContexts(
+        isolate,
+        <__Cr_span_af3c9<StackTrace_ScriptIdAndContext>>::__Cr_new_T_usize_439_06eeb(
+            vector_ScriptIdAndContext::data(results),
+            frame_limit as usize,
+        ),
+    );
     let _cmp = CmpEQImpl_usize_usize(result_span.size(), vector_ScriptIdAndContext::size(expectedFrames.p()));
     rt::check!(_cmp, V8_Fatal, c"result_span.size() == expectedFrames.size()");
     for i in 0..result_span.size() {
@@ -2557,7 +2567,7 @@ pub unsafe fn CaptureScriptData(info: *const FunctionCallbackInfo<Value>) {
     let _results = rt::guard(results);
     let result_span = StackTrace::CurrentScriptData(
         isolate,
-        __Cr_span_af3c9::<StackTrace_ScriptData, *mut StackTrace_ScriptData>::__Cr_new_T_usize_439_06eeb(
+        <__Cr_span_af3c9<StackTrace_ScriptData>>::__Cr_new_T_usize_439_06eeb(
             vector_ScriptData::data(results),
             frame_limit as usize,
         ),
@@ -4041,7 +4051,7 @@ pub unsafe fn TestInlineScriptWithSourceURLInStackTrace() {
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfInlineScriptWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\nouter()\n%s".as_ptr();
     rt::local!(code, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//# sourceURL=source_url".as_ptr()),
     );
@@ -4056,7 +4066,7 @@ pub unsafe fn TestInlineScriptWithSourceURLInStackTrace() {
         c"CompileRunWithOrigin(code.data(), \"url\", 0, 1)->IsUndefined()"
     );
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//@ sourceURL=source_url".as_ptr()),
     );
@@ -4158,7 +4168,7 @@ pub unsafe fn TestDynamicWithSourceURLInStackTrace() {
     let source: *const i8 = c"function outer() {\nfunction bar() {\n  AnalyzeStackOfDynamicScriptWithSourceURL();\n}\nfunction foo() {\n\n  bar();\n}\nfoo();\n}\nouter()\n%s".as_ptr();
     rt::local!(code, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//# sourceURL=source_url".as_ptr()),
     );
@@ -4173,7 +4183,7 @@ pub unsafe fn TestDynamicWithSourceURLInStackTrace() {
         c"CompileRunWithOrigin(code.data(), \"url\", 0, 0)->IsUndefined()"
     );
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//@ sourceURL=source_url".as_ptr()),
     );
@@ -4219,7 +4229,7 @@ pub unsafe fn TestDynamicWithSourceURLInStackTraceString() {
         c"function outer() {\n  function foo() {\n    FAIL.FAIL;\n  }\n  foo();\n}\nouter()\n%s".as_ptr();
     rt::local!(code, __Cr_array_b7f31<i8, 1024>);
     SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<1024>(code),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<1024>(code),
         source,
         rt::va!(c"//# sourceURL=source_url".as_ptr()),
     );

@@ -100,25 +100,23 @@ use crate::include::v8_script::{
 };
 use crate::include::v8_statistics::{MeasureMemoryDelegate, MeasureMemoryDelegate_vtable, MeasureMemoryMode};
 use crate::include::v8_wasm::WasmStreaming;
-use crate::lib::__atomic::atomic::{
-    __Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_WaitState_0, __atomic_base_WasmDetectedFeatures_0,
-    __atomic_base_bool_0,
-};
+use crate::lib::__atomic::atomic::{__Cr_atomic_d82f7, __atomic_base_WasmDetectedFeatures_0, atomic_u32, atomic_usize};
 use crate::lib::__functional::function::{
     __Cr_function_703b7, __Cr_function_8eaa9, __Cr_function_fn_06830, __Cr_function_fn_101aa, __Cr_function_fn_7a52a,
     __Cr_function_fn_a4d7b, __Cr_function_fn_d0930, __policy_storage,
 };
 use crate::lib::__hash_table::{
     __bucket_list_deallocator_417e, __hash_node, __hash_node_057e, __hash_node_0605, __hash_node_08ec,
-    __hash_node_0e35, __hash_node_1443, __hash_node_203f, __hash_node_2ed0, __hash_node_4a94, __hash_node_5227,
-    __hash_node_54bb, __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_67c9, __hash_node_6e32,
-    __hash_node_6f99, __hash_node_7c4a, __hash_node_8ab7, __hash_node_911d, __hash_node_9a30, __hash_node_a6ad,
-    __hash_node_bd3b, __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_destructor,
-    __hash_node_df8d, __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5,
+    __hash_node_0e35, __hash_node_1443, __hash_node_2ed0, __hash_node_4a94, __hash_node_5227, __hash_node_54bb,
+    __hash_node_5591, __hash_node_55d5, __hash_node_5af7, __hash_node_67c9, __hash_node_6e32, __hash_node_6f99,
+    __hash_node_7c4a, __hash_node_8ab7, __hash_node_911d, __hash_node_9a30, __hash_node_a6ad, __hash_node_bd3b,
+    __hash_node_c54d, __hash_node_c5af, __hash_node_d457, __hash_node_d494, __hash_node_destructor, __hash_node_df8d,
+    __hash_node_eaaf, __hash_node_ebb4, __hash_node_f2e5,
 };
 use crate::lib::__memory::allocator::{
-    allocator, allocator_4deb, allocator_6b4e, allocator_6c1c, allocator___hash_node_String16_void_ptr,
-    allocator___tree_node_String16_void_ptr, allocator_f4fb, allocator_fc35,
+    allocator, allocator_37d1, allocator_4deb, allocator_54da, allocator_6b4e, allocator_6c1c,
+    allocator___hash_node_String16_void_ptr, allocator___tree_node_String16_void_ptr, allocator_beea, allocator_c6d6,
+    allocator_dbf3, allocator_e3d5, allocator_ecf5, allocator_f4fb, allocator_f909, allocator_fc35,
 };
 use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::shared_ptr::{shared_ptr, weak_ptr};
@@ -128,59 +126,59 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_3555_b991b97f56513555, __Cr_unique_ptr_362e_3362e, __Cr_unique_ptr_3dab3,
     __Cr_unique_ptr_4061_b7728be979bb4061, __Cr_unique_ptr_4763_94763, __Cr_unique_ptr_4b0b_34b0b,
     __Cr_unique_ptr_4ed7_04ed7, __Cr_unique_ptr_51e6_151e6, __Cr_unique_ptr_51e6_851e6, __Cr_unique_ptr_51e9_751e9,
-    __Cr_unique_ptr_55b7_f55b7, __Cr_unique_ptr_5c72d, __Cr_unique_ptr_6111_66111, __Cr_unique_ptr_6213_26213,
-    __Cr_unique_ptr_65b5_365b5, __Cr_unique_ptr_66d9_766d9, __Cr_unique_ptr_6888_a6888, __Cr_unique_ptr_6eb9_f6eb9,
-    __Cr_unique_ptr_6fe7_d6fe7, __Cr_unique_ptr_71ee_771ee, __Cr_unique_ptr_724b_0724b, __Cr_unique_ptr_73f7_c73f7,
-    __Cr_unique_ptr_759c_e759c, __Cr_unique_ptr_794c_e794c, __Cr_unique_ptr_7d93_a7d93, __Cr_unique_ptr_7f51_77f51,
-    __Cr_unique_ptr_81ab_a81ab, __Cr_unique_ptr_8323_18323, __Cr_unique_ptr_8323_98323, __Cr_unique_ptr_8429_28429,
-    __Cr_unique_ptr_8618_28618, __Cr_unique_ptr_8b37_18b37, __Cr_unique_ptr_8dd9_98dd9, __Cr_unique_ptr_8f9f_18f9f,
-    __Cr_unique_ptr_905f_f905f, __Cr_unique_ptr_9154_09154, __Cr_unique_ptr_9154_b9154, __Cr_unique_ptr_997c_f997c,
-    __Cr_unique_ptr_9ae0_79ae0, __Cr_unique_ptr_BackingStore_43bf7, __Cr_unique_ptr_BlockState_15746,
-    __Cr_unique_ptr_BlockState_bf09d, __Cr_unique_ptr_Block_7c98d, __Cr_unique_ptr_CallFrame_2b440,
-    __Cr_unique_ptr_CallFrame_bd9ae, __Cr_unique_ptr_CompileTask_6d514, __Cr_unique_ptr_CompileTask_83b8e,
-    __Cr_unique_ptr_CppHeap_84e1f, __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_Data_995ad,
-    __Cr_unique_ptr_DeepSerializedValue_2f7ec, __Cr_unique_ptr_DeepSerializedValue_a42c1,
-    __Cr_unique_ptr_DomainDispatcherImpl_4747e, __Cr_unique_ptr_DomainDispatcherImpl_4dfe4,
-    __Cr_unique_ptr_DomainDispatcherImpl_9092a, __Cr_unique_ptr_DomainDispatcherImpl_d24ed,
-    __Cr_unique_ptr_DomainDispatcherImpl_dc3f1, __Cr_unique_ptr_DomainDispatcherImpl_f1857,
-    __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_Domain_c2cac, __Cr_unique_ptr_GCTask_59481,
-    __Cr_unique_ptr_GCTask_c9275, __Cr_unique_ptr_Heap_aa969, __Cr_unique_ptr_Heap_f7447, __Cr_unique_ptr_Impl_92705,
-    __Cr_unique_ptr_Inspectable_231ba, __Cr_unique_ptr_JobTask_098f2, __Cr_unique_ptr_JobTask_1a2db,
-    __Cr_unique_ptr_JobTask_2c182, __Cr_unique_ptr_JobTask_7b486, __Cr_unique_ptr_Job_65847, __Cr_unique_ptr_Job_f7b25,
-    __Cr_unique_ptr_Local_3566e, __Cr_unique_ptr_Local_73533, __Cr_unique_ptr_Local_e0e41,
-    __Cr_unique_ptr_MeasureMemoryDelegate_1f441, __Cr_unique_ptr_MeasureMemoryDelegate_67388,
-    __Cr_unique_ptr_PageAllocator_3c9d7, __Cr_unique_ptr_PageAllocator_59bc4, __Cr_unique_ptr_Platform_41566,
-    __Cr_unique_ptr_Platform_6668f, __Cr_unique_ptr_PropertyDescriptor_dfb65, __Cr_unique_ptr_PropertyDescriptor_e0e2f,
+    __Cr_unique_ptr_55b7_f55b7, __Cr_unique_ptr_5c72d, __Cr_unique_ptr_6213_26213, __Cr_unique_ptr_65b5_365b5,
+    __Cr_unique_ptr_66d9_766d9, __Cr_unique_ptr_6888_a6888, __Cr_unique_ptr_6eb9_f6eb9, __Cr_unique_ptr_6fe7_d6fe7,
+    __Cr_unique_ptr_71ee_771ee, __Cr_unique_ptr_724b_0724b, __Cr_unique_ptr_73f7_c73f7, __Cr_unique_ptr_759c_e759c,
+    __Cr_unique_ptr_794c_e794c, __Cr_unique_ptr_7d93_a7d93, __Cr_unique_ptr_7f51_77f51, __Cr_unique_ptr_81ab_a81ab,
+    __Cr_unique_ptr_8323_18323, __Cr_unique_ptr_8323_98323, __Cr_unique_ptr_8429_28429, __Cr_unique_ptr_8618_28618,
+    __Cr_unique_ptr_8b37_18b37, __Cr_unique_ptr_8dd9_98dd9, __Cr_unique_ptr_8f9f_18f9f, __Cr_unique_ptr_905f_f905f,
+    __Cr_unique_ptr_9154_09154, __Cr_unique_ptr_9154_b9154, __Cr_unique_ptr_997c_f997c, __Cr_unique_ptr_9ae0_79ae0,
+    __Cr_unique_ptr_BackingStore_43bf7, __Cr_unique_ptr_BlockState_15746, __Cr_unique_ptr_BlockState_bf09d,
+    __Cr_unique_ptr_Block_7c98d, __Cr_unique_ptr_CallFrame_2b440, __Cr_unique_ptr_CallFrame_bd9ae,
+    __Cr_unique_ptr_CompileTask_6d514, __Cr_unique_ptr_CompileTask_83b8e, __Cr_unique_ptr_CppHeap_84e1f,
+    __Cr_unique_ptr_CppHeap_ec652, __Cr_unique_ptr_Data_995ad, __Cr_unique_ptr_DeepSerializedValue_2f7ec,
+    __Cr_unique_ptr_DeepSerializedValue_a42c1, __Cr_unique_ptr_DomainDispatcherImpl_4747e,
+    __Cr_unique_ptr_DomainDispatcherImpl_4dfe4, __Cr_unique_ptr_DomainDispatcherImpl_9092a,
+    __Cr_unique_ptr_DomainDispatcherImpl_d24ed, __Cr_unique_ptr_DomainDispatcherImpl_dc3f1,
+    __Cr_unique_ptr_DomainDispatcherImpl_f1857, __Cr_unique_ptr_Domain_886c1, __Cr_unique_ptr_Domain_c2cac,
+    __Cr_unique_ptr_GCTask_59481, __Cr_unique_ptr_GCTask_c9275, __Cr_unique_ptr_Heap_aa969, __Cr_unique_ptr_Heap_f7447,
+    __Cr_unique_ptr_Impl_92705, __Cr_unique_ptr_Inspectable_231ba, __Cr_unique_ptr_JobTask_098f2,
+    __Cr_unique_ptr_JobTask_1a2db, __Cr_unique_ptr_JobTask_2c182, __Cr_unique_ptr_JobTask_7b486,
+    __Cr_unique_ptr_Job_65847, __Cr_unique_ptr_Job_f7b25, __Cr_unique_ptr_Local_3566e, __Cr_unique_ptr_Local_73533,
+    __Cr_unique_ptr_Local_e0e41, __Cr_unique_ptr_MeasureMemoryDelegate_1f441,
+    __Cr_unique_ptr_MeasureMemoryDelegate_67388, __Cr_unique_ptr_PageAllocator_3c9d7,
+    __Cr_unique_ptr_PageAllocator_59bc4, __Cr_unique_ptr_Platform_41566, __Cr_unique_ptr_Platform_6668f,
+    __Cr_unique_ptr_PropertyDescriptor_dfb65, __Cr_unique_ptr_PropertyDescriptor_e0e2f,
     __Cr_unique_ptr_RemoteObject_1e809, __Cr_unique_ptr_RemoteObject_46b3c, __Cr_unique_ptr_SearchMatch_25ae3,
     __Cr_unique_ptr_SearchMatch_f5056, __Cr_unique_ptr_StackTraceId_4ced2, __Cr_unique_ptr_StackTraceId_8b5b0,
     __Cr_unique_ptr_StackTrace_d8333, __Cr_unique_ptr_StackTrace_df7a0, __Cr_unique_ptr_Task_7a399,
     __Cr_unique_ptr_Task_a41a4, __Cr_unique_ptr_Task_abff1, __Cr_unique_ptr_Task_e9f22,
     __Cr_unique_ptr_TimerTask_38cf4, __Cr_unique_ptr_TimerTask_95446, __Cr_unique_ptr_TracingController_8df68,
     __Cr_unique_ptr_TracingController_f7ec3, __Cr_unique_ptr_a04f_ba04f, __Cr_unique_ptr_a96e_7a96e,
-    __Cr_unique_ptr_b617_2b617, __Cr_unique_ptr_b9cf3, __Cr_unique_ptr_bb24_fbb24, __Cr_unique_ptr_c0e9_8c0e9,
-    __Cr_unique_ptr_c12b_0c12b, __Cr_unique_ptr_c12b_1c12b, __Cr_unique_ptr_c792_2c792, __Cr_unique_ptr_cc2b_1cc2b,
-    __Cr_unique_ptr_d73f_6d73f, __Cr_unique_ptr_e533_5e533, __Cr_unique_ptr_e8c8_7e8c8, __Cr_unique_ptr_e8c8_fe8c8,
-    __Cr_unique_ptr_f4b7_5f4b7, __Cr_unique_ptr_fea1_5fea1, __Cr_unique_ptr_i8_ptr_array_36965,
-    __Cr_unique_ptr_i8_ptr_array_deb9d, __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100,
-    __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78, default_delete_Local, unique_ptr_0048, unique_ptr_0150,
-    unique_ptr_0189, unique_ptr_0274, unique_ptr_038d, unique_ptr_03cb, unique_ptr_047b, unique_ptr_06b5,
-    unique_ptr_083d, unique_ptr_0868, unique_ptr_08d0, unique_ptr_0944, unique_ptr_098d, unique_ptr_09f2,
-    unique_ptr_0a24, unique_ptr_0aaa, unique_ptr_0abd, unique_ptr_0ac8, unique_ptr_0af6, unique_ptr_0c3a,
-    unique_ptr_0dca, unique_ptr_0e3c, unique_ptr_0e62, unique_ptr_0eaf, unique_ptr_0ee4, unique_ptr_0fe6,
-    unique_ptr_1007, unique_ptr_111b, unique_ptr_1129, unique_ptr_1240, unique_ptr_1328, unique_ptr_1365,
-    unique_ptr_13db, unique_ptr_1496, unique_ptr_14e5, unique_ptr_156b, unique_ptr_15a5, unique_ptr_1716,
-    unique_ptr_1719, unique_ptr_182b, unique_ptr_18b4, unique_ptr_1996, unique_ptr_19c8, unique_ptr_1a91,
-    unique_ptr_1bac, unique_ptr_1f56, unique_ptr_225d, unique_ptr_2284, unique_ptr_242f, unique_ptr_2497,
-    unique_ptr_25a2, unique_ptr_25b3, unique_ptr_2770, unique_ptr_2781, unique_ptr_27b9, unique_ptr_2874,
-    unique_ptr_289b, unique_ptr_28d4, unique_ptr_295d, unique_ptr_2a27, unique_ptr_2a29, unique_ptr_2b1c,
-    unique_ptr_2b6c, unique_ptr_2d4b, unique_ptr_2f64, unique_ptr_3180, unique_ptr_31d7, unique_ptr_33c8,
-    unique_ptr_342a, unique_ptr_3449, unique_ptr_3472, unique_ptr_3498, unique_ptr_34a6, unique_ptr_34c8,
-    unique_ptr_375e, unique_ptr_37ce, unique_ptr_3910, unique_ptr_3936, unique_ptr_39d8, unique_ptr_3ac5,
-    unique_ptr_3bf1, unique_ptr_3c9f, unique_ptr_3e17, unique_ptr_3e55, unique_ptr_3f92, unique_ptr_3ffe,
-    unique_ptr_41e5, unique_ptr_426b, unique_ptr_4346, unique_ptr_43ca, unique_ptr_43da, unique_ptr_43f6,
-    unique_ptr_44a9, unique_ptr_4769, unique_ptr_477b, unique_ptr_47ae, unique_ptr_4812, unique_ptr_4834,
-    unique_ptr_4861, unique_ptr_4897, unique_ptr_4a08, unique_ptr_4a63, unique_ptr_4ab5, unique_ptr_4d60,
-    unique_ptr_4d67, unique_ptr_4ef3, unique_ptr_4fc3, unique_ptr_500e, unique_ptr_5037, unique_ptr_50b2,
+    __Cr_unique_ptr_b539b, __Cr_unique_ptr_b617_2b617, __Cr_unique_ptr_b9cf3, __Cr_unique_ptr_bb24_fbb24,
+    __Cr_unique_ptr_c0e9_8c0e9, __Cr_unique_ptr_c12b_0c12b, __Cr_unique_ptr_c12b_1c12b, __Cr_unique_ptr_c792_2c792,
+    __Cr_unique_ptr_cc2b_1cc2b, __Cr_unique_ptr_d73f_6d73f, __Cr_unique_ptr_e533_5e533, __Cr_unique_ptr_e8c8_7e8c8,
+    __Cr_unique_ptr_e8c8_fe8c8, __Cr_unique_ptr_f4b7_5f4b7, __Cr_unique_ptr_fea1_5fea1,
+    __Cr_unique_ptr_i8_ptr_array_36965, __Cr_unique_ptr_i8_ptr_array_deb9d,
+    __Cr_unique_ptr_vector_unique_ptr_CallFrame_9e100, __Cr_unique_ptr_vector_unique_ptr_CallFrame_eda78,
+    default_delete_Local, unique_ptr_0048, unique_ptr_0150, unique_ptr_0189, unique_ptr_0274, unique_ptr_038d,
+    unique_ptr_03cb, unique_ptr_047b, unique_ptr_06b5, unique_ptr_083d, unique_ptr_0868, unique_ptr_08d0,
+    unique_ptr_0944, unique_ptr_098d, unique_ptr_09f2, unique_ptr_0a24, unique_ptr_0aaa, unique_ptr_0abd,
+    unique_ptr_0ac8, unique_ptr_0af6, unique_ptr_0c3a, unique_ptr_0dca, unique_ptr_0e3c, unique_ptr_0e62,
+    unique_ptr_0eaf, unique_ptr_0ee4, unique_ptr_0fe6, unique_ptr_1007, unique_ptr_111b, unique_ptr_1129,
+    unique_ptr_1240, unique_ptr_1328, unique_ptr_1365, unique_ptr_13db, unique_ptr_1496, unique_ptr_14e5,
+    unique_ptr_156b, unique_ptr_15a5, unique_ptr_1716, unique_ptr_1719, unique_ptr_182b, unique_ptr_18b4,
+    unique_ptr_1996, unique_ptr_19c8, unique_ptr_1a91, unique_ptr_1bac, unique_ptr_1f56, unique_ptr_225d,
+    unique_ptr_2284, unique_ptr_242f, unique_ptr_2497, unique_ptr_25a2, unique_ptr_25b3, unique_ptr_2770,
+    unique_ptr_2781, unique_ptr_27b9, unique_ptr_2874, unique_ptr_289b, unique_ptr_28d4, unique_ptr_295d,
+    unique_ptr_2a27, unique_ptr_2a29, unique_ptr_2b1c, unique_ptr_2b6c, unique_ptr_2d4b, unique_ptr_2f64,
+    unique_ptr_3180, unique_ptr_31d7, unique_ptr_33c8, unique_ptr_342a, unique_ptr_3449, unique_ptr_3472,
+    unique_ptr_3498, unique_ptr_34a6, unique_ptr_34c8, unique_ptr_375e, unique_ptr_37ce, unique_ptr_3910,
+    unique_ptr_3936, unique_ptr_39d8, unique_ptr_3ac5, unique_ptr_3bf1, unique_ptr_3e55, unique_ptr_3f92,
+    unique_ptr_3ffe, unique_ptr_41e5, unique_ptr_426b, unique_ptr_4346, unique_ptr_43ca, unique_ptr_43da,
+    unique_ptr_43f6, unique_ptr_44a9, unique_ptr_4769, unique_ptr_477b, unique_ptr_47ae, unique_ptr_4812,
+    unique_ptr_4834, unique_ptr_4861, unique_ptr_4897, unique_ptr_4a08, unique_ptr_4a63, unique_ptr_4ab5,
+    unique_ptr_4d60, unique_ptr_4ef3, unique_ptr_4fc3, unique_ptr_500e, unique_ptr_5037, unique_ptr_50b2,
     unique_ptr_50f4, unique_ptr_516c, unique_ptr_5217, unique_ptr_522f, unique_ptr_52c8, unique_ptr_54b9,
     unique_ptr_557f, unique_ptr_5659, unique_ptr_566b, unique_ptr_5676, unique_ptr_56e7, unique_ptr_5729,
     unique_ptr_5794, unique_ptr_581d, unique_ptr_585b, unique_ptr_5875, unique_ptr_5884, unique_ptr_58c3,
@@ -216,29 +214,28 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_CallFunctionOnCallbackImpl, unique_ptr_CallSiteFeedback_array, unique_ptr_CalleeSavedRegisters,
     unique_ptr_CancelToken, unique_ptr_CancelableFuncTask, unique_ptr_CancelableIdleFuncTask,
     unique_ptr_CancelableIdleTask, unique_ptr_CancelableTask, unique_ptr_CancelableTaskManager,
-    unique_ptr_CanonicalHandlesMap, unique_ptr_CaseInfo_0ab5, unique_ptr_CaseInfo___destruct_n_ref,
-    unique_ptr_Case_21d1, unique_ptr_Case___destruct_n_ref, unique_ptr_ClassNameAsHeapObjectNameScope,
-    unique_ptr_ClearWeakScriptHandleTask, unique_ptr_CodeAddressMap, unique_ptr_CodeGenerator,
-    unique_ptr_CodeLargeObjectSpace, unique_ptr_CodeRange, unique_ptr_CodeSpace, unique_ptr_CodeTracer,
-    unique_ptr_Collator, unique_ptr_CollectGarbageCallback, unique_ptr_CollectGarbageCallbackImpl,
-    unique_ptr_CollectionBarrier, unique_ptr_CommandLineAPIScope, unique_ptr_CompactionWorklists,
-    unique_ptr_CompilationEventCallback, unique_ptr_CompilationState, unique_ptr_CompilationStateCallback,
-    unique_ptr_CompilationStatistics, unique_ptr_CompilationUnitBuilder, unique_ptr_CompileStep,
-    unique_ptr_ConcurrentBaselineCompiler, unique_ptr_ConcurrentMarking, unique_ptr_ConcurrentMarkingTask,
-    unique_ptr_ConcurrentMarkingVisitor, unique_ptr_ConcurrentSweepTask, unique_ptr_ConsoleMessage,
-    unique_ptr_ConsumeCodeCacheTask, unique_ptr_ConsumedPreparseData, unique_ptr_ContextCollectedCallbacks,
-    unique_ptr_ConvertableToTraceFormat, unique_ptr_Coverage, unique_ptr_CoverageRange, unique_ptr_CppMarkingState,
-    unique_ptr_CpuProfile, unique_ptr_CpuProfileMaxSamplesCallbackTask, unique_ptr_CpuProfiler,
-    unique_ptr_CpuProfilesCollection, unique_ptr_CpuTraceMarkExtension, unique_ptr_CurrentGCInfo,
-    unique_ptr_CustomPreview, unique_ptr_CustomSpaceBase, unique_ptr_CustomSpaceStatisticsReceiver,
-    unique_ptr_DateIntervalFormat, unique_ptr_DateTimePatternGenerator, unique_ptr_DebugInfo, unique_ptr_DebugInfoImpl,
-    unique_ptr_DebugPropertyIterator, unique_ptr_DebugScopeIterator, unique_ptr_DebugSideTable,
-    unique_ptr_DebugSideTableBuilder, unique_ptr_DebugSymbols, unique_ptr_DebugWasmScopeIterator,
-    unique_ptr_DecodeFunctionBody, unique_ptr_DecodeFunctionLength, unique_ptr_DecodeNumberOfFunctions,
-    unique_ptr_DecodeSectionID, unique_ptr_DecodeSectionLength, unique_ptr_DecodeSectionPayload,
-    unique_ptr_DecodedNameSection, unique_ptr_DecodingState, unique_ptr_DeepSerializationResult,
-    unique_ptr_DefaultAssemblerBuffer, unique_ptr_DefaultJobHandle, unique_ptr_DefaultJobWorker,
-    unique_ptr_DefaultPlatform, unique_ptr_DeferredMessage, unique_ptr_DelayedEventBase,
+    unique_ptr_CanonicalHandlesMap, unique_ptr_CaseInfo_0ab5, unique_ptr_Case_21d1,
+    unique_ptr_ClassNameAsHeapObjectNameScope, unique_ptr_ClearWeakScriptHandleTask, unique_ptr_CodeAddressMap,
+    unique_ptr_CodeGenerator, unique_ptr_CodeLargeObjectSpace, unique_ptr_CodeRange, unique_ptr_CodeSpace,
+    unique_ptr_CodeTracer, unique_ptr_Collator, unique_ptr_CollectGarbageCallback,
+    unique_ptr_CollectGarbageCallbackImpl, unique_ptr_CollectionBarrier, unique_ptr_CommandLineAPIScope,
+    unique_ptr_CompactionWorklists, unique_ptr_CompilationEventCallback, unique_ptr_CompilationState,
+    unique_ptr_CompilationStateCallback, unique_ptr_CompilationStatistics, unique_ptr_CompilationUnitBuilder,
+    unique_ptr_CompileStep, unique_ptr_ConcurrentBaselineCompiler, unique_ptr_ConcurrentMarking,
+    unique_ptr_ConcurrentMarkingTask, unique_ptr_ConcurrentMarkingVisitor, unique_ptr_ConcurrentSweepTask,
+    unique_ptr_ConsoleMessage, unique_ptr_ConsumeCodeCacheTask, unique_ptr_ConsumedPreparseData,
+    unique_ptr_ContextCollectedCallbacks, unique_ptr_ConvertableToTraceFormat, unique_ptr_Coverage,
+    unique_ptr_CoverageRange, unique_ptr_CppMarkingState, unique_ptr_CpuProfile,
+    unique_ptr_CpuProfileMaxSamplesCallbackTask, unique_ptr_CpuProfiler, unique_ptr_CpuProfilesCollection,
+    unique_ptr_CpuTraceMarkExtension, unique_ptr_CurrentGCInfo, unique_ptr_CustomPreview, unique_ptr_CustomSpaceBase,
+    unique_ptr_CustomSpaceStatisticsReceiver, unique_ptr_DateIntervalFormat, unique_ptr_DateTimePatternGenerator,
+    unique_ptr_DebugInfo, unique_ptr_DebugInfoImpl, unique_ptr_DebugPropertyIterator, unique_ptr_DebugScopeIterator,
+    unique_ptr_DebugSideTable, unique_ptr_DebugSideTableBuilder, unique_ptr_DebugSymbols,
+    unique_ptr_DebugWasmScopeIterator, unique_ptr_DecodeFunctionBody, unique_ptr_DecodeFunctionLength,
+    unique_ptr_DecodeNumberOfFunctions, unique_ptr_DecodeSectionID, unique_ptr_DecodeSectionLength,
+    unique_ptr_DecodeSectionPayload, unique_ptr_DecodedNameSection, unique_ptr_DecodingState,
+    unique_ptr_DeepSerializationResult, unique_ptr_DefaultAssemblerBuffer, unique_ptr_DefaultJobHandle,
+    unique_ptr_DefaultJobWorker, unique_ptr_DefaultPlatform, unique_ptr_DeferredMessage, unique_ptr_DelayedEventBase,
     unique_ptr_DelayedEvent_WasmModuleCompiled, unique_ptr_DeoptimizedFrameInfo, unique_ptr_DeserializeCodeTask,
     unique_ptr_DictionaryValue, unique_ptr_DisableBreak, unique_ptr_DisassemblyCollectorImpl,
     unique_ptr_DiscardedSamplesDelegate, unique_ptr_DisplayNamesInternal, unique_ptr_DomainDispatcher,
@@ -313,27 +310,27 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_ScriptStreamingTask, unique_ptr_SemiSpaceNewSpace, unique_ptr_Serializable,
     unique_ptr_SerializationOptions, unique_ptr_SharedLargeObjectSpace, unique_ptr_SharedObjectConveyorHandles,
     unique_ptr_SharedReadOnlySpace, unique_ptr_SharedSpace, unique_ptr_SharedTrustedLargeObjectSpace,
-    unique_ptr_SharedTrustedSpace, unique_ptr_SimpleDateFormat, unique_ptr_SlotSet_SlotSetDeleter,
-    unique_ptr_SnapshotData_ptr_01fa, unique_ptr_SnapshotData_ptr_058a, unique_ptr_SnapshotData_ptr_0df6,
-    unique_ptr_SnapshotData_ptr_2831, unique_ptr_SnapshotData_ptr_30e8, unique_ptr_SnapshotData_ptr_383d,
-    unique_ptr_SnapshotData_ptr_6ae2, unique_ptr_SnapshotData_ptr_7608, unique_ptr_SnapshotData_ptr_8d53,
-    unique_ptr_SnapshotData_ptr_95d4, unique_ptr_SnapshotData_ptr_b481, unique_ptr_SourcePositionTable,
-    unique_ptr_SourceStream, unique_ptr_Space, unique_ptr_Stack, unique_ptr_StackMemory, unique_ptr_StackTraceIterator,
-    unique_ptr_State_ptr_382b, unique_ptr_State_ptr_6f9a, unique_ptr_StatisticsExtension, unique_ptr_StatsCollector,
-    unique_ptr_StatsScope, unique_ptr_StickySpace, unique_ptr_Storage, unique_ptr_StreamingDecoder,
-    unique_ptr_StreamingProcessor, unique_ptr_StressConcurrentAllocationTask, unique_ptr_StringBuffer,
-    unique_ptr_StringBuffer16, unique_ptr_StringBuffer8, unique_ptr_StringEnumeration,
-    unique_ptr_StringForwardingTable, unique_ptr_StringTable, unique_ptr_StringValue, unique_ptr_StringsStorage,
-    unique_ptr_Sweeper, unique_ptr_SweeperImpl, unique_ptr_SweepingJob, unique_ptr_SweepingOnMutatorThreadObserver,
-    unique_ptr_SweepingState, unique_ptr_SymbolMirror, unique_ptr_Symbolizer, unique_ptr_TakeHeapSnapshotCallback,
+    unique_ptr_SharedTrustedSpace, unique_ptr_SimpleDateFormat, unique_ptr_SnapshotData_ptr_01fa,
+    unique_ptr_SnapshotData_ptr_058a, unique_ptr_SnapshotData_ptr_0df6, unique_ptr_SnapshotData_ptr_2831,
+    unique_ptr_SnapshotData_ptr_30e8, unique_ptr_SnapshotData_ptr_383d, unique_ptr_SnapshotData_ptr_6ae2,
+    unique_ptr_SnapshotData_ptr_7608, unique_ptr_SnapshotData_ptr_8d53, unique_ptr_SnapshotData_ptr_95d4,
+    unique_ptr_SnapshotData_ptr_b481, unique_ptr_SourcePositionTable, unique_ptr_SourceStream, unique_ptr_Space,
+    unique_ptr_Stack, unique_ptr_StackMemory, unique_ptr_StackTraceIterator, unique_ptr_State_ptr_382b,
+    unique_ptr_State_ptr_6f9a, unique_ptr_StatisticsExtension, unique_ptr_StatsCollector, unique_ptr_StatsScope,
+    unique_ptr_StickySpace, unique_ptr_Storage, unique_ptr_StreamingDecoder, unique_ptr_StreamingProcessor,
+    unique_ptr_StressConcurrentAllocationTask, unique_ptr_StringBuffer, unique_ptr_StringBuffer16,
+    unique_ptr_StringBuffer8, unique_ptr_StringEnumeration, unique_ptr_StringForwardingTable, unique_ptr_StringTable,
+    unique_ptr_StringValue, unique_ptr_StringsStorage, unique_ptr_Sweeper, unique_ptr_SweeperImpl,
+    unique_ptr_SweepingJob, unique_ptr_SweepingOnMutatorThreadObserver, unique_ptr_SweepingState,
+    unique_ptr_SymbolMirror, unique_ptr_Symbolizer, unique_ptr_TakeHeapSnapshotCallback,
     unique_ptr_TakeHeapSnapshotCallbackImpl, unique_ptr_TaskOnContextDispose, unique_ptr_TaskState,
     unique_ptr_TemporaryObjectsTracker, unique_ptr_TerminateExecutionCallback,
     unique_ptr_TerminateExecutionCallbackImpl, unique_ptr_TerminateTask, unique_ptr_Ticker, unique_ptr_TimeZone,
     unique_ptr_TraceBuffer, unique_ptr_TraceBufferChunk, unique_ptr_TraceConfig, unique_ptr_TraceWriter,
     unique_ptr_TracedValue, unique_ptr_TracingCpuProfilerImpl, unique_ptr_Tree_ptr_79af,
-    unique_ptr_Tree_ptr___destruct_n_ref, unique_ptr_TriggerFailureExtension, unique_ptr_TrustedLargeObjectSpace,
-    unique_ptr_TrustedSpace, unique_ptr_TurbofanCompilationJob, unique_ptr_TurbofanPipelineStatistics,
-    unique_ptr_TurboshaftCompilationJob, unique_ptr_TypedSlots, unique_ptr_UnicodeString, unique_ptr_UnifiedHeapMarker,
+    unique_ptr_TriggerFailureExtension, unique_ptr_TrustedLargeObjectSpace, unique_ptr_TrustedSpace,
+    unique_ptr_TurbofanCompilationJob, unique_ptr_TurbofanPipelineStatistics, unique_ptr_TurboshaftCompilationJob,
+    unique_ptr_TypedSlots, unique_ptr_UnicodeString, unique_ptr_UnifiedHeapMarker,
     unique_ptr_UnifiedHeapVerificationVisitor, unique_ptr_Unit_array, unique_ptr_UnoptimizedCompilationJob,
     unique_ptr_UnreachableObjectsFilter, unique_ptr_UpdatingItem, unique_ptr_Utf16CharacterStream,
     unique_ptr_V8ConsoleAgentImpl, unique_ptr_V8ConsoleMessage, unique_ptr_V8ConsoleMessageStorage,
@@ -346,43 +343,42 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_VirtualAddressSpace, unique_ptr_VirtualAddressSpacePageAllocator, unique_ptr_Visitor,
     unique_ptr_WasmCode, unique_ptr_WasmCodePointer_array, unique_ptr_WasmCodeRange_array,
     unique_ptr_WasmCode_ptr_array, unique_ptr_WasmDeoptEntry_array, unique_ptr_WasmDisassemblyChunk,
-    unique_ptr_WasmExport_8839, unique_ptr_WasmExport___destruct_n_ref, unique_ptr_WasmFunctionCoverageData,
-    unique_ptr_WasmGCForegroundTask, unique_ptr_WasmModuleSourceMap, unique_ptr_WasmStreaming,
-    unique_ptr_WasmStreamingImpl, unique_ptr_WeakCallbackJobTask, unique_ptr_WeakPtr, unique_ptr_WorkerThread,
-    unique_ptr_WrapOptions, unique_ptr_WriteOutPGOTask, unique_ptr_YoungGenerationMarkingVisitor_0,
-    unique_ptr_YoungPendingAllocations, unique_ptr_Zone, unique_ptr_ZoneConsumedPreparseData, unique_ptr_ZonedDateTime,
-    unique_ptr___empty_state_i8, unique_ptr___loop_i8, unique_ptr___node_i8, unique_ptr___state_i8_ptr_3d8a,
-    unique_ptr___thread_struct, unique_ptr_a120, unique_ptr_a127, unique_ptr_a184, unique_ptr_a302, unique_ptr_a31d,
-    unique_ptr_a416, unique_ptr_a459, unique_ptr_a515, unique_ptr_a57f, unique_ptr_a639, unique_ptr_a777,
-    unique_ptr_a811, unique_ptr_a821, unique_ptr_aadf, unique_ptr_aae5, unique_ptr_abbd, unique_ptr_afa1,
+    unique_ptr_WasmExport_8839, unique_ptr_WasmFunctionCoverageData, unique_ptr_WasmGCForegroundTask,
+    unique_ptr_WasmModuleSourceMap, unique_ptr_WasmStreaming, unique_ptr_WasmStreamingImpl,
+    unique_ptr_WeakCallbackJobTask, unique_ptr_WeakPtr, unique_ptr_WorkerThread, unique_ptr_WrapOptions,
+    unique_ptr_WriteOutPGOTask, unique_ptr_YoungGenerationMarkingVisitor_0, unique_ptr_YoungPendingAllocations,
+    unique_ptr_Zone, unique_ptr_ZoneConsumedPreparseData, unique_ptr_ZonedDateTime, unique_ptr___empty_state_i8,
+    unique_ptr___loop_i8, unique_ptr___node_i8, unique_ptr___state_i8_ptr_3d8a, unique_ptr___thread_struct,
+    unique_ptr_a120, unique_ptr_a127, unique_ptr_a184, unique_ptr_a302, unique_ptr_a31d, unique_ptr_a416,
+    unique_ptr_a459, unique_ptr_a515, unique_ptr_a57f, unique_ptr_a639, unique_ptr_a777, unique_ptr_a811,
+    unique_ptr_a821, unique_ptr_aadf, unique_ptr_aae5, unique_ptr_abbd, unique_ptr_afa1,
     unique_ptr_array_PersistentNode_256, unique_ptr_atomic_WellKnownImport_array, unique_ptr_atomic_bool_array,
-    unique_ptr_atomic_u32_array, unique_ptr_b065, unique_ptr_b081, unique_ptr_b0cd, unique_ptr_b137, unique_ptr_b193,
-    unique_ptr_b30e, unique_ptr_b348, unique_ptr_b35b, unique_ptr_b3ae, unique_ptr_b46c, unique_ptr_b471,
-    unique_ptr_b4f2, unique_ptr_b541, unique_ptr_b5a4, unique_ptr_b609, unique_ptr_b7b0, unique_ptr_bb90,
-    unique_ptr_bc70, unique_ptr_bd73, unique_ptr_bdbe, unique_ptr_be3d, unique_ptr_bec8, unique_ptr_bef6,
-    unique_ptr_c024, unique_ptr_c0d7, unique_ptr_c12f, unique_ptr_c17f, unique_ptr_c243, unique_ptr_c277,
-    unique_ptr_c293, unique_ptr_c2b7, unique_ptr_c2de, unique_ptr_c33c, unique_ptr_c3a5, unique_ptr_c40c,
-    unique_ptr_c470, unique_ptr_c51f, unique_ptr_c59f, unique_ptr_c5dc, unique_ptr_c6e8, unique_ptr_c716,
-    unique_ptr_c729, unique_ptr_c76d, unique_ptr_c771, unique_ptr_c88d, unique_ptr_cb6c, unique_ptr_cba8,
-    unique_ptr_cc48, unique_ptr_cc8b, unique_ptr_ccbe, unique_ptr_cd43, unique_ptr_cd51, unique_ptr_cd53,
-    unique_ptr_cda0, unique_ptr_ce7e, unique_ptr_cee4, unique_ptr_const_i8_array, unique_ptr_const_u8_array,
-    unique_ptr_d0c5, unique_ptr_d16c, unique_ptr_d1e6, unique_ptr_d2a7, unique_ptr_d35e, unique_ptr_d557,
-    unique_ptr_d598, unique_ptr_d5b1, unique_ptr_d675, unique_ptr_d6de, unique_ptr_d86b, unique_ptr_d8f8,
-    unique_ptr_d8fc, unique_ptr_d8fe, unique_ptr_da18, unique_ptr_dc4a, unique_ptr_dc55, unique_ptr_ddfa,
-    unique_ptr_de10, unique_ptr_dea7, unique_ptr_df85, unique_ptr_e003, unique_ptr_e039, unique_ptr_e2b3,
-    unique_ptr_e32c, unique_ptr_e32e, unique_ptr_e462, unique_ptr_e485, unique_ptr_e4f0, unique_ptr_e522,
-    unique_ptr_e57e, unique_ptr_e59c, unique_ptr_e764, unique_ptr_e8d0, unique_ptr_e94c, unique_ptr_ea35,
-    unique_ptr_ea6c, unique_ptr_eb5a, unique_ptr_ebb4, unique_ptr_ebe8, unique_ptr_f025, unique_ptr_f043,
-    unique_ptr_f057, unique_ptr_f13f, unique_ptr_f20b, unique_ptr_f295, unique_ptr_f2c8, unique_ptr_f336,
-    unique_ptr_f396, unique_ptr_f3a3, unique_ptr_f3ae, unique_ptr_f3d1, unique_ptr_f40c, unique_ptr_f54d,
-    unique_ptr_f618, unique_ptr_f73d, unique_ptr_f795, unique_ptr_f7b4, unique_ptr_f7c5, unique_ptr_f83a,
-    unique_ptr_f93d, unique_ptr_fae6, unique_ptr_faec, unique_ptr_fbee, unique_ptr_fc6e, unique_ptr_fca2,
-    unique_ptr_fccb, unique_ptr_fcf1, unique_ptr_fd45, unique_ptr_fe83, unique_ptr_ff60, unique_ptr_i32_array,
-    unique_ptr_i32_ptr_37ba, unique_ptr_i32_ptr_9071, unique_ptr_i8_array, unique_ptr_map_u32_NameMap,
-    unique_ptr_map_u32_WireBytesRef, unique_ptr_ostream, unique_ptr_u16_array, unique_ptr_u32_array,
-    unique_ptr_u8_array, unique_ptr_u8_ptr_array, unique_ptr_usize_ptr, unique_ptr_usize_ptr_3965,
-    unique_ptr_vector_String16, unique_ptr_vector_i32, unique_ptr_vector_u8,
-    unique_ptr_vector_unique_ptr_BreakLocation, unique_ptr_vector_unique_ptr_CallArgument,
+    unique_ptr_atomic_u32_array, unique_ptr_b065, unique_ptr_b081, unique_ptr_b0cd, unique_ptr_b137, unique_ptr_b30e,
+    unique_ptr_b348, unique_ptr_b35b, unique_ptr_b3ae, unique_ptr_b46c, unique_ptr_b471, unique_ptr_b4f2,
+    unique_ptr_b541, unique_ptr_b5a4, unique_ptr_b609, unique_ptr_b7b0, unique_ptr_bb90, unique_ptr_bc70,
+    unique_ptr_bd73, unique_ptr_bdbe, unique_ptr_be3d, unique_ptr_bec8, unique_ptr_bef6, unique_ptr_c024,
+    unique_ptr_c0d7, unique_ptr_c12f, unique_ptr_c17f, unique_ptr_c243, unique_ptr_c277, unique_ptr_c293,
+    unique_ptr_c2b7, unique_ptr_c2de, unique_ptr_c33c, unique_ptr_c3a5, unique_ptr_c40c, unique_ptr_c470,
+    unique_ptr_c51f, unique_ptr_c59f, unique_ptr_c5dc, unique_ptr_c6e8, unique_ptr_c716, unique_ptr_c729,
+    unique_ptr_c76d, unique_ptr_c88d, unique_ptr_cb6c, unique_ptr_cba8, unique_ptr_cc48, unique_ptr_cc8b,
+    unique_ptr_ccbe, unique_ptr_cd43, unique_ptr_cd51, unique_ptr_cd53, unique_ptr_cda0, unique_ptr_ce7e,
+    unique_ptr_cee4, unique_ptr_const_i8_array, unique_ptr_const_u8_array, unique_ptr_d0c5, unique_ptr_d16c,
+    unique_ptr_d1e6, unique_ptr_d2a7, unique_ptr_d35e, unique_ptr_d557, unique_ptr_d598, unique_ptr_d5b1,
+    unique_ptr_d675, unique_ptr_d6de, unique_ptr_d86b, unique_ptr_d8f8, unique_ptr_d8fc, unique_ptr_d8fe,
+    unique_ptr_da18, unique_ptr_dc4a, unique_ptr_dc55, unique_ptr_ddfa, unique_ptr_de10, unique_ptr_dea7,
+    unique_ptr_df85, unique_ptr_e003, unique_ptr_e039, unique_ptr_e2b3, unique_ptr_e32c, unique_ptr_e32e,
+    unique_ptr_e462, unique_ptr_e485, unique_ptr_e4f0, unique_ptr_e522, unique_ptr_e57e, unique_ptr_e59c,
+    unique_ptr_e764, unique_ptr_e8d0, unique_ptr_e94c, unique_ptr_ea35, unique_ptr_ea6c, unique_ptr_eb5a,
+    unique_ptr_ebb4, unique_ptr_ebe8, unique_ptr_f025, unique_ptr_f043, unique_ptr_f057, unique_ptr_f13f,
+    unique_ptr_f20b, unique_ptr_f295, unique_ptr_f2c8, unique_ptr_f336, unique_ptr_f396, unique_ptr_f3a3,
+    unique_ptr_f3ae, unique_ptr_f3d1, unique_ptr_f40c, unique_ptr_f54d, unique_ptr_f618, unique_ptr_f73d,
+    unique_ptr_f795, unique_ptr_f7b4, unique_ptr_f7c5, unique_ptr_f83a, unique_ptr_f93d, unique_ptr_fae6,
+    unique_ptr_faec, unique_ptr_fbee, unique_ptr_fc6e, unique_ptr_fca2, unique_ptr_fccb, unique_ptr_fcf1,
+    unique_ptr_fd45, unique_ptr_fe83, unique_ptr_ff60, unique_ptr_i32_array, unique_ptr_i32_ptr_37ba,
+    unique_ptr_i32_ptr_9071, unique_ptr_i8_array, unique_ptr_map_u32_NameMap, unique_ptr_map_u32_WireBytesRef,
+    unique_ptr_ostream, unique_ptr_u16_array, unique_ptr_u32_array, unique_ptr_u8_array, unique_ptr_u8_ptr_array,
+    unique_ptr_usize_ptr, unique_ptr_usize_ptr_3965, unique_ptr_vector_String16, unique_ptr_vector_i32,
+    unique_ptr_vector_u8, unique_ptr_vector_unique_ptr_BreakLocation, unique_ptr_vector_unique_ptr_CallArgument,
     unique_ptr_vector_unique_ptr_CoverageRange, unique_ptr_vector_unique_ptr_DebugSymbols,
     unique_ptr_vector_unique_ptr_Domain, unique_ptr_vector_unique_ptr_EntryPreview,
     unique_ptr_vector_unique_ptr_Location, unique_ptr_vector_unique_ptr_LocationRange,
@@ -394,15 +390,18 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__thread::thread::__thread_struct;
 use crate::lib::__tree::{
-    __Cr___tree_node_c55ed, __tree_9077___tree_deleter, __tree_node_05fb, __tree_node_0f1e, __tree_node_1ad7,
-    __tree_node_1f21, __tree_node_2b94, __tree_node_3e1f, __tree_node_43a7, __tree_node_84b9, __tree_node_8b9f,
-    __tree_node_8e2d, __tree_node_8f77, __tree_node_97bc, __tree_node_9f1a, __tree_node_a0cb, __tree_node_b6a4,
-    __tree_node_d3eb, __tree_node_dafc, __tree_node_destructor, __tree_node_e851, __tree_node_efc7, __tree_node_f73a,
-    __tree_usize_less_usize_allocator_usize___tree_deleter,
+    __Cr___tree_node_c55ed, __tree_1115___tree_deleter, __tree_52ea___tree_deleter, __tree_9077___tree_deleter,
+    __tree_af6c___tree_deleter, __tree_b651___tree_deleter, __tree_node_00c2, __tree_node_05fb, __tree_node_0f1e,
+    __tree_node_1ad7, __tree_node_1af7, __tree_node_2b94, __tree_node_3e1f, __tree_node_43a7, __tree_node_47d6,
+    __tree_node_84b9, __tree_node_97bc, __tree_node_9f1a, __tree_node_b6a4, __tree_node_d3eb, __tree_node_destructor,
+    __tree_node_e851, __tree_node_f711, __tree_node_f73a, __tree_usize_less_usize_allocator_usize___tree_deleter,
 };
 use crate::lib::__utility::pair::{
-    pair_0cf4, pair_3afd, pair_Isolate_ptr_3e0a, pair_const_String16_041c, pair_const_u32_NameMap,
-    pair_span_const_u8_f2cd,
+    pair_0cf4, pair_3afd, pair_Isolate_ptr_3e0a, pair_const_String16_041c, pair_const_string_MeasureUnit,
+    pair_const_string_OrderedStats, pair_const_string_PhaseStats, pair_const_string_const_string,
+    pair_const_string_d470, pair_const_string_efc8, pair_const_string_unique_ptr_Calendar,
+    pair_const_string_vector_Flag_ptr, pair_const_u32_NameMap, pair_span_const_u8_f2cd,
+    pair_span_const_u8_span_const_u8,
 };
 use crate::lib::__utility::private_constructor_tag::__private_constructor_tag;
 use crate::lib::__vector::vector::{
@@ -424,7 +423,7 @@ use crate::lib::regex::{
     __empty_state_i8, __empty_state_i8_vtable, __loop_i8, __loop_i8_vtable, __node_i8, __node_i8_vtable,
 };
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::icu::source::common::unicode::brkiter::{BreakIterator, BreakIterator_vtable};
 use crate::lib::third_party::icu::source::common::unicode::locdspnm::{LocaleDisplayNames, LocaleDisplayNames_vtable};
 use crate::lib::third_party::icu::source::common::unicode::locid::{Locale, Locale_vtable};
@@ -459,7 +458,10 @@ use crate::lib::unordered_map::unordered_map_i32_shared_ptr_InspectedContext;
 use crate::lib::unordered_set::unordered_set_Tagged_HeapObject_Hasher;
 use crate::opaque::{
     GCEpochTag, __hash_value_type_String16_716b, __hash_value_type_a458, __hash_value_type_c768,
-    __value_type_Isolate_ptr_b0c6, __value_type_u32_NameMap,
+    __hash_value_type_string_vector_Flag_ptr, __value_type_Isolate_ptr_b0c6, __value_type_const_string_MeasureUnit,
+    __value_type_const_string_const_string, __value_type_string_43e6, __value_type_string_800c,
+    __value_type_string_OrderedStats, __value_type_string_PhaseStats, __value_type_string_unique_ptr_Calendar,
+    __value_type_u32_NameMap,
 };
 use crate::src::ast::ast::{FunctionLiteral, HoleCheckMode};
 use crate::src::ast::ast_value_factory::AstValueFactory;
@@ -505,6 +507,7 @@ use crate::src::codegen::register_configuration::{RegisterConfiguration, Registe
 use crate::src::common::globals::WasmCodePointer;
 use crate::src::compiler::backend::code_generator::{CodeGenerator, CodeGenerator_vtable};
 use crate::src::compiler::backend::instruction::InstructionSequence;
+use crate::src::compiler::backend::instruction_selector_impl::CaseInfo;
 use crate::src::compiler::code_assembler::{
     CodeAssembler, CodeAssemblerExceptionHandlerLabel, CodeAssemblerLabel_Type, CodeAssemblerState,
 };
@@ -521,6 +524,7 @@ use crate::src::compiler::pipeline::{
     WasmTurboshaftWrapperCompilationJob_vtable,
 };
 use crate::src::compiler::pipeline_statistics::TurbofanPipelineStatistics;
+use crate::src::compiler::turboshaft::operations::SwitchOp_Case;
 use crate::src::compiler::turboshaft::phase::PipelineData;
 use crate::src::compiler::turboshaft::wasm_turboshaft_compiler::{
     TurboshaftCompilationJob, TurboshaftCompilationJob_vtable,
@@ -833,6 +837,7 @@ use crate::src::profiler::symbolizer::Symbolizer;
 use crate::src::profiler::tracing_cpu_profiler::{
     RunInterruptsTask, RunInterruptsTask_vtable, TracingCpuProfilerImpl, TracingCpuProfilerImpl_vtable,
 };
+use crate::src::regexp::regexp_ast::Tree;
 use crate::src::regexp::regexp_bytecode_peephole::BytecodeSequenceNode;
 use crate::src::regexp::regexp_macro_assembler::{RegExpMacroAssembler, RegExpMacroAssembler_vtable};
 use crate::src::sandbox::sandbox_malloc::SandboxFreeDeleter;
@@ -896,7 +901,7 @@ use crate::src::wasm::wasm_js::{
     AsyncCompilationResolver, AsyncCompilationResolver_vtable, InstantiateBytesResultResolver,
     InstantiateBytesResultResolver_vtable, WasmModuleCompilation_Impl, WasmStreaming_WasmStreamingImpl,
 };
-use crate::src::wasm::wasm_module::{CallSiteFeedback, WasmModule};
+use crate::src::wasm::wasm_module::{CallSiteFeedback, WasmExport, WasmModule};
 use crate::src::wasm::wasm_module_sourcemap::WasmModuleSourceMap;
 use crate::src::wasm::wasm_result::WasmError;
 use crate::src::wasm::wasm_serialization::{
@@ -6233,10 +6238,10 @@ impl rt::Destroy for unique_ptr_PageMemoryRegion {
     unsafe fn destroy(this: *mut unique_ptr_PageMemoryRegion) { unique_ptr_PageMemoryRegion::__Cr_dtor_2e208(this) }
 }
 
-impl rt::Destroy for unique_ptr_SlotSet_SlotSetDeleter {
+impl rt::Destroy for __Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_SlotSet_SlotSetDeleter) {
-        unique_ptr_SlotSet_SlotSetDeleter::__Cr_dtor_72191(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>) {
+        <__Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter>>::__Cr_dtor_72191(this)
     }
 }
 
@@ -7804,9 +7809,11 @@ impl rt::Destroy for unique_ptr_ea6c {
     unsafe fn destroy(this: *mut unique_ptr_ea6c) { unique_ptr_ea6c::__Cr_dtor_7edc1(this) }
 }
 
-impl rt::Destroy for unique_ptr_4d67 {
+impl rt::Destroy for __Cr_unique_ptr_b539b<__tree_node_00c2, __tree_b651___tree_deleter> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_4d67) { unique_ptr_4d67::__Cr_dtor_954a1(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<__tree_node_00c2, __tree_b651___tree_deleter>) {
+        <__Cr_unique_ptr_b539b<__tree_node_00c2, __tree_b651___tree_deleter>>::__Cr_dtor_954a1(this)
+    }
 }
 
 impl rt::Destroy for __Cr_unique_ptr_fea1_5fea1 {
@@ -7814,9 +7821,11 @@ impl rt::Destroy for __Cr_unique_ptr_fea1_5fea1 {
     unsafe fn destroy(this: *mut __Cr_unique_ptr_fea1_5fea1) { __Cr_unique_ptr_fea1_5fea1::__Cr_dtor_7edc1(this) }
 }
 
-impl rt::Destroy for unique_ptr_c771 {
+impl rt::Destroy for __Cr_unique_ptr_b539b<__tree_node_f711, __tree_52ea___tree_deleter> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_c771) { unique_ptr_c771::__Cr_dtor_954a1(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<__tree_node_f711, __tree_52ea___tree_deleter>) {
+        <__Cr_unique_ptr_b539b<__tree_node_f711, __tree_52ea___tree_deleter>>::__Cr_dtor_954a1(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_faec {
@@ -7834,9 +7843,11 @@ impl rt::Destroy for unique_ptr_b5a4 {
     unsafe fn destroy(this: *mut unique_ptr_b5a4) { unique_ptr_b5a4::__Cr_dtor_7edc1(this) }
 }
 
-impl rt::Destroy for unique_ptr_b193 {
+impl rt::Destroy for __Cr_unique_ptr_b539b<__tree_node_47d6, __tree_1115___tree_deleter> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_b193) { unique_ptr_b193::__Cr_dtor_954a1(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<__tree_node_47d6, __tree_1115___tree_deleter>) {
+        <__Cr_unique_ptr_b539b<__tree_node_47d6, __tree_1115___tree_deleter>>::__Cr_dtor_954a1(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_bef6 {
@@ -7874,9 +7885,11 @@ impl rt::Destroy for __Cr_unique_ptr_6213_26213 {
     unsafe fn destroy(this: *mut __Cr_unique_ptr_6213_26213) { __Cr_unique_ptr_6213_26213::__Cr_dtor_7edc1(this) }
 }
 
-impl rt::Destroy for unique_ptr_3c9f {
+impl rt::Destroy for __Cr_unique_ptr_b539b<__tree_node_1af7, __tree_af6c___tree_deleter> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_3c9f) { unique_ptr_3c9f::__Cr_dtor_954a1(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<__tree_node_1af7, __tree_af6c___tree_deleter>) {
+        <__Cr_unique_ptr_b539b<__tree_node_1af7, __tree_af6c___tree_deleter>>::__Cr_dtor_954a1(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_44a9 {
@@ -8141,9 +8154,11 @@ impl rt::Destroy for unique_ptr_6c9e {
     unsafe fn destroy(this: *mut unique_ptr_6c9e) { unique_ptr_6c9e::__Cr_dtor_492bf(this) }
 }
 
-impl rt::Destroy for __Cr_unique_ptr_6111_66111 {
+impl rt::Destroy for __Cr_unique_ptr_b539b<pair_span_const_u8_span_const_u8, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut __Cr_unique_ptr_6111_66111) { __Cr_unique_ptr_6111_66111::__Cr_dtor_7edc1(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<pair_span_const_u8_span_const_u8, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<pair_span_const_u8_span_const_u8, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_7d83 {
@@ -8151,9 +8166,11 @@ impl rt::Destroy for unique_ptr_7d83 {
     unsafe fn destroy(this: *mut unique_ptr_7d83) { unique_ptr_7d83::__Cr_dtor_e70fb(this) }
 }
 
-impl rt::Destroy for unique_ptr_3e17 {
+impl rt::Destroy for __Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_3e17) { unique_ptr_3e17::__Cr_dtor_77964(this) }
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, *mut __destruct_n>>::__Cr_dtor_77964(this)
+    }
 }
 
 impl rt::Destroy for unique_ptr_ccbe {
@@ -9674,10 +9691,10 @@ impl rt::Destroy for unique_ptr_5ddf {
     unsafe fn destroy(this: *mut unique_ptr_5ddf) { unique_ptr_5ddf::__Cr_dtor_3b767(this) }
 }
 
-impl rt::Destroy for unique_ptr_CaseInfo___destruct_n_ref {
+impl rt::Destroy for __Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_CaseInfo___destruct_n_ref) {
-        unique_ptr_CaseInfo___destruct_n_ref::__Cr_dtor_7edc1(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<CaseInfo, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
     }
 }
 
@@ -9907,10 +9924,10 @@ impl rt::Destroy for unique_ptr_08d0 {
     unsafe fn destroy(this: *mut unique_ptr_08d0) { unique_ptr_08d0::__Cr_dtor_3b767(this) }
 }
 
-impl rt::Destroy for unique_ptr_Case___destruct_n_ref {
+impl rt::Destroy for __Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_Case___destruct_n_ref) {
-        unique_ptr_Case___destruct_n_ref::__Cr_dtor_7edc1(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<SwitchOp_Case, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
     }
 }
 
@@ -10024,10 +10041,10 @@ impl rt::Destroy for unique_ptr_RegExpMacroAssembler {
     }
 }
 
-impl rt::Destroy for unique_ptr_Tree_ptr___destruct_n_ref {
+impl rt::Destroy for __Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_Tree_ptr___destruct_n_ref) {
-        unique_ptr_Tree_ptr___destruct_n_ref::__Cr_dtor_7edc1(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<*mut Tree, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
     }
 }
 
@@ -10292,10 +10309,10 @@ impl rt::Destroy for unique_ptr_NativeModuleInfo {
     unsafe fn destroy(this: *mut unique_ptr_NativeModuleInfo) { unique_ptr_NativeModuleInfo::__Cr_dtor_0a5f7(this) }
 }
 
-impl rt::Destroy for unique_ptr_WasmExport___destruct_n_ref {
+impl rt::Destroy for __Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_WasmExport___destruct_n_ref) {
-        unique_ptr_WasmExport___destruct_n_ref::__Cr_dtor_7edc1(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<WasmExport, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
     }
 }
 
@@ -11780,7 +11797,7 @@ impl unique_ptr_MetricRecorder {
     }
 }
 
-impl unique_ptr_SlotSet_SlotSetDeleter {
+impl __Cr_unique_ptr_b539b<SlotSet, BasePage_SlotSetDeleter> {
     #[inline]
     pub unsafe fn op_assign_unique_ptr_SlotSet_SlotSetDeleter_ref(this: *mut Self, __u: *mut Self) -> *mut Self {
         Self::reset_SlotSet_ptr(this, Self::release(__u)); // NOLINT(misc-uniqueptr-reset-release)
@@ -16717,18 +16734,23 @@ impl unique_ptr_cc8b {
 impl unique_ptr_b081 {
     #[inline]
     pub unsafe fn __Cr_dtor_1a8d2(this: *mut Self) {
-        Self::reset___hash_node_203f_ptr(this, std::ptr::null_mut::<__hash_node_203f>());
+        Self::reset___hash_node_203f_ptr(
+            this,
+            std::ptr::null_mut::<
+                __hash_node<__hash_value_type_string_vector_Flag_ptr, pair_const_string_vector_Flag_ptr>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_203f_ptr(this: *mut Self, __p: *mut __hash_node_203f) {
+    pub unsafe fn reset___hash_node_203f_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_string_vector_Flag_ptr, pair_const_string_vector_Flag_ptr>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node_203f>>::call___hash_node_203f_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __hash_node_destructor::<allocator_e3d5>::call___hash_node_203f_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17225,11 +17247,19 @@ impl unique_ptr___thread_struct {
 impl unique_ptr_82cb {
     #[inline]
     pub unsafe fn __Cr_dtor_0527b(this: *mut Self) {
-        Self::__Cr_reset___tree_node_1f21_ptr_013dc(this, std::ptr::null_mut::<__tree_node_1f21>());
+        Self::__Cr_reset___tree_node_1f21_ptr_013dc(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn __Cr_reset___tree_node_1f21_ptr_013dc(this: *mut Self, __p: *mut __tree_node_1f21) {
+    pub unsafe fn __Cr_reset___tree_node_1f21_ptr_013dc(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
@@ -17241,18 +17271,23 @@ impl unique_ptr_82cb {
 impl __Cr_unique_ptr_8b37_18b37 {
     #[inline]
     pub unsafe fn __Cr_dtor_f5a81(this: *mut Self) {
-        Self::__Cr_reset___tree_node_1f21_ptr_6a50a(this, std::ptr::null_mut::<__tree_node_1f21>());
+        Self::__Cr_reset___tree_node_1f21_ptr_6a50a(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn __Cr_reset___tree_node_1f21_ptr_6a50a(this: *mut Self, __p: *mut __tree_node_1f21) {
+    pub unsafe fn __Cr_reset___tree_node_1f21_ptr_6a50a(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_const_string_const_string, pair_const_string_const_string>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_1f21>>::call___tree_node_1f21_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_37d1>::call___tree_node_1f21_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17260,18 +17295,23 @@ impl __Cr_unique_ptr_8b37_18b37 {
 impl unique_ptr_f057 {
     #[inline]
     pub unsafe fn __Cr_dtor_f9d68(this: *mut Self) {
-        Self::reset___tree_node_8e2d_ptr(this, std::ptr::null_mut::<__tree_node_8e2d>());
+        Self::reset___tree_node_8e2d_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_const_string_MeasureUnit, pair_const_string_MeasureUnit>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_8e2d_ptr(this: *mut Self, __p: *mut __tree_node_8e2d) {
+    pub unsafe fn reset___tree_node_8e2d_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_const_string_MeasureUnit, pair_const_string_MeasureUnit>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_8e2d>>::call___tree_node_8e2d_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_dbf3>::call___tree_node_8e2d_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17355,18 +17395,26 @@ impl unique_ptr_0e3c {
 impl unique_ptr_c716 {
     #[inline]
     pub unsafe fn __Cr_dtor_4a93f(this: *mut Self) {
-        Self::reset___tree_node_dafc_ptr(this, std::ptr::null_mut::<__tree_node_dafc>());
+        Self::reset___tree_node_dafc_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_string_unique_ptr_Calendar, pair_const_string_unique_ptr_Calendar>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_dafc_ptr(this: *mut Self, __p: *mut __tree_node_dafc) {
+    pub unsafe fn reset___tree_node_dafc_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<
+            __value_type_string_unique_ptr_Calendar,
+            pair_const_string_unique_ptr_Calendar,
+        >,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_dafc>>::call___tree_node_dafc_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_ecf5>::call___tree_node_dafc_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17374,18 +17422,21 @@ impl unique_ptr_c716 {
 impl unique_ptr_c5dc {
     #[inline]
     pub unsafe fn __Cr_dtor_fdd57(this: *mut Self) {
-        Self::reset___tree_node_efc7_ptr(this, std::ptr::null_mut::<__tree_node_efc7>());
+        Self::reset___tree_node_efc7_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_43e6, pair_const_string_d470>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_efc7_ptr(this: *mut Self, __p: *mut __tree_node_efc7) {
+    pub unsafe fn reset___tree_node_efc7_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_43e6, pair_const_string_d470>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_efc7>>::call___tree_node_efc7_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_54da>::call___tree_node_efc7_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17393,18 +17444,21 @@ impl unique_ptr_c5dc {
 impl unique_ptr_a515 {
     #[inline]
     pub unsafe fn __Cr_dtor_3fba9(this: *mut Self) {
-        Self::reset___tree_node_8f77_ptr(this, std::ptr::null_mut::<__tree_node_8f77>());
+        Self::reset___tree_node_8f77_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_800c, pair_const_string_efc8>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_8f77_ptr(this: *mut Self, __p: *mut __tree_node_8f77) {
+    pub unsafe fn reset___tree_node_8f77_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_800c, pair_const_string_efc8>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_8f77>>::call___tree_node_8f77_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_beea>::call___tree_node_8f77_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17412,18 +17466,23 @@ impl unique_ptr_a515 {
 impl unique_ptr_73d9 {
     #[inline]
     pub unsafe fn __Cr_dtor_c7009(this: *mut Self) {
-        Self::reset___tree_node_8b9f_ptr(this, std::ptr::null_mut::<__tree_node_8b9f>());
+        Self::reset___tree_node_8b9f_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_string_OrderedStats, pair_const_string_OrderedStats>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_8b9f_ptr(this: *mut Self, __p: *mut __tree_node_8b9f) {
+    pub unsafe fn reset___tree_node_8b9f_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_OrderedStats, pair_const_string_OrderedStats>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_8b9f>>::call___tree_node_8b9f_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_c6d6>::call___tree_node_8b9f_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17431,18 +17490,22 @@ impl unique_ptr_73d9 {
 impl unique_ptr_111b {
     #[inline]
     pub unsafe fn __Cr_dtor_74952(this: *mut Self) {
-        Self::reset___tree_node_a0cb_ptr(this, std::ptr::null_mut::<__tree_node_a0cb>());
+        Self::reset___tree_node_a0cb_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_PhaseStats, pair_const_string_PhaseStats>>(
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_a0cb_ptr(this: *mut Self, __p: *mut __tree_node_a0cb) {
+    pub unsafe fn reset___tree_node_a0cb_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_PhaseStats, pair_const_string_PhaseStats>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_a0cb>>::call___tree_node_a0cb_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_f909>::call___tree_node_a0cb_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -17757,7 +17820,7 @@ impl unique_ptr_ostream {
     }
 }
 
-impl unique_ptr_3e17 {
+impl __Cr_unique_ptr_b539b<pair_span_const_u8_f2cd, *mut __destruct_n> {
     #[inline]
     pub unsafe fn __Cr_dtor_77964(this: *mut Self) {
         Self::reset_pair_span_const_u8_f2cd_ptr(this, std::ptr::null_mut::<pair_span_const_u8_f2cd>());
@@ -23834,16 +23897,20 @@ pub unsafe fn make_unique_GCInvokerImpl_0(
 
 #[inline]
 pub unsafe fn make_unique_Heap_4c63(
-    __args: *mut shared_ptr<crate::include::cppgc::platform::Platform, *mut crate::include::cppgc::platform::Platform>,
+    __args: *mut shared_ptr<crate::include::cppgc::platform::Platform>,
     __args_2: *mut Heap_HeapOptions,
 ) -> __Cr_unique_ptr_Heap_aa969 {
     rt::temp!(t_2, Heap_HeapOptions);
     let p_1 = rt::operator_new(size_of::<crate::src::heap::cppgc_internal::heap::Heap>())
         as *mut crate::src::heap::cppgc_internal::heap::Heap;
-    crate::src::heap::cppgc_internal::heap::Heap::ctor(p_1, shared_ptr::<crate::include::cppgc::platform::Platform, *mut crate::include::cppgc::platform::Platform>::__Cr_new_T_8c1f9(__args), {
-        *t_2.p() = Heap_HeapOptions::new_HeapOptions_ref(__args_2);
-        t_2.live()
-    });
+    crate::src::heap::cppgc_internal::heap::Heap::ctor(
+        p_1,
+        <shared_ptr<crate::include::cppgc::platform::Platform>>::__Cr_new_T_8c1f9(__args),
+        {
+            *t_2.p() = Heap_HeapOptions::new_HeapOptions_ref(__args_2);
+            t_2.live()
+        },
+    );
     __Cr_unique_ptr_Heap_aa969::new_165(p_1)
 }
 
@@ -23976,7 +24043,7 @@ pub unsafe fn make_unique_0679(
     __args: *mut Isolate,
     __args_2: *const [i8; 25],
     __args_3: *mut CompileTimeImports,
-    __args_4: *mut shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+    __args_4: *mut shared_ptr<CompilationResultResolver>,
 ) -> unique_ptr_WasmStreamingImpl {
     rt::temp!(t_2, CompileTimeImports);
     unique_ptr_WasmStreamingImpl::new_165(rt::new_at(
@@ -23988,7 +24055,7 @@ pub unsafe fn make_unique_0679(
                 CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), __args_3);
                 t_2.live()
             },
-            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_d58d3(*__args_4),
+            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_d58d3(*__args_4),
         ),
     ))
 }
@@ -23998,7 +24065,7 @@ pub unsafe fn make_unique_d337(
     __args: *mut Isolate,
     __args_2: *const i8,
     __args_3: *mut CompileTimeImports,
-    __args_4: *mut shared_ptr<CompilationResultResolver, *mut CompilationResultResolver>,
+    __args_4: *mut shared_ptr<CompilationResultResolver>,
 ) -> unique_ptr_WasmStreamingImpl {
     rt::temp!(t_2, CompileTimeImports);
     unique_ptr_WasmStreamingImpl::new_165(rt::new_at(
@@ -24010,7 +24077,7 @@ pub unsafe fn make_unique_d337(
                 CompileTimeImports::wasm_ctor_CompileTimeImports_ref_30145(t_2.p(), __args_3);
                 t_2.live()
             },
-            shared_ptr::<CompilationResultResolver, *mut CompilationResultResolver>::__Cr_new_T_d58d3(*__args_4),
+            <shared_ptr<CompilationResultResolver>>::__Cr_new_T_d58d3(*__args_4),
         ),
     ))
 }
@@ -24542,7 +24609,7 @@ pub unsafe fn make_unique_FreeList_0(small_blocks_mode: FreeList_SmallBlocksMode
 #[inline]
 pub unsafe fn make_unique_AsyncState_094c(
     __args: *mut Isolate,
-    __args_2: *mut shared_ptr<TaskRunner, *mut TaskRunner>,
+    __args_2: *mut shared_ptr<TaskRunner>,
     __args_3: *mut weak_ptr<BackingStore>,
     __args_4: *mut Global<Promise>,
     __args_5: *mut Global<Context>,
@@ -24553,7 +24620,7 @@ pub unsafe fn make_unique_AsyncState_094c(
     FutexWaitListNode_AsyncState::ctor(
         p_1,
         __args,
-        shared_ptr::<TaskRunner, *mut TaskRunner>::__Cr_new_T_8c1f9(__args_2),
+        <shared_ptr<TaskRunner>>::__Cr_new_T_8c1f9(__args_2),
         weak_ptr::<BackingStore>::__Cr_new_T_c68df(__args_3),
         {
             Global::<Promise>::ctor(t_2.p(), __args_4);
@@ -24682,11 +24749,14 @@ pub unsafe fn make_unique_TimerTask_0_LimitBasedMemoryReducer_ptr(
 }
 
 #[inline]
-pub unsafe fn make_unique_LogFile_41ad(__args: *mut V8FileLogger, __args_2: *mut string) -> unique_ptr_LogFile {
-    rt::temp!(t_2, string);
+pub unsafe fn make_unique_LogFile_41ad(
+    __args: *mut V8FileLogger,
+    __args_2: *mut basic_string<i8>,
+) -> unique_ptr_LogFile {
+    rt::temp!(t_2, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<LogFile>()) as *mut LogFile;
     LogFile::ctor(p_1, __args, {
-        string::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(t_2.p(), __args_2);
         t_2.live()
     });
     unique_ptr_LogFile::new_165(p_1)
@@ -24705,7 +24775,7 @@ pub unsafe fn make_unique_MainMarkingVisitor_0(
     local_weak_objects: *mut WeakObjects_Local,
     heap: *mut crate::src::heap::heap::Heap,
     mark_compact_epoch: u32,
-    code_flush_mode: EnumSet<i32, i32>,
+    code_flush_mode: EnumSet<i32>,
     should_keep_ages_unchanged: bool,
     code_flushing_increase: u16,
 ) -> unique_ptr_MainMarkingVisitor {
@@ -25028,7 +25098,7 @@ pub unsafe fn make_unique_ScavengerJobTask_8024(
     __args_3: *mut vector_b750,
     __args_4: *mut Worklist<Scavenger_ScavengedObjectListEntry, 256>,
     __args_5: *mut Worklist<Scavenger_ScavengedObjectListEntry, 256>,
-    __args_6: *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    __args_6: *mut atomic_usize,
 ) -> unique_ptr_ScavengerJobTask {
     rt::temp!(t_2, vector_b750);
     let p_1 = rt::operator_new(size_of::<ScavengerJobTask>()) as *mut ScavengerJobTask;
@@ -25210,7 +25280,7 @@ pub unsafe fn make_unique_TrustedSpace_0(heap: *mut crate::src::heap::heap::Heap
 pub unsafe fn make_unique_740a(
     __args: *mut crate::src::heap::heap::Heap,
     __args_2: *mut HeapBase,
-    __args_3: shared_ptr<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>,
+    __args_3: shared_ptr<IncrementalMarkingSchedule>,
     __args_4: *mut *mut crate::include::cppgc::platform::Platform,
     __args_5: *const MarkingConfig,
 ) -> unique_ptr_UnifiedHeapMarker {
@@ -25219,7 +25289,7 @@ pub unsafe fn make_unique_740a(
         p_1,
         __args,
         __args_2,
-        shared_ptr::<IncrementalMarkingSchedule, *mut IncrementalMarkingSchedule>::__Cr_new_T_d58d3(__args_3),
+        <shared_ptr<IncrementalMarkingSchedule>>::__Cr_new_T_d58d3(__args_3),
         *__args_4,
         *__args_5,
     );
@@ -25562,14 +25632,14 @@ pub unsafe fn make_unique_PipelineCompilationJob_0(
 #[inline]
 pub unsafe fn make_unique_0a6f(
     __args: *mut OptimizedCompilationInfo,
-    __args_2: *mut shared_ptr<CompilationStatistics, *mut CompilationStatistics>,
+    __args_2: *mut shared_ptr<CompilationStatistics>,
     __args_3: *mut *mut ZoneStats,
 ) -> unique_ptr_TurbofanPipelineStatistics {
     let p_1 = Malloced::op_new(size_of::<TurbofanPipelineStatistics>()) as *mut TurbofanPipelineStatistics;
     TurbofanPipelineStatistics::ctor(
         p_1,
         __args,
-        shared_ptr::<CompilationStatistics, *mut CompilationStatistics>::__Cr_new_T_8c1f9(__args_2),
+        <shared_ptr<CompilationStatistics>>::__Cr_new_T_8c1f9(__args_2),
         *__args_3,
     );
     unique_ptr_TurbofanPipelineStatistics::new_165(p_1)
@@ -25704,7 +25774,7 @@ pub unsafe fn make_unique_8162(
 
 #[inline]
 pub unsafe fn make_unique_ffc0(
-    __args: shared_ptr<NativeModule, *mut NativeModule>,
+    __args: shared_ptr<NativeModule>,
     __args_2: *mut __Cr_function_fn_7a52a,
 ) -> unique_ptr_c729 {
     rt::temp!(t_2, __Cr_function_fn_7a52a);
@@ -25905,9 +25975,7 @@ pub unsafe fn make_unique_LogCodesTask_0(isolate: *mut Isolate) -> unique_ptr_Lo
 }
 
 #[inline]
-pub unsafe fn make_unique_NativeModuleInfo_4697(
-    __args: shared_ptr<NativeModule, *mut NativeModule>,
-) -> unique_ptr_NativeModuleInfo {
+pub unsafe fn make_unique_NativeModuleInfo_4697(__args: shared_ptr<NativeModule>) -> unique_ptr_NativeModuleInfo {
     unique_ptr_NativeModuleInfo::new_165(rt::new_at(
         rt::operator_new(size_of::<WasmEngine_NativeModuleInfo>()) as *mut WasmEngine_NativeModuleInfo,
         WasmEngine_NativeModuleInfo::new(weak_ptr::<NativeModule>::new_T_1172(__args)),
@@ -25935,16 +26003,16 @@ pub unsafe fn make_unique_WasmModuleSourceMap_0(
 
 #[inline]
 pub unsafe fn make_unique_DefaultJobHandle_09ce(
-    __args: *mut shared_ptr<DefaultJobState, *mut DefaultJobState>,
+    __args: *mut shared_ptr<DefaultJobState>,
 ) -> unique_ptr_DefaultJobHandle {
     let p_1 = rt::operator_new(size_of::<DefaultJobHandle>()) as *mut DefaultJobHandle;
-    DefaultJobHandle::ctor(p_1, shared_ptr::<DefaultJobState, *mut DefaultJobState>::__Cr_new_T_8c1f9(__args));
+    DefaultJobHandle::ctor(p_1, <shared_ptr<DefaultJobState>>::__Cr_new_T_8c1f9(__args));
     unique_ptr_DefaultJobHandle::new_165(p_1)
 }
 
 #[inline]
 pub unsafe fn make_unique_DefaultJobWorker_c68e(
-    __args: shared_ptr<DefaultJobState, *mut DefaultJobState>,
+    __args: shared_ptr<DefaultJobState>,
     __args_2: *mut *mut JobTask,
 ) -> unique_ptr_DefaultJobWorker {
     unique_ptr_DefaultJobWorker::new_165(rt::new_at(
@@ -26165,27 +26233,49 @@ pub unsafe fn make_unique_V8DebuggerScript_0(
 #[inline]
 pub unsafe fn make_unique_GCTask_94a7(
     __args: *mut crate::include::v8_isolate::Isolate,
-    __args_2: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>,
+    __args_2: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>,
 ) -> __Cr_unique_ptr_GCTask_59481 {
-    __Cr_unique_ptr_GCTask_59481::new_165(rt::new_at(rt::operator_new(size_of::<V8HeapProfilerAgentImpl_GCTask>()) as *mut V8HeapProfilerAgentImpl_GCTask, V8HeapProfilerAgentImpl_GCTask::new(__args, shared_ptr::<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>::__Cr_new_T_d58d3(__args_2))))
+    __Cr_unique_ptr_GCTask_59481::new_165(rt::new_at(
+        rt::operator_new(size_of::<V8HeapProfilerAgentImpl_GCTask>()) as *mut V8HeapProfilerAgentImpl_GCTask,
+        V8HeapProfilerAgentImpl_GCTask::new(
+            __args,
+            <shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>>::__Cr_new_T_d58d3(__args_2),
+        ),
+    ))
 }
 
 #[inline]
 pub unsafe fn make_unique_HeapSnapshotTask_e8db(
     __args: *mut V8HeapProfilerAgentImpl,
-    __args_2: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>,
+    __args_2: shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>,
     __args_3: *mut V8HeapProfilerAgentImpl_HeapSnapshotProtocolOptions,
     __args_4: *mut unique_ptr_TakeHeapSnapshotCallback,
 ) -> unique_ptr_HeapSnapshotTask {
-    unique_ptr_HeapSnapshotTask::new_165(rt::new_at(rt::operator_new(size_of::<V8HeapProfilerAgentImpl_HeapSnapshotTask>()) as *mut V8HeapProfilerAgentImpl_HeapSnapshotTask, V8HeapProfilerAgentImpl_HeapSnapshotTask::new(__args, shared_ptr::<V8HeapProfilerAgentImpl_AsyncCallbacks, *mut V8HeapProfilerAgentImpl_AsyncCallbacks>::__Cr_new_T_d58d3(__args_2), *__args_3, unique_ptr_TakeHeapSnapshotCallback::new(__args_4))))
+    unique_ptr_HeapSnapshotTask::new_165(rt::new_at(
+        rt::operator_new(size_of::<V8HeapProfilerAgentImpl_HeapSnapshotTask>())
+            as *mut V8HeapProfilerAgentImpl_HeapSnapshotTask,
+        V8HeapProfilerAgentImpl_HeapSnapshotTask::new(
+            __args,
+            <shared_ptr<V8HeapProfilerAgentImpl_AsyncCallbacks>>::__Cr_new_T_d58d3(__args_2),
+            *__args_3,
+            unique_ptr_TakeHeapSnapshotCallback::new(__args_4),
+        ),
+    ))
 }
 
 #[inline]
 pub unsafe fn make_unique_TerminateTask_eea2(
     __args: *mut crate::include::v8_isolate::Isolate,
-    __args_2: shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>,
+    __args_2: shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>,
 ) -> unique_ptr_TerminateTask {
-    unique_ptr_TerminateTask::new_165(rt::new_at(rt::operator_new(size_of::<V8InspectorImpl_EvaluateScope_TerminateTask>()) as *mut V8InspectorImpl_EvaluateScope_TerminateTask, V8InspectorImpl_EvaluateScope_TerminateTask::new(__args, shared_ptr::<V8InspectorImpl_EvaluateScope_CancelToken, *mut V8InspectorImpl_EvaluateScope_CancelToken>::__Cr_new_T_d58d3(__args_2))))
+    unique_ptr_TerminateTask::new_165(rt::new_at(
+        rt::operator_new(size_of::<V8InspectorImpl_EvaluateScope_TerminateTask>())
+            as *mut V8InspectorImpl_EvaluateScope_TerminateTask,
+        V8InspectorImpl_EvaluateScope_TerminateTask::new(
+            __args,
+            <shared_ptr<V8InspectorImpl_EvaluateScope_CancelToken>>::__Cr_new_T_d58d3(__args_2),
+        ),
+    ))
 }
 
 #[inline]
@@ -26351,27 +26441,22 @@ pub unsafe fn __Cr_make_unique_DomainDispatcherImpl_0_FrontendChannel_ptr_Backen
 
 #[inline]
 pub unsafe fn make_unique_atomic_bool_array_0(__n: usize) -> unique_ptr_atomic_bool_array {
-    let p_1 = rt::operator_new(rt::array_size::<__Cr_atomic_d82f7<bool, __atomic_base_bool_0>>(__n, 0))
-        as *mut __Cr_atomic_d82f7<bool, __atomic_base_bool_0>;
-    rt::construct_array(p_1, __n, |e_2| *e_2 = __Cr_atomic_d82f7::<bool, __atomic_base_bool_0>::__Cr_new_19f88());
+    let p_1 = rt::operator_new(rt::array_size::<__Cr_atomic_d82f7<bool>>(__n, 0)) as *mut __Cr_atomic_d82f7<bool>;
+    rt::construct_array(p_1, __n, |e_2| *e_2 = <__Cr_atomic_d82f7<bool>>::__Cr_new_19f88());
     unique_ptr_atomic_bool_array::new___private_constructor_tag(rt::zeroed!(__private_constructor_tag), p_1, __n)
 }
 
 #[inline]
 pub unsafe fn make_unique_atomic_u32_array_0(__n: usize) -> unique_ptr_atomic_u32_array {
-    let p_1 = rt::operator_new(rt::array_size::<__Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>>(__n, 0))
-        as *mut __Cr_atomic_d82f7<u32, __Cr___atomic_base_b8bb1<u32>>;
-    rt::construct_array(p_1, __n, |e_2| {
-        *e_2 = __Cr_atomic_d82f7::<u32, __Cr___atomic_base_b8bb1<u32>>::__Cr_new_4bc4e()
-    });
+    let p_1 = rt::operator_new(rt::array_size::<atomic_u32>(__n, 0)) as *mut atomic_u32;
+    rt::construct_array(p_1, __n, |e_2| *e_2 = atomic_u32::__Cr_new_4bc4e());
     unique_ptr_atomic_u32_array::new___private_constructor_tag(rt::zeroed!(__private_constructor_tag), p_1, __n)
 }
 
 #[inline]
 pub unsafe fn make_unique_atomic_WellKnownImport_array_0(__n: usize) -> unique_ptr_atomic_WellKnownImport_array {
-    let p_1 = rt::operator_new(rt::array_size::<__Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>>(__n, 0))
-        as *mut __Cr_atomic_d82f7<u8, __atomic_base_WaitState_0>;
-    rt::construct_array(p_1, __n, |e_2| *e_2 = __Cr_atomic_d82f7::<u8, __atomic_base_WaitState_0>::__Cr_new_dc3fc());
+    let p_1 = rt::operator_new(rt::array_size::<__Cr_atomic_d82f7<u8>>(__n, 0)) as *mut __Cr_atomic_d82f7<u8>;
+    rt::construct_array(p_1, __n, |e_2| *e_2 = <__Cr_atomic_d82f7<u8>>::__Cr_new_dc3fc());
     unique_ptr_atomic_WellKnownImport_array::new___private_constructor_tag(
         rt::zeroed!(__private_constructor_tag),
         p_1,

@@ -5,7 +5,7 @@
 // From src/ic/call-optimization.cc, src/ic/call-optimization.h
 
 use crate::include::v8_source_location::SourceLocation;
-use crate::lib::__optional::optional::optional_Tagged_NativeContext;
+use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::src::base::logging::V8_Fatal;
 use crate::src::execution::isolate::Isolate;
 use crate::src::execution::local_isolate::LocalIsolate;
@@ -27,7 +27,7 @@ use crate::src::objects::objects::Object;
 use crate::src::objects::oddball::Null;
 use crate::src::objects::oddball_predicates::{IsNull, IsNull_Tagged_HeapObject, IsUndefined_Tagged_HeapObject};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, internal_Tagged_c3d49};
+use crate::src::objects::tagged::{Tagged_Object, internal_Tagged_c3d49};
 use crate::src::objects::templates::FunctionTemplateInfo;
 use crate::src::objects::union::internal_Union_e13b5;
 use crate::src::sandbox::isolate::IsolateForSandbox;
@@ -93,32 +93,33 @@ impl CallOptimization {
     /// because they can't be holders for lazy accessor pairs anyway.
     pub unsafe fn GetAccessorContext(
         this: *const Self,
-        holder_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
-    ) -> optional_Tagged_NativeContext {
+        holder_map: internal_Tagged_c3d49<Map>,
+    ) -> __Cr_optional_15d95<internal_Tagged_c3d49<NativeContext>> {
         if Self::is_constant_call(this) {
-            return optional_Tagged_NativeContext::__Cr_new_T_389_124fd(JSFunction::native_context(
-                (*this).constant_function_.internal_op_arrow_const_e867b().op_arrow(),
-            ));
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_new_T_389_124fd(
+                JSFunction::native_context((*this).constant_function_.internal_op_arrow_const_e867b().op_arrow()),
+            );
         }
         let maybe_native_context =
             Map::native_context_or_null(HeapObject::map(holder_map.op_arrow() as *const HeapObject).op_arrow());
         if IsNull(maybe_native_context) {
             // The holder is a remote object which doesn't have a creation context.
-            return optional_Tagged_NativeContext::__Cr_new_0c043();
+            return __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_new_0c043();
         }
-        optional_Tagged_NativeContext::__Cr_new_T_389_124fd(internal_Cast_Tagged_Object_SourceLocation_520_19179::<
-            NativeContext,
-        >(
-            maybe_native_context, SourceLocation::CurrentIfDebug()
-        ))
+        __Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_new_T_389_124fd(
+            internal_Cast_Tagged_Object_SourceLocation_520_19179::<NativeContext>(
+                maybe_native_context,
+                SourceLocation::CurrentIfDebug(),
+            ),
+        )
     }
 
     /// Return true if the accessor context for given holder doesn't match
     /// given native context of if the holder is a remote object.
     pub unsafe fn IsCrossContextLazyAccessorPair(
         this: *const Self,
-        native_context: internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>,
-        holder_map: internal_Tagged_c3d49<Map, Tagged_HeapObject>,
+        native_context: internal_Tagged_c3d49<NativeContext>,
+        holder_map: internal_Tagged_c3d49<Map>,
     ) -> bool {
         if Self::is_constant_call(this) {
             return false;
@@ -128,10 +129,11 @@ impl CallOptimization {
             // The holder is a remote object which doesn't have a creation context.
             return true;
         }
-        native_context
-            .base
-            .base
-            .op_ne::<1>((*optional_Tagged_NativeContext::__Cr_value_f7c19(&raw mut maybe_context)).base.base)
+        native_context.base.base.op_ne::<1>(
+            (*__Cr_optional_15d95::<internal_Tagged_c3d49<NativeContext>>::__Cr_value_f7c19(&raw mut maybe_context))
+                .base
+                .base,
+        )
     }
 
     pub unsafe fn LookupHolderOfExpectedType_Isolate(

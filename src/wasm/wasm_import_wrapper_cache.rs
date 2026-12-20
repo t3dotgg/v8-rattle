@@ -88,7 +88,7 @@ impl WasmImportWrapperCache {
         this: *mut Self,
         isolate: *mut Isolate,
         cache_key: *const ImportWrapperCacheKey,
-    ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+    ) -> shared_ptr<WasmWrapperHandle> {
         {
             let _lock = rt::scoped(LockGuard::<Mutex>::new(&raw mut (*this).base.mutex_));
             // If we have an entry already, just return that.
@@ -109,6 +109,7 @@ impl WasmImportWrapperCache {
             if builtin.__Cr_to_bool_const_b2e93() {
                 let call_target =
                     Builtins::EmbeddedEntryOf(*__Cr_optional_15d95::<i32>::__Cr_op_deref_67575(&raw mut builtin));
+                const { assert!(Builtins::kAllBuiltinsAreIsolateIndependent) };
                 let mut wrapper_handle =
                     make_shared_usize_ref(call_target, CanonicalSig::signature_hash((*cache_key).sig));
                 let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
@@ -129,15 +130,13 @@ impl WasmImportWrapperCache {
         {
             rt::temp!(t_1, WasmCompilationResult);
             WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-            WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::CacheCompiledWrapper(
-                this as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+            <WasmWrapperCache<ImportWrapperCacheKey>>::CacheCompiledWrapper(
+                this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
                 isolate,
                 t_1.live(),
                 *code_kind,
                 *cache_key,
-                shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_mutrtcvoid_870db(
-                    std::ptr::null_mut::<rt::c_void>(),
-                ),
+                <shared_ptr<WasmWrapperHandle>>::__Cr_new_mutrtcvoid_870db(std::ptr::null_mut::<rt::c_void>()),
             )
         }
     }
@@ -216,7 +215,7 @@ impl WasmImportWrapperCache {
         isolate: *mut Isolate,
         callable: DirectHandle<JSReceiver>,
         sig: *const CanonicalSig,
-    ) -> shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle> {
+    ) -> shared_ptr<WasmWrapperHandle> {
         // Note: the wrapper we're about to compile is specific to this
         // instantiation, so it cannot be shared.
         rt::local!(result, WasmCompilationResult);
@@ -225,20 +224,19 @@ impl WasmImportWrapperCache {
         let mut wrapper_handle = make_shared_usize_ref(kNullAddress, CanonicalSig::signature_hash(sig));
         let _wrapper_handle = rt::guard(&raw mut wrapper_handle);
         let wasm_code: *mut WasmCode = {
-            let mut cache_scope =
-                WasmWrapperCache_ModificationScope::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::new(
-                    this as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
-                );
+            let mut cache_scope = <WasmWrapperCache_ModificationScope<ImportWrapperCacheKey>>::new(
+                this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
+            );
             let _cache_scope = rt::guard(&raw mut cache_scope);
             {
                 rt::temp!(t_1, WasmCompilationResult);
                 WasmCompilationResult::ctor_WasmCompilationResult_ref(t_1.p(), result);
-                WasmWrapperCache_ModificationScope::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::AddWrapper(
+                <WasmWrapperCache_ModificationScope<ImportWrapperCacheKey>>::AddWrapper(
                     &raw mut cache_scope,
                     t_1.live(),
                     WasmCode::kWasmToJsWrapper,
                     CanonicalSig::signature_hash(sig),
-                    shared_ptr::<WasmWrapperHandle, *mut WasmWrapperHandle>::__Cr_new_T_d58d3(wrapper_handle),
+                    <shared_ptr<WasmWrapperHandle>>::__Cr_new_T_d58d3(wrapper_handle),
                 )
             }
         };
@@ -315,7 +313,7 @@ pub struct WasmImportWrapperCache_vtable {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WasmImportWrapperCache {
-    pub base: WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+    pub base: WasmWrapperCache<ImportWrapperCacheKey>,
 }
 
 pub static WasmImportWrapperCache_VTABLE: rt::Const<(rt::VTable<WasmImportWrapperCache_vtable>,)> =
@@ -328,16 +326,16 @@ pub static WasmImportWrapperCache_VTABLE: rt::Const<(rt::VTable<WasmImportWrappe
 impl WasmImportWrapperCache {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::wasm_ctor_a62c3(
-            this as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+        <WasmWrapperCache<ImportWrapperCacheKey>>::wasm_ctor_a62c3(
+            this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
         );
         (*this).base.vptr = &raw const WasmImportWrapperCache_VTABLE.0.0.slots as *const rt::Table;
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WasmWrapperCache::<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>::wasm_dtor_40a5d(
-            this as *mut WasmWrapperCache<ImportWrapperCacheKey, ImportWrapperCacheKey_Hash>,
+        <WasmWrapperCache<ImportWrapperCacheKey>>::wasm_dtor_40a5d(
+            this as *mut WasmWrapperCache<ImportWrapperCacheKey>,
         );
     }
 }

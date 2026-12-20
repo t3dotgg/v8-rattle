@@ -311,6 +311,10 @@ impl WasmExitFrameConstants {
 pub struct JSToWasmWrapperFrameConstants {
     pub _empty: u8,
 }
+const _: () = assert!(
+    JSToWasmWrapperFrameConstants::kWrapperBufferParamEnd + kSystemPointerSize as usize
+        <= JSToWasmWrapperFrameConstants::kWrapperBufferSize as usize
+);
 
 impl JSToWasmWrapperFrameConstants {
     /// FP-relative.
@@ -576,6 +580,9 @@ impl BuiltinExitFrameConstants {
 pub struct ApiCallbackExitFrameConstants {
     pub _empty: u8,
 }
+// Make sure there's no gap between ExitFrame and kArgcIndex slot.
+const _: () =
+    assert!(ExitFrameConstants::kSPOffset - kSystemPointerSize == ApiCallbackExitFrameConstants::kFCIArgcOffset);
 
 impl ApiCallbackExitFrameConstants {
     // FP-relative.
@@ -666,6 +673,12 @@ impl ApiCallbackExitFrameConstants {
 pub struct ApiConstructExitFrameConstants {
     pub _empty: u8,
 }
+// Make sure there's no gap between ApiCallbackExitFrame and kNewTargetIndex
+// slot.
+const _: () = assert!(
+    ApiCallbackExitFrameConstants::kFCIArgcOffset - kSystemPointerSize
+        == ApiConstructExitFrameConstants::kFCINewTargetOffset
+);
 
 impl ApiConstructExitFrameConstants {
     /// FP-relative.
@@ -719,6 +732,9 @@ impl ApiConstructExitFrameConstants {
 pub struct ApiAccessorExitFrameConstants {
     pub _empty: u8,
 }
+// Make sure there's no gap between ExitFrame and kPropertyKeyOffset slot.
+const _: () =
+    assert!(ExitFrameConstants::kSPOffset - kSystemPointerSize == ApiAccessorExitFrameConstants::kPropertyKeyOffset);
 
 impl ApiAccessorExitFrameConstants {
     /// The following constants must be in sync with v8::PropertyCallbackInfo's

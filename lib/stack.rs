@@ -14,7 +14,7 @@ use crate::lib::__memory::allocator_destructor::__allocator_destructor;
 use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_b539b;
 use crate::lib::__split_buffer::{__Cr___split_buffer_1b0b7, __split_buffer__ConstructTransaction};
 use crate::lib::deque::__Cr_deque_04573;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 #[cfg(feature = "shell")]
 use crate::src::d8::async_hooks_wrapper::AsyncContext;
 #[cfg(feature = "unittests")]
@@ -61,6 +61,8 @@ use crate::src::objects::module::Module_InState_SourceTextModule_5_6;
 use crate::src::zone::zone_allocator::RecyclingZoneAllocator;
 #[cfg(feature = "v8")]
 use crate::src::zone::zone_containers::ZoneDeque;
+#[cfg(feature = "v8")]
+use crate::third_party::inspector_protocol::crdtp::json::State;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -70,7 +72,7 @@ pub struct stack<_Tp, _Container> {
 }
 
 #[cfg(feature = "v8")]
-pub type stack_State = stack<Formatter_State, __Cr_deque_04573<Formatter_State>>;
+pub type __Cr_stack_State_3e492 = stack<Formatter_State, __Cr_deque_04573<Formatter_State>>;
 
 impl<_Tp: Copy> stack<_Tp, __Cr_deque_04573<_Tp>> {
     #[inline]
@@ -219,7 +221,7 @@ pub type stack_WalkState_Regexp_ptr = stack<WalkState<*mut Regexp>, __Cr_deque_0
 #[cfg(feature = "v8")]
 pub type stack_pair_Tagged_String__i32 = stack<pair_Tagged_String__i32, __Cr_deque_04573<pair_Tagged_String__i32>>;
 
-pub type stack_string = stack<string, __Cr_deque_04573<string>>;
+pub type stack_string = stack<basic_string<i8>, __Cr_deque_04573<basic_string<i8>>>;
 
 #[cfg(feature = "v8")]
 pub type stack_usize_ZoneDeque_usize = stack<usize, ZoneDeque<usize>>;
@@ -271,6 +273,9 @@ pub type stack_RpoNumber_ZoneDeque_RpoNumber = stack<RpoNumber, ZoneDeque<RpoNum
 
 #[cfg(feature = "v8")]
 pub type stack_430e = stack<MaglevGraphBuilder_HandlerTableEntry, ZoneDeque<MaglevGraphBuilder_HandlerTableEntry>>;
+
+#[cfg(feature = "v8")]
+pub type __Cr_stack_State_7d893 = stack<State, __Cr_deque_04573<State>>;
 
 #[cfg(feature = "unittests")]
 impl<T: Copy> stack<WalkState<T>, __Cr_deque_04573<WalkState<T>>> {

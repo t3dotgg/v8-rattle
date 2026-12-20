@@ -15,7 +15,7 @@
 // From third_party/google_benchmark_chrome/src/src/re.h
 
 use crate::lib::regex::{extended, match_default, regex};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::benchmarks::cpp::copies::lib::regex::regex_search_char_traits_i8_723e;
 
 // clang-format on
@@ -47,7 +47,7 @@ impl Regex {
     /// On failure (and if error is not nullptr), error is populated with a human
     /// readable error message if an error occurs.
     #[inline]
-    pub unsafe fn Init(this: *mut Self, spec_: *const string, error: *mut string) -> bool {
+    pub unsafe fn Init(this: *mut Self, spec_: *const basic_string<i8>, error: *mut basic_string<i8>) -> bool {
         {
             rt::temp!(t_1, regex);
             regex::ctor_char_traits_i8_allocator_i8(t_1.p(), spec_, extended);
@@ -62,7 +62,7 @@ impl Regex {
 
     /// Returns whether str matches the compiled regular expression.
     #[inline]
-    pub unsafe fn Match(this: *mut Self, str_: *const string) -> bool {
+    pub unsafe fn Match(this: *mut Self, str_: *const basic_string<i8>) -> bool {
         if !(*this).init_ {
             return false;
         }

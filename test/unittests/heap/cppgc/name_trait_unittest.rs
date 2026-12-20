@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_84e6,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::heap::Heap;
 use crate::src::heap::cppgc_internal::heap_base::{ClassNameAsHeapObjectNameScope, HeapBase};
@@ -233,11 +233,11 @@ pub static NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_info_: rt:
 
 pub unsafe fn start_NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_info_() {
     *NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_706a);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"InternalNamesHiddenInOfficialBuild".as_ptr(),
@@ -247,7 +247,7 @@ pub unsafe fn start_NameTraitTest_InternalNamesHiddenInOfficialBuild_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -439,11 +439,11 @@ pub static NameTraitTest_DefaultName_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_NameTraitTest_DefaultName_Test_test_info_() {
     *NameTraitTest_DefaultName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_45ca);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"DefaultName".as_ptr(),
@@ -453,7 +453,7 @@ pub unsafe fn start_NameTraitTest_DefaultName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -596,11 +596,11 @@ pub static NameTraitTest_CustomName_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_NameTraitTest_CustomName_Test_test_info_() {
     *NameTraitTest_CustomName_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6b1b);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CustomName".as_ptr(),
@@ -610,7 +610,7 @@ pub unsafe fn start_NameTraitTest_CustomName_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -727,7 +727,7 @@ impl NameTraitTest_NoTypeAvailable_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -740,7 +740,7 @@ impl NameTraitTest_NoTypeAvailable_Test {
                             _of: std::marker::PhantomData,
                         },
                         112,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -762,11 +762,11 @@ pub static NameTraitTest_NoTypeAvailable_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_NameTraitTest_NoTypeAvailable_Test_test_info_() {
     *NameTraitTest_NoTypeAvailable_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_84e6);
-        string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NoTypeAvailable".as_ptr(),
@@ -776,7 +776,7 @@ pub unsafe fn start_NameTraitTest_NoTypeAvailable_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -896,7 +896,7 @@ impl NameTraitTest_ParsingPrettyFunction_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -909,7 +909,7 @@ impl NameTraitTest_ParsingPrettyFunction_Test {
                             _of: std::marker::PhantomData,
                         },
                         121,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -937,11 +937,11 @@ pub static NameTraitTest_ParsingPrettyFunction_Test_test_info_: rt::Late<*mut Te
 pub unsafe fn start_NameTraitTest_ParsingPrettyFunction_Test_test_info_() {
     *NameTraitTest_ParsingPrettyFunction_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_30ff);
-            string::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"NameTraitTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"ParsingPrettyFunction".as_ptr(),
@@ -951,7 +951,7 @@ pub unsafe fn start_NameTraitTest_ParsingPrettyFunction_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1116,7 +1116,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_4, Message);
-                    rt::temp!(t_7, string);
+                    rt::temp!(t_7, basic_string<i8>);
                     rt::temp!(t_6, AssertHelper);
                     Message::ctor(t_4.p());
                     let a_5 = t_4.live() as *const Message;
@@ -1129,7 +1129,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                             _of: std::marker::PhantomData,
                         },
                         133,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_7.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1189,7 +1189,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_11, Message);
-                        rt::temp!(t_14, string);
+                        rt::temp!(t_14, basic_string<i8>);
                         rt::temp!(t_13, AssertHelper);
                         Message::ctor(t_11.p());
                         let a_12 = t_11.live() as *const Message;
@@ -1202,7 +1202,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                                 _of: std::marker::PhantomData,
                             },
                             140,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_14.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1254,7 +1254,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_18, Message);
-                        rt::temp!(t_21, string);
+                        rt::temp!(t_21, basic_string<i8>);
                         rt::temp!(t_20, AssertHelper);
                         Message::ctor(t_18.p());
                         let a_19 = t_18.live() as *const Message;
@@ -1267,7 +1267,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                                 _of: std::marker::PhantomData,
                             },
                             143,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_21.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1325,7 +1325,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_25, Message);
-                        rt::temp!(t_28, string);
+                        rt::temp!(t_28, basic_string<i8>);
                         rt::temp!(t_27, AssertHelper);
                         Message::ctor(t_25.p());
                         let a_26 = t_25.live() as *const Message;
@@ -1338,7 +1338,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                                 _of: std::marker::PhantomData,
                             },
                             153,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_28.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1390,7 +1390,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_32, Message);
-                        rt::temp!(t_35, string);
+                        rt::temp!(t_35, basic_string<i8>);
                         rt::temp!(t_34, AssertHelper);
                         Message::ctor(t_32.p());
                         let a_33 = t_32.live() as *const Message;
@@ -1403,7 +1403,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                                 _of: std::marker::PhantomData,
                             },
                             156,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_35.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -1462,7 +1462,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_39, Message);
-                    rt::temp!(t_42, string);
+                    rt::temp!(t_42, basic_string<i8>);
                     rt::temp!(t_41, AssertHelper);
                     Message::ctor(t_39.p());
                     let a_40 = t_39.live() as *const Message;
@@ -1475,7 +1475,7 @@ impl HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test {
                             _of: std::marker::PhantomData,
                         },
                         164,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_42.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -1498,11 +1498,11 @@ pub static HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_info_: rt:
 
 pub unsafe fn start_HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_info_() {
     *HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_710e);
-        string::ctor_0(t_1.p(), c"HeapObjectHeaderNameTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"HeapObjectHeaderNameTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"LookupNameThroughGCInfo".as_ptr(),
@@ -1512,7 +1512,7 @@ pub unsafe fn start_HeapObjectHeaderNameTest_LookupNameThroughGCInfo_Test_test_i
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/name-trait-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

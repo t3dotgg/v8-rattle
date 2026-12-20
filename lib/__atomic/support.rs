@@ -11,21 +11,16 @@
 pub mod c11;
 
 use crate::lib::__atomic::atomic::atomic_i32;
-use crate::lib::__atomic::support::c11::{
-    __Cr___cxx_atomic_base_impl_4cd1b, __Cr___cxx_atomic_base_impl_a07a1, __Cr___cxx_atomic_base_impl_fn_5cd89,
-    __Cr___cxx_atomic_base_impl_fn_809fc,
-};
-use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__atomic::support::c11::{__Cr___cxx_atomic_base_impl_4cd1b, __Cr___cxx_atomic_base_impl_a07a1};
+use crate::lib::__optional::optional::optional_string;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::base::log_severity::LogSeverity;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
-use crate::lib::third_party::abseil_cpp::absl::strings::internal::cordz_info::CordzInfo;
 use crate::opaque::NumberRangeFormatterImpl;
 use crate::src::base::platform::time::TimeTicks;
 use crate::src::base::thread_id::ThreadId;
-use crate::third_party::abseil_cpp::absl::container::internal::hashtablez_sampler::HashtablezInfo;
 #[cfg(feature = "redline")]
 use crate::experimental::redline::corpus::feature_weights::FeatureWeights;
 #[cfg(feature = "redline")]
@@ -111,26 +106,14 @@ use crate::src::wasm::wasm_features::WasmDetectedFeatures;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __cxx_atomic_impl<_Tp, _Base> {
+pub struct __cxx_atomic_impl<_Tp, _Base = __Cr___cxx_atomic_base_impl_4cd1b<_Tp>> {
     pub base: _Base,
     pub _of: std::marker::PhantomData<_Tp>,
 }
 
-pub type __cxx_atomic_impl_ForceState = __cxx_atomic_impl<u32, __Cr___cxx_atomic_base_impl_4cd1b<u32>>;
-
-pub type __cxx_atomic_impl_WaitState = __cxx_atomic_impl<u8, __Cr___cxx_atomic_base_impl_4cd1b<u8>>;
-
-pub type __cxx_atomic_impl_HashtablezInfo_ptr =
-    __cxx_atomic_impl<*mut HashtablezInfo, __Cr___cxx_atomic_base_impl_4cd1b<*mut HashtablezInfo>>;
-
-pub type __cxx_atomic_impl_CordzInfo_ptr =
-    __cxx_atomic_impl<*mut CordzInfo, __Cr___cxx_atomic_base_impl_4cd1b<*mut CordzInfo>>;
-
 #[cfg(feature = "unittests")]
 pub type __cxx_atomic_impl_MaskedPointer =
     __cxx_atomic_impl<MaskedPointer, __Cr___cxx_atomic_base_impl_4cd1b<MaskedPointer>>;
-
-pub type __cxx_atomic_impl_bool = __cxx_atomic_impl<bool, __Cr___cxx_atomic_base_impl_4cd1b<bool>>;
 
 #[cfg(feature = "redline")]
 pub type __cxx_atomic_impl_const_FeatureWeights_ptr =
@@ -169,10 +152,6 @@ pub type __cxx_atomic_impl_f32 = __cxx_atomic_impl<f32, __Cr___cxx_atomic_base_i
 pub type __cxx_atomic_impl_NumberRangeFormatterImpl_ptr =
     __cxx_atomic_impl<*mut NumberRangeFormatterImpl, __Cr___cxx_atomic_base_impl_4cd1b<*mut NumberRangeFormatterImpl>>;
 
-pub type __cxx_atomic_impl_i32 = __cxx_atomic_impl<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>>;
-
-pub type __cxx_atomic_impl_isize = __cxx_atomic_impl<isize, __Cr___cxx_atomic_base_impl_4cd1b<isize>>;
-
 #[cfg(feature = "unittests")]
 pub type __cxx_atomic_impl_State_ptr =
     __cxx_atomic_impl<*mut DFA_State, __Cr___cxx_atomic_base_impl_4cd1b<*mut DFA_State>>;
@@ -187,16 +166,8 @@ pub type __cxx_atomic_impl_i8 = __cxx_atomic_impl<i8, __Cr___cxx_atomic_base_imp
 pub type __cxx_atomic_impl_atomic_i32_ptr =
     __cxx_atomic_impl<*mut atomic_i32, __Cr___cxx_atomic_base_impl_4cd1b<*mut atomic_i32>>;
 
-pub type __Cr___cxx_atomic_impl_fn_634f4 = __cxx_atomic_impl<
-    Option<
-        unsafe fn(
-            *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
-            basic_string_view<i8, char_traits_i8>,
-            *const Cord,
-        ),
-    >,
-    __Cr___cxx_atomic_base_impl_fn_5cd89,
->;
+pub type __Cr___cxx_atomic_impl_fn_634f4 =
+    __cxx_atomic_impl<Option<unsafe fn(*mut optional_string, basic_string_view<i8, char_traits_i8>, *const Cord)>>;
 
 #[cfg(feature = "v8")]
 pub type __cxx_atomic_impl_vector_MemoryRange_ptr =
@@ -205,8 +176,6 @@ pub type __cxx_atomic_impl_vector_MemoryRange_ptr =
 pub type __cxx_atomic_impl_u8_ptr = __cxx_atomic_impl<*mut u8, __Cr___cxx_atomic_base_impl_4cd1b<*mut u8>>;
 
 pub type __cxx_atomic_impl_usize_ptr = __cxx_atomic_impl<*mut usize, __Cr___cxx_atomic_base_impl_4cd1b<*mut usize>>;
-
-pub type __cxx_atomic_impl_usize = __cxx_atomic_impl<usize, __Cr___cxx_atomic_base_impl_4cd1b<usize>>;
 
 pub type __cxx_atomic_impl_u16 = __cxx_atomic_impl<u16, __Cr___cxx_atomic_base_impl_4cd1b<u16>>;
 
@@ -351,18 +320,8 @@ pub type __cxx_atomic_impl_WasmCode_ptr =
 pub type __cxx_atomic_impl_WasmDetectedFeatures =
     __cxx_atomic_impl<WasmDetectedFeatures, __Cr___cxx_atomic_base_impl_4cd1b<WasmDetectedFeatures>>;
 
-pub type __Cr___cxx_atomic_impl_fn_00102 =
-    __cxx_atomic_impl<Option<unsafe fn()>, __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn()>>>;
-
-pub type __Cr___cxx_atomic_impl_fn_c0861 = __cxx_atomic_impl<
-    Option<unsafe fn(LogSeverity, *const i8, i32, *const string)>,
-    __Cr___cxx_atomic_base_impl_fn_809fc,
->;
-
-pub type __Cr___cxx_atomic_impl_fn_51b4b = __cxx_atomic_impl<
-    Option<unsafe fn(*const HashtablezInfo)>,
-    __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(*const HashtablezInfo)>>,
->;
+pub type __Cr___cxx_atomic_impl_fn_c0861 =
+    __cxx_atomic_impl<Option<unsafe fn(LogSeverity, *const i8, i32, *const basic_string<i8>)>>;
 
 pub type __Cr___cxx_atomic_impl_fn_acf02 = __cxx_atomic_impl<
     Option<unsafe fn(*const i8, usize)>,
@@ -380,9 +339,6 @@ pub type __Cr___cxx_atomic_impl_fn_df35f = __cxx_atomic_impl<
     Option<unsafe fn(*const DFAStateCacheReset)>,
     __Cr___cxx_atomic_base_impl_4cd1b<Option<unsafe fn(*const DFAStateCacheReset)>>,
 >;
-
-pub type __cxx_atomic_impl_void_ptr =
-    __cxx_atomic_impl<*mut rt::c_void, __Cr___cxx_atomic_base_impl_4cd1b<*mut rt::c_void>>;
 
 impl<_Tp: Copy> __cxx_atomic_impl<_Tp, __Cr___cxx_atomic_base_impl_4cd1b<_Tp>> {
     #[inline]

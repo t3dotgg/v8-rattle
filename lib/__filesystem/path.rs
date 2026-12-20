@@ -14,14 +14,14 @@ use crate::imports::{__compare, __extension, __filename, __root_directory};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::iomanip::op_shl;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::test_::common::copies::lib::iomanip::quoted_i8_char_traits_i8_allocator_i8;
 #[cfg(feature = "unittests")]
 use crate::imports::{__parent_path, __stem};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __is_pathable_char_array<_Source, _DS> {
+pub struct __is_pathable_char_array<_Source, _DS = _Source> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<(_Source, _DS)>,
 }
@@ -50,17 +50,17 @@ pub struct _PathCVT_i8 {
 
 impl _PathCVT_i8 {
     #[inline]
-    pub unsafe fn __append_range_const_i8_ptr(__dest: *mut string, __b: *const i8, __e: *const i8) {
-        string::append_const_i8_ptr_0(__dest, __b, __e);
+    pub unsafe fn __append_range_const_i8_ptr(__dest: *mut basic_string<i8>, __b: *const i8, __e: *const i8) {
+        <basic_string<i8>>::append_const_i8_ptr_0(__dest, __b, __e);
     }
 
     #[inline]
-    pub unsafe fn __append_source_i8_ptr(__dest: *mut string, __s: *mut i8) {
-        Self::__append_range_const_i8_ptr(__dest, __s, __is_pathable_char_array::<*mut i8, *mut i8>::__range_end(__s));
+    pub unsafe fn __append_source_i8_ptr(__dest: *mut basic_string<i8>, __s: *mut i8) {
+        Self::__append_range_const_i8_ptr(__dest, __s, <__is_pathable_char_array<*mut i8>>::__range_end(__s));
     }
 
     #[inline]
-    pub unsafe fn __append_source<const N: usize>(__dest: *mut string, __s: *const [i8; N]) {
+    pub unsafe fn __append_source<const N: usize>(__dest: *mut basic_string<i8>, __s: *const [i8; N]) {
         Self::__append_range_const_i8_ptr(
             __dest,
             __s as *const i8,
@@ -69,19 +69,15 @@ impl _PathCVT_i8 {
     }
 
     #[inline]
-    pub unsafe fn __append_source_const_i8_ptr(__dest: *mut string, __s: *const i8) {
-        Self::__append_range_const_i8_ptr(
-            __dest,
-            __s,
-            __is_pathable_char_array::<*const i8, *const i8>::__range_end(__s),
-        );
+    pub unsafe fn __append_source_const_i8_ptr(__dest: *mut basic_string<i8>, __s: *const i8) {
+        Self::__append_range_const_i8_ptr(__dest, __s, <__is_pathable_char_array<*const i8>>::__range_end(__s));
     }
 }
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct path {
-    pub __pn_: string,
+    pub __pn_: basic_string<i8>,
 }
 
 impl rt::Destroy for path {
@@ -101,38 +97,38 @@ impl path {
 
     /// constructors and destructor
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).__pn_); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).__pn_); }
 
     #[inline]
     pub unsafe fn filesystem_ctor_path_ref_0a18a(this: *mut Self, __p: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).__pn_, &raw const (*__p).__pn_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).__pn_, &raw const (*__p).__pn_);
     }
 
     #[inline]
     pub unsafe fn filesystem_ctor_path_ref_ca1c9(this: *mut Self, __p: *mut Self) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).__pn_, &raw mut (*__p).__pn_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).__pn_, &raw mut (*__p).__pn_);
     }
 
     #[inline]
-    pub unsafe fn ctor_string_ref(this: *mut Self, __s: *mut string, p2: path_format) {
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).__pn_, __s);
+    pub unsafe fn ctor_string_ref(this: *mut Self, __s: *mut basic_string<i8>, p2: path_format) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).__pn_, __s);
     }
 
     #[inline]
     pub unsafe fn ctor_i8_ptr_void(this: *mut Self, __src: *mut i8, p2: path_format) {
-        string::ctor(&raw mut (*this).__pn_);
+        <basic_string<i8>>::ctor(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_i8_ptr(&raw mut (*this).__pn_, __src);
     }
 
     #[inline]
     pub unsafe fn ctor_i8_array_ref<const N: usize>(this: *mut Self, __src: *const [i8; N], p2: path_format) {
-        string::ctor(&raw mut (*this).__pn_);
+        <basic_string<i8>>::ctor(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source::<N>(&raw mut (*this).__pn_, __src);
     }
 
     #[inline]
     pub unsafe fn ctor_const_i8_ptr_void(this: *mut Self, __src: *const i8, p2: path_format) {
-        string::ctor(&raw mut (*this).__pn_);
+        <basic_string<i8>>::ctor(&raw mut (*this).__pn_);
         _PathCVT_i8::__append_source_const_i8_ptr(&raw mut (*this).__pn_, __src);
     }
 
@@ -146,31 +142,31 @@ impl path {
     // #endif
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).__pn_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).__pn_); }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, __p: *mut Self) -> *mut Self {
-        string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).__pn_, &raw mut (*__p).__pn_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).__pn_, &raw mut (*__p).__pn_);
         this
     }
 
     #[inline]
     pub unsafe fn op_div_assign(this: *mut Self, __p: *const Self) -> *mut Self {
         if Self::is_absolute(__p) {
-            string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).__pn_, &raw const (*__p).__pn_);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).__pn_, &raw const (*__p).__pn_);
             return this;
         }
         if Self::has_filename(this) {
-            string::op_add_assign(&raw mut (*this).__pn_, Self::preferred_separator);
+            <basic_string<i8>>::op_add_assign(&raw mut (*this).__pn_, Self::preferred_separator);
         }
-        string::op_add_assign_string_ref(&raw mut (*this).__pn_, Self::native(__p));
+        <basic_string<i8>>::op_add_assign_string_ref(&raw mut (*this).__pn_, Self::native(__p));
         this
     }
 }
 
 #[inline]
 pub unsafe fn op_eq(__lhs: *const path, __rhs: *const path) -> bool {
-    __compare(__lhs, string::to_string_view(&raw const (*__rhs).__pn_)) == 0
+    __compare(__lhs, <basic_string<i8>>::to_string_view(&raw const (*__rhs).__pn_)) == 0
 }
 
 #[inline]
@@ -184,22 +180,24 @@ pub unsafe fn op_div(ret: *mut path, __lhs: *const path, __rhs: *const path) {
 impl path {
     /// native format observers
     #[inline]
-    pub unsafe fn native(this: *const Self) -> *const string { &raw const (*this).__pn_ }
+    pub unsafe fn native(this: *const Self) -> *const basic_string<i8> { &raw const (*this).__pn_ }
 
     #[inline]
-    pub unsafe fn c_str(this: *const Self) -> *const i8 { string::__Cr_c_str_const_e0295(&raw const (*this).__pn_) }
+    pub unsafe fn c_str(this: *const Self) -> *const i8 {
+        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).__pn_)
+    }
 
     #[inline]
-    pub unsafe fn string(ret: *mut string, this: *const Self) {
-        string::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).__pn_);
+    pub unsafe fn string(ret: *mut basic_string<i8>, this: *const Self) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, &raw const (*this).__pn_);
     }
 
     #[cfg(feature = "unittests")]
     #[inline]
     pub unsafe fn parent_path(ret: *mut Self, this: *const Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), __parent_path(this), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), __parent_path(this), rt::zeroed!(allocator<i8>));
             Self::ctor_string_ref(ret, t_1.live(), Self::auto_format);
         }
     }
@@ -208,8 +206,8 @@ impl path {
     #[inline]
     pub unsafe fn stem(ret: *mut Self, this: *const Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), __stem(this), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), __stem(this), rt::zeroed!(allocator<i8>));
             Self::ctor_string_ref(ret, t_1.live(), Self::auto_format);
         }
     }
@@ -217,15 +215,17 @@ impl path {
     #[inline]
     pub unsafe fn extension(ret: *mut Self, this: *const Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_string_view_0(t_1.p(), __extension(this), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_string_view_0(t_1.p(), __extension(this), rt::zeroed!(allocator<i8>));
             Self::ctor_string_ref(ret, t_1.live(), Self::auto_format);
         }
     }
 
     /// query
     #[inline]
-    pub unsafe fn empty(this: *const Self) -> bool { string::__Cr_empty_const_672c8(&raw const (*this).__pn_) }
+    pub unsafe fn empty(this: *const Self) -> bool {
+        <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*this).__pn_)
+    }
 
     #[inline]
     pub unsafe fn has_root_directory(this: *const Self) -> bool { !__root_directory(this).empty() }

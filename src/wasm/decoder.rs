@@ -10,7 +10,7 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__utility::pair::{__Cr_get_T_610_04e97, __Cr_get_T_610_8d36b, pair, pair_968c};
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{CmpLTImpl_i32_i32, V8_Fatal};
 use crate::src::base::memory::ReadLittleEndianValue_usize;
 use crate::src::base::strings::VSNPrintF;
@@ -25,7 +25,7 @@ use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_constants::SwitchKind;
 use crate::src::wasm::wasm_module::{WasmFunction, WasmModule};
 use crate::src::wasm::wasm_opcodes::{WasmOpcode, kExprUnreachable};
-use crate::src::wasm::wasm_result::{Result_, Result__shared_ptr_WasmModule, WasmError};
+use crate::src::wasm::wasm_result::{Result_, WasmError};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
@@ -1802,25 +1802,25 @@ impl Decoder {
     /// Converts the given value to a {Result}, copying the error if necessary.
     #[inline]
     pub unsafe fn toResult_00c8(
-        ret: *mut Result__shared_ptr_WasmModule,
+        ret: *mut Result_<shared_ptr<WasmModule>>,
         this: *mut Self,
-        val: *const shared_ptr<WasmModule, *mut WasmModule>,
+        val: *const shared_ptr<WasmModule>,
     ) {
         if Self::failed(this) {
             if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(
                     c"Result error: %s\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).error_))),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).error_))),
                 );
             }
             {
                 rt::temp!(t_1, WasmError);
                 WasmError::wasm_ctor_WasmError_ref_ad0c7(t_1.p(), &raw const (*this).error_);
-                Result__shared_ptr_WasmModule::wasm_ctor_WasmError_9a80f(ret, t_1.live());
+                Result_::<shared_ptr<WasmModule>>::wasm_ctor_WasmError_9a80f(ret, t_1.live());
             }
             return;
         }
-        Result__shared_ptr_WasmModule::ctor_const_shared_ptr_WasmModule(ret, *val);
+        Result_::<shared_ptr<WasmModule>>::ctor_const_shared_ptr_WasmModule(ret, *val);
     }
 
     #[inline]
@@ -1833,7 +1833,7 @@ impl Decoder {
             if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(
                     c"Result error: %s\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).error_))),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).error_))),
                 );
             }
             {
@@ -1852,7 +1852,7 @@ impl Decoder {
             if FlagValues::trace_wasm_decoder.to_bool() {
                 PrintF(
                     c"Result error: %s\n".as_ptr(),
-                    rt::va!(string::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).error_))),
+                    rt::va!(<basic_string<i8>>::__Cr_c_str_const_e0295(WasmError::message(&raw const (*this).error_))),
                 );
             }
             {
@@ -1946,17 +1946,17 @@ impl Decoder {
         let mut args = rt::room!([__va_list_tag; 1]);
         rt::va_start(&raw mut args as *mut rt::VaList, va_);
         let len = VSNPrintF(
-            __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<256>(buffer),
+            <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<256>(buffer),
             format,
             &raw mut args as *mut __va_list_tag,
         );
         let _cmp = CmpLTImpl_i32_i32(0, len);
         rt::check!(_cmp, V8_Fatal, c"0 < len");
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             rt::temp!(t_1, WasmError);
             WasmError::ctor_u32_string(t_1.p(), offset, {
-                string::ctor_i8_ptr(
+                <basic_string<i8>>::ctor_i8_ptr(
                     t_2.p(),
                     __Cr_array_b7f31::<i8, 256>::data(buffer),
                     len as usize,

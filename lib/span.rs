@@ -17,6 +17,7 @@ use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
 use crate::lib::array::__Cr_array_b7f31;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 #[cfg(feature = "unittests")]
 use crate::src::compiler::turboshaft::assembler::EmitProjectionReducer_a72d;
@@ -27,7 +28,7 @@ use crate::test_::unittests::wasm::run_wasm_relaxed_simd_unittest::FMOperation;
 #[cfg(feature = "v8")]
 use crate::include::v8_context::Context;
 #[cfg(feature = "v8")]
-use crate::include::v8_local_handle::{Local, LocalVector, MaybeLocal};
+use crate::include::v8_local_handle::{Local, LocalVector};
 #[cfg(feature = "v8")]
 use crate::include::v8_primitive::String_;
 #[cfg(feature = "v8")]
@@ -51,15 +52,11 @@ use crate::src::compiler::turboshaft::layered_hash_map::LayeredHashMap_Entry;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::operations::VariableData;
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::snapshot_table::{NoKeyData, SnapshotTable_Snapshot};
+use crate::src::compiler::turboshaft::snapshot_table::SnapshotTable_Snapshot;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::store_store_elimination_reducer::{MaybeRedundantStoresKeyData, StoreObservability};
 #[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::type_inference_reducer::TypeInferenceReducer_7c92;
-#[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::types::Type;
-#[cfg(feature = "v8")]
-use crate::src::compiler::turboshaft::value_numbering_reducer::ValueNumberingReducer_Entry;
 #[cfg(feature = "v8")]
 use crate::src::handles::handles::{DirectHandle, Handle};
 #[cfg(feature = "v8")]
@@ -75,41 +72,23 @@ use crate::src::maglev::turbolev_escape_analysis::ObjectField;
 #[cfg(feature = "v8")]
 use crate::src::objects::api_callbacks::{AccessorInfo, InterceptorInfo};
 #[cfg(feature = "v8")]
-use crate::src::objects::bigint::BigInt;
-#[cfg(feature = "v8")]
-use crate::src::objects::heap_object::HeapObject;
-#[cfg(feature = "v8")]
 use crate::src::objects::instruction_stream::InstructionStream;
 #[cfg(feature = "v8")]
 use crate::src::objects::map::Map;
 #[cfg(feature = "v8")]
 use crate::src::objects::objects::Object;
 #[cfg(feature = "v8")]
-use crate::src::objects::oddball::Boolean;
-#[cfg(feature = "v8")]
 use crate::src::objects::script::Script;
-#[cfg(feature = "v8")]
-use crate::src::objects::smi::Smi;
-#[cfg(feature = "v8")]
-use crate::src::objects::string::InternalizedString;
 #[cfg(feature = "v8")]
 use crate::src::objects::templates::FunctionTemplateInfo;
 #[cfg(feature = "v8")]
 use crate::src::objects::trusted_object::ExposedTrustedObject;
 #[cfg(feature = "v8")]
-use crate::src::objects::union::Union_Smi_HeapNumber_Undefined;
-#[cfg(feature = "v8")]
-use crate::src::regexp::experimental::experimental_interpreter::NfaInterpreter_LastInputIndex;
-#[cfg(feature = "v8")]
-use crate::src::wasm::inlining_tree::InliningTree;
-#[cfg(feature = "v8")]
 use crate::src::wasm::value_type::ValueType;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_objects::WasmFuncRef;
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_span_a3ba1<_Tp, const _Extent: usize, T> {
+pub struct __Cr_span_a3ba1<_Tp, const _Extent: usize = 128, T = *mut _Tp> {
     pub __data_: T,
     pub _of: std::marker::PhantomData<_Tp>,
 }
@@ -140,57 +119,7 @@ pub type span_const_usize_128 = __Cr_span_a3ba1<usize, 128, *const usize>;
 
 pub type span_const_u16_128 = __Cr_span_a3ba1<u16, 128, *const u16>;
 
-pub type span_f64_0 = __Cr_span_a3ba1<f64, 0, *mut f64>;
-
-pub type span_f64_128 = __Cr_span_a3ba1<f64, 128, *mut f64>;
-
-pub type span_f32_0 = __Cr_span_a3ba1<f32, 0, *mut f32>;
-
-pub type span_f32_128 = __Cr_span_a3ba1<f32, 128, *mut f32>;
-
-pub type span_i32_0 = __Cr_span_a3ba1<i32, 0, *mut i32>;
-
-pub type span_i32_128 = __Cr_span_a3ba1<i32, 128, *mut i32>;
-
-pub type span_i32_3 = __Cr_span_a3ba1<i32, 3, *mut i32>;
-
-pub type span_i64_0 = __Cr_span_a3ba1<i64, 0, *mut i64>;
-
-pub type span_i64_128 = __Cr_span_a3ba1<i64, 128, *mut i64>;
-
-pub type span_isize_0 = __Cr_span_a3ba1<isize, 0, *mut isize>;
-
-pub type span_isize_128 = __Cr_span_a3ba1<isize, 128, *mut isize>;
-
-pub type span_i16_0 = __Cr_span_a3ba1<i16, 0, *mut i16>;
-
-pub type span_i16_128 = __Cr_span_a3ba1<i16, 128, *mut i16>;
-
-pub type span_i8_0 = __Cr_span_a3ba1<i8, 0, *mut i8>;
-
-pub type span_i8_128 = __Cr_span_a3ba1<i8, 128, *mut i8>;
-
-pub type span_u8_0 = __Cr_span_a3ba1<u8, 0, *mut u8>;
-
-pub type span_u8_128 = __Cr_span_a3ba1<u8, 128, *mut u8>;
-
-pub type span_u32_0 = __Cr_span_a3ba1<u32, 0, *mut u32>;
-
-pub type span_u32_128 = __Cr_span_a3ba1<u32, 128, *mut u32>;
-
-pub type span_u64_0 = __Cr_span_a3ba1<u64, 0, *mut u64>;
-
-pub type span_u64_128 = __Cr_span_a3ba1<u64, 128, *mut u64>;
-
-pub type span_usize_0 = __Cr_span_a3ba1<usize, 0, *mut usize>;
-
-pub type span_usize_128 = __Cr_span_a3ba1<usize, 128, *mut usize>;
-
-pub type span_u16_0 = __Cr_span_a3ba1<u16, 0, *mut u16>;
-
-pub type span_u16_128 = __Cr_span_a3ba1<u16, 128, *mut u16>;
-
-impl<_Tp: Copy> __Cr_span_a3ba1<_Tp, 0, *mut _Tp> {
+impl<_Tp: Copy> __Cr_span_a3ba1<_Tp, 0> {
     #[inline]
     pub unsafe fn new_usize(__first: *mut _Tp, __count: usize) -> Self {
         let this = Self { __data_: __first, _of: std::marker::PhantomData };
@@ -207,7 +136,7 @@ impl<_Tp: Copy, const _Extent: usize> __Cr_span_a3ba1<_Tp, _Extent, *const _Tp> 
     }
 }
 
-impl<_Tp: Copy, const _Extent: usize> __Cr_span_a3ba1<_Tp, _Extent, *mut _Tp> {
+impl<_Tp: Copy, const _Extent: usize> __Cr_span_a3ba1<_Tp, _Extent> {
     #[inline]
     pub unsafe fn __Cr_new_T_dfc59(__arr: *mut [_Tp; _Extent]) -> Self {
         Self { __data_: __arr as *mut _Tp, _of: std::marker::PhantomData }
@@ -240,13 +169,15 @@ impl<_Tp: Copy> __Cr_span_a3ba1<_Tp, 128, *const _Tp> {
 
 #[repr(C)]
 #[derive(Clone, Copy)]
-pub struct __Cr_span_af3c9<_Tp, T> {
+pub struct __Cr_span_af3c9<_Tp, T = *mut _Tp> {
     pub __data_: T,
     pub __size_: usize,
     pub _of: std::marker::PhantomData<_Tp>,
 }
 
 pub type span_const_optional_Value = __Cr_span_af3c9<__Cr_optional_15d95<u32>, *const __Cr_optional_15d95<u32>>;
+
+pub type span_const_string = __Cr_span_af3c9<basic_string<i8>, *const basic_string<i8>>;
 
 pub type span_const_string_view =
     __Cr_span_af3c9<basic_string_view<i8, char_traits_i8>, *const basic_string_view<i8, char_traits_i8>>;
@@ -302,23 +233,19 @@ pub type __Cr_span_const_Snapshot_3c66b = __Cr_span_af3c9<
 
 #[cfg(feature = "v8")]
 pub type __Cr_span_const_Snapshot_6377f =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<bool, NoKeyData>, *const SnapshotTable_Snapshot<bool, NoKeyData>>;
+    __Cr_span_af3c9<SnapshotTable_Snapshot<bool>, *const SnapshotTable_Snapshot<bool>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_const_Snapshot_e7664 = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<*const ValueNode, NoKeyData>,
-    *const SnapshotTable_Snapshot<*const ValueNode, NoKeyData>,
->;
+pub type __Cr_span_const_Snapshot_e7664 =
+    __Cr_span_af3c9<SnapshotTable_Snapshot<*const ValueNode>, *const SnapshotTable_Snapshot<*const ValueNode>>;
 
 #[cfg(feature = "unittests")]
 pub type __Cr_span_const_Snapshot_a62bf =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<i32, NoKeyData>, *const SnapshotTable_Snapshot<i32, NoKeyData>>;
+    __Cr_span_af3c9<SnapshotTable_Snapshot<i32>, *const SnapshotTable_Snapshot<i32>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_const_Snapshot_bdf5d = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>,
-    *const SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>,
->;
+pub type __Cr_span_const_Snapshot_bdf5d =
+    __Cr_span_af3c9<SnapshotTable_Snapshot<MapMaskAndOr>, *const SnapshotTable_Snapshot<MapMaskAndOr>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_span_const_Snapshot_bb8c1 =
@@ -344,13 +271,11 @@ pub type __Cr_span_const_Snapshot_caab5 = __Cr_span_af3c9<
 
 #[cfg(feature = "v8")]
 pub type __Cr_span_const_Snapshot_9bb75 =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<Type, NoKeyData>, *const SnapshotTable_Snapshot<Type, NoKeyData>>;
+    __Cr_span_af3c9<SnapshotTable_Snapshot<Type>, *const SnapshotTable_Snapshot<Type>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_const_Snapshot_73a51 = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
-    *const SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
->;
+pub type __Cr_span_const_Snapshot_73a51 =
+    __Cr_span_af3c9<SnapshotTable_Snapshot<*mut ValueNode>, *const SnapshotTable_Snapshot<*mut ValueNode>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_span_const_Snapshot_2ee18 = __Cr_span_af3c9<
@@ -360,7 +285,7 @@ pub type __Cr_span_const_Snapshot_2ee18 = __Cr_span_af3c9<
 
 #[cfg(feature = "v8")]
 pub type __Cr_span_const_Snapshot_a8ff6 =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<ValueType, NoKeyData>, *const SnapshotTable_Snapshot<ValueType, NoKeyData>>;
+    __Cr_span_af3c9<SnapshotTable_Snapshot<ValueType>, *const SnapshotTable_Snapshot<ValueType>>;
 
 #[cfg(feature = "v8")]
 pub type span_const_V_Any = __Cr_span_af3c9<V<Any>, *const V<Any>>;
@@ -375,165 +300,45 @@ pub type span_const_FMOperation_f64 = __Cr_span_af3c9<FMOperation<f64>, *const F
 pub type span_const_FMOperation_f32 = __Cr_span_af3c9<FMOperation<f32>, *const FMOperation<f32>>;
 
 #[cfg(feature = "v8")]
-pub type span_pair_ValueNode_ptr_InputLocation =
-    __Cr_span_af3c9<pair<*mut ValueNode, InputLocation>, *mut pair<*mut ValueNode, InputLocation>>;
+pub type span_pair_ValueNode_ptr_InputLocation = __Cr_span_af3c9<pair<*mut ValueNode, InputLocation>>;
 
-pub type span_string_view =
-    __Cr_span_af3c9<basic_string_view<i8, char_traits_i8>, *mut basic_string_view<i8, char_traits_i8>>;
-
-#[cfg(feature = "v8")]
-pub type span_Local_Value = __Cr_span_af3c9<Local<Value>, *mut Local<Value>>;
-
-#[cfg(feature = "v8")]
-pub type span_MaybeLocal_Value = __Cr_span_af3c9<MaybeLocal<Value>, *mut MaybeLocal<Value>>;
-
-#[cfg(feature = "v8")]
-pub type span_Vector_InliningTree_ptr =
-    __Cr_span_af3c9<base_Vector_02473<*mut InliningTree>, *mut base_Vector_02473<*mut InliningTree>>;
-
-#[cfg(feature = "v8")]
-pub type span_DirectHandle_InternalizedString =
-    __Cr_span_af3c9<DirectHandle<InternalizedString>, *mut DirectHandle<InternalizedString>>;
-
-#[cfg(feature = "v8")]
-pub type span_DirectHandle_Map = __Cr_span_af3c9<DirectHandle<Map>, *mut DirectHandle<Map>>;
-
-#[cfg(feature = "v8")]
-pub type span_DirectHandle_Object = __Cr_span_af3c9<DirectHandle<Object>, *mut DirectHandle<Object>>;
-
-#[cfg(feature = "v8")]
-pub type span_DirectHandle_String_ = __Cr_span_af3c9<
-    DirectHandle<crate::src::objects::string::String_>,
-    *mut DirectHandle<crate::src::objects::string::String_>,
->;
-
-#[cfg(feature = "v8")]
-pub type span_Handle_Map = __Cr_span_af3c9<Handle<Map>, *mut Handle<Map>>;
+pub type span_string_view = __Cr_span_af3c9<basic_string_view<i8, char_traits_i8>>;
 
 #[cfg(feature = "unittests")]
-pub type __Cr_span_Entry_58b61 = __Cr_span_af3c9<
-    LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<EmitProjectionReducer_a72d>>,
-    *mut LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<EmitProjectionReducer_a72d>>,
->;
+pub type span_Entry =
+    __Cr_span_af3c9<LayeredHashMap_Entry<BranchEliminationReducer_KnownCondition<EmitProjectionReducer_a72d>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_2e24b =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<bool, NoKeyData>, *mut SnapshotTable_Snapshot<bool, NoKeyData>>;
+pub type __Cr_span_Snapshot_25613 = __Cr_span_af3c9<SnapshotTable_Snapshot<OpIndex, KeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_e3dd7 = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<*const ValueNode, NoKeyData>,
-    *mut SnapshotTable_Snapshot<*const ValueNode, NoKeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_09cc1 = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>,
-    *mut SnapshotTable_Snapshot<MapMaskAndOr, NoKeyData>,
->;
-
-#[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_25613 =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<OpIndex, KeyData>, *mut SnapshotTable_Snapshot<OpIndex, KeyData>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_ed584 =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<OpIndex, VariableData>, *mut SnapshotTable_Snapshot<OpIndex, VariableData>>;
+pub type __Cr_span_Snapshot_ed584 = __Cr_span_af3c9<SnapshotTable_Snapshot<OpIndex, VariableData>>;
 
 #[cfg(feature = "v8")]
 pub type __Cr_span_Snapshot_30603 = __Cr_span_af3c9<
     SnapshotTable_Snapshot<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
-    *mut SnapshotTable_Snapshot<OpIndex, crate::src::compiler::turboshaft::wasm_load_elimination_reducer::KeyData>,
 >;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_a76ea = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>,
-    *mut SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>,
->;
+pub type __Cr_span_Snapshot_a76ea =
+    __Cr_span_af3c9<SnapshotTable_Snapshot<StoreObservability, MaybeRedundantStoresKeyData>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_81775 =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<Type, NoKeyData>, *mut SnapshotTable_Snapshot<Type, NoKeyData>>;
+pub type __Cr_span_Snapshot_5da88 = __Cr_span_af3c9<SnapshotTable_Snapshot<*mut ValueNode, ObjectField>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_4d395 = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
-    *mut SnapshotTable_Snapshot<*mut ValueNode, NoKeyData>,
->;
+pub type span_V_Float64 = __Cr_span_af3c9<V<FloatWithBits<64>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_5da88 = __Cr_span_af3c9<
-    SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
-    *mut SnapshotTable_Snapshot<*mut ValueNode, ObjectField>,
->;
+pub type span_V_Word32 = __Cr_span_af3c9<V<WordWithBits<32>>>;
 
 #[cfg(feature = "v8")]
-pub type __Cr_span_Snapshot_2565c =
-    __Cr_span_af3c9<SnapshotTable_Snapshot<ValueType, NoKeyData>, *mut SnapshotTable_Snapshot<ValueType, NoKeyData>>;
+pub type span_V_Word64 = __Cr_span_af3c9<V<WordWithBits<64>>>;
 
 #[cfg(feature = "v8")]
-pub type span_V_BigInt = __Cr_span_af3c9<V<BigInt>, *mut V<BigInt>>;
+pub type span_HAMT_ValueNode_ptr_Range = __Cr_span_af3c9<HAMT<*mut ValueNode, Range>>;
 
-#[cfg(feature = "v8")]
-pub type span_V_Boolean = __Cr_span_af3c9<V<Boolean>, *mut V<Boolean>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_HeapObject = __Cr_span_af3c9<V<HeapObject>, *mut V<HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_InternalizedString = __Cr_span_af3c9<V<InternalizedString>, *mut V<InternalizedString>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Map = __Cr_span_af3c9<V<Map>, *mut V<Map>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Object = __Cr_span_af3c9<V<Object>, *mut V<Object>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Smi = __Cr_span_af3c9<V<Smi>, *mut V<Smi>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_String_ =
-    __Cr_span_af3c9<V<crate::src::objects::string::String_>, *mut V<crate::src::objects::string::String_>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Union_Smi_HeapNumber_Undefined =
-    __Cr_span_af3c9<V<Union_Smi_HeapNumber_Undefined>, *mut V<Union_Smi_HeapNumber_Undefined>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_WasmFuncRef = __Cr_span_af3c9<V<WasmFuncRef>, *mut V<WasmFuncRef>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Any = __Cr_span_af3c9<V<Any>, *mut V<Any>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Float64 = __Cr_span_af3c9<V<FloatWithBits<64>>, *mut V<FloatWithBits<64>>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Word32 = __Cr_span_af3c9<V<WordWithBits<32>>, *mut V<WordWithBits<32>>>;
-
-#[cfg(feature = "v8")]
-pub type span_V_Word64 = __Cr_span_af3c9<V<WordWithBits<64>>, *mut V<WordWithBits<64>>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_span_Entry_ace6a = __Cr_span_af3c9<
-    ValueNumberingReducer_Entry<TypeInferenceReducer_7c92>,
-    *mut ValueNumberingReducer_Entry<TypeInferenceReducer_7c92>,
->;
-
-#[cfg(feature = "v8")]
-pub type span_HAMT_ValueNode_ptr_Range = __Cr_span_af3c9<HAMT<*mut ValueNode, Range>, *mut HAMT<*mut ValueNode, Range>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_span_LastInputIndex_c837c =
-    __Cr_span_af3c9<NfaInterpreter_LastInputIndex<u8>, *mut NfaInterpreter_LastInputIndex<u8>>;
-
-#[cfg(feature = "v8")]
-pub type __Cr_span_LastInputIndex_22c5e =
-    __Cr_span_af3c9<NfaInterpreter_LastInputIndex<u16>, *mut NfaInterpreter_LastInputIndex<u16>>;
-
-impl<_Tp: Copy> __Cr_span_af3c9<_Tp, *mut _Tp> {
+impl<_Tp: Copy> __Cr_span_af3c9<_Tp> {
     /// [span.cons], span constructors, copy, assignment, and destructor
     #[inline]
     pub unsafe fn __Cr_new_eeca1() -> Self {
@@ -686,7 +491,7 @@ impl<_Tp: Copy> __Cr_span_af3c9<_Tp, *const _Tp> {
     }
 
     #[inline]
-    pub unsafe fn __Cr_new_T_468_fc02b(__other: __Cr_span_af3c9<_Tp, *mut _Tp>) -> Self {
+    pub unsafe fn __Cr_new_T_468_fc02b(__other: __Cr_span_af3c9<_Tp>) -> Self {
         Self { __data_: __other.data(), __size_: __other.size(), _of: std::marker::PhantomData }
     }
 

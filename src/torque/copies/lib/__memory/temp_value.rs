@@ -9,19 +9,19 @@
 // From third_party/libc++/src/include/__memory/temp_value.h
 
 use crate::lib::__memory::allocator::allocator;
-use crate::lib::__memory::allocator_traits::allocator_traits;
+use crate::lib::__memory::allocator_traits::allocator_traits_allocator_string;
 use crate::lib::__memory::temp_value::__temp_value;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
-impl __temp_value<string> {
+impl __temp_value<basic_string<i8>> {
     #[inline]
     pub unsafe fn __Cr_ctor_string_allocator_string_ref_string_ref_47_cdb6f(
         this: *mut Self,
-        __alloc: *mut allocator<string>,
-        __args: *mut string,
+        __alloc: *mut allocator<basic_string<i8>>,
+        __args: *mut basic_string<i8>,
     ) {
         (*this).__a = __alloc;
-        allocator_traits::<allocator<string>>::__Cr_construct_T_string_ptr_string_ref_361_3e583(
+        allocator_traits_allocator_string::__Cr_construct_T_string_ptr_string_ref_361_3e583(
             *(*this).__a,
             Self::__addr(this),
             __args,

@@ -14,7 +14,7 @@ use crate::lib::__vector::vector_bool::vector_bool;
 use crate::lib::list::{__Cr_op_ne_T_T_62e59, __list_iterator, list_d9b3};
 use crate::lib::set::set_i32;
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{unordered_map_Builtin_f708, unordered_map_i32_set_Builtin};
 use crate::lib::unordered_set::unordered_set_string;
 use crate::opaque::HeapObjectSizeTag;
@@ -40,11 +40,11 @@ use crate::src::objects::casting::{
     internal_Cast_T_SourceLocation_520_d1ea1, internal_Cast_Tagged_Object_SourceLocation_520_19179,
 };
 use crate::src::objects::fixed_array::{ArrayList, TaggedArrayBase_ArrayList_Object_HeapObject};
-use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, FixedIntegerArrayBase, PrimitiveArrayBase};
 use crate::src::objects::pod_array::{PodArrayBase_pair_i32_i32_ByteArray, PodArray_pair_i32_i32};
 use crate::src::objects::shared_function_info::OnHeapBasicBlockProfilerData;
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 
 pub static BasicBlockProfiler_Get_object: rt::Global<LeakyObject<BasicBlockProfiler, 32>> = rt::Global::zeroed();
 
@@ -79,30 +79,30 @@ impl BasicBlockProfilerData {
         vector_i32::__Cr_ctor_usize_b679f(&raw mut (*this).block_ids_, n_blocks);
         vector_BigO::__Cr_ctor_usize_T_653eb(&raw mut (*this).counts_, n_blocks, &0);
         (*this).branches_ = vector_pair_i32_i32::new();
-        string::ctor(&raw mut (*this).function_name_);
-        string::ctor(&raw mut (*this).schedule_);
-        string::ctor(&raw mut (*this).code_);
+        <basic_string<i8>>::ctor(&raw mut (*this).function_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).schedule_);
+        <basic_string<i8>>::ctor(&raw mut (*this).code_);
         (*this).hash_ = 0;
     }
 
     pub unsafe fn SetCode(this: *mut Self, os: *const ostringstream) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_1.live());
         }
     }
 
     pub unsafe fn SetFunctionName(this: *mut Self, mut name: unique_ptr_i8_array) {
         let _name = rt::guard(&raw mut name);
-        string::op_assign_i8_ptr(&raw mut (*this).function_name_, name.get());
+        <basic_string<i8>>::op_assign_i8_ptr(&raw mut (*this).function_name_, name.get());
     }
 
     pub unsafe fn SetSchedule(this: *mut Self, os: *const ostringstream) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             ostringstream::str__const(t_1.p(), os);
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_1.live());
         }
     }
 
@@ -140,11 +140,11 @@ impl BasicBlockProfiler {
     }
 }
 
-pub unsafe fn CopyStringToJSHeap(source: *const string, isolate: *mut Isolate) -> DirectHandle<String_> {
+pub unsafe fn CopyStringToJSHeap(source: *const basic_string<i8>, isolate: *mut Isolate) -> DirectHandle<String_> {
     DirectHandle::<String_>::internal_new_T_674_f08ef(
         FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
             Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-            string::__Cr_c_str_const_e0295(source),
+            <basic_string<i8>>::__Cr_c_str_const_e0295(source),
             allocation_type::kOld,
         ),
     )
@@ -159,45 +159,42 @@ impl BasicBlockProfilerData {
         (*this).block_ids_ = vector_i32::new();
         (*this).counts_ = vector_BigO::new();
         (*this).branches_ = vector_pair_i32_i32::new();
-        string::ctor(&raw mut (*this).function_name_);
-        string::ctor(&raw mut (*this).schedule_);
-        string::ctor(&raw mut (*this).code_);
+        <basic_string<i8>>::ctor(&raw mut (*this).function_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).schedule_);
+        <basic_string<i8>>::ctor(&raw mut (*this).code_);
         (*this).hash_ = 0;
         Self::CopyFromJSHeap(this, js_heap_data.internal_op_deref_const_6bcd5());
     }
 
     pub unsafe fn ctor_Tagged_OnHeapBasicBlockProfilerData(
         this: *mut Self,
-        js_heap_data: internal_Tagged_c3d49<OnHeapBasicBlockProfilerData, Tagged_HeapObject>,
+        js_heap_data: internal_Tagged_c3d49<OnHeapBasicBlockProfilerData>,
     ) {
         (*this).block_ids_ = vector_i32::new();
         (*this).counts_ = vector_BigO::new();
         (*this).branches_ = vector_pair_i32_i32::new();
-        string::ctor(&raw mut (*this).function_name_);
-        string::ctor(&raw mut (*this).schedule_);
-        string::ctor(&raw mut (*this).code_);
+        <basic_string<i8>>::ctor(&raw mut (*this).function_name_);
+        <basic_string<i8>>::ctor(&raw mut (*this).schedule_);
+        <basic_string<i8>>::ctor(&raw mut (*this).code_);
         (*this).hash_ = 0;
         Self::CopyFromJSHeap(this, js_heap_data);
     }
 
-    pub unsafe fn CopyFromJSHeap(
-        this: *mut Self,
-        js_heap_data: internal_Tagged_c3d49<OnHeapBasicBlockProfilerData, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn CopyFromJSHeap(this: *mut Self, js_heap_data: internal_Tagged_c3d49<OnHeapBasicBlockProfilerData>) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             String_::ToStdString(t_1.p(), OnHeapBasicBlockProfilerData::name(js_heap_data.op_arrow()).op_arrow());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).function_name_, t_1.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).function_name_, t_1.live());
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             String_::ToStdString(t_2.p(), OnHeapBasicBlockProfilerData::schedule(js_heap_data.op_arrow()).op_arrow());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_2.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).schedule_, t_2.live());
         }
         {
-            rt::temp!(t_3, string);
+            rt::temp!(t_3, basic_string<i8>);
             String_::ToStdString(t_3.p(), OnHeapBasicBlockProfilerData::code(js_heap_data.op_arrow()).op_arrow());
-            string::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_3.live());
+            <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*this).code_, t_3.live());
         }
         let counts = internal_Cast_T_SourceLocation_520_d1ea1::<ByteArray, FixedIntegerArrayBase<u32, ByteArray>>(
             OnHeapBasicBlockProfilerData::counts(js_heap_data.op_arrow()),
@@ -518,8 +515,8 @@ impl BasicBlockProfiler {
                 *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
                     &mut FixedIntegerArrayBase::<u32, ByteArray>::internal_length_const_2ac3f(counts.op_arrow()),
                 );
-            let data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-                counts.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+            let data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+                counts.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
             ) as *mut u32;
             let mut j: u32 = 0;
             while j < counts_len {
@@ -555,8 +552,8 @@ impl BasicBlockProfiler {
                 *StrongAlias::<HeapObjectSizeTag, u32>::base_value_c69e5(
                     &mut FixedIntegerArrayBase::<u32, ByteArray>::internal_length_const_2ac3f(counts.op_arrow()),
                 );
-            let data = PrimitiveArrayBase_ByteArray_u8::internal_begin_d7ccd(
-                counts.op_arrow() as *mut PrimitiveArrayBase_ByteArray_u8
+            let data = <PrimitiveArrayBase<ByteArray, u8>>::internal_begin_d7ccd(
+                counts.op_arrow() as *mut PrimitiveArrayBase<ByteArray, u8>
             ) as *mut u32;
             for j in 0..counts_len {
                 vector_bool::push_back(ret, &(*data.offset(j as isize) > 0));
@@ -583,7 +580,7 @@ impl BasicBlockProfilerData {
                                             op_shl_char_traits_i8_i8_ptr(os, kBlockCounterMarker.p() as *const i8),
                                             BasicBlockProfilerData_Log_kNext.p() as *const i8,
                                         ),
-                                        string::__Cr_c_str_const_e0295(&raw const (*this).function_name_),
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).function_name_),
                                     ),
                                     BasicBlockProfilerData_Log_kNext.p() as *const i8,
                                 ),
@@ -611,7 +608,7 @@ impl BasicBlockProfilerData {
                                             op_shl_char_traits_i8_i8_ptr(os, kBlockHintMarker.p() as *const i8),
                                             BasicBlockProfilerData_Log_kNext.p() as *const i8,
                                         ),
-                                        string::__Cr_c_str_const_e0295(&raw const (*this).function_name_),
+                                        <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).function_name_),
                                     ),
                                     BasicBlockProfilerData_Log_kNext.p() as *const i8,
                                 ),
@@ -633,7 +630,7 @@ impl BasicBlockProfilerData {
                                 op_shl_char_traits_i8_i8_ptr(os, kBuiltinHashMarker.p() as *const i8),
                                 BasicBlockProfilerData_Log_kNext.p() as *const i8,
                             ),
-                            string::__Cr_c_str_const_e0295(&raw const (*this).function_name_),
+                            <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*this).function_name_),
                         ),
                         BasicBlockProfilerData_Log_kNext.p() as *const i8,
                     ),
@@ -657,10 +654,10 @@ pub unsafe fn op_shl(os: *mut ostream, d: *const BasicBlockProfilerData) -> *mut
         return os;
     }
     let mut name: *const i8 = c"unknown function".as_ptr();
-    if !string::__Cr_empty_const_672c8(&raw const (*d).function_name_) {
-        name = string::__Cr_c_str_const_e0295(&raw const (*d).function_name_);
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*d).function_name_) {
+        name = <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*d).function_name_);
     }
-    if !string::__Cr_empty_const_672c8(&raw const (*d).schedule_) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*d).schedule_) {
         op_shl_char_traits_i8(
             op_shl_char_traits_i8_i8_ptr(
                 ostream::op_shl_u32(
@@ -675,7 +672,7 @@ pub unsafe fn op_shl(os: *mut ostream, d: *const BasicBlockProfilerData) -> *mut
             b'\n' as i8,
         );
         op_shl_char_traits_i8(
-            op_shl_char_traits_i8_i8_ptr(os, string::__Cr_c_str_const_e0295(&raw const (*d).schedule_)),
+            op_shl_char_traits_i8_i8_ptr(os, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*d).schedule_)),
             b'\n' as i8,
         );
     }
@@ -720,9 +717,9 @@ pub unsafe fn op_shl(os: *mut ostream, d: *const BasicBlockProfilerData) -> *mut
         );
     }
     op_shl_char_traits_i8(os, b'\n' as i8);
-    if !string::__Cr_empty_const_672c8(&raw const (*d).code_) {
+    if !<basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*d).code_) {
         op_shl_char_traits_i8(
-            op_shl_char_traits_i8_i8_ptr(os, string::__Cr_c_str_const_e0295(&raw const (*d).code_)),
+            op_shl_char_traits_i8_i8_ptr(os, <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*d).code_)),
             b'\n' as i8,
         );
     }
@@ -810,9 +807,9 @@ pub struct BasicBlockProfilerData {
     pub block_ids_: vector_i32,
     pub counts_: vector_BigO,
     pub branches_: vector_pair_i32_i32,
-    pub function_name_: string,
-    pub schedule_: string,
-    pub code_: string,
+    pub function_name_: basic_string<i8>,
+    pub schedule_: basic_string<i8>,
+    pub code_: basic_string<i8>,
     pub hash_: i32,
 }
 
@@ -824,9 +821,9 @@ impl rt::Destroy for BasicBlockProfilerData {
 impl BasicBlockProfilerData {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).code_);
-        string::__Cr_dtor_8796b(&raw mut (*this).schedule_);
-        string::__Cr_dtor_8796b(&raw mut (*this).function_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).code_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).schedule_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).function_name_);
         vector_pair_i32_i32::__Cr_dtor_6810b(&raw mut (*this).branches_);
         vector_BigO::__Cr_dtor_6810b(&raw mut (*this).counts_);
         vector_i32::__Cr_dtor_6810b(&raw mut (*this).block_ids_);

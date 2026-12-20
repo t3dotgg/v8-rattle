@@ -10,7 +10,7 @@
 
 use crate::copies::lib::__ostream::basic_ostream::ostream;
 use crate::lib::sstream::stringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 
 impl StackTrace {
     /// Creates a stacktrace from an existing array of instruction
@@ -44,7 +44,7 @@ impl StackTrace {
     }
 
     /// Resolves backtrace to symbols and returns as string.
-    pub unsafe fn ToString(ret: *mut string, this: *const Self) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self) {
         rt::local!(stream, stringstream);
         stringstream::ctor(stream);
         let _stream = rt::guard(stream);

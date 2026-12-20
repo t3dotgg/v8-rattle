@@ -8,9 +8,9 @@
 use crate::include::v8_internal::{KB, MB, kHeapObjectTag, kHeapObjectTagMask, kNullAddress};
 use crate::include::v8_platform::{PageAllocator, PageAllocator_vtable};
 use crate::lib::__algorithm::clamp::clamp_usize;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __atomic_base_i32_0, atomic_i32};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_i32};
 use crate::lib::__atomic::memory_order::memory_order_seq_cst;
-use crate::lib::__atomic::support::__cxx_atomic_impl_i32;
+use crate::lib::__atomic::support::__cxx_atomic_impl;
 use crate::lib::__atomic::support::c11::__Cr___cxx_atomic_base_impl_4cd1b;
 use crate::lib::__memory::unique_ptr::unique_ptr_StackMemory;
 use crate::lib::__utility::pair::pair;
@@ -32,7 +32,7 @@ use crate::src::heap::heap::Heap;
 use crate::src::heap::heap_layout::HeapLayout;
 use crate::src::init::v8::{V8, V8_kNoOOMDetails};
 use crate::src::objects::slots::{FullObjectSlot, SlotBase_FullObjectSlot_usize_8, internal_kSlotDataSize_e5c4a};
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::visitors::{Root, RootVisitor, RootVisitor_vtable, VisitorSynchronization_SyncTag, root};
 use crate::src::sandbox::external_pointer_table::ExternalPointerTable_ManagedResource;
 use crate::src::utils::allocation::{GetPlatformPageAllocator, Malloced, SetPermissions_void_ptr};
@@ -40,6 +40,7 @@ use crate::src::utils::utils::PrintF;
 use crate::src::wasm::value_type::{CanonicalTypeIndex, CanonicalValueType, TypeIndex, ValueType};
 use crate::src::wasm::wasm_code_manager::WasmCode;
 use crate::src::wasm::wasm_constants::kInvalidCanonicalIndex;
+use crate::src::wasm::wasm_limits::kV8MaxWasmFunctionParams;
 use crate::src::wasm::wasm_objects::{WasmContinuationObject, WasmFuncRef, WasmStackObject};
 use rt::offset_of;
 
@@ -187,9 +188,9 @@ impl StackMemory {
         (*this).stack_switch_info_ = StackMemory_StackSwitchInfo::new();
         (*this).first_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
         (*this).active_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
-        (*this).current_cont_ = internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new();
-        (*this).func_ref_ = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
-        (*this).stack_obj_ = internal_Tagged_c3d49::<WasmStackObject, Tagged_HeapObject>::new();
+        (*this).current_cont_ = <internal_Tagged_c3d49<WasmContinuationObject>>::new();
+        (*this).func_ref_ = <internal_Tagged_c3d49<WasmFuncRef>>::new();
+        (*this).stack_obj_ = <internal_Tagged_c3d49<WasmStackObject>>::new();
         (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
@@ -227,8 +228,8 @@ impl StackMemory {
 
 pub static StackMemory_ctor_next_id: rt::Global<atomic_i32> = rt::Global::new(atomic_i32 {
     base: __Cr___atomic_base_b8bb1::<i32> {
-        base: __atomic_base_i32_0 {
-            __a_: __cxx_atomic_impl_i32 {
+        base: __Cr___atomic_base_65f19::<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>> {
+            __a_: __cxx_atomic_impl::<i32, __Cr___cxx_atomic_base_impl_4cd1b<i32>> {
                 base: __Cr___cxx_atomic_base_impl_4cd1b::<i32> { __a_value: 1 },
                 _of: std::marker::PhantomData,
             },
@@ -250,9 +251,9 @@ impl StackMemory {
         (*this).stack_switch_info_ = StackMemory_StackSwitchInfo::new();
         (*this).first_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
         (*this).active_segment_ = std::ptr::null_mut::<StackMemory_StackSegment>();
-        (*this).current_cont_ = internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new();
-        (*this).func_ref_ = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
-        (*this).stack_obj_ = internal_Tagged_c3d49::<WasmStackObject, Tagged_HeapObject>::new();
+        (*this).current_cont_ = <internal_Tagged_c3d49<WasmContinuationObject>>::new();
+        (*this).func_ref_ = <internal_Tagged_c3d49<WasmFuncRef>>::new();
+        (*this).stack_obj_ = <internal_Tagged_c3d49<WasmStackObject>>::new();
         (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
@@ -516,9 +517,9 @@ impl StackMemory {
         (*this).active_segment_ = (*this).first_segment_;
         (*this).size_ = (*(*this).active_segment_).size_;
         Self::clear_stack_switch_info(this);
-        (*this).current_cont_ = internal_Tagged_c3d49::<WasmContinuationObject, Tagged_HeapObject>::new();
-        (*this).stack_obj_ = internal_Tagged_c3d49::<WasmStackObject, Tagged_HeapObject>::new();
-        (*this).func_ref_ = internal_Tagged_c3d49::<WasmFuncRef, Tagged_HeapObject>::new();
+        (*this).current_cont_ = <internal_Tagged_c3d49<WasmContinuationObject>>::new();
+        (*this).stack_obj_ = <internal_Tagged_c3d49<WasmStackObject>>::new();
+        (*this).func_ref_ = <internal_Tagged_c3d49<WasmFuncRef>>::new();
         (*this).arg_buffer_ = kNullAddress;
         (*this).num_bound_args_ = 0;
         (*this).param_types_ = base_Vector_d161b::<CanonicalValueType>::new();
@@ -527,10 +528,7 @@ impl StackMemory {
         (*this).contains_only_old_pointers_ = false;
     }
 
-    pub unsafe fn IsValidContinuation(
-        this: *mut Self,
-        cont: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
-    ) -> bool {
+    pub unsafe fn IsValidContinuation(this: *mut Self, cont: internal_Tagged_c3d49<WasmContinuationObject>) -> bool {
         (*this).current_cont_.base.base.op_eq::<1>(cont.base.base)
     }
 }
@@ -675,9 +673,9 @@ pub struct StackMemory {
     /// WasmFX specific fields below.
     /// Last continuation object created from this stack. The code traps if we
     /// attempt to resume it with any other continuation object.
-    pub current_cont_: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
-    pub func_ref_: internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject>,
-    pub stack_obj_: internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject>,
+    pub current_cont_: internal_Tagged_c3d49<WasmContinuationObject>,
+    pub func_ref_: internal_Tagged_c3d49<WasmFuncRef>,
+    pub stack_obj_: internal_Tagged_c3d49<WasmStackObject>,
     /// Param type vector, to know which bound arguments are references and need to
     /// be visited by the GC. The memory is owned by the type canonicalizer.
     pub param_types_: base_Vector_d161b<CanonicalValueType>,
@@ -722,23 +720,18 @@ impl StackMemory {
     }
 
     #[inline]
-    pub unsafe fn set_current_continuation(
-        this: *mut Self,
-        cont: internal_Tagged_c3d49<WasmContinuationObject, Tagged_HeapObject>,
-    ) {
+    pub unsafe fn set_current_continuation(this: *mut Self, cont: internal_Tagged_c3d49<WasmContinuationObject>) {
         (*this).current_cont_ = cont;
         (*this).contains_only_old_pointers_ = false;
     }
 
     #[inline]
-    pub unsafe fn set_stack_obj(this: *mut Self, stack: internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject>) {
+    pub unsafe fn set_stack_obj(this: *mut Self, stack: internal_Tagged_c3d49<WasmStackObject>) {
         (*this).stack_obj_ = stack;
     }
 
     #[inline]
-    pub unsafe fn stack_obj(this: *mut Self) -> internal_Tagged_c3d49<WasmStackObject, Tagged_HeapObject> {
-        (*this).stack_obj_
-    }
+    pub unsafe fn stack_obj(this: *mut Self) -> internal_Tagged_c3d49<WasmStackObject> { (*this).stack_obj_ }
 
     #[inline]
     pub unsafe fn jmpbuf(this: *mut Self) -> *mut JumpBuffer { &raw mut (*this).jmpbuf_ }
@@ -846,7 +839,7 @@ impl StackMemory {
     pub unsafe fn clear_stack_switch_info(this: *mut Self) { (*this).stack_switch_info_.source_fp = kNullAddress; }
 
     #[inline]
-    pub unsafe fn set_func_ref(this: *mut Self, func_ref: internal_Tagged_c3d49<WasmFuncRef, Tagged_HeapObject>) {
+    pub unsafe fn set_func_ref(this: *mut Self, func_ref: internal_Tagged_c3d49<WasmFuncRef>) {
         (*this).func_ref_ = func_ref;
     }
 
@@ -864,6 +857,7 @@ impl StackMemory {
         // by stack checks.
         // TODO(42204615): look into changing the stack check to take outgoing
         // stack parameters into account.
+        const { assert!(kV8MaxWasmFunctionParams == 1000) };
         20
     }
 

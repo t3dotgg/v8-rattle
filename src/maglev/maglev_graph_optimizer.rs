@@ -22,10 +22,10 @@ use crate::lib::initializer_list::initializer_list;
 use crate::lib::map::{__Cr_op_eq_T_T_414b9, __Cr_op_ne_T_T_c0603, __map_iterator, map_ValueNode_ptr_2be6};
 use crate::lib::tuple::tuple_DeoptFrame_ptr_Register_i32;
 use crate::src::base::discriminated_union::DiscriminatedUnion_FrameType_93eb;
-use crate::src::base::functional::function_ref::FunctionRef;
+use crate::src::base::functional::function_ref::base_FunctionRef_fn_dc16f;
 use crate::src::base::logging::{V8_Fatal, base_CmpNEImpl_T_T_425_301d5};
 use crate::src::base::macros::base_bit_cast_T_144_2b5b3;
-use crate::src::base::threaded_list::{ThreadedListBase_Phi_EmptyBase, ThreadedListBase_Phi_EmptyBase_Iterator_};
+use crate::src::base::threaded_list::{ThreadedListBase, ThreadedListBase_Iterator_};
 use crate::src::base::vector::VectorOf_Vector_ValueNode_ptr_ref;
 use crate::src::builtins::builtins::Builtins;
 use crate::src::codegen::bailout_reason::{AbortReason, abort_reason};
@@ -178,8 +178,7 @@ use crate::src::utils::boxed_float::Float64;
 use crate::src::zone::zone::Zone;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
 use crate::src::zone::zone_containers::{
-    ZoneMap_ValueNode_ptr_Range, ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr, ZoneVector,
-    ZoneVector_pair_i32_Node_ptr,
+    ZoneUnorderedMap_tuple_ValueNode_ptr_i32_Node_ptr, ZoneVector, ZoneVector_pair_i32_Node_ptr, internal_ZoneMap_b5bd3,
 };
 use rt::offset_of;
 
@@ -932,7 +931,10 @@ impl MaglevGraphOptimizer {
         (*this).kna_processor_ = kna_processor;
         (*this).ranges_ = ranges;
         (*this).loop_depth_ = 0;
-        ZoneMap_ValueNode_ptr_Range::ctor(&raw mut (*this).block_range_refinements_, Graph::zone(graph));
+        <internal_ZoneMap_b5bd3<*mut ValueNode, Range>>::ctor(
+            &raw mut (*this).block_range_refinements_,
+            Graph::zone(graph),
+        );
         (*this).removed_identities_ = ZoneVector::<*mut Identity>::new(Graph::zone(graph));
     }
 
@@ -3767,7 +3769,7 @@ impl MaglevGraphOptimizer {
             }
         }
         // Promote to CallKnownJSFunction.
-        let new_call = MaglevReducer_MaglevGraphOptimizer::maglev_BuildCallKnownJSFunction_JSDispatchHandle_SharedFunctionInfoRef_ValueNod_be011(&raw mut (*this).reducer_, JSFunctionRef::dispatch_handle(OptionalRef_ArrowOperatorHelper::<JSFunctionRef>::op_arrow(&mut target_function.compiler_op_arrow_const_4d239())), shared, target, context, converted_receiver, new_target, positional_arg_count, FunctionRef::<unsafe fn(usize, i32) -> ReduceResult>::base_new_Lambda_Lambda_ref_102_ebbe4(&MaglevGraphOptimizer_VisitCall_Lambda_1724 { node: &raw mut node }), Call::feedback(node));
+        let new_call = MaglevReducer_MaglevGraphOptimizer::maglev_BuildCallKnownJSFunction_JSDispatchHandle_SharedFunctionInfoRef_ValueNod_be011(&raw mut (*this).reducer_, JSFunctionRef::dispatch_handle(OptionalRef_ArrowOperatorHelper::<JSFunctionRef>::op_arrow(&mut target_function.compiler_op_arrow_const_4d239())), shared, target, context, converted_receiver, new_target, positional_arg_count, base_FunctionRef_fn_dc16f::base_new_Lambda_Lambda_ref_102_ebbe4(&MaglevGraphOptimizer_VisitCall_Lambda_1724 { node: &raw mut node }), Call::feedback(node));
         let mut new_call_node = NodeBase::Cast::<CallKnownJSFunction>(&raw mut (*new_call.base.value()).base.base);
         let mut feedback_cell = JSFunctionRef::raw_feedback_cell(
             OptionalRef_ArrowOperatorHelper::<JSFunctionRef>::op_arrow(
@@ -8059,10 +8061,10 @@ impl MaglevGraphOptimizer {
         let loop_header = UnconditionalControlNode::target(&raw const (*node).base.base.base.base);
         if BasicBlock::has_phi(loop_header) {
             let range_1 = BasicBlock::phis(loop_header);
-            let mut begin_1 = ThreadedListBase_Phi_EmptyBase::base_begin_1acd5(range_1);
-            let end_1 = ThreadedListBase_Phi_EmptyBase::end(range_1);
+            let mut begin_1 = <ThreadedListBase<Phi>>::base_begin_1acd5(range_1);
+            let end_1 = <ThreadedListBase<Phi>>::end(range_1);
             while !begin_1.op_eq(end_1) {
-                let phi = *ThreadedListBase_Phi_EmptyBase_Iterator_::op_deref(&raw mut begin_1);
+                let phi = *<ThreadedListBase_Iterator_<Phi>>::op_deref(&raw mut begin_1);
                 let mut i: i32 = 0;
                 while i < NodeBase::input_count(&raw const (*phi).base.base) {
                     'next: {
@@ -8074,7 +8076,7 @@ impl MaglevGraphOptimizer {
                     }
                     i = i.wrapping_add(1);
                 }
-                ThreadedListBase_Phi_EmptyBase_Iterator_::base_op_inc_d23b0(&raw mut begin_1);
+                <ThreadedListBase_Iterator_<Phi>>::base_op_inc_d23b0(&raw mut begin_1);
             }
         }
         (*this).loop_depth_ = (*this).loop_depth_.wrapping_sub(1);
@@ -8129,7 +8131,7 @@ pub struct MaglevGraphOptimizer {
     /// Range analysis doesn't support changing/updating a range in the middle of
     /// the block, it only records entry/exit block ranges. We use a separate map
     /// for refinements done in the middle of the block.
-    pub block_range_refinements_: ZoneMap_ValueNode_ptr_Range,
+    pub block_range_refinements_: internal_ZoneMap_b5bd3<*mut ValueNode, Range>,
     /// Identities removed from the graph, whose forwarding use is dropped in
     /// PostProcessGraph. See VisitIdentity.
     pub removed_identities_: ZoneVector<*mut Identity>,
@@ -8144,7 +8146,7 @@ impl rt::Destroy for MaglevGraphOptimizer {
 impl MaglevGraphOptimizer {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        ZoneMap_ValueNode_ptr_Range::dtor(&raw mut (*this).block_range_refinements_);
+        <internal_ZoneMap_b5bd3<*mut ValueNode, Range>>::dtor(&raw mut (*this).block_range_refinements_);
         MaglevReducer_MaglevGraphOptimizer::dtor(&raw mut (*this).reducer_);
     }
 

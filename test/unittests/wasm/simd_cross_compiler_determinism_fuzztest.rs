@@ -7,10 +7,10 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_tuple_array_i32_4_1};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__vector::vector::{vector_FuzzBinopOp, vector_FuzzExtMulPairwiseTree, vector_i32};
+use crate::lib::__vector::vector::vector_FuzzBinopOp;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::abseil_cpp::absl::strings::internal::str_format::bind::{
     FormatSpecTemplate_262148_524288_524288_524288, FormatSpecTemplate_524288_524288_524288_524288,
@@ -86,7 +86,9 @@ use crate::test_::unittests::copies::lib::third_party::abseil_cpp::absl::strings
 };
 use crate::test_::unittests::copies::lib::tuple::{__tuple_impl_3816, __tuple_impl_7488};
 use crate::test_::unittests::copies::third_party::fuzztest::src::fuzztest::internal::domains::element_of_impl::ElementOfImpl_WasmOpcode;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     Arbitrary_bool, Arbitrary_i32, ArrayOf_16_InRangeImpl_u8, ArrayOf_2_Domain_Simd128, ArrayOf_3_Domain_Simd128,
     ArrayOf_4_ArbitraryImpl_i32, ArrayOf_4_Domain_Simd128, ConstructorOf_FuzzBinopOp_6c6f, ElementOf, ElementOf_i32,
@@ -94,7 +96,7 @@ use crate::third_party::fuzztest::src::fuzztest::domain_core::{
     OneOf_a98b, OneOf_c717, ReversibleMap_Lambda_Lambda_c53e, VectorOf_Domain_FuzzBinopOp,
 };
 use crate::third_party::fuzztest::src::fuzztest::googletest_fixture_adapter::{
-    GoogleTestFixtureAdapter_14c1, GoogleTestFixtureAdapter_vtable,
+    GoogleTestFixtureAdapter_14c1, GoogleTestFixtureAdapter_14c1_vtable,
 };
 use crate::third_party::fuzztest::src::fuzztest::internal::domains::aggregate_of_impl::{
     AggregateOfImpl_array_Simd128_2_fa4c, AggregateOfImpl_array_Simd128_3_fe02, AggregateOfImpl_array_Simd128_4_f915,
@@ -202,7 +204,7 @@ impl AVXSupport {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SimdCrossCompilerDeterminismTest {
-    pub base_TestWithNativeContext: TestWithNativeContext,
+    pub base_TestWithNativeContext: WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
     pub base_PerFuzzTestFixture: PerFuzzTestFixture,
 }
 
@@ -260,14 +262,14 @@ pub static SimdCrossCompilerDeterminismTest_VTABLE: rt::Const<(
 ));
 
 static SimdCrossCompilerDeterminismTest_VTT_TABLES: rt::Const<(
-    rt::VTableOf<GoogleTestFixtureAdapter_vtable<TestWithNativeContext, GoogleTestFixtureAdapter_14c1>, 1>,
+    rt::VTableOf<GoogleTestFixtureAdapter_14c1_vtable, 1>,
     rt::VTableOf<PerFuzzTestFixture_vtable, 3>,
 )> = rt::Const::new((
     rt::VTableOf {
         offsets: [88],
         offset_to_top: 0,
         type_info: std::ptr::null(),
-        slots: GoogleTestFixtureAdapter_vtable::<TestWithNativeContext, GoogleTestFixtureAdapter_14c1> {
+        slots: GoogleTestFixtureAdapter_14c1_vtable {
             destroy: GoogleTestFixtureAdapter_14c1::dtor,
             delete: |p0| unsafe {
                 GoogleTestFixtureAdapter_14c1::dtor(p0);
@@ -407,7 +409,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -565,7 +569,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -723,7 +729,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -881,7 +889,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1114,7 +1124,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1251,7 +1263,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1388,7 +1402,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1525,7 +1541,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1662,7 +1680,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -1808,7 +1828,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -2271,7 +2293,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -2879,7 +2903,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -3072,7 +3098,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -3260,7 +3288,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -3752,7 +3782,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -4244,7 +4276,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -4736,7 +4770,9 @@ impl SimdCrossCompilerDeterminismTest {
         rt::local!(runner, wasm_CommonWasmRunner_43501<()>);
         wasm_CommonWasmRunner_43501::<()>::wasm_ctor_Isolate_ptr_TestExecutionTier_ManuallyImportedJ_deb04(
             runner,
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
             tier,
             std::ptr::null_mut::<ManuallyImportedJSFunction>(),
             c"main".as_ptr(),
@@ -5504,9 +5540,9 @@ impl SimdCrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(FormatSpecTemplate_262148_524288_524288_524288);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
@@ -5546,7 +5582,7 @@ impl SimdCrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         640,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -5700,9 +5736,9 @@ pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp: rt::Glo
 
 pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp() {
     _ = {
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         rt::temp!(t_3, Registration_45ce);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_9, Domain<Simd128>);
@@ -5724,7 +5760,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                             >(
                                 t_3.p(),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_4.p(),
                                         c"SimdCrossCompilerDeterminismTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -5732,11 +5768,15 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestTernOp".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_5.p(),
+                                        c"TestTernOp".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_5.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
@@ -5780,7 +5820,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestTernOp
                     );
                     t_2.live()
                 },
-                Span::<tuple_WasmOpcode_7741, *const tuple_WasmOpcode_7741>::new_T_228::<2>(kTernOpSeeds.p()),
+                <Span<tuple_WasmOpcode_7741>>::new_T_228::<2>(kTernOpSeeds.p()),
             );
             t_1.live()
         })
@@ -5878,9 +5918,9 @@ impl SimdCrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_fdbf1<262148, 524288>);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
@@ -5922,7 +5962,7 @@ impl SimdCrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         758,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -6650,9 +6690,9 @@ pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvingAdd: rt:
 
 pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvingAdd() {
     _ = {
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
-        rt::temp!(t_6, string);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
+        rt::temp!(t_6, basic_string<i8>);
         rt::temp!(t_3, Registration_7916);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
         rt::temp!(t_8, ElementOfImpl_WasmOpcode);
@@ -6661,7 +6701,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
         rt::temp!(t_12, Domain<Simd128>);
         rt::temp!(t_11, AggregateOfImpl_array_Simd128_2_fa4c);
         let mut t_19 = rt::room!([i32; 9]);
-        rt::temp!(t_14, ElementOfImpl<i32, vector_i32>);
+        rt::temp!(t_14, ElementOfImpl<i32>);
         rt::temp!(t_15, ArbitraryImpl<i32>);
         rt::temp!(t_13, OneOfImpl_2538);
         rt::temp!(t_16, InRangeImpl<u8>);
@@ -6682,7 +6722,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                             >(
                                 t_3.p(),
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_4.p(),
                                         c"SimdCrossCompilerDeterminismTest".as_ptr(),
                                         rt::zeroed!(allocator<i8>),
@@ -6690,11 +6730,15 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                                     t_4.live()
                                 },
                                 {
-                                    string::ctor_0(t_5.p(), c"TestHalvingAdd".as_ptr(), rt::zeroed!(allocator<i8>));
+                                    <basic_string<i8>>::ctor_0(
+                                        t_5.p(),
+                                        c"TestHalvingAdd".as_ptr(),
+                                        rt::zeroed!(allocator<i8>),
+                                    );
                                     t_5.live()
                                 },
                                 {
-                                    string::ctor_0(
+                                    <basic_string<i8>>::ctor_0(
                                         t_6.p(),
                                         c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc"
                                             .as_ptr(),
@@ -6782,7 +6826,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestHalvin
                     );
                     t_2.live()
                 },
-                Span::<tuple_WasmOpcode_25df, *const tuple_WasmOpcode_25df>::new_T_228::<23>(kHalvingAddSeeds.p()),
+                <Span<tuple_WasmOpcode_25df>>::new_T_228::<23>(kHalvingAddSeeds.p()),
             );
             t_1.live()
         })
@@ -6856,9 +6900,9 @@ impl SimdCrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(FormatSpecTemplate_524288_524288_524288_524288);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
@@ -6898,7 +6942,7 @@ impl SimdCrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         904,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7051,8 +7095,8 @@ pub unsafe fn ExtMulPairwiseTree(ret: *mut Domain<FuzzExtMulPairwiseTree>) {
     // Always include focused dot-product-shaped trees in addition to the fully
     // random tree so shrinking can land on known interesting patterns.
     *ret = {
-        rt::temp!(t_15, ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>);
-        rt::temp!(t_16, ElementOfImpl<FuzzExtMulPairwiseTree, vector_FuzzExtMulPairwiseTree>);
+        rt::temp!(t_15, ElementOfImpl<FuzzExtMulPairwiseTree>);
+        rt::temp!(t_16, ElementOfImpl<FuzzExtMulPairwiseTree>);
         rt::temp!(t_17, MapImpl_Lambda_e246);
         rt::temp!(t_14, OneOfImpl_9f26);
         OneOf_a98b(
@@ -7197,9 +7241,9 @@ pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMulPairwiseT
 
 pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMulPairwiseTree() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_e44f);
         rt::temp!(t_7, Domain<Simd128>);
         rt::temp!(t_6, AggregateOfImpl_array_Simd128_4_f915);
@@ -7217,7 +7261,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMul
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"SimdCrossCompilerDeterminismTest".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7225,11 +7269,15 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestExtMul
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestExtMulPairwiseTree".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"TestExtMulPairwiseTree".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7358,9 +7406,9 @@ impl SimdCrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(FormatSpecTemplate_262148_262148_1a65);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     let mut t_7 = rt::room!(PrintIteratorRange<*mut Simd128>);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_Simd128_ptr(
@@ -7405,7 +7453,7 @@ impl SimdCrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         1051,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7607,9 +7655,9 @@ pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffleTree: rt
 
 pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffleTree() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_14c9);
         rt::temp!(t_6, ElementOfImpl_WasmOpcode);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
@@ -7641,7 +7689,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffl
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"SimdCrossCompilerDeterminismTest".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7649,11 +7697,15 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___TestShuffl
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"TestShuffleTree".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"TestShuffleTree".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7810,9 +7862,9 @@ impl SimdCrossCompilerDeterminismTest {
                 {
                     rt::temp!(t_1, Message);
                     let mut t_6 = rt::room!(str_format_internal_FormatSpecTemplate_9b98b<262148, 524288>);
-                    rt::temp!(t_2, string);
+                    rt::temp!(t_2, basic_string<i8>);
                     let mut t_7 = rt::room!(PrintIteratorRange<*mut i32>);
-                    rt::temp!(t_5, string);
+                    rt::temp!(t_5, basic_string<i8>);
                     rt::temp!(t_4, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_3 = Message::op_shl_PrintIteratorRange_i32_ptr(
@@ -7849,7 +7901,7 @@ impl SimdCrossCompilerDeterminismTest {
                             _of: std::marker::PhantomData,
                         },
                         1291,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_5.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -7925,9 +7977,9 @@ pub static fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4BinopTree: 
 
 pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4BinopTree() {
     _ = {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         rt::temp!(t_2, Registration_c0f4);
         rt::temp!(t_6, ElementOfImpl_WasmOpcode);
         rt::temp!(t_7, ElementOfImpl_WasmOpcode);
@@ -7947,7 +7999,7 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4Bi
                     >(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"SimdCrossCompilerDeterminismTest".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -7955,11 +8007,15 @@ pub unsafe fn start_fuzztest_reg___SimdCrossCompilerDeterminismTest___Test32x4Bi
                             t_3.live()
                         },
                         {
-                            string::ctor_0(t_4.p(), c"Test32x4BinopTree".as_ptr(), rt::zeroed!(allocator<i8>));
+                            <basic_string<i8>>::ctor_0(
+                                t_4.p(),
+                                c"Test32x4BinopTree".as_ptr(),
+                                rt::zeroed!(allocator<i8>),
+                            );
                             t_4.live()
                         },
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_5.p(),
                                 c"../../test/unittests/wasm/simd-cross-compiler-determinism-fuzztest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

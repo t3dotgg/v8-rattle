@@ -16,7 +16,7 @@ use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__memory::unique_ptr::unique_ptr_WasmCode;
 use crate::lib::__utility::pair::pair;
 use crate::lib::deque::{__deque_iterator_31f5, __deque_iterator_933d};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::api::api::{FastIterateArray_Entry, FastIterateArray_Lambda};
 use crate::src::ast::variables::Variable;
 use crate::src::base::hashmap_entry::TemplateHashMapEntry_d008;
@@ -54,11 +54,11 @@ use crate::src::objects::dictionary::{EnumIndexComparator, GlobalDictionary, Nam
 use crate::src::objects::elements::SortIndices_Lambda;
 use crate::src::objects::module::Module_GetModuleNamespace_Lambda;
 use crate::src::objects::slots::{
-    SlotBase_AtomicSlot_u32_4, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1,
-    SlotBase_UnalignedSlot_i16_i16_1, SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1,
-    SlotBase_UnalignedSlot_isize_isize_1, SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1,
-    SlotBase_UnalignedSlot_u8_u8_1, SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference,
-    internal_kSlotDataSize_4d82c, internal_kSlotDataSize_e5c4a,
+    SlotBase, SlotBase_UnalignedSlot_f32_f32_1, SlotBase_UnalignedSlot_f64_f64_1, SlotBase_UnalignedSlot_i16_i16_1,
+    SlotBase_UnalignedSlot_i32_i32_1, SlotBase_UnalignedSlot_i8_i8_1, SlotBase_UnalignedSlot_isize_isize_1,
+    SlotBase_UnalignedSlot_u16_u16_1, SlotBase_UnalignedSlot_u32_u32_1, SlotBase_UnalignedSlot_u8_u8_1,
+    SlotBase_UnalignedSlot_usize_usize_1, UnalignedSlot, UnalignedSlot_Reference, internal_kSlotDataSize_4d82c,
+    internal_kSlotDataSize_e5c4a,
 };
 use crate::src::objects::slots_atomic::{AtomicSlot, AtomicSlot_Reference};
 use crate::src::objects::string::String_;
@@ -2688,7 +2688,12 @@ pub unsafe fn __sift_down_0f57(
 }
 
 #[inline]
-pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __Cr___less_9257e, __len: isize, mut __start: isize) {
+pub unsafe fn __sift_down_f8fa(
+    __first: *mut basic_string<i8>,
+    __comp: *mut __Cr___less_9257e,
+    __len: isize,
+    mut __start: isize,
+) {
     // left-child of __start is at 2 * __start + 1
     // right-child of __start is at 2 * __start + 2
     let mut child = __start;
@@ -2712,17 +2717,17 @@ pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __Cr___less_92
         // we are, __start is larger than its largest child
         return;
     }
-    rt::local!(top, string);
-    string::__Cr_ctor_string_ref_c350e(
+    rt::local!(top, basic_string<i8>);
+    <basic_string<i8>>::__Cr_ctor_string_ref_c350e(
         top,
-        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(__start)),
+        _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first.offset(__start)),
     );
     let _top = rt::guard(top);
     loop {
         // we are not in heap-order, swap the parent with its largest child
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             __first.offset(__start),
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(__first.offset(child)),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(__first.offset(child)),
         );
         __start = child;
         if __len.wrapping_sub(2) / 2 < child {
@@ -2744,7 +2749,7 @@ pub unsafe fn __sift_down_f8fa(__first: *mut string, __comp: *mut __Cr___less_92
             break;
         }
     }
-    string::__Cr_op_assign_string_ref_7549b(__first.offset(__start), top);
+    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(__first.offset(__start), top);
 }
 
 #[inline]
@@ -6274,8 +6279,8 @@ pub unsafe fn __floyd_sift_down_200e(__first: AtomicSlot, __comp: *mut SortIndic
     let mut child_i = __first;
     let mut child: i32 = 0;
     loop {
-        SlotBase_AtomicSlot_u32_4::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
             child.wrapping_add(1) as u32,
         );
         child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -6287,8 +6292,8 @@ pub unsafe fn __floyd_sift_down_200e(__first: AtomicSlot, __comp: *mut SortIndic
             )
         {
             // right-child exists and is greater than left-child
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
             );
             child = child.wrapping_add(1);
         }
@@ -7326,10 +7331,10 @@ pub unsafe fn __floyd_sift_down_14b3(
 
 #[inline]
 pub unsafe fn __floyd_sift_down_f0c5(
-    __first: *mut string,
+    __first: *mut basic_string<i8>,
     __comp: *mut __Cr___less_9257e,
     __len: isize,
-) -> *mut string {
+) -> *mut basic_string<i8> {
     let mut hole = __first;
     let mut child_i = __first;
     let mut child: isize = 0;
@@ -7344,9 +7349,9 @@ pub unsafe fn __floyd_sift_down_f0c5(
             child = child.wrapping_add(1);
         }
         // swap __hole with its largest child
-        string::__Cr_op_assign_string_ref_7549b(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(
             hole,
-            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<string>(child_i),
+            _IterOps__ClassicAlgPolicy::__Cr___iter_move_T_117_0ad1b::<basic_string<i8>>(child_i),
         );
         hole = child_i;
         // if __hole is now a leaf, we're done
@@ -7860,8 +7865,8 @@ pub unsafe fn __floyd_sift_down_2467(
     let mut child_i = __first;
     let mut child: i32 = 0;
     loop {
-        SlotBase_AtomicSlot_u32_4::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
             child.wrapping_add(1) as u32,
         );
         child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -7873,8 +7878,8 @@ pub unsafe fn __floyd_sift_down_2467(
             )
         {
             // right-child exists and is greater than left-child
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
             );
             child = child.wrapping_add(1);
         }
@@ -7901,8 +7906,8 @@ pub unsafe fn __floyd_sift_down_c0cc(
     let mut child_i = __first;
     let mut child: i32 = 0;
     loop {
-        SlotBase_AtomicSlot_u32_4::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
-            &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
+        <SlotBase<AtomicSlot, u32>>::op_add_assign::<{ internal_kSlotDataSize_4d82c }>(
+            &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
             child.wrapping_add(1) as u32,
         );
         child = 2i32.wrapping_mul(child).wrapping_add(1);
@@ -7914,8 +7919,8 @@ pub unsafe fn __floyd_sift_down_c0cc(
             )
         {
             // right-child exists and is greater than left-child
-            SlotBase_AtomicSlot_u32_4::op_inc::<{ internal_kSlotDataSize_4d82c }>(
-                &raw mut child_i as *mut SlotBase_AtomicSlot_u32_4,
+            <SlotBase<AtomicSlot, u32>>::op_inc::<{ internal_kSlotDataSize_4d82c }>(
+                &raw mut child_i as *mut SlotBase<AtomicSlot, u32>,
             );
             child = child.wrapping_add(1);
         }

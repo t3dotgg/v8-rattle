@@ -11,7 +11,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_9be21, pair};
 use crate::lib::__vector::vector::{vector_i8, vector_u16};
-use crate::lib::string::{string, u16string};
+use crate::lib::string::{basic_string, u16string};
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::platform::platform::OS;
 use crate::src::base::vector::base_ArrayVector_T_243_ac2ff;
@@ -305,7 +305,7 @@ impl String16 {
         Self::v8_inspector_fromUTF16LE_u16_ptr_usize_b8ea7(ret, stringStart, length);
     }
 
-    pub unsafe fn utf8(ret: *mut string, this: *const Self) {
+    pub unsafe fn utf8(ret: *mut basic_string<i8>, this: *const Self) {
         UTF16ToUTF8(
             ret,
             u16string::__Cr_data_const_6b763(&raw const (*this).m_impl),

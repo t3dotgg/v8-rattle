@@ -91,7 +91,7 @@ impl V8HeapCompressionSchemeImpl<MainCage> {
     // a promise, so here the pointer is made of two halves, which also is cheaper for the inliner than `|`. tools/layout/polish.rs makes one load of the whole base again.
     #[inline(always)]
     pub unsafe fn internal_DecompressTagged_u32_2e3ea(raw_value: u32) -> usize {
-        let base = MainCage_base_.p() as *const u32;
+        let base = rt::Pointer::address(MainCage_base_.p()) as *const u32;
         core::mem::transmute::<Halves, usize>(Halves { low: raw_value, high: *base.add(1) })
     }
 
@@ -170,7 +170,7 @@ impl V8HeapCompressionSchemeImpl<TrustedCage> {
 
     #[inline(always)]
     pub unsafe fn internal_DecompressTagged_u32_72e3b(raw_value: u32) -> usize {
-        let base = TrustedCage_base_.p() as *const u32;
+        let base = rt::Pointer::address(TrustedCage_base_.p()) as *const u32;
         core::mem::transmute::<Halves, usize>(Halves { low: raw_value, high: *base.add(1) })
     }
 

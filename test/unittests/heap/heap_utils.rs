@@ -9,7 +9,6 @@ use crate::include::v8_callbacks::kNoGCCallbackFlags;
 use crate::include::v8_cppgc::CppHeapCreateParams;
 use crate::include::v8_internal::kNullAddress;
 use crate::include::v8_local_handle::{HandleScope, Local};
-use crate::include::v8_object::Object;
 use crate::include::v8_persistent_handle::{Global, PersistentBase};
 use crate::include::v8_source_location::SourceLocation;
 use crate::include::v8_traced_handle::{BasicTracedReference, TracedReference};
@@ -64,14 +63,14 @@ use crate::src::init::v8::V8;
 use crate::src::objects::casting::internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15;
 use crate::src::objects::compressed_slots::CompressedObjectSlot;
 use crate::src::objects::elements_kind::TERMINAL_FAST_ELEMENTS_KIND;
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::fixed_array_base::FixedArrayBase;
-use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase_ByteArray_u8};
+use crate::src::objects::fixed_primitive_array::{ByteArray, PrimitiveArrayBase};
 use crate::src::objects::free_space::FreeSpace;
 use crate::src::objects::heap_object::{HeapObject, IsJSGlobalObject_Tagged_HeapObject};
 use crate::src::objects::js_objects::JSObject;
 use crate::src::objects::map::Map;
-use crate::src::objects::objects::{SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
+use crate::src::objects::objects::{Object, SKIP_WRITE_BARRIER, UPDATE_WRITE_BARRIER};
 use crate::src::objects::oddball::Undefined;
 use crate::src::objects::slots::MemsetTagged_T;
 use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_MaybeObject, Tagged_Object, internal_Tagged_c3d49};
@@ -80,10 +79,10 @@ use crate::test_::unittests::heap::heap_unittest::WithStressCompaction_TestWithP
 use crate::test_::unittests::heap::memory_reducer_unittest::WithMemoryReducerMockPlatformMixin_TestWithPlatform;
 use crate::test_::unittests::heap::spaces_unittest::WithSmallHeapFlagsMixin_Test;
 use crate::test_::unittests::test_utils::{
-    IsolateWrapper, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin, WithIsolateMixin_42f9,
-    WithIsolateMixin_9c72, WithIsolateMixin_TestJSSharedMemoryWithPlatform,
-    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateMixin_d51d, WithIsolateScopeMixin,
-    WithIsolateScopeMixin_2df2, WithIsolateScopeMixin_2fbc, WithIsolateScopeMixin_fc78,
+    IsolateWrapper, WithDefaultPlatformMixin, WithInternalIsolateMixin, WithInternalIsolateMixin_4ce3,
+    WithInternalIsolateMixin_9c7e, WithInternalIsolateMixin_b23e, WithIsolateMixin, WithIsolateMixin_42f9,
+    WithIsolateMixin_WithCppHeap_TestWithPlatform, WithIsolateScopeMixin, WithIsolateScopeMixin_7b75,
+    WithIsolateScopeMixin_d3d0, WithIsolateScopeMixin_f9b2,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{Test, Test_Setup_should_be_spelled_SetUp};
 
@@ -137,7 +136,7 @@ impl HeapInternalsBase {
         if IncrementalMarking::IsStopped(marking) {
             Heap::StartIncrementalMarking(
                 heap,
-                Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+                <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
                 garbage_collection_reason::kTesting,
                 kNoGCCallbackFlags,
                 garbage_collector::MARK_COMPACTOR,
@@ -293,7 +292,7 @@ pub struct FillPageInPagedSpace_Lambda_call_Lambda_121 {
 
 impl FillPageInPagedSpace_Lambda_call_Lambda_121 {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace>) {
         let node_size = FreeSpace::Size(node.op_arrow());
         if node_size >= kMaxRegularHeapObjectSize {
             vector_i32::__Cr_push_back_T_7444b((*this).available_sizes, node_size);
@@ -330,7 +329,7 @@ pub struct FillPageInPagedSpace_Lambda_call_Lambda_155 {
 
 impl FillPageInPagedSpace_Lambda_call_Lambda_155 {
     #[inline]
-    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace, Tagged_HeapObject>) {
+    pub unsafe fn call(this: *const Self, node: internal_Tagged_c3d49<FreeSpace>) {
         let node_size = FreeSpace::Size(node.op_arrow());
         vector_i32::__Cr_push_back_T_7444b((*this).sizes_in_category, node_size);
     }
@@ -765,7 +764,7 @@ impl HeapInternalsBase {
         length: u32,
         allocation_type: AllocationType,
     ) -> AllocationResult {
-        let size = PrimitiveArrayBase_ByteArray_u8::internal_SizeFor_i32_899b3(length as i32);
+        let size = <PrimitiveArrayBase<ByteArray, u8>>::internal_SizeFor_i32_899b3(length as i32);
         let mut result = Tagged_HeapObject::new();
         let allocation = Heap::AllocateRaw(heap, size, allocation_type, allocation_origin::kRuntime, kTaggedAligned);
         if !allocation.To_HeapObject(&raw mut result) {
@@ -774,9 +773,7 @@ impl HeapInternalsBase {
         HeapObject::set_map_after_allocation::<Isolate>(
             result.op_arrow(),
             Heap::isolate(heap),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                ReadOnlyRoots::new(heap).byte_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(ReadOnlyRoots::new(heap).byte_array_map()),
             SKIP_WRITE_BARRIER,
         );
         FixedArrayBase::set_length(
@@ -796,7 +793,7 @@ impl HeapInternalsBase {
         length: u32,
         allocation: AllocationType,
     ) -> AllocationResult {
-        let size = TaggedArrayBase_FixedArray_Object::internal_SizeFor_i32_c090c(length as i32);
+        let size = <TaggedArrayBase<FixedArray, Object>>::internal_SizeFor_i32_c090c(length as i32);
         let mut obj = Tagged_HeapObject::new();
         let result = Heap::AllocateRaw(heap, size, allocation, allocation_origin::kRuntime, kTaggedAligned);
         if !result.To_HeapObject(&raw mut obj) {
@@ -805,9 +802,7 @@ impl HeapInternalsBase {
         HeapObject::set_map_after_allocation::<Isolate>(
             obj.op_arrow(),
             Heap::isolate(heap),
-            internal_Tagged_c3d49::<Map, Tagged_HeapObject>::internal_new_T_768_ad19d::<Map>(
-                ReadOnlyRoots::new(heap).fixed_array_map(),
-            ),
+            <internal_Tagged_c3d49<Map>>::internal_new_T_768_ad19d::<Map>(ReadOnlyRoots::new(heap).fixed_array_map()),
             SKIP_WRITE_BARRIER,
         );
         let array = internal_Cast_Tagged_HeapObject_SourceLocation_520_92b15::<FixedArray>(
@@ -816,8 +811,8 @@ impl HeapInternalsBase {
         );
         FixedArrayBase::set_length(array.op_arrow() as *mut FixedArrayBase, length);
         MemsetTagged_T::<CompressedObjectSlot>(
-            TaggedArrayBase_FixedArray_Object::internal_RawFieldOfFirstElement_const_04709(
-                array.op_arrow() as *const TaggedArrayBase_FixedArray_Object
+            <TaggedArrayBase<FixedArray, Object>>::internal_RawFieldOfFirstElement_const_04709(
+                array.op_arrow() as *const TaggedArrayBase<FixedArray, Object>
             )
             .base,
             Tagged_MaybeObject::internal_new_T_674_a92d7::<Undefined>(ReadOnlyRoots::new(heap).undefined_value()),
@@ -881,7 +876,7 @@ pub unsafe fn InvokeMajorGC(isolate: *mut Isolate) {
 pub unsafe fn InvokeMajorGC_GCFlag(isolate: *mut Isolate, gc_flag: GCFlag) {
     Heap::CollectAllGarbage(
         Isolate::heap(isolate),
-        Flags::<u8, u8>::base_new_T_a7beb(gc_flag),
+        <Flags<u8>>::base_new_T_a7beb(gc_flag),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
         StrongAlias::<PerformHeapLimitCheckTag, bool>::base_new_T_68e01(true),
@@ -905,7 +900,7 @@ pub unsafe fn InvokeAtomicMajorGC(isolate: *mut Isolate) {
     let heap = Isolate::heap(isolate);
     Heap::PreciseCollectAllGarbage(
         heap,
-        Flags::<u8, u8>::base_new_T_a7beb(gc_flag::kNoFlags),
+        <Flags<u8>>::base_new_T_a7beb(gc_flag::kNoFlags),
         garbage_collection_reason::kTesting,
         kNoGCCallbackFlags,
     );
@@ -942,9 +937,6 @@ pub struct WithHeapInternals<TMixin> {
     pub base: TMixin,
 }
 
-pub type WithHeapInternals_TestJSSharedMemoryWithIsolate =
-    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>>;
-
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WithHeapInternals_vtable<TMixin> {
@@ -956,19 +948,15 @@ pub struct WithHeapInternals_vtable<TMixin> {
     pub Setup: unsafe fn(*mut WithHeapInternals<TMixin>) -> *mut Test_Setup_should_be_spelled_SetUp,
 }
 
-pub type WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable = WithHeapInternals_vtable<
-    WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>,
->;
-
 pub static WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
-    rt::VTable<WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable>,
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithHeapInternals_TestJSSharedMemoryWithIsolate_vtable {
-        destroy: WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f,
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_61e9f,
         delete: |p0| unsafe {
-            WithHeapInternals_TestJSSharedMemoryWithIsolate::internal_dtor_61e9f(p0);
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>>::internal_dtor_61e9f(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -978,15 +966,19 @@ pub static WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE: rt::Const<(
     },
 },));
 
-impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
+impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>> {
     #[inline]
     pub unsafe fn internal_dtor_61e9f(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_dtor_526f5(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_dtor_526f5(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_447a8(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>::internal_ctor_10ddf(this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestJSSharedMemoryWithPlatform>>);
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_d3d0>::internal_ctor_10ddf(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_d3d0>,
+        );
         *(this as *mut *const rt::Table) =
             &raw const WithHeapInternals_TestJSSharedMemoryWithIsolate_VTABLE.0.0.slots as *const rt::Table;
     }
@@ -998,14 +990,14 @@ impl WithHeapInternals_TestJSSharedMemoryWithIsolate {
 }
 
 pub static WithHeapInternals_bd92_VTABLE: rt::Const<(
-    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>>,
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin_9c7e>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>> {
-        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>::internal_dtor_5a7c3,
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin_9c7e> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin_9c7e>::internal_dtor_5a7c3,
         delete: |p0| unsafe {
-            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>>::internal_dtor_5a7c3(p0);
+            WithHeapInternals::<WithInternalIsolateMixin_9c7e>::internal_dtor_5a7c3(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1015,19 +1007,15 @@ pub static WithHeapInternals_bd92_VTABLE: rt::Const<(
     },
 },));
 
-impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>> {
+impl WithHeapInternals<WithInternalIsolateMixin_9c7e> {
     #[inline]
     pub unsafe fn internal_dtor_5a7c3(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin_fc78>::internal_dtor_89a99(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>,
-        );
+        WithInternalIsolateMixin_9c7e::internal_dtor_89a99(this as *mut WithInternalIsolateMixin_9c7e);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_7895f(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin_fc78>::internal_ctor_c66c3(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_fc78>,
-        );
+        WithInternalIsolateMixin_9c7e::internal_ctor_c66c3(this as *mut WithInternalIsolateMixin_9c7e);
         *(this as *mut *const rt::Table) = &raw const WithHeapInternals_bd92_VTABLE.0.0.slots as *const rt::Table;
     }
 }
@@ -1240,95 +1228,85 @@ impl WithHeapInternals_c91d {
     }
 }
 
-pub type WithHeapInternals_c6dd =
-    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>>;
-
-pub type WithHeapInternals_c6dd_vtable =
-    WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>>;
-
-pub static WithHeapInternals_c6dd_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_c6dd_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_c6dd_vtable {
-            destroy: WithHeapInternals_c6dd::internal_dtor_bdd07,
-            delete: |p0| unsafe {
-                WithHeapInternals_c6dd::internal_dtor_bdd07(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithHeapInternals_c6dd_VTABLE: rt::Const<(
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>::internal_dtor_bdd07,
+        delete: |p0| unsafe {
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>>::internal_dtor_bdd07(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithHeapInternals_c6dd {
+impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>> {
     #[inline]
     pub unsafe fn internal_dtor_bdd07(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_d51d>>::internal_dtor_77d02(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>,
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_f9b2>::internal_dtor_77d02(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>,
         );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_90930(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_d51d>>::internal_ctor_c44e9(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_d51d>>,
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_f9b2>::internal_ctor_c44e9(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_f9b2>,
         );
         *(this as *mut *const rt::Table) = &raw const WithHeapInternals_c6dd_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-pub type WithHeapInternals_f0e5 =
-    WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>>;
-
-pub type WithHeapInternals_f0e5_vtable =
-    WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>>;
-
-pub static WithHeapInternals_f0e5_VTABLE: rt::Const<(rt::VTable<WithHeapInternals_f0e5_vtable>,)> =
-    rt::Const::new((rt::VTable {
-        offset_to_top: 0,
-        type_info: std::ptr::null(),
-        slots: WithHeapInternals_f0e5_vtable {
-            destroy: WithHeapInternals_f0e5::internal_dtor_0ad82,
-            delete: |p0| unsafe {
-                WithHeapInternals_f0e5::internal_dtor_0ad82(p0);
-                rt::operator_delete(p0 as *mut rt::c_void);
-            },
-            SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
-            TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
-            TestBody: |p0| rt::pure_virtual(),
-            Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+pub static WithHeapInternals_f0e5_VTABLE: rt::Const<(
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>>,
+)> = rt::Const::new((rt::VTable {
+    offset_to_top: 0,
+    type_info: std::ptr::null(),
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>::internal_dtor_0ad82,
+        delete: |p0| unsafe {
+            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>>::internal_dtor_0ad82(p0);
+            rt::operator_delete(p0 as *mut rt::c_void);
         },
-    },));
+        SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
+        TearDown: |p0| unsafe { Test::TearDown(p0 as *mut Test) },
+        TestBody: |p0| rt::pure_virtual(),
+        Setup: |p0| unsafe { Test::Setup(p0 as *mut Test) },
+    },
+},));
 
-impl WithHeapInternals_f0e5 {
+impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>> {
     #[inline]
     pub unsafe fn internal_dtor_0ad82(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_9c72>>::internal_dtor_1643d(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>,
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_7b75>::internal_dtor_1643d(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>,
         );
     }
 
     #[inline]
     pub unsafe fn internal_ctor_f8174(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_9c72>>::internal_ctor_ac255(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_9c72>>,
+        WithInternalIsolateMixin::<WithIsolateScopeMixin_7b75>::internal_ctor_ac255(
+            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_7b75>,
         );
         *(this as *mut *const rt::Table) = &raw const WithHeapInternals_f0e5_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 pub static WithHeapInternals_e674_VTABLE: rt::Const<(
-    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>>,
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin_4ce3>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>> {
-        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::internal_dtor_a1d9e,
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin_4ce3> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin_4ce3>::internal_dtor_a1d9e,
         delete: |p0| unsafe {
-            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>>::internal_dtor_a1d9e(p0);
+            WithHeapInternals::<WithInternalIsolateMixin_4ce3>::internal_dtor_a1d9e(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1338,32 +1316,28 @@ pub static WithHeapInternals_e674_VTABLE: rt::Const<(
     },
 },));
 
-impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>> {
+impl WithHeapInternals<WithInternalIsolateMixin_4ce3> {
     #[inline]
     pub unsafe fn internal_dtor_a1d9e(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::internal_dtor_ef304(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>,
-        );
+        WithInternalIsolateMixin_4ce3::internal_dtor_ef304(this as *mut WithInternalIsolateMixin_4ce3);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_4644a(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin_2fbc>::internal_ctor_33caa(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2fbc>,
-        );
+        WithInternalIsolateMixin_4ce3::internal_ctor_33caa(this as *mut WithInternalIsolateMixin_4ce3);
         *(this as *mut *const rt::Table) = &raw const WithHeapInternals_e674_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
 pub static WithHeapInternals_1c1e_VTABLE: rt::Const<(
-    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>>,
+    rt::VTable<WithHeapInternals_vtable<WithInternalIsolateMixin_b23e>>,
 )> = rt::Const::new((rt::VTable {
     offset_to_top: 0,
     type_info: std::ptr::null(),
-    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>> {
-        destroy: WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>::internal_dtor_d6668,
+    slots: WithHeapInternals_vtable::<WithInternalIsolateMixin_b23e> {
+        destroy: WithHeapInternals::<WithInternalIsolateMixin_b23e>::internal_dtor_d6668,
         delete: |p0| unsafe {
-            WithHeapInternals::<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>>::internal_dtor_d6668(p0);
+            WithHeapInternals::<WithInternalIsolateMixin_b23e>::internal_dtor_d6668(p0);
             rt::operator_delete(p0 as *mut rt::c_void);
         },
         SetUp: |p0| unsafe { Test::SetUp(p0 as *mut Test) },
@@ -1373,35 +1347,31 @@ pub static WithHeapInternals_1c1e_VTABLE: rt::Const<(
     },
 },));
 
-impl WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>> {
+impl WithHeapInternals<WithInternalIsolateMixin_b23e> {
     #[inline]
     pub unsafe fn internal_dtor_d6668(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin_2df2>::internal_dtor_7ee10(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>,
-        );
+        WithInternalIsolateMixin_b23e::internal_dtor_7ee10(this as *mut WithInternalIsolateMixin_b23e);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_72107(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin_2df2>::internal_ctor_917dc(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin_2df2>,
-        );
+        WithInternalIsolateMixin_b23e::internal_ctor_917dc(this as *mut WithInternalIsolateMixin_b23e);
         *(this as *mut *const rt::Table) = &raw const WithHeapInternals_1c1e_VTABLE.0.0.slots as *const rt::Table;
     }
 }
 
-impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T, 0>>>> {
+impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<T>>>> {
     #[inline]
     pub unsafe fn InvokeMajorGC(this: *mut Self) {
-        InvokeMajorGC(WithIsolateScopeMixin::<WithIsolateMixin<T, 0>>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+        InvokeMajorGC(WithIsolateScopeMixin::<WithIsolateMixin<T>>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<T>>,
         ));
     }
 
     #[inline]
     pub unsafe fn heap(this: *const Self) -> *mut Heap {
-        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin<T, 0>>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin<T, 0>>,
+        Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin<T>>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<T>>,
         ))
     }
 
@@ -1409,11 +1379,11 @@ impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<W
     pub unsafe fn SimulateFullSpace(space: *mut PagedSpace) { HeapInternalsBase::SimulateFullSpace(space); }
 }
 
-impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>, 0>>>> {
+impl<T: Copy> WithHeapInternals<WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>>>>> {
     #[inline]
     pub unsafe fn InvokeMinorGC(this: *mut Self) {
-        InvokeMinorGC(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<T>, 0>>::i_isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>, 0>>,
+        InvokeMinorGC(WithIsolateScopeMixin::<WithIsolateMixin<WithCppHeap<T>>>::i_isolate(
+            this as *const WithIsolateScopeMixin<WithIsolateMixin<WithCppHeap<T>>>,
         ));
     }
 
@@ -1669,13 +1639,16 @@ impl WithCppHeap<WithMemoryReducerMockPlatformMixin_TestWithPlatform> {
 
 pub unsafe fn InYoungGeneration_Global_Object(
     isolate: *mut crate::include::v8_isolate::Isolate,
-    global: *const Global<Object>,
+    global: *const Global<crate::include::v8_object::Object>,
 ) -> bool {
     rt::check!(!FlagValues::single_generation.to_bool(), V8_Fatal, c"!v8_flags.single_generation");
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = PersistentBase::<Object>::Get(global as *const PersistentBase<Object>, isolate);
+    let tmp = PersistentBase::<crate::include::v8_object::Object>::Get(
+        global as *const PersistentBase<crate::include::v8_object::Object>,
+        isolate,
+    );
     HeapLayout::InYoungGeneration_Tagged_HeapObject(
-        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const tmp), false)
+        Utils::OpenDirectHandle_Object_ptr(Local::<crate::include::v8_object::Object>::op_deref(&raw const tmp), false)
             .internal_op_deref_const_6bcd5()
             .base,
     )
@@ -1683,12 +1656,15 @@ pub unsafe fn InYoungGeneration_Global_Object(
 
 pub unsafe fn IsNewObjectInCorrectGeneration_Global_Object(
     isolate: *mut crate::include::v8_isolate::Isolate,
-    global: *const Global<Object>,
+    global: *const Global<crate::include::v8_object::Object>,
 ) -> bool {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = PersistentBase::<Object>::Get(global as *const PersistentBase<Object>, isolate);
+    let tmp = PersistentBase::<crate::include::v8_object::Object>::Get(
+        global as *const PersistentBase<crate::include::v8_object::Object>,
+        isolate,
+    );
     IsNewObjectInCorrectGeneration(
-        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const tmp), false)
+        Utils::OpenDirectHandle_Object_ptr(Local::<crate::include::v8_object::Object>::op_deref(&raw const tmp), false)
             .internal_op_deref_const_6bcd5()
             .base,
     )
@@ -1696,12 +1672,15 @@ pub unsafe fn IsNewObjectInCorrectGeneration_Global_Object(
 
 pub unsafe fn IsNewObjectInCorrectGeneration_TracedReference_Object(
     isolate: *mut crate::include::v8_isolate::Isolate,
-    global: *const TracedReference<Object>,
+    global: *const TracedReference<crate::include::v8_object::Object>,
 ) -> bool {
     let _scope = rt::scoped(HandleScope::new(isolate));
-    let tmp = BasicTracedReference::<Object>::Get(global as *const BasicTracedReference<Object>, isolate);
+    let tmp = BasicTracedReference::<crate::include::v8_object::Object>::Get(
+        global as *const BasicTracedReference<crate::include::v8_object::Object>,
+        isolate,
+    );
     IsNewObjectInCorrectGeneration(
-        Utils::OpenDirectHandle_Object_ptr(Local::<Object>::op_deref(&raw const tmp), false)
+        Utils::OpenDirectHandle_Object_ptr(Local::<crate::include::v8_object::Object>::op_deref(&raw const tmp), false)
             .internal_op_deref_const_6bcd5()
             .base,
     )

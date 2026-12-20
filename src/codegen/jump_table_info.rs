@@ -29,8 +29,15 @@ impl JumpTableInfoWriter {
         let mut i = vector_JumpTableInfoEntry::begin(&raw mut (*this).entries_);
         while !__Cr_op_eq_T_T_bc68b::<JumpTableInfoEntry>(i, vector_JumpTableInfoEntry::end(&raw mut (*this).entries_))
         {
+            const { assert!(JumpTableInfoEntry::kPCOffsetSize == kUInt32Size) };
             Assembler::dd(assm, (*i.op_arrow()).pc_offset);
+            const { assert!(JumpTableInfoEntry::kTargetSize == kInt32Size) };
             Assembler::dd(assm, (*i.op_arrow()).target as u32);
+            const {
+                assert!(
+                    JumpTableInfoEntry::kSize == JumpTableInfoEntry::kPCOffsetSize + JumpTableInfoEntry::kTargetSize
+                )
+            };
             __wrap_iter::<*mut JumpTableInfoEntry>::__Cr_op_inc_0be8d(&raw mut i);
         }
     }

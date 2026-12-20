@@ -14,7 +14,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_8ecc, unique_ptr_ae9d};
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::source_location::source_location;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::heap::cppgc_internal::heap_config::GCConfig;
 use crate::test_::unittests::copies::include::cppgc::allocation::cppgc_MakeGarbageCollected_GCed_AllocationHandle_ref_336_51070;
@@ -152,7 +152,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_1, Message);
-                        rt::temp!(t_4, string);
+                        rt::temp!(t_4, basic_string<i8>);
                         rt::temp!(t_3, AssertHelper);
                         Message::ctor(t_1.p());
                         let a_2 = t_1.live() as *const Message;
@@ -165,7 +165,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                                 _of: std::marker::PhantomData,
                             },
                             32,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_4.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -214,7 +214,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_5, Message);
-                        rt::temp!(t_8, string);
+                        rt::temp!(t_8, basic_string<i8>);
                         rt::temp!(t_7, AssertHelper);
                         Message::ctor(t_5.p());
                         let a_6 = t_5.live() as *const Message;
@@ -227,7 +227,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                                 _of: std::marker::PhantomData,
                             },
                             42,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_8.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -276,7 +276,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                 if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                     {
                         rt::temp!(t_9, Message);
-                        rt::temp!(t_12, string);
+                        rt::temp!(t_12, basic_string<i8>);
                         rt::temp!(t_11, AssertHelper);
                         Message::ctor(t_9.p());
                         let a_10 = t_9.live() as *const Message;
@@ -289,7 +289,7 @@ impl TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test
                                 _of: std::marker::PhantomData,
                             },
                             51,
-                            string::to_string_view({
+                            <basic_string<i8>>::to_string_view({
                                 GetBoolAssertionFailureMessage(
                                     t_12.p(),
                                     &raw const gtest_are_.assertion_result,
@@ -322,11 +322,11 @@ pub static TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCall
 
 pub unsafe fn start_TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test_test_info_() {
     *TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ae9d);
-        string::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"OverrideEmbeddertackStateScopeDoesNotOverrideExplicitCalls".as_ptr(),
@@ -336,7 +336,7 @@ pub unsafe fn start_TestingTest_OverrideEmbeddertackStateScopeDoesNotOverrideExp
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -431,11 +431,11 @@ pub static TestingTest_StandaloneTestingHeap_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_TestingTest_StandaloneTestingHeap_Test_test_info_() {
     *TestingTest_StandaloneTestingHeap_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_8ecc);
-            string::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"TestingTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"StandaloneTestingHeap".as_ptr(),
@@ -445,7 +445,7 @@ pub unsafe fn start_TestingTest_StandaloneTestingHeap_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/heap/cppgc/testing-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

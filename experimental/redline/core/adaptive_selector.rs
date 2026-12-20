@@ -14,16 +14,14 @@ use crate::experimental::redline::core_::selection::{ParamSpec, SelectionOutcome
 use crate::experimental::redline::generators::generator::Generator;
 use crate::experimental::redline::mutators::mutator::Mutator;
 use crate::lib::__algorithm::clamp::clamp_f64;
-use crate::lib::__atomic::atomic::__atomic_base_usize_0;
+use crate::lib::__atomic::atomic::__Cr___atomic_base_65f19;
 use crate::lib::__atomic::memory_order::memory_order_relaxed;
 use crate::lib::__functional::function::{__Cr_function_7c2b3, __Cr_function_8eaa9};
-use crate::lib::__iterator::wrap_iter::{
-    __Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter, __wrap_iter_pair_string_f64_ptr,
-};
+use crate::lib::__iterator::wrap_iter::{__Cr_op_eq_T_T_1f82b, __Cr_op_eq_T_T_bc68b, __wrap_iter};
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__mutex::mutex::mutex;
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair};
+use crate::lib::__utility::pair::{__Cr_get_T_604_94f2d, __Cr_get_T_604_b0417, pair_const_string_f64};
 use crate::lib::__vector::vector::{
     __Cr_vector_a38e9, vector_BigO, vector_ElementOfImplCorpusType, vector_FakeComponent_ptr, vector_Generator_ptr,
     vector_Mutator_ptr, vector_ParamSpec, vector_f64, vector_pair_string_f64,
@@ -31,8 +29,8 @@ use crate::lib::__vector::vector::{
 use crate::lib::initializer_list::initializer_list;
 use crate::lib::mutex::scoped_lock_mutex;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8, string,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 
@@ -59,7 +57,7 @@ use crate::lib::string_view::{basic_string_view, op_eq_i8_char_traits_i8_1};
 #[derive(Clone, Copy)]
 pub struct AdaptiveSelector<T> {
     pub base: Selector<T>,
-    pub kind_: string,
+    pub kind_: basic_string<i8>,
     pub overrides_: vector_pair_string_f64,
     pub params_: AdaptiveSelector_Settings<T>,
     pub mutex_: mutex,
@@ -81,21 +79,24 @@ pub struct AdaptiveSelector_vtable<T> {
     pub destroy: unsafe fn(*mut AdaptiveSelector<T>),
     pub delete: unsafe fn(*mut AdaptiveSelector<T>),
     pub name: unsafe fn(*const AdaptiveSelector<T>) -> basic_string_view<i8, char_traits_i8>,
-    pub Initialize:
-        unsafe fn(*mut AdaptiveSelector<T>, *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>, *mut string) -> bool,
+    pub Initialize: unsafe fn(
+        *mut AdaptiveSelector<T>,
+        *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
+        *mut basic_string<i8>,
+    ) -> bool,
     pub OnAdded: unsafe fn(*mut AdaptiveSelector<T>, *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>, usize),
     pub Pick: unsafe fn(
         *mut AdaptiveSelector<T>,
         *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
         *mut Random,
-        *const __Cr_function_8eaa9<*const T, bool>,
+        *const __Cr_function_8eaa9<*const T>,
     ) -> usize,
     pub PickRelated: unsafe fn(
         *mut AdaptiveSelector<T>,
         *const __Cr_vector_a38e9<*mut T, allocator<*mut T>>,
         usize,
         *mut Random,
-        *const __Cr_function_8eaa9<*const T, bool>,
+        *const __Cr_function_8eaa9<*const T>,
     ) -> usize,
     pub OnOutcome: unsafe fn(*mut AdaptiveSelector<T>, *mut T, *const SelectionOutcome),
     pub WantsHitEdges: unsafe fn(*const AdaptiveSelector<T>) -> bool,
@@ -177,20 +178,20 @@ impl AdaptiveSelector<FakeComponent> {
         vector_f64::__Cr_dtor_6810b(&raw mut (*this).base_);
         vector_FakeComponent_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
         vector_pair_string_f64::__Cr_dtor_b8547(&raw mut (*this).overrides_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kind_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kind_);
         Selector::<FakeComponent>::redline_dtor_627c3(this as *mut Selector<FakeComponent>);
     }
 
     #[inline]
     pub unsafe fn redline_ctor_string_vector_pair_string_f64_Settings_ref_418af(
         this: *mut Self,
-        kind: *mut string,
+        kind: *mut basic_string<i8>,
         overrides: *mut vector_pair_string_f64,
         params: *const AdaptiveSelector_Settings<FakeComponent>,
     ) {
         *(this as *mut Selector<FakeComponent>) = Selector::<FakeComponent>::redline_new_d3a0a();
         (*this).base.vptr = &raw const AdaptiveSelector_FakeComponent_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
         (*this).overrides_ = vector_pair_string_f64::__Cr_new_T_8c437(overrides);
         (*this).params_ = *params;
         (*this).mutex_ = mutex::new();
@@ -224,7 +225,7 @@ impl AdaptiveSelector<FakeComponent> {
     pub unsafe fn Initialize_vector_FakeComponent_ptr_ref(
         this: *mut Self,
         candidates: *const vector_FakeComponent_ptr,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -240,15 +241,19 @@ impl AdaptiveSelector<FakeComponent> {
         }
         let mut begin_2 = vector_pair_string_f64::begin(&raw mut (*this).overrides_);
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
-        while !__Cr_op_eq_T_T_bc68b::<pair<string, f64>>(begin_2, end_2) {
-            let parts = begin_2.op_deref() as *const pair<string, f64>;
-            let name = __Cr_get_T_604_b0417::<string, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<string, f64>(parts);
-            if !Self::redline_SetBaseLocked_string_view_f64_92c3f(this, string::to_string_view(name), *weight) {
+        while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
+            let parts = begin_2.op_deref() as *const pair_const_string_f64;
+            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
+            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            if !Self::redline_SetBaseLocked_string_view_f64_92c3f(
+                this,
+                <basic_string<i8>>::to_string_view(name),
+                *weight,
+            ) {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
@@ -268,11 +273,11 @@ impl AdaptiveSelector<FakeComponent> {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
-            __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
+            __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_FakeComponent_ptr::size(candidates), &1.0);
         vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_FakeComponent_ptr::size(candidates), &-1.0); // no estimate yet
@@ -294,7 +299,7 @@ impl AdaptiveSelector<FakeComponent> {
         this: *mut Self,
         candidates: *const vector_FakeComponent_ptr,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const FakeComponent, bool>,
+        eligible: *const __Cr_function_8eaa9<*const FakeComponent>,
     ) -> usize {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -316,7 +321,7 @@ impl AdaptiveSelector<FakeComponent> {
         while i < vector_FakeComponent_ptr::size(candidates) && i < vector_f64::size(&raw const (*this).base_) {
             'next: {
                 if *vector_f64::op_index(&raw mut (*this).base_, i) <= 0.0
-                    || !__Cr_function_8eaa9::<*const FakeComponent, bool>::__Cr_call_T_const_a7ced(
+                    || !<__Cr_function_8eaa9<*const FakeComponent>>::__Cr_call_T_const_a7ced(
                         eligible,
                         *vector_FakeComponent_ptr::op_index_const(candidates, i),
                     )
@@ -375,7 +380,7 @@ impl AdaptiveSelector<FakeComponent> {
         while i < vector_FakeComponent_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
                 weights,
-                string::to_string_view(FakeComponent::name(*vector_FakeComponent_ptr::op_index_const(
+                <basic_string<i8>>::to_string_view(FakeComponent::name(*vector_FakeComponent_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
                 ))),
@@ -386,7 +391,7 @@ impl AdaptiveSelector<FakeComponent> {
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonObject::AddRaw(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -394,7 +399,7 @@ impl AdaptiveSelector<FakeComponent> {
                     __size_: 7,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
@@ -482,7 +487,7 @@ impl AdaptiveSelector<FakeComponent> {
         while i < vector_FakeComponent_ptr::size(&raw const (*this).candidates_) {
             if op_eq_i8_char_traits_i8_1(
                 candidate_name,
-                string::to_string_view(FakeComponent::name(*vector_FakeComponent_ptr::op_index(
+                <basic_string<i8>>::to_string_view(FakeComponent::name(*vector_FakeComponent_ptr::op_index(
                     &raw mut (*this).candidates_,
                     i,
                 ))),
@@ -516,28 +521,28 @@ impl AdaptiveSelector<FakeComponent> {
         for i in 0..n {
             let stats = FakeComponent::stats(*vector_FakeComponent_ptr::op_index(&raw mut (*this).candidates_, i))
                 as *const ComponentStats;
-            let executed = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let executed = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*stats).executed.base.base,
                 memory_order_relaxed,
             );
-            let spent = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let spent = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*stats).spent.base.base,
                 memory_order_relaxed,
             );
             let mut c = executed;
-            let mut g = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let mut g = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*stats).interesting.base.base,
                 memory_order_relaxed,
             );
             if (*this).params_.reward_edges {
                 c = if spent > 0 { spent } else { executed };
-                g = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                g = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*stats).new_edges.base.base,
                     memory_order_relaxed,
                 )
                 .wrapping_add(rt::math::llround(
                     (*this).params_.target_reward
-                        * __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                        * <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*stats).new_targets.base.base,
                             memory_order_relaxed,
                         ) as f64,
@@ -647,20 +652,20 @@ impl AdaptiveSelector<Generator> {
         vector_f64::__Cr_dtor_6810b(&raw mut (*this).base_);
         vector_Generator_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
         vector_pair_string_f64::__Cr_dtor_b8547(&raw mut (*this).overrides_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kind_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kind_);
         Selector::<Generator>::redline_dtor_c5176(this as *mut Selector<Generator>);
     }
 
     #[inline]
     pub unsafe fn redline_ctor_string_vector_pair_string_f64_Settings_ref_2fd05(
         this: *mut Self,
-        kind: *mut string,
+        kind: *mut basic_string<i8>,
         overrides: *mut vector_pair_string_f64,
         params: *const AdaptiveSelector_Settings<Generator>,
     ) {
         *(this as *mut Selector<Generator>) = Selector::<Generator>::redline_new_facb4();
         (*this).base.vptr = &raw const AdaptiveSelector_Generator_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
         (*this).overrides_ = vector_pair_string_f64::__Cr_new_T_8c437(overrides);
         (*this).params_ = *params;
         (*this).mutex_ = mutex::new();
@@ -684,7 +689,7 @@ impl AdaptiveSelector<Generator> {
     pub unsafe fn Initialize_vector_Generator_ptr_ref(
         this: *mut Self,
         candidates: *const vector_Generator_ptr,
-        error: *mut string,
+        error: *mut basic_string<i8>,
     ) -> bool {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -700,15 +705,19 @@ impl AdaptiveSelector<Generator> {
         }
         let mut begin_2 = vector_pair_string_f64::begin(&raw mut (*this).overrides_);
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
-        while !__Cr_op_eq_T_T_bc68b::<pair<string, f64>>(begin_2, end_2) {
-            let parts = begin_2.op_deref() as *const pair<string, f64>;
-            let name = __Cr_get_T_604_b0417::<string, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<string, f64>(parts);
-            if !Self::redline_SetBaseLocked_string_view_f64_f8f87(this, string::to_string_view(name), *weight) {
+        while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
+            let parts = begin_2.op_deref() as *const pair_const_string_f64;
+            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
+            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            if !Self::redline_SetBaseLocked_string_view_f64_f8f87(
+                this,
+                <basic_string<i8>>::to_string_view(name),
+                *weight,
+            ) {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
@@ -728,11 +737,11 @@ impl AdaptiveSelector<Generator> {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
-            __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
+            __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_Generator_ptr::size(candidates), &1.0);
         vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Generator_ptr::size(candidates), &-1.0); // no estimate yet
@@ -754,7 +763,7 @@ impl AdaptiveSelector<Generator> {
         this: *mut Self,
         candidates: *const vector_Generator_ptr,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Generator, bool>,
+        eligible: *const __Cr_function_8eaa9<*const Generator>,
     ) -> usize {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -776,7 +785,7 @@ impl AdaptiveSelector<Generator> {
         while i < vector_Generator_ptr::size(candidates) && i < vector_f64::size(&raw const (*this).base_) {
             'next: {
                 if *vector_f64::op_index(&raw mut (*this).base_, i) <= 0.0
-                    || !__Cr_function_8eaa9::<*const Generator, bool>::__Cr_call_T_const_a7ced(
+                    || !<__Cr_function_8eaa9<*const Generator>>::__Cr_call_T_const_a7ced(
                         eligible,
                         *vector_Generator_ptr::op_index_const(candidates, i),
                     )
@@ -834,7 +843,7 @@ impl AdaptiveSelector<Generator> {
         while i < vector_Generator_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
                 weights,
-                string::to_string_view(Component::name(*vector_Generator_ptr::op_index_const(
+                <basic_string<i8>>::to_string_view(Component::name(*vector_Generator_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
                 ) as *const Component)),
@@ -845,7 +854,7 @@ impl AdaptiveSelector<Generator> {
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonObject::AddRaw(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -853,7 +862,7 @@ impl AdaptiveSelector<Generator> {
                     __size_: 7,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
@@ -976,20 +985,20 @@ impl AdaptiveSelector<Mutator> {
         vector_f64::__Cr_dtor_6810b(&raw mut (*this).base_);
         vector_Mutator_ptr::__Cr_dtor_6810b(&raw mut (*this).candidates_);
         vector_pair_string_f64::__Cr_dtor_b8547(&raw mut (*this).overrides_);
-        string::__Cr_dtor_8796b(&raw mut (*this).kind_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).kind_);
         Selector::<Mutator>::redline_dtor_f0fc3(this as *mut Selector<Mutator>);
     }
 
     #[inline]
     pub unsafe fn redline_ctor_string_vector_pair_string_f64_Settings_ref_38971(
         this: *mut Self,
-        kind: *mut string,
+        kind: *mut basic_string<i8>,
         overrides: *mut vector_pair_string_f64,
         params: *const AdaptiveSelector_Settings<Mutator>,
     ) {
         *(this as *mut Selector<Mutator>) = Selector::<Mutator>::redline_new_b504b();
         (*this).base.vptr = &raw const AdaptiveSelector_Mutator_VTABLE.0.0.slots as *const rt::Table;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).kind_, kind);
         (*this).overrides_ = vector_pair_string_f64::__Cr_new_T_8c437(overrides);
         (*this).params_ = *params;
         (*this).mutex_ = mutex::new();
@@ -1010,7 +1019,11 @@ impl AdaptiveSelector<Mutator> {
     }
 
     #[inline]
-    pub unsafe fn Initialize(this: *mut Self, candidates: *const vector_Mutator_ptr, error: *mut string) -> bool {
+    pub unsafe fn Initialize(
+        this: *mut Self,
+        candidates: *const vector_Mutator_ptr,
+        error: *mut basic_string<i8>,
+    ) -> bool {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
         let _lock = rt::guard(lock);
@@ -1025,15 +1038,19 @@ impl AdaptiveSelector<Mutator> {
         }
         let mut begin_2 = vector_pair_string_f64::begin(&raw mut (*this).overrides_);
         let end_2 = vector_pair_string_f64::end(&raw mut (*this).overrides_);
-        while !__Cr_op_eq_T_T_bc68b::<pair<string, f64>>(begin_2, end_2) {
-            let parts = begin_2.op_deref() as *const pair<string, f64>;
-            let name = __Cr_get_T_604_b0417::<string, f64>(parts);
-            let weight = __Cr_get_T_604_94f2d::<string, f64>(parts);
-            if !Self::redline_SetBaseLocked_string_view_f64_f8f87(this, string::to_string_view(name), *weight) {
+        while !__Cr_op_eq_T_T_bc68b::<pair_const_string_f64>(begin_2, end_2) {
+            let parts = begin_2.op_deref() as *const pair_const_string_f64;
+            let name = __Cr_get_T_604_b0417::<basic_string<i8>, f64>(parts);
+            let weight = __Cr_get_T_604_94f2d::<basic_string<i8>, f64>(parts);
+            if !Self::redline_SetBaseLocked_string_view_f64_f8f87(
+                this,
+                <basic_string<i8>>::to_string_view(name),
+                *weight,
+            ) {
                 {
-                    rt::temp!(t_3, string);
-                    rt::temp!(t_2, string);
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_3, basic_string<i8>);
+                    rt::temp!(t_2, basic_string<i8>);
+                    rt::temp!(t_1, basic_string<i8>);
                     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                         t_1.p(),
                         {
@@ -1053,11 +1070,11 @@ impl AdaptiveSelector<Mutator> {
                         },
                         name,
                     );
-                    string::__Cr_op_assign_string_ref_7549b(error, t_1.live());
+                    <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(error, t_1.live());
                 }
                 return false;
             }
-            __wrap_iter_pair_string_f64_ptr::__Cr_op_inc_0be8d(&raw mut begin_2);
+            __wrap_iter::<*mut pair_const_string_f64>::__Cr_op_inc_0be8d(&raw mut begin_2);
         }
         vector_f64::assign_usize_T(&raw mut (*this).factor_, vector_Mutator_ptr::size(candidates), &1.0);
         vector_f64::assign_usize_T(&raw mut (*this).rate_, vector_Mutator_ptr::size(candidates), &-1.0); // no estimate yet
@@ -1079,7 +1096,7 @@ impl AdaptiveSelector<Mutator> {
         this: *mut Self,
         candidates: *const vector_Mutator_ptr,
         rng: *mut Random,
-        eligible: *const __Cr_function_8eaa9<*const Mutator, bool>,
+        eligible: *const __Cr_function_8eaa9<*const Mutator>,
     ) -> usize {
         rt::local!(lock, scoped_lock_mutex);
         scoped_lock_mutex::ctor(lock, &raw mut (*this).mutex_);
@@ -1101,7 +1118,7 @@ impl AdaptiveSelector<Mutator> {
         while i < vector_Mutator_ptr::size(candidates) && i < vector_f64::size(&raw const (*this).base_) {
             'next: {
                 if *vector_f64::op_index(&raw mut (*this).base_, i) <= 0.0
-                    || !__Cr_function_8eaa9::<*const Mutator, bool>::__Cr_call_T_const_a7ced(
+                    || !<__Cr_function_8eaa9<*const Mutator>>::__Cr_call_T_const_a7ced(
                         eligible,
                         *vector_Mutator_ptr::op_index_const(candidates, i),
                     )
@@ -1158,7 +1175,7 @@ impl AdaptiveSelector<Mutator> {
         while i < vector_Mutator_ptr::size(&raw const (*this).candidates_) {
             JsonObject::Add(
                 weights,
-                string::to_string_view(Component::name(*vector_Mutator_ptr::op_index_const(
+                <basic_string<i8>>::to_string_view(Component::name(*vector_Mutator_ptr::op_index_const(
                     &raw const (*this).candidates_,
                     i,
                 ) as *const Component)),
@@ -1169,7 +1186,7 @@ impl AdaptiveSelector<Mutator> {
         JsonObject::ctor(ret);
         let _params = rt::guard(ret);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonObject::AddRaw(
                 ret,
                 basic_string_view::<i8, char_traits_i8> {
@@ -1177,7 +1194,7 @@ impl AdaptiveSelector<Mutator> {
                     __size_: 7,
                     _of: std::marker::PhantomData,
                 },
-                string::to_string_view({
+                <basic_string<i8>>::to_string_view({
                     JsonObject::ToString(t_1.p(), weights);
                     t_1.live()
                 }),
@@ -1326,7 +1343,7 @@ impl<T: Copy> AdaptiveSelector<T> {
             p.window_sec,
         );
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             JsonValue::GetString(
                 t_1.p(),
                 params,
@@ -1392,7 +1409,7 @@ impl<T: Copy> AdaptiveSelector<T> {
     }
 
     #[inline]
-    pub unsafe fn Validate(p: *const AdaptiveSelector_Settings<T>, error: *mut string) -> bool {
+    pub unsafe fn Validate(p: *const AdaptiveSelector_Settings<T>, error: *mut basic_string<i8>) -> bool {
         if (*p).window < 0.0
             || (*p).window_sec < 0.0
             || ((*p).window == 0.0 && (*p).window_sec == 0.0)
@@ -1403,7 +1420,7 @@ impl<T: Copy> AdaptiveSelector<T> {
             || (*p).max_factor < (*p).min_factor
             || (*p).target_reward < 0.0
         {
-            string::op_assign_i8_ptr(error, c"need window >= 0, window_sec >= 0 (not both 0), 0 < ema <= 1, prior_executions >= 0, 0 < min_factor <= max_factor, target_reward >= 0".as_ptr());
+            <basic_string<i8>>::op_assign_i8_ptr(error, c"need window >= 0, window_sec >= 0 (not both 0), 0 < ema <= 1, prior_executions >= 0, 0 < min_factor <= max_factor, target_reward >= 0".as_ptr());
             return false;
         }
         true
@@ -1428,10 +1445,10 @@ impl<T: Copy> AdaptiveSelector<T> {
         while i < __Cr_vector_a38e9::<*mut T, allocator<*mut T>>::size(&raw const (*this).candidates_) {
             if op_eq_i8_char_traits_i8_1(
                 candidate_name,
-                string::to_string_view(Component::name(*__Cr_vector_a38e9::<*mut T, allocator<*mut T>>::op_index(
-                    &raw mut (*this).candidates_,
-                    i,
-                ) as *const Component)),
+                <basic_string<i8>>::to_string_view(Component::name(
+                    *__Cr_vector_a38e9::<*mut T, allocator<*mut T>>::op_index(&raw mut (*this).candidates_, i)
+                        as *const Component,
+                )),
             ) {
                 *vector_f64::op_index(&raw mut (*this).base_, i) = weight;
                 return true;
@@ -1459,28 +1476,28 @@ impl<T: Copy> AdaptiveSelector<T> {
                 &raw mut (*this).candidates_,
                 i,
             ) as *mut Component) as *const ComponentStats;
-            let executed = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let executed = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*stats).executed.base.base,
                 memory_order_relaxed,
             );
-            let spent = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let spent = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*stats).spent.base.base,
                 memory_order_relaxed,
             );
             let mut c = executed;
-            let mut g = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+            let mut g = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                 &raw const (*stats).interesting.base.base,
                 memory_order_relaxed,
             );
             if (*this).params_.reward_edges {
                 c = if spent > 0 { spent } else { executed };
-                g = __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                g = <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                     &raw const (*stats).new_edges.base.base,
                     memory_order_relaxed,
                 )
                 .wrapping_add(rt::math::llround(
                     (*this).params_.target_reward
-                        * __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+                        * <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
                             &raw const (*stats).new_targets.base.base,
                             memory_order_relaxed,
                         ) as f64,

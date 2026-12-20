@@ -5,6 +5,7 @@
 //
 // From src/compiler/wasm-compiler-definitions.cc, src/compiler/wasm-compiler-definitions.h
 
+use crate::builtin_definitions::builtin;
 use crate::copies::lib::__ostream::basic_ostream::{
     op_shl_char_traits_i8_i8_ptr, op_shl_i8_char_traits_i8_allocator_i8, ostream,
 };
@@ -12,7 +13,7 @@ use crate::lib::__optional::optional::{__Cr_optional_15d95, __optional_storage_b
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::array::__Cr_array_b7f31;
 use crate::lib::span::__Cr_span_af3c9;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::EnforceBoundsCheckTag;
 use crate::src::base::flags::Flags;
@@ -100,7 +101,7 @@ pub unsafe fn GetDebugName(
     }
     rt::local!(name_vector, __Cr_array_b7f31<i8, 24>);
     let name_len = SNPrintF(
-        __Cr_span_af3c9::<i8, *mut i8>::__Cr_new_T_456_04e8d::<24>(name_vector),
+        <__Cr_span_af3c9<i8>>::__Cr_new_T_456_04e8d::<24>(name_vector),
         c"wasm-function#%d".as_ptr(),
         rt::va!(index),
     );
@@ -115,27 +116,115 @@ pub unsafe fn GetDebugName(
 
 pub unsafe fn GetTrapIdForTrap(reason: TrapReason) -> TrapId {
     match reason {
-        kTrapUnreachable => trap_id::kTrapUnreachable,
-        kTrapMemOutOfBounds => trap_id::kTrapMemOutOfBounds,
-        kTrapUnalignedAccess => trap_id::kTrapUnalignedAccess,
-        kTrapDivByZero => trap_id::kTrapDivByZero,
-        kTrapDivUnrepresentable => trap_id::kTrapDivUnrepresentable,
-        kTrapRemByZero => trap_id::kTrapRemByZero,
-        kTrapFloatUnrepresentable => trap_id::kTrapFloatUnrepresentable,
-        kTrapNullFunc => trap_id::kTrapNullFunc,
-        kTrapFuncSigMismatch => trap_id::kTrapFuncSigMismatch,
-        kTrapDataSegmentOutOfBounds => trap_id::kTrapDataSegmentOutOfBounds,
-        kTrapElementSegmentOutOfBounds => trap_id::kTrapElementSegmentOutOfBounds,
-        kTrapTableOutOfBounds => trap_id::kTrapTableOutOfBounds,
-        kTrapRethrowNull => trap_id::kTrapRethrowNull,
-        kTrapNullDereference => trap_id::kTrapNullDereference,
-        kTrapIllegalCast => trap_id::kTrapIllegalCast,
-        kTrapArrayOutOfBounds => trap_id::kTrapArrayOutOfBounds,
-        kTrapArrayTooLarge => trap_id::kTrapArrayTooLarge,
-        kTrapResume => trap_id::kTrapResume,
-        kTrapSuspend => trap_id::kTrapSuspend,
-        kTrapSwitch => trap_id::kTrapSwitch,
-        kTrapStringOffsetOutOfBounds => trap_id::kTrapStringOffsetOutOfBounds,
+        kTrapUnreachable => {
+            const { assert!(trap_id::kTrapUnreachable == builtin::ThrowWasmTrapUnreachable, "trap id mismatch") };
+            trap_id::kTrapUnreachable
+        }
+        kTrapMemOutOfBounds => {
+            const { assert!(trap_id::kTrapMemOutOfBounds == builtin::ThrowWasmTrapMemOutOfBounds, "trap id mismatch") };
+            trap_id::kTrapMemOutOfBounds
+        }
+        kTrapUnalignedAccess => {
+            const { assert!(trap_id::kTrapUnalignedAccess == builtin::ThrowWasmTrapUnalignedAccess, "trap id mismatch") };
+            trap_id::kTrapUnalignedAccess
+        }
+        kTrapDivByZero => {
+            const { assert!(trap_id::kTrapDivByZero == builtin::ThrowWasmTrapDivByZero, "trap id mismatch") };
+            trap_id::kTrapDivByZero
+        }
+        kTrapDivUnrepresentable => {
+            const {
+                assert!(
+                    trap_id::kTrapDivUnrepresentable == builtin::ThrowWasmTrapDivUnrepresentable,
+                    "trap id mismatch"
+                )
+            };
+            trap_id::kTrapDivUnrepresentable
+        }
+        kTrapRemByZero => {
+            const { assert!(trap_id::kTrapRemByZero == builtin::ThrowWasmTrapRemByZero, "trap id mismatch") };
+            trap_id::kTrapRemByZero
+        }
+        kTrapFloatUnrepresentable => {
+            const {
+                assert!(
+                    trap_id::kTrapFloatUnrepresentable == builtin::ThrowWasmTrapFloatUnrepresentable,
+                    "trap id mismatch"
+                )
+            };
+            trap_id::kTrapFloatUnrepresentable
+        }
+        kTrapNullFunc => {
+            const { assert!(trap_id::kTrapNullFunc == builtin::ThrowWasmTrapNullFunc, "trap id mismatch") };
+            trap_id::kTrapNullFunc
+        }
+        kTrapFuncSigMismatch => {
+            const { assert!(trap_id::kTrapFuncSigMismatch == builtin::ThrowWasmTrapFuncSigMismatch, "trap id mismatch") };
+            trap_id::kTrapFuncSigMismatch
+        }
+        kTrapDataSegmentOutOfBounds => {
+            const {
+                assert!(
+                    trap_id::kTrapDataSegmentOutOfBounds == builtin::ThrowWasmTrapDataSegmentOutOfBounds,
+                    "trap id mismatch"
+                )
+            };
+            trap_id::kTrapDataSegmentOutOfBounds
+        }
+        kTrapElementSegmentOutOfBounds => {
+            const {
+                assert!(
+                    trap_id::kTrapElementSegmentOutOfBounds == builtin::ThrowWasmTrapElementSegmentOutOfBounds,
+                    "trap id mismatch"
+                )
+            };
+            trap_id::kTrapElementSegmentOutOfBounds
+        }
+        kTrapTableOutOfBounds => {
+            const { assert!(trap_id::kTrapTableOutOfBounds == builtin::ThrowWasmTrapTableOutOfBounds, "trap id mismatch") };
+            trap_id::kTrapTableOutOfBounds
+        }
+        kTrapRethrowNull => {
+            const { assert!(trap_id::kTrapRethrowNull == builtin::ThrowWasmTrapRethrowNull, "trap id mismatch") };
+            trap_id::kTrapRethrowNull
+        }
+        kTrapNullDereference => {
+            const { assert!(trap_id::kTrapNullDereference == builtin::ThrowWasmTrapNullDereference, "trap id mismatch") };
+            trap_id::kTrapNullDereference
+        }
+        kTrapIllegalCast => {
+            const { assert!(trap_id::kTrapIllegalCast == builtin::ThrowWasmTrapIllegalCast, "trap id mismatch") };
+            trap_id::kTrapIllegalCast
+        }
+        kTrapArrayOutOfBounds => {
+            const { assert!(trap_id::kTrapArrayOutOfBounds == builtin::ThrowWasmTrapArrayOutOfBounds, "trap id mismatch") };
+            trap_id::kTrapArrayOutOfBounds
+        }
+        kTrapArrayTooLarge => {
+            const { assert!(trap_id::kTrapArrayTooLarge == builtin::ThrowWasmTrapArrayTooLarge, "trap id mismatch") };
+            trap_id::kTrapArrayTooLarge
+        }
+        kTrapResume => {
+            const { assert!(trap_id::kTrapResume == builtin::ThrowWasmTrapResume, "trap id mismatch") };
+            trap_id::kTrapResume
+        }
+        kTrapSuspend => {
+            const { assert!(trap_id::kTrapSuspend == builtin::ThrowWasmTrapSuspend, "trap id mismatch") };
+            trap_id::kTrapSuspend
+        }
+        kTrapSwitch => {
+            const { assert!(trap_id::kTrapSwitch == builtin::ThrowWasmTrapSwitch, "trap id mismatch") };
+            trap_id::kTrapSwitch
+        }
+        kTrapStringOffsetOutOfBounds => {
+            const {
+                assert!(
+                    trap_id::kTrapStringOffsetOutOfBounds == builtin::ThrowWasmTrapStringOffsetOutOfBounds,
+                    "trap id mismatch"
+                )
+            };
+            trap_id::kTrapStringOffsetOutOfBounds
+        }
         _ => rt::fatal!(V8_Fatal, c"unreachable code"),
     }
 }
@@ -190,10 +279,10 @@ pub unsafe fn GetContinuationResumeDescriptor(zone: *mut Zone) -> *mut CallDescr
         target_loc,
         SignatureBuilder_8166::Get(&raw const locations),
         0,
-        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kCalleeSaveRegisters,
         kCalleeSaveFPRegisters,
-        Flags::<u32, u32>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
+        <Flags<u32>>::base_new_T_a7beb(/* flags */ CallDescriptor::kNoFlags),
         c"wasm-resume".as_ptr(),
         RegListBase::<Register>::new(),
         0,
@@ -251,7 +340,7 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
         }
         _ => {}
     }
-    let flags = Flags::<u32, u32>::base_new_T_a7beb(if need_frame_state {
+    let flags = <Flags<u32>>::base_new_T_a7beb(if need_frame_state {
         CallDescriptor::kNeedsFrameState
     } else {
         CallDescriptor::kNoFlags
@@ -277,7 +366,7 @@ pub unsafe fn GetWasmCallDescriptor_CanonicalValueType(
         target_loc,
         location_sig,
         parameter_slots as usize,
-        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kCalleeSaveRegisters,
         kCalleeSaveFPRegisters,
         flags,
@@ -332,7 +421,7 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
         }
         _ => {}
     }
-    let flags = Flags::<u32, u32>::base_new_T_a7beb(if need_frame_state {
+    let flags = <Flags<u32>>::base_new_T_a7beb(if need_frame_state {
         CallDescriptor::kNeedsFrameState
     } else {
         CallDescriptor::kNoFlags
@@ -358,7 +447,7 @@ pub unsafe fn GetWasmCallDescriptor_ValueType(
         target_loc,
         location_sig,
         parameter_slots as usize,
-        Flags::<u8, u8>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(/* properties */ Operator::kNoProperties),
         kCalleeSaveRegisters,
         kCalleeSaveFPRegisters,
         flags,
@@ -412,8 +501,8 @@ pub unsafe fn op_eq(p1: WasmTypeCheckConfig, p2: WasmTypeCheckConfig) -> bool {
 
 #[inline(always)]
 pub unsafe fn op_shl_WasmTypeCheckConfig_ref(os: *mut ostream, p: *const WasmTypeCheckConfig) -> *mut ostream {
-    rt::temp!(t_1, string);
-    rt::temp!(t_2, string);
+    rt::temp!(t_1, basic_string<i8>);
+    rt::temp!(t_2, basic_string<i8>);
     ValueTypeBase::name(t_1.p(), &raw const (*p).from.base);
     op_shl_SubtypeCheckExactness_ref(
         op_shl_char_traits_i8_i8_ptr(

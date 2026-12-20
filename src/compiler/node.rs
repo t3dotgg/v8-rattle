@@ -198,6 +198,7 @@ impl Node {
             >((*this).bit_field_, inline_count.wrapping_add(1) as u32);
             *Self::GetInputPtr(this, inline_count) = new_to;
             let use_ = Self::GetUsePtr(this, inline_count);
+            const { assert!(BitField_u32_28_4::base_kMax_1fbde <= BitField_u32_1_31::base_kMax_e798b) };
             (*use_).bit_field_ = BitField_u32_1_31::base_encode_u32_83011::<
                 { BitField_u32_1_31::base_kMax_e798b },
                 { base_kShift_41d33 },
@@ -532,6 +533,7 @@ impl Node {
             );
         (*this).first_use_ = std::ptr::null_mut::<Node_Use>();
         // Check that the id didn't overflow.
+        const { assert!(BitField_u32_0_24::base_kMax_5faab < u32::MAX) };
         rt::check!(
             BitField_u32_0_24::base_is_valid_u32_68029::<{ BitField_u32_0_24::base_kMax_5faab }>(id),
             V8_Fatal,

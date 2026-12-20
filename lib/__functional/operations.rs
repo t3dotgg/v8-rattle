@@ -14,11 +14,9 @@ use crate::lib::__memory::shared_ptr::shared_ptr;
 use crate::lib::__string::char_traits::char_traits_i8;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::__Cr_vector_a38e9;
-use crate::lib::string::{op_eq_i8_char_traits_i8_allocator_i8_string_ref, string};
+use crate::lib::string::{basic_string, op_eq_i8_char_traits_i8_allocator_i8_string_ref};
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::JSDispatchHandleAliasTag;
-#[cfg(feature = "shell")]
-use crate::src::d8::d8::Worker;
 #[cfg(feature = "torque_base")]
 use crate::src::torque::declarable::TorqueMacro;
 #[cfg(feature = "torque_base")]
@@ -36,17 +34,9 @@ use crate::src::compiler::node::Node;
 #[cfg(feature = "v8")]
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
 #[cfg(feature = "v8")]
-use crate::src::inspector::injected_script::EvaluateCallback;
-#[cfg(feature = "v8")]
 use crate::src::inspector::string_16::String16;
 #[cfg(feature = "v8")]
-use crate::src::objects::contexts::NativeContext;
-#[cfg(feature = "v8")]
-use crate::src::objects::source_text_module::SourceTextModule;
-#[cfg(feature = "v8")]
-use crate::src::objects::struct_::AccessorPair;
-#[cfg(feature = "v8")]
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::cppheap_pointer_table::CppHeapPointerTableEntry;
 #[cfg(feature = "v8")]
@@ -57,10 +47,6 @@ use crate::src::sandbox::js_dispatch_table::JSDispatchEntry;
 use crate::src::sandbox::segmented_table::SegmentedTable_Segment;
 #[cfg(feature = "v8")]
 use crate::src::sandbox::trusted_pointer_table::TrustedPointerTableEntry;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_code_manager::NativeModule;
-#[cfg(feature = "v8")]
-use crate::src::wasm::wasm_wrapper_cache::WasmWrapperHandle;
 
 // Arithmetic operations
 
@@ -79,6 +65,9 @@ pub struct __Cr_equal_to_7c429<_Tp> {
     pub _empty: u8,
     pub _of: std::marker::PhantomData<_Tp>,
 }
+
+#[cfg(feature = "unittests")]
+pub type equal_to_DictionaryEntry_string = __Cr_equal_to_7c429<DictionaryEntry<basic_string<i8>>>;
 
 impl<_Tp: Copy> __Cr_equal_to_7c429<_Tp> {
     #[inline]
@@ -100,28 +89,10 @@ pub type equal_to_pair_usize_Symbol_ptr = __Cr_equal_to_7c429<pair<usize, *mut S
 #[cfg(feature = "v8")]
 pub type equal_to_pair_OpIndex_i32 = __Cr_equal_to_7c429<pair<OpIndex, i32>>;
 
-#[cfg(feature = "shell")]
-pub type equal_to_shared_ptr_Worker = __Cr_equal_to_7c429<shared_ptr<Worker, *mut Worker>>;
-
-#[cfg(feature = "v8")]
-pub type equal_to_shared_ptr_WasmWrapperHandle =
-    __Cr_equal_to_7c429<shared_ptr<WasmWrapperHandle, *mut WasmWrapperHandle>>;
-
-#[cfg(feature = "v8")]
-pub type equal_to_shared_ptr_EvaluateCallback =
-    __Cr_equal_to_7c429<shared_ptr<EvaluateCallback, *mut EvaluateCallback>>;
-
 pub type equal_to_string_view = __Cr_equal_to_7c429<basic_string_view<i8, char_traits_i8>>;
 
 #[cfg(feature = "v8")]
 pub type equal_to_JSDispatchHandle = __Cr_equal_to_7c429<StrongAlias<JSDispatchHandleAliasTag, u32>>;
-
-#[cfg(feature = "v8")]
-pub type equal_to_Tagged_NativeContext = __Cr_equal_to_7c429<internal_Tagged_c3d49<NativeContext, Tagged_HeapObject>>;
-
-#[cfg(feature = "v8")]
-pub type equal_to_Tagged_SourceTextModule =
-    __Cr_equal_to_7c429<internal_Tagged_c3d49<SourceTextModule, Tagged_HeapObject>>;
 
 impl<T: Copy> __Cr_equal_to_7c429<*const T> {
     #[inline]
@@ -150,16 +121,16 @@ impl __Cr_equal_to_7c429<i32> {
     pub unsafe fn __Cr_call_T_T_const_d51b9(self, __x: i32, __y: i32) -> bool { __x == __y }
 }
 
-impl<T: Copy> __Cr_equal_to_7c429<shared_ptr<T, *mut T>> {
+impl<T: Copy> __Cr_equal_to_7c429<shared_ptr<T>> {
     #[inline]
-    pub unsafe fn __Cr_call_T_T_const_88b3d(self, __x: shared_ptr<T, *mut T>, __y: shared_ptr<T, *mut T>) -> bool {
+    pub unsafe fn __Cr_call_T_T_const_88b3d(self, __x: shared_ptr<T>, __y: shared_ptr<T>) -> bool {
         crate::lib::__memory::shared_ptr::op_eq::<T>(__x, __y)
     }
 }
 
-impl __Cr_equal_to_7c429<string> {
+impl __Cr_equal_to_7c429<basic_string<i8>> {
     #[inline]
-    pub unsafe fn call_string_ref(self, __x: *const string, __y: *const string) -> bool {
+    pub unsafe fn call_string_ref(self, __x: *const basic_string<i8>, __y: *const basic_string<i8>) -> bool {
         op_eq_i8_char_traits_i8_allocator_i8_string_ref(__x, __y)
     }
 }
@@ -185,12 +156,12 @@ impl __Cr_equal_to_7c429<u16> {
 }
 
 #[cfg(feature = "v8")]
-impl<T: Copy> __Cr_equal_to_7c429<internal_Tagged_c3d49<T, Tagged_HeapObject>> {
+impl<T: Copy> __Cr_equal_to_7c429<internal_Tagged_c3d49<T>> {
     #[inline]
     pub unsafe fn __Cr_call_T_T_const_f55d7(
         self,
-        __x: internal_Tagged_c3d49<T, Tagged_HeapObject>,
-        __y: internal_Tagged_c3d49<T, Tagged_HeapObject>,
+        __x: internal_Tagged_c3d49<T>,
+        __y: internal_Tagged_c3d49<T>,
     ) -> bool {
         __x.base.base.op_eq::<1>(__y.base.base)
     }
@@ -249,8 +220,6 @@ pub type less_pair_i32_String16 = __Cr_less_755af<pair<i32, String16>>;
 
 pub type less_pair_isize_isize = __Cr_less_755af<pair<isize, isize>>;
 
-pub type less_pair_string_ModuleType = __Cr_less_755af<pair<string, i32>>;
-
 pub type less_pair_usize_usize = __Cr_less_755af<pair<usize, usize>>;
 
 #[cfg(feature = "v8")]
@@ -258,12 +227,6 @@ pub type less_pair_Node_ptr_usize = __Cr_less_755af<pair<*mut Node, usize>>;
 
 #[cfg(feature = "torque_base")]
 pub type less_pair_TorqueMacro_ptr_SourceId = __Cr_less_755af<pair<*mut TorqueMacro, SourceId>>;
-
-#[cfg(feature = "shell")]
-pub type less_shared_ptr_Worker = __Cr_less_755af<shared_ptr<Worker, *mut Worker>>;
-
-#[cfg(feature = "v8")]
-pub type less_shared_ptr_NativeModule = __Cr_less_755af<shared_ptr<NativeModule, *mut NativeModule>>;
 
 pub type less_string_view = __Cr_less_755af<basic_string_view<i8, char_traits_i8>>;
 
@@ -278,9 +241,6 @@ pub type __Cr_less_Segment_c03fa = __Cr_less_755af<SegmentedTable_Segment<JSDisp
 
 #[cfg(feature = "v8")]
 pub type __Cr_less_Segment_18351 = __Cr_less_755af<SegmentedTable_Segment<TrustedPointerTableEntry, 67108864>>;
-
-#[cfg(feature = "v8")]
-pub type less_Tagged_AccessorPair = __Cr_less_755af<internal_Tagged_c3d49<AccessorPair, Tagged_HeapObject>>;
 
 impl<T: Copy> __Cr_less_755af<*const T> {
     #[inline]

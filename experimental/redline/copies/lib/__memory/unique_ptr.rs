@@ -47,13 +47,14 @@ use crate::experimental::redline::mutators::mutators::{
     ReorderMutator, ReorderMutator_vtable, SpliceMutator, SpliceMutator_vtable, WrapMutator, WrapMutator_vtable,
 };
 use crate::experimental::redline::mutators::probing::{ProbingMutator, ProbingMutator_vtable};
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7};
-use crate::lib::__hash_table::{__hash_node, __hash_node_2135, __hash_node_destructor};
-use crate::lib::__memory::allocator::{allocator, allocator_5b20};
+use crate::lib::__atomic::atomic::atomic_usize;
+use crate::lib::__hash_table::{__hash_node, __hash_node_destructor};
+use crate::lib::__memory::allocator::{allocator, allocator_2146, allocator_5b20, allocator_e372, allocator_e982};
+use crate::lib::__memory::destruct_n::__destruct_n;
 use crate::lib::__memory::unique_ptr::{
     __Cr_default_delete_b7b17, __Cr_unique_ptr_6a19_f6a19, __Cr_unique_ptr_Impl_e19e3, __Cr_unique_ptr_a730_aa730,
-    unique_ptr_1363, unique_ptr_1a9b, unique_ptr_4fde, unique_ptr_523b, unique_ptr_5867, unique_ptr_63d1,
-    unique_ptr_67ba, unique_ptr_75e2, unique_ptr_84a4, unique_ptr_9338, unique_ptr_9e5e,
+    __Cr_unique_ptr_b539b, unique_ptr_1363, unique_ptr_1a9b, unique_ptr_4fde, unique_ptr_523b, unique_ptr_5867,
+    unique_ptr_63d1, unique_ptr_67ba, unique_ptr_75e2, unique_ptr_84a4, unique_ptr_9338, unique_ptr_9e5e,
     unique_ptr_AdaptiveSelector_Generator, unique_ptr_AdaptiveSelector_Mutator, unique_ptr_AmplifyStrategy,
     unique_ptr_Binding_ptr_6dc5, unique_ptr_CallMutator, unique_ptr_CombineMutator, unique_ptr_Corpus,
     unique_ptr_CoverageMap, unique_ptr_DataChannel, unique_ptr_DataflowReducer, unique_ptr_DuplicateMutator,
@@ -70,16 +71,22 @@ use crate::lib::__memory::unique_ptr::{
     unique_ptr_UniformSeeds, unique_ptr_Unwrapper, unique_ptr_WeightedSelector_Generator,
     unique_ptr_WeightedSelector_Mutator, unique_ptr_Worker, unique_ptr_WrapMutator, unique_ptr_a91a,
     unique_ptr_atomic_usize_array, unique_ptr_b877, unique_ptr_c19f, unique_ptr_c74d, unique_ptr_dc03, unique_ptr_ebfa,
-    unique_ptr_f24d, unique_ptr_u32_181a, unique_ptr_u32___destruct_n_ref,
+    unique_ptr_f24d, unique_ptr_u32_181a,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::__tree::{__tree_node_2050, __tree_node_87f1, __tree_node_baff, __tree_node_destructor};
-use crate::lib::__utility::pair::pair_const_string_view_BindingInfo;
+use crate::lib::__tree::{__Cr___tree_node_c55ed, __tree_node_87f1, __tree_node_destructor};
+use crate::lib::__utility::pair::{
+    pair_const_string_Action, pair_const_string_map_string_usize, pair_const_string_vector_Hit,
+    pair_const_string_view_BindingInfo,
+};
 use crate::lib::__utility::private_constructor_tag::__private_constructor_tag;
 use crate::lib::__vector::vector::{__Cr_vector_Statement_ptr_35b77, vector_pair_string_f64, vector_string};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::opaque::__hash_value_type_string_view_BindingInfo;
+use crate::opaque::{
+    __hash_value_type_string_Action, __hash_value_type_string_view_BindingInfo, __value_type_string_map_string_usize,
+    __value_type_string_vector_Hit,
+};
 
 impl __Cr_default_delete_b7b17<CallMutator> {
     #[inline]
@@ -939,10 +946,10 @@ impl rt::Destroy for unique_ptr_c74d {
     unsafe fn destroy(this: *mut unique_ptr_c74d) { unique_ptr_c74d::__Cr_dtor_492bf(this) }
 }
 
-impl rt::Destroy for unique_ptr_u32___destruct_n_ref {
+impl rt::Destroy for __Cr_unique_ptr_b539b<u32, *mut __destruct_n> {
     #[inline(always)]
-    unsafe fn destroy(this: *mut unique_ptr_u32___destruct_n_ref) {
-        unique_ptr_u32___destruct_n_ref::__Cr_dtor_7edc1(this)
+    unsafe fn destroy(this: *mut __Cr_unique_ptr_b539b<u32, *mut __destruct_n>) {
+        <__Cr_unique_ptr_b539b<u32, *mut __destruct_n>>::__Cr_dtor_7edc1(this)
     }
 }
 
@@ -1849,18 +1856,21 @@ impl unique_ptr_Worker {
 impl unique_ptr_5867 {
     #[inline]
     pub unsafe fn __Cr_dtor_128e0(this: *mut Self) {
-        Self::reset___hash_node_2135_ptr(this, std::ptr::null_mut::<__hash_node_2135>());
+        Self::reset___hash_node_2135_ptr(
+            this,
+            std::ptr::null_mut::<__hash_node<__hash_value_type_string_Action, pair_const_string_Action>>(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___hash_node_2135_ptr(this: *mut Self, __p: *mut __hash_node_2135) {
+    pub unsafe fn reset___hash_node_2135_ptr(
+        this: *mut Self,
+        __p: *mut __hash_node<__hash_value_type_string_Action, pair_const_string_Action>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __hash_node_destructor::<allocator<__hash_node_2135>>::call___hash_node_2135_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __hash_node_destructor::<allocator_e982>::call___hash_node_2135_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -1892,18 +1902,23 @@ impl unique_ptr_9338 {
 impl unique_ptr_67ba {
     #[inline]
     pub unsafe fn __Cr_dtor_39202(this: *mut Self) {
-        Self::reset___tree_node_baff_ptr(this, std::ptr::null_mut::<__tree_node_baff>());
+        Self::reset___tree_node_baff_ptr(
+            this,
+            std::ptr::null_mut::<
+                __Cr___tree_node_c55ed<__value_type_string_map_string_usize, pair_const_string_map_string_usize>,
+            >(),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_baff_ptr(this: *mut Self, __p: *mut __tree_node_baff) {
+    pub unsafe fn reset___tree_node_baff_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_map_string_usize, pair_const_string_map_string_usize>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_baff>>::call___tree_node_baff_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_2146>::call___tree_node_baff_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -1911,18 +1926,22 @@ impl unique_ptr_67ba {
 impl unique_ptr_c19f {
     #[inline]
     pub unsafe fn __Cr_dtor_ac4c4(this: *mut Self) {
-        Self::reset___tree_node_2050_ptr(this, std::ptr::null_mut::<__tree_node_2050>());
+        Self::reset___tree_node_2050_ptr(
+            this,
+            std::ptr::null_mut::<__Cr___tree_node_c55ed<__value_type_string_vector_Hit, pair_const_string_vector_Hit>>(
+            ),
+        );
     }
 
     #[inline]
-    pub unsafe fn reset___tree_node_2050_ptr(this: *mut Self, __p: *mut __tree_node_2050) {
+    pub unsafe fn reset___tree_node_2050_ptr(
+        this: *mut Self,
+        __p: *mut __Cr___tree_node_c55ed<__value_type_string_vector_Hit, pair_const_string_vector_Hit>,
+    ) {
         let tmp = (*this).__ptr_;
         (*this).__ptr_ = __p;
         if !tmp.is_null() {
-            __tree_node_destructor::<allocator<__tree_node_2050>>::call___tree_node_2050_ptr(
-                &raw mut (*this).__deleter_,
-                tmp,
-            );
+            __tree_node_destructor::<allocator_e372>::call___tree_node_2050_ptr(&raw mut (*this).__deleter_, tmp);
         }
     }
 }
@@ -2009,9 +2028,9 @@ pub unsafe fn make_unique_FnGenerator_36db(
     __args_4: *mut u32,
     __args_5: *mut Option<unsafe fn(*mut GenContext, *mut CodeGen, *mut __Cr_vector_Statement_ptr_35b77) -> bool>,
 ) -> unique_ptr_FnGenerator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     let p_1 = rt::operator_new(size_of::<FnGenerator>()) as *mut FnGenerator;
-    string::ctor_0(t_2.p(), __args, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args, rt::zeroed!(allocator<i8>));
     FnGenerator::ctor(
         p_1,
         t_2.live(),
@@ -2038,10 +2057,10 @@ pub unsafe fn make_unique_InsertMutator_06ce(
     __args_4: *mut vector_string,
     __args_5: *mut bool,
 ) -> unique_ptr_InsertMutator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_string);
     let p_1 = rt::operator_new(size_of::<InsertMutator>()) as *mut InsertMutator;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     InsertMutator::ctor(
         p_1,
         t_2.live(),
@@ -2074,10 +2093,10 @@ pub unsafe fn make_unique_InsertMutator_514c(
     __args_9: *mut i32,
     __args_10: *mut bool,
 ) -> unique_ptr_InsertMutator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_string);
     let p_1 = rt::operator_new(size_of::<InsertMutator>()) as *mut InsertMutator;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     InsertMutator::ctor(
         p_1,
         t_2.live(),
@@ -2109,10 +2128,10 @@ pub unsafe fn make_unique_InsertMutator_3872(
     __args_8: *mut bool,
     __args_9: *mut i32,
 ) -> unique_ptr_InsertMutator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_string);
     let p_1 = rt::operator_new(size_of::<InsertMutator>()) as *mut InsertMutator;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     InsertMutator::ctor(
         p_1,
         t_2.live(),
@@ -2201,10 +2220,10 @@ pub unsafe fn make_unique_c558(
     __args_2: *mut vector_pair_string_f64,
     __args_3: *mut AdaptiveSelector_Settings<Generator>,
 ) -> unique_ptr_AdaptiveSelector_Generator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_pair_string_f64);
     let p_1 = rt::operator_new(size_of::<AdaptiveSelector<Generator>>()) as *mut AdaptiveSelector<Generator>;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     AdaptiveSelector::<Generator>::redline_ctor_string_vector_pair_string_f64_Settings_ref_2fd05(
         p_1,
         t_2.live(),
@@ -2223,10 +2242,10 @@ pub unsafe fn make_unique_46b6(
     __args_2: *mut vector_pair_string_f64,
     __args_3: *mut AdaptiveSelector_Settings<Mutator>,
 ) -> unique_ptr_AdaptiveSelector_Mutator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_pair_string_f64);
     let p_1 = rt::operator_new(size_of::<AdaptiveSelector<Mutator>>()) as *mut AdaptiveSelector<Mutator>;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     AdaptiveSelector::<Mutator>::redline_ctor_string_vector_pair_string_f64_Settings_ref_38971(
         p_1,
         t_2.live(),
@@ -2289,10 +2308,10 @@ pub unsafe fn make_unique_7a94(
     __args: *const [i8; 10],
     __args_2: *mut vector_pair_string_f64,
 ) -> unique_ptr_WeightedSelector_Generator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_pair_string_f64);
     let p_1 = rt::operator_new(size_of::<WeightedSelector<Generator>>()) as *mut WeightedSelector<Generator>;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     WeightedSelector::<Generator>::redline_ctor_string_vector_pair_string_f64_c6741(p_1, t_2.live(), {
         *t_3.p() = vector_pair_string_f64::__Cr_new_T_8c437(__args_2);
         t_3.live()
@@ -2305,10 +2324,10 @@ pub unsafe fn make_unique_e76b(
     __args: *const [i8; 8],
     __args_2: *mut vector_pair_string_f64,
 ) -> unique_ptr_WeightedSelector_Mutator {
-    rt::temp!(t_2, string);
+    rt::temp!(t_2, basic_string<i8>);
     rt::temp!(t_3, vector_pair_string_f64);
     let p_1 = rt::operator_new(size_of::<WeightedSelector<Mutator>>()) as *mut WeightedSelector<Mutator>;
-    string::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
+    <basic_string<i8>>::ctor_0(t_2.p(), __args as *const i8, rt::zeroed!(allocator<i8>));
     WeightedSelector::<Mutator>::redline_ctor_string_vector_pair_string_f64_dd828(p_1, t_2.live(), {
         *t_3.p() = vector_pair_string_f64::__Cr_new_T_8c437(__args_2);
         t_3.live()
@@ -2332,10 +2351,7 @@ pub unsafe fn make_unique_ScopeAnalysis_0() -> unique_ptr_ScopeAnalysis {
 
 #[inline]
 pub unsafe fn make_unique_atomic_usize_array_0(__n: usize) -> unique_ptr_atomic_usize_array {
-    let p_1 = rt::operator_new(rt::array_size::<__Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>>(__n, 0))
-        as *mut __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>;
-    rt::construct_array(p_1, __n, |e_2| {
-        *e_2 = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_7b0b1()
-    });
+    let p_1 = rt::operator_new(rt::array_size::<atomic_usize>(__n, 0)) as *mut atomic_usize;
+    rt::construct_array(p_1, __n, |e_2| *e_2 = atomic_usize::__Cr_new_7b0b1());
     unique_ptr_atomic_usize_array::new___private_constructor_tag(rt::zeroed!(__private_constructor_tag), p_1, __n)
 }

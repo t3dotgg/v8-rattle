@@ -15,7 +15,7 @@ use crate::lib::__memory::unique_ptr::{
 use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__utility::swap::__Cr_swap_T_T_41_4e003;
 use crate::lib::__vector::vector::{vector_Handle_Object, vector_Type};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf};
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::common::globals::allocation_type;
@@ -35,7 +35,9 @@ use crate::src::objects::string::{InternalizedString, String_};
 use crate::src::strings::string_hasher::StringHasher;
 use crate::test_::common::types_fuzz::Types;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TypesTest;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -54,7 +56,7 @@ pub unsafe fn IsInteger(x: f64) -> bool {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TypesTest {
-    pub base: WithZoneMixin<TestWithNativeContext>,
+    pub base: TestWithNativeContextAndZone,
     pub T: Types,
 }
 
@@ -90,19 +92,24 @@ impl TypesTest {
     pub unsafe fn dtor(this: *mut Self) {
         *(this as *mut *const rt::Table) = &raw const TypesTest_VTABLE.0.0.slots as *const rt::Table;
         Types::dtor(&raw mut (*this).T);
-        WithZoneMixin::<TestWithNativeContext>::internal_dtor_28ead(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_dtor_28ead(this as *mut TestWithNativeContextAndZone);
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithZoneMixin::<TestWithNativeContext>::internal_ctor_68185(this as *mut WithZoneMixin<TestWithNativeContext>);
+        TestWithNativeContextAndZone::internal_ctor_68185(this as *mut TestWithNativeContextAndZone);
         *(this as *mut *const rt::Table) = &raw const TypesTest_VTABLE.0.0.slots as *const rt::Table;
         Types::ctor(
             &raw mut (*this).T,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
-            TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(this as *const TestWithNativeContext),
-            Isolate::random_number_generator(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                this as *const TestWithNativeContext,
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
+            WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+            ),
+            Isolate::random_number_generator(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(
+                this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
             )),
         );
     }
@@ -395,9 +402,11 @@ impl TypesTest {
             }
         }
         // Typing of numbers
-        let fac = Isolate::factory(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-            this as *const TestWithNativeContext,
-        ));
+        let fac =
+            Isolate::factory(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                WithDefaultPlatformMixin<Test>,
+                0,
+            >(this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>));
         rt::check!(
             Type::Is(&Types::Constant(&raw mut (*this).T, 0.0), (*this).T.UnsignedSmall),
             V8_Fatal,
@@ -658,9 +667,14 @@ impl TypesTest {
                 StringHasher::HashSequentialString_u16(
                     TypesTest_Constant_two_byte.p() as *const u16,
                     1,
-                    HashSeed::new_Isolate_ptr(TestWithNativeContext::isolate::<WithDefaultPlatformMixin<Test>, 0>(
-                        this as *const TestWithNativeContext,
-                    )),
+                    HashSeed::new_Isolate_ptr(
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                            WithDefaultPlatformMixin<Test>,
+                            0,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
+                        ),
+                    ),
                     std::ptr::null_mut::<__Cr_optional_15d95<bool>>(),
                 ),
             ),
@@ -1586,10 +1600,13 @@ impl TypesTest {
             vector_Type::begin(&raw mut (*this).T.types).__i_,
             vector_Type::end(&raw mut (*this).T.types).__i_,
         ) {
-            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const TestWithNativeContext)));
+            let _scope =
+                rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
             for type2 in rt::values(
                 vector_Type::begin(&raw mut (*this).T.types).__i_,
                 vector_Type::end(&raw mut (*this).T.types).__i_,
@@ -1754,10 +1771,13 @@ impl TypesTest {
             vector_Type::begin(&raw mut (*this).T.types).__i_,
             vector_Type::end(&raw mut (*this).T.types).__i_,
         ) {
-            let _scope = rt::scoped(HandleScope::new(TestWithNativeContext::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(this as *const TestWithNativeContext)));
+            let _scope =
+                rt::scoped(HandleScope::new(WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::isolate::<
+                    WithDefaultPlatformMixin<Test>,
+                    0,
+                >(
+                    this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>,
+                )));
             for type2 in rt::values(
                 vector_Type::begin(&raw mut (*this).T.types).__i_,
                 vector_Type::end(&raw mut (*this).T.types).__i_,
@@ -1879,11 +1899,11 @@ pub static TypesTest_IsSomeType_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_TypesTest_IsSomeType_Test_test_info_() {
     *TypesTest_IsSomeType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ccdf);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"IsSomeType".as_ptr(),
@@ -1893,7 +1913,7 @@ pub unsafe fn start_TypesTest_IsSomeType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1977,11 +1997,11 @@ pub static TypesTest_BitsetType_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_TypesTest_BitsetType_Test_test_info_() {
     *TypesTest_BitsetType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3e1a);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitsetType".as_ptr(),
@@ -1991,7 +2011,7 @@ pub unsafe fn start_TypesTest_BitsetType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2075,11 +2095,11 @@ pub static TypesTest_ConstantType_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_TypesTest_ConstantType_Test_test_info_() {
     *TypesTest_ConstantType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_f157);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"ConstantType".as_ptr(),
@@ -2089,7 +2109,7 @@ pub unsafe fn start_TypesTest_ConstantType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2173,11 +2193,11 @@ pub static TypesTest_RangeType_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_TypesTest_RangeType_Test_test_info_() {
     *TypesTest_RangeType_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_737f);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"RangeType".as_ptr(),
@@ -2187,7 +2207,7 @@ pub unsafe fn start_TypesTest_RangeType_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2271,11 +2291,11 @@ pub static TypesTest_MinMax_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_TypesTest_MinMax_Test_test_info_() {
     *TypesTest_MinMax_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0330);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"MinMax".as_ptr(),
@@ -2285,7 +2305,7 @@ pub unsafe fn start_TypesTest_MinMax_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2369,11 +2389,11 @@ pub static TypesTest_BitsetGlb_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_TypesTest_BitsetGlb_Test_test_info_() {
     *TypesTest_BitsetGlb_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8e27);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitsetGlb".as_ptr(),
@@ -2383,7 +2403,7 @@ pub unsafe fn start_TypesTest_BitsetGlb_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2467,11 +2487,11 @@ pub static TypesTest_BitsetLub_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_TypesTest_BitsetLub_Test_test_info_() {
     *TypesTest_BitsetLub_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_8aa8);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BitsetLub".as_ptr(),
@@ -2481,7 +2501,7 @@ pub unsafe fn start_TypesTest_BitsetLub_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2565,11 +2585,11 @@ pub static TypesTest_Is1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_TypesTest_Is1_Test_test_info_() {
     *TypesTest_Is1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_4e0d);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Is1".as_ptr(),
@@ -2579,7 +2599,7 @@ pub unsafe fn start_TypesTest_Is1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2663,11 +2683,11 @@ pub static TypesTest_Is2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::ze
 
 pub unsafe fn start_TypesTest_Is2_Test_test_info_() {
     *TypesTest_Is2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_605e_d605e);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Is2".as_ptr(),
@@ -2677,7 +2697,7 @@ pub unsafe fn start_TypesTest_Is2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2761,11 +2781,11 @@ pub static TypesTest_Maybe_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::
 
 pub unsafe fn start_TypesTest_Maybe_Test_test_info_() {
     *TypesTest_Maybe_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_1698_01698);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Maybe".as_ptr(),
@@ -2775,7 +2795,7 @@ pub unsafe fn start_TypesTest_Maybe_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2859,11 +2879,11 @@ pub static TypesTest_Union1_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_TypesTest_Union1_Test_test_info_() {
     *TypesTest_Union1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9dfa);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union1".as_ptr(),
@@ -2873,7 +2893,7 @@ pub unsafe fn start_TypesTest_Union1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2957,11 +2977,11 @@ pub static TypesTest_Union2_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_TypesTest_Union2_Test_test_info_() {
     *TypesTest_Union2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3799);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union2".as_ptr(),
@@ -2971,7 +2991,7 @@ pub unsafe fn start_TypesTest_Union2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3055,11 +3075,11 @@ pub static TypesTest_Union3_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_TypesTest_Union3_Test_test_info_() {
     *TypesTest_Union3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_ed2f);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union3".as_ptr(),
@@ -3069,7 +3089,7 @@ pub unsafe fn start_TypesTest_Union3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3153,11 +3173,11 @@ pub static TypesTest_Union4_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late:
 
 pub unsafe fn start_TypesTest_Union4_Test_test_info_() {
     *TypesTest_Union4_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_a46d);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Union4".as_ptr(),
@@ -3167,7 +3187,7 @@ pub unsafe fn start_TypesTest_Union4_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3251,11 +3271,11 @@ pub static TypesTest_Intersect_Test_test_info_: rt::Late<*mut TestInfo> = rt::La
 
 pub unsafe fn start_TypesTest_Intersect_Test_test_info_() {
     *TypesTest_Intersect_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_2e70);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Intersect".as_ptr(),
@@ -3265,7 +3285,7 @@ pub unsafe fn start_TypesTest_Intersect_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3350,11 +3370,11 @@ pub static TypesTest_Distributivity_Test_test_info_: rt::Late<*mut TestInfo> = r
 
 pub unsafe fn start_TypesTest_Distributivity_Test_test_info_() {
     *TypesTest_Distributivity_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_86ae_e86ae);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Distributivity".as_ptr(),
@@ -3364,7 +3384,7 @@ pub unsafe fn start_TypesTest_Distributivity_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3448,11 +3468,11 @@ pub static TypesTest_GetRange_Test_test_info_: rt::Late<*mut TestInfo> = rt::Lat
 
 pub unsafe fn start_TypesTest_GetRange_Test_test_info_() {
     *TypesTest_GetRange_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e065);
-        string::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"TypesTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetRange".as_ptr(),
@@ -3462,7 +3482,7 @@ pub unsafe fn start_TypesTest_GetRange_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/types-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

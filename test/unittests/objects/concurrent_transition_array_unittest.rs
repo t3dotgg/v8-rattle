@@ -13,7 +13,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::__Cr_optional_15d95;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_T_424_52daf, base_CmpEQImpl_T_T_424_f628d};
 use crate::src::base::platform::platform::{Stack, Stack_PreventNonDefaultParameters, Thread, Thread_Options};
 use crate::src::base::platform::semaphore::Semaphore;
@@ -31,17 +31,15 @@ use crate::src::objects::name::Name;
 use crate::src::objects::objects::{OMIT_TRANSITION, PROPERTY_TRANSITION, SIMPLE_PROPERTY_TRANSITION};
 use crate::src::objects::property_details::{NONE, Representation, property_constness, property_kind};
 use crate::src::objects::string::String_;
-use crate::src::objects::tagged::{Tagged_HeapObject, internal_Tagged_c3d49};
+use crate::src::objects::tagged::internal_Tagged_c3d49;
 use crate::src::objects::transitions::TransitionsAccessor;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_TestWithContext;
-use crate::test_::unittests::test_utils::{
-    TestTransitionsAccessor, WithContextMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestTransitionsAccessor, TestWithIsolate, WithContextMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithContext, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::MakeAndRegisterTestInfo;
 
@@ -142,7 +140,7 @@ impl ConcurrentSearchThread {
                 (*__Cr_optional_15d95::<Handle<Map>>::__Cr_op_deref_67575(&raw mut (*this).result_map_))
                     .internal_op_deref_const_a21ff()
             } else {
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new()
+                <internal_Tagged_c3d49<Map>>::new()
             },
         );
         rt::check!(_cmp, V8_Fatal, c"TransitionsAccessor(heap_->isolate(), *map_, true) .SearchTransition(*name_, PropertyKind::kData, NONE) == result_map_ ? **result_map_ : Tagged<Map>()");
@@ -248,7 +246,7 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
                 (*__Cr_optional_15d95::<Handle<Map>>::__Cr_op_deref_67575(&raw mut (*this).base.result_map_))
                     .internal_op_deref_const_a21ff()
             } else {
-                internal_Tagged_c3d49::<Map, Tagged_HeapObject>::new()
+                <internal_Tagged_c3d49<Map>>::new()
             },
         );
         rt::check!(_cmp, V8_Fatal, c"TransitionsAccessor(heap()->isolate(), *map_, true) .SearchTransition(*name_, PropertyKind::kData, NONE) == result_map_ ? **result_map_ : Tagged<Map>()");
@@ -259,7 +257,7 @@ impl ConcurrentSearchOnOutdatedAccessorThread {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -296,9 +294,7 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test_VT
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -306,31 +302,17 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let name = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"name".as_ptr(),
-        );
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let name = TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"name".as_ptr());
         let attributes = NONE;
         let kind = property_kind::kData;
         // Set map0 to be a full transition array with transition 'name' to map1.
-        let map0 = Map::Create(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let map0 = Map::Create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::CopyWithField(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name),
-            FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             property_constness::kMutable,
             Representation::Tagged(),
@@ -338,18 +320,14 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
         )
         .ToHandleChecked();
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map1),
             PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -357,10 +335,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
             V8_Fatal,
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let persistent_name =
             Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name));
@@ -373,9 +348,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
         let p_1 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
         ConcurrentSearchThread::ctor(
             p_1,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             unique_ptr_PersistentHandles::new(&raw mut ph),
             persistent_name,
@@ -389,11 +362,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map1.internal_op_deref_const_a21ff(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name.internal_op_deref_const_a21ff(),
                 ),
                 kind,
@@ -412,11 +383,11 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test_te
 
 pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test_test_info_() {
     *ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_07f7);
-        string::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FullFieldTransitions_OnlySearch".as_ptr(),
@@ -426,7 +397,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearc
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -438,11 +409,11 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearc
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 95,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 95,
             ),
@@ -461,9 +432,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearc
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -472,7 +441,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_OnlySearch_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -509,9 +478,7 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_Test_VTABLE: rt::C
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_Test_VTABLE.0.0.slots as *const rt::Table;
         // Search and insert on the main thread, while the background thread searches at
@@ -519,37 +486,21 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let name1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"name1".as_ptr(),
-        );
-        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let name1 = TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"name1".as_ptr());
+        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithIsolate::MakeString(
+            this as *mut TestWithIsolate,
             c"name2".as_ptr(),
         ));
         let attributes = NONE;
         let kind = property_kind::kData;
         // Set map0 to be a full transition array with transition 'name1' to map1.
-        let map0 = Map::Create(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let map0 = Map::Create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::CopyWithField(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
-            FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             property_constness::kMutable,
             Representation::Tagged(),
@@ -558,14 +509,10 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         .ToHandleChecked();
         let map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
                 DirectHandle::<Name>::new_T_669::<String_>(name2),
-                FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 property_constness::kMutable,
                 Representation::Tagged(),
@@ -574,18 +521,14 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
             .ToHandleChecked(),
         );
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map1),
             PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -593,10 +536,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
             V8_Fatal,
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let persistent_name1 =
             Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name1));
@@ -609,9 +549,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         let p_1 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
         ConcurrentSearchThread::ctor(
             p_1,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             unique_ptr_PersistentHandles::new(&raw mut ph),
             persistent_name1,
@@ -625,11 +563,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map1.internal_op_deref_const_a21ff(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_a21ff(),
                 ),
                 kind,
@@ -640,9 +576,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::new_T_669::<String_>(name2),
             map2,
@@ -651,11 +585,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map2.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name2.internal_op_deref_const_6bcd5(),
                 ),
                 kind,
@@ -674,11 +606,11 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_Test_test_info_: r
 
 pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Test_test_info_() {
     *ConcurrentTransitionArrayTest_FullFieldTransitions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_5a2a_65a2a);
-        string::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FullFieldTransitions".as_ptr(),
@@ -688,7 +620,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Test_test
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -700,11 +632,11 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Test_test
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 141,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 141,
             ),
@@ -721,9 +653,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Test_test
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -733,7 +663,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -770,9 +700,7 @@ pub static ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test_VTAB
 impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -782,37 +710,21 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let name1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"name1".as_ptr(),
-        );
-        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let name1 = TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"name1".as_ptr());
+        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithIsolate::MakeString(
+            this as *mut TestWithIsolate,
             c"name2".as_ptr(),
         ));
         let attributes = NONE;
         let kind = property_kind::kData;
         // Set map0 to be a simple transition array with transition 'name1' to map1.
-        let map0 = Map::Create(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let map0 = Map::Create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::CopyWithField(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
-            FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             property_constness::kMutable,
             Representation::Tagged(),
@@ -821,14 +733,10 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         .ToHandleChecked();
         let map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
                 DirectHandle::<Name>::new_T_669::<String_>(name2),
-                FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 property_constness::kMutable,
                 Representation::Tagged(),
@@ -837,18 +745,14 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
             .ToHandleChecked(),
         );
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map1),
             SIMPLE_PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -856,10 +760,7 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
             V8_Fatal,
             c"transitions.IsWeakRefEncoding()"
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let persistent_name1 =
             Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name1));
@@ -872,9 +773,7 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         let p_1 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
         ConcurrentSearchThread::ctor(
             p_1,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             unique_ptr_PersistentHandles::new(&raw mut ph),
             persistent_name1,
@@ -888,11 +787,9 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map1.internal_op_deref_const_a21ff(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_a21ff(),
                 ),
                 kind,
@@ -903,18 +800,14 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::new_T_669::<String_>(name2),
             map2,
             SIMPLE_PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -925,11 +818,9 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map2.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name2.internal_op_deref_const_6bcd5(),
                 ),
                 kind,
@@ -948,11 +839,11 @@ pub static ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test_test
 
 pub unsafe fn start_ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test_test_info_() {
     *ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6793);
-        string::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"WeakRefToFullFieldTransitions".as_ptr(),
@@ -962,7 +853,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -974,11 +865,11 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 199,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 199,
             ),
@@ -997,9 +888,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_
 impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1009,7 +898,7 @@ impl ConcurrentTransitionArrayTest_WeakRefToFullFieldTransitions_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1046,9 +935,7 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test_VTA
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1058,43 +945,25 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let name1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"name1".as_ptr(),
-        );
-        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let name1 = TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"name1".as_ptr());
+        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithIsolate::MakeString(
+            this as *mut TestWithIsolate,
             c"name2".as_ptr(),
         ));
-        let name3 = DirectHandle::<String_>::internal_new_T_674_f08ef(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let name3 = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithIsolate::MakeString(
+            this as *mut TestWithIsolate,
             c"name3".as_ptr(),
         ));
         let attributes = NONE;
         let kind = property_kind::kData;
         // Set map0 to be a full transition array with transition 'name1' to map1.
-        let map0 = Map::Create(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let map0 = Map::Create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::CopyWithField(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
-            FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             property_constness::kMutable,
             Representation::Tagged(),
@@ -1103,14 +972,10 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         .ToHandleChecked();
         let map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
                 DirectHandle::<Name>::new_T_669::<String_>(name2),
-                FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 property_constness::kMutable,
                 Representation::Tagged(),
@@ -1120,14 +985,10 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         );
         let map3 = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
                 DirectHandle::<Name>::new_T_669::<String_>(name3),
-                FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 property_constness::kMutable,
                 Representation::Tagged(),
@@ -1136,27 +997,21 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
             .ToHandleChecked(),
         );
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map1),
             PROPERTY_TRANSITION,
         );
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::new_T_669::<String_>(name2),
             map2,
             PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -1164,10 +1019,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
             V8_Fatal,
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let persistent_name1 =
             Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name1));
@@ -1180,9 +1032,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         let p_1 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
         ConcurrentSearchThread::ctor(
             p_1,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             unique_ptr_PersistentHandles::new(&raw mut ph),
             persistent_name1,
@@ -1196,11 +1046,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map1.internal_op_deref_const_a21ff(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_a21ff(),
                 ),
                 kind,
@@ -1213,11 +1061,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map2.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name2.internal_op_deref_const_6bcd5(),
                 ),
                 kind,
@@ -1230,17 +1076,13 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         // Check that we have enough slack for the 3rd insertion into the
         // TransitionArray.
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         let _cmp = CmpGEImpl_i32_i32(TestTransitionsAccessor::Capacity(&raw mut transitions), 3);
         rt::check!(_cmp, V8_Fatal, c"transitions.Capacity() >= 3");
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::new_T_669::<String_>(name3),
             map3,
@@ -1249,11 +1091,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map3.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name3.internal_op_deref_const_6bcd5(),
                 ),
                 kind,
@@ -1272,11 +1112,11 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test_tes
 
 pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test_test_info_() {
     *ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d30d);
-        string::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FullFieldTransitions_withSlack".as_ptr(),
@@ -1286,7 +1126,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1298,11 +1138,11 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 261,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 261,
             ),
@@ -1321,9 +1161,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1333,7 +1171,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_withSlack_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1370,9 +1208,7 @@ pub static ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Tes
 impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test_VTABLE.0.0.slots
                 as *const rt::Table;
@@ -1382,38 +1218,22 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let name1 = DirectHandle::<String_>::internal_new_T_674_f08ef(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let name1 = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithIsolate::MakeString(
+            this as *mut TestWithIsolate,
             c"name1".as_ptr(),
         ));
-        let name2 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"name2".as_ptr(),
-        );
+        let name2 = TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"name2".as_ptr());
         let attributes = NONE;
         let kind = property_kind::kData;
         // Set map0 to be a full transition array with transition 'name1' to map1.
-        let map0 = Map::Create(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let map0 = Map::Create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
                 DirectHandle::<Name>::new_T_669::<String_>(name1),
-                FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 property_constness::kMutable,
                 Representation::Tagged(),
@@ -1422,9 +1242,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
             .ToHandleChecked(),
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -1432,10 +1250,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
             V8_Fatal,
             c"transitions.IsUninitializedEncoding()"
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let persistent_name2 =
             Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name2));
@@ -1448,9 +1263,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
         let p_1 = rt::operator_new(size_of::<ConcurrentSearchThread>()) as *mut ConcurrentSearchThread;
         ConcurrentSearchThread::ctor(
             p_1,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             unique_ptr_PersistentHandles::new(&raw mut ph),
             persistent_name2,
@@ -1462,9 +1275,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
         rt::check!(Thread::Start(thread.op_arrow() as *mut Thread), V8_Fatal, c"thread->Start()");
         Semaphore::Wait(background_thread_started);
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::new_T_669::<String_>(name1),
             map1,
@@ -1473,11 +1284,9 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map1.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_6bcd5(),
                 ),
                 kind,
@@ -1488,9 +1297,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
         );
         rt::check!(_cmp, V8_Fatal, c"*map1 == *TransitionsAccessor::SearchTransition( i_isolate(), map0, *name1, kind, attributes) .ToHandleChecked()");
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -1507,11 +1314,11 @@ pub static ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Tes
 
 pub unsafe fn start_ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test_test_info_() {
     *ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_3cf6);
-        string::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"UninitializedToFullFieldTransitions".as_ptr(),
@@ -1521,7 +1328,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_UninitializedToFullFieldTransi
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1533,11 +1340,11 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_UninitializedToFullFieldTransi
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 336,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 336,
             ),
@@ -1556,9 +1363,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_UninitializedToFullFieldTransi
 impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }
 
@@ -1569,7 +1374,7 @@ impl ConcurrentTransitionArrayTest_UninitializedToFullFieldTransitions_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test {
-    pub base: WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithContextMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -1606,9 +1411,7 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOl
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test {
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_ctor_6507f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_ctor_6507f(this as *mut WithContextMixin<TestWithIsolate>);
         *(this as *mut *const rt::Table) =
             &raw const ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test_VTABLE
                 .0
@@ -1621,37 +1424,21 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
     }
 
     pub unsafe fn TestBody(this: *mut Self) {
-        let _scope = rt::scoped(HandleScope::new(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::isolate(
-            this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-        )));
-        let name1 = WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            c"name1".as_ptr(),
-        );
-        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(WithIsolateScopeMixin::<
-            WithIsolateMixin_TestWithPlatform,
-        >::MakeString(
-            this as *mut WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+        let _scope = rt::scoped(HandleScope::new(TestWithIsolate::isolate(this as *const TestWithIsolate)));
+        let name1 = TestWithIsolate::MakeString(this as *mut TestWithIsolate, c"name1".as_ptr());
+        let name2 = DirectHandle::<String_>::internal_new_T_674_f08ef(TestWithIsolate::MakeString(
+            this as *mut TestWithIsolate,
             c"name2".as_ptr(),
         ));
         let attributes = NONE;
         let kind = property_kind::kData;
         // Set map0 to be a full transition array with transition 'name1' to map1.
-        let map0 = Map::Create(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
-            0,
-        );
+        let map0 = Map::Create(TestWithIsolate::i_isolate(this as *const TestWithIsolate), 0);
         let map1 = Map::CopyWithField(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
-            FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             attributes,
             property_constness::kMutable,
             Representation::Tagged(),
@@ -1660,14 +1447,10 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
         .ToHandleChecked();
         let map2 = DirectHandle::<Map>::internal_new_T_674_f08ef(
             Map::CopyWithField(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
                 DirectHandle::<Name>::new_T_669::<String_>(name2),
-                FieldType::Any_Isolate_ptr(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                )),
+                FieldType::Any_Isolate_ptr(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
                 attributes,
                 property_constness::kMutable,
                 Representation::Tagged(),
@@ -1676,18 +1459,14 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
             .ToHandleChecked(),
         );
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::internal_new_T_674_84c5b::<String_>(name1),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map1),
             PROPERTY_TRANSITION,
         );
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         rt::check!(
@@ -1695,10 +1474,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
             V8_Fatal,
             c"transitions.IsFullTransitionArrayEncoding()"
         );
-        let mut ph =
-            Isolate::NewPersistentHandles(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ));
+        let mut ph = Isolate::NewPersistentHandles(TestWithIsolate::i_isolate(this as *const TestWithIsolate));
         let _ph = rt::guard(&raw mut ph);
         let persistent_name1 =
             Handle::<Name>::new_T_172::<String_>(PersistentHandles::NewHandle_44::<String_>(ph.op_arrow(), name1));
@@ -1715,9 +1491,7 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
             as *mut ConcurrentSearchOnOutdatedAccessorThread;
         ConcurrentSearchOnOutdatedAccessorThread::ctor(
             p_1,
-            Isolate::heap(WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            )),
+            Isolate::heap(TestWithIsolate::i_isolate(this as *const TestWithIsolate)),
             background_thread_started,
             main_thread_finished,
             unique_ptr_PersistentHandles::new(&raw mut ph),
@@ -1732,11 +1506,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map1.internal_op_deref_const_a21ff(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name1.internal_op_deref_const_a21ff(),
                 ),
                 kind,
@@ -1749,17 +1521,13 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
         // Check that we do not have enough slack for the 2nd insertion into the
         // TransitionArray.
         let mut transitions = TestTransitionsAccessor::new(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
         );
         let _cmp = base_CmpEQImpl_T_T_424_52daf(TestTransitionsAccessor::Capacity(&raw mut transitions), 1);
         rt::check!(_cmp, V8_Fatal, c"transitions.Capacity() == 1");
         TransitionsAccessor::Insert(
-            WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-            ),
+            TestWithIsolate::i_isolate(this as *const TestWithIsolate),
             DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
             DirectHandle::<Name>::new_T_669::<String_>(name2),
             map2,
@@ -1768,11 +1536,9 @@ impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPoint
         let _cmp = base_CmpEQImpl_T_T_424_f628d::<Map, Map>(
             map2.internal_op_deref_const_6bcd5(),
             TransitionsAccessor::SearchTransition_Isolate_ptr(
-                WithIsolateScopeMixin::<WithIsolateMixin_TestWithPlatform>::i_isolate(
-                    this as *const WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
-                ),
+                TestWithIsolate::i_isolate(this as *const TestWithIsolate),
                 DirectHandle::<Map>::internal_new_T_674_f08ef(map0),
-                internal_Tagged_c3d49::<Name, Tagged_HeapObject>::internal_new_T_768_2b277::<String_>(
+                <internal_Tagged_c3d49<Name>>::internal_new_T_768_2b277::<String_>(
                     name2.internal_op_deref_const_6bcd5(),
                 ),
                 kind,
@@ -1793,11 +1559,11 @@ pub static ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOl
 
 pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test_test_info_() {
     *ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7adc_67adc);
-        string::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"ConcurrentTransitionArrayTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FullFieldTransitions_BackgroundSearchOldPointer".as_ptr(),
@@ -1807,7 +1573,7 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Backgroun
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1819,11 +1585,11 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Backgroun
                 t_2.live()
             },
             GetTypeId_TestWithContext(),
-            SuiteApiResolver_TestWithContext::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 389,
             ),
-            SuiteApiResolver_TestWithContext::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
+            SuiteApiResolver::<WithContextMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
                 c"../../test/unittests/objects/concurrent-transition-array-unittest.cc".as_ptr(),
                 389,
             ),
@@ -1842,8 +1608,6 @@ pub unsafe fn start_ConcurrentTransitionArrayTest_FullFieldTransitions_Backgroun
 impl ConcurrentTransitionArrayTest_FullFieldTransitions_BackgroundSearchOldPointer_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithContextMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::v8_dtor_59c8f(
-            this as *mut WithContextMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
-        );
+        WithContextMixin::<TestWithIsolate>::v8_dtor_59c8f(this as *mut WithContextMixin<TestWithIsolate>);
     }
 }

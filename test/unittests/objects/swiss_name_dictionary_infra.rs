@@ -5,10 +5,10 @@
 // From test/unittests/objects/swiss-name-dictionary-infra.cc, test/unittests/objects/swiss-name-dictionary-infra.h
 
 use crate::lib::__functional::function::{__Cr_function_fn_b5f4b, __Cr_function_fn_e37d6};
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_695cf, __optional_move_base_string_0};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_string};
 use crate::lib::__vector::vector::{vector_BigO, vector_PropertyDetails, vector_string};
 use crate::lib::initializer_list::initializer_list;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::unordered_map::{KeyCache, __Cr_op_eq_T_T_95895};
 use crate::src::base::logging::{V8_Fatal, base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97, base_CmpEQImpl_i32_T_443_64a3b};
 use crate::src::common::globals::allocation_type;
@@ -17,7 +17,7 @@ use crate::src::execution::isolate::Isolate;
 use crate::src::handles::handles::{DirectHandle, Handle, HandleScope};
 use crate::src::heap::factory::Factory;
 use crate::src::heap::factory_base::FactoryBase;
-use crate::src::objects::fixed_array::TaggedArrayBase_FixedArray_Object;
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::internal_index::InternalIndex;
 use crate::src::objects::name::{Name, Symbol, name_hash_field_type};
 use crate::src::objects::objects::{Object, UPDATE_WRITE_BARRIER};
@@ -120,7 +120,7 @@ pub unsafe fn MakeDistinctDetails(ret: *mut vector_PropertyDetails) {
 pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key: *const Key) -> DirectHandle<Name> {
     let iter = KeyCache::__Cr_find_string_ref_58c91(keys, &raw const (*key).str_);
     let key_symbol: Handle<Symbol>;
-    if __Cr_op_eq_T_T_95895::<string, CachedKey>(iter, KeyCache::end(keys)) {
+    if __Cr_op_eq_T_T_95895::<basic_string<i8>, CachedKey>(iter, KeyCache::end(keys)) {
         // We haven't seen the given string as a key in the current
         // TestSequence. Create it, fake its hash if requested and cache it.
 
@@ -130,7 +130,7 @@ pub unsafe fn CreateKeyWithHash(isolate: *mut Isolate, keys: *mut KeyCache, key:
         let description = DirectHandle::<String_>::internal_new_T_674_f08ef(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory(isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(&raw const (*key).str_),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(&raw const (*key).str_),
                 allocation_type::kYoung,
             ),
         );
@@ -224,8 +224,7 @@ pub unsafe fn start_distinct_property_details() {
     rt::at_exit!(distinct_property_details.start());
 }
 
-pub static kNoValue: rt::Const<__Cr_optional_695cf<string, __optional_move_base_string_0>> =
-    rt::Const::new(rt::zeroed());
+pub static kNoValue: rt::Const<optional_string> = rt::Const::new(rt::zeroed());
 
 pub static kNoDetails: rt::Const<__Cr_optional_15d95<PropertyDetails>> = rt::Const::new(rt::zeroed());
 
@@ -298,7 +297,7 @@ impl FakeH2 {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct Key {
-    pub str_: string,
+    pub str_: basic_string<i8>,
     /// If present, contains the value we faked the key's H1 hash with.
     pub h1_override: __Cr_optional_15d95<FakeH1>,
     /// If present, contains the value we faked the key's H2 hash with.
@@ -312,7 +311,7 @@ impl rt::Destroy for Key {
 
 impl Key {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).str_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).str_); }
 }
 
 /// Internal representation of keys. See |create_key_with_hash| for details.
@@ -426,14 +425,11 @@ impl TestSequence<CSATestRunner> {
     pub unsafe fn test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_4a871(
         this: *mut Self,
         key: *const Key,
-        value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        value: *mut optional_string,
         mut details: __Cr_optional_15d95<PropertyDetails>,
     ) {
-        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(value) {
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::op_assign_i8_array_ref_0(
-                value,
-                c"dummy_value".as_ptr() as *const [i8; 12],
-            );
+        if !optional_string::__Cr_to_bool_const_a5a8d(value) {
+            optional_string::op_assign_i8_array_ref_0(value, c"dummy_value".as_ptr() as *const [i8; 12]);
         }
         if !details.__Cr_to_bool_const_b2e93() {
             __Cr_optional_15d95::<PropertyDetails>::__Cr_op_assign_T_444_1bbeb(
@@ -445,9 +441,7 @@ impl TestSequence<CSATestRunner> {
         let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(value),
-                ),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(value)),
                 allocation_type::kYoung,
             ),
         );
@@ -478,14 +472,14 @@ impl TestSequence<CSATestRunner> {
     pub unsafe fn test_swiss_hash_table_UpdateByKey_Key_ref_string_PropertyDetails_bd3a9(
         this: *mut Self,
         existing_key: *const Key,
-        new_value: *mut string,
+        new_value: *mut basic_string<i8>,
         new_details: PropertyDetails,
     ) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
         let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(new_value),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(new_value),
                 allocation_type::kYoung,
             ),
         );
@@ -533,9 +527,9 @@ impl TestSequence<CSATestRunner> {
             let data = CSATestRunner::GetData(&raw mut (*this).runner_, actual_index);
             let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<Name>(
                 key.internal_op_deref_const_6bcd5(),
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     0,
                 ),
             );
@@ -545,9 +539,9 @@ impl TestSequence<CSATestRunner> {
                     Object::StrictEquals(
                         (*__Cr_optional_15d95::<Handle<Object>>::__Cr_value_f7c19(&raw mut expected_value_opt))
                             .internal_op_deref_const_2e33d(),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             1
                         )
                     ),
@@ -558,9 +552,9 @@ impl TestSequence<CSATestRunner> {
             if expected_details_opt.__Cr_to_bool_const_b2e93() {
                 let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
                     (*__Cr_optional_15d95::<PropertyDetails>::__Cr_value_f7c19(&raw mut expected_details_opt)).AsSmi(),
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         2,
                     ),
                 );
@@ -574,19 +568,17 @@ impl TestSequence<CSATestRunner> {
         this: *mut Self,
         expected_key: *const Key,
         expected_index: __Cr_optional_15d95<InternalIndex>,
-        expected_value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        expected_value: *mut optional_string,
         expected_details: __Cr_optional_15d95<PropertyDetails>,
     ) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
         let mut value_handle_opt = __Cr_optional_15d95::<Handle<Object>>::__Cr_new_0c043();
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(expected_value) {
+        if optional_string::__Cr_to_bool_const_a5a8d(expected_value) {
             __Cr_optional_15d95::<Handle<Object>>::op_assign_Handle_String__0(
                 &raw mut value_handle_opt,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                    string::__Cr_c_str_const_e0295(
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(expected_value),
-                    ),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(expected_value)),
                     allocation_type::kYoung,
                 ),
             );
@@ -752,14 +744,11 @@ impl TestSequence<RuntimeTestRunner> {
     pub unsafe fn test_swiss_hash_table_Add_Key_ref_optional_string_optional_PropertyDetail_31591(
         this: *mut Self,
         key: *const Key,
-        value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        value: *mut optional_string,
         mut details: __Cr_optional_15d95<PropertyDetails>,
     ) {
-        if !__Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(value) {
-            __Cr_optional_695cf::<string, __optional_move_base_string_0>::op_assign_i8_array_ref_0(
-                value,
-                c"dummy_value".as_ptr() as *const [i8; 12],
-            );
+        if !optional_string::__Cr_to_bool_const_a5a8d(value) {
+            optional_string::op_assign_i8_array_ref_0(value, c"dummy_value".as_ptr() as *const [i8; 12]);
         }
         if !details.__Cr_to_bool_const_b2e93() {
             __Cr_optional_15d95::<PropertyDetails>::__Cr_op_assign_T_444_1bbeb(
@@ -771,9 +760,7 @@ impl TestSequence<RuntimeTestRunner> {
         let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(
-                    __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(value),
-                ),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(value)),
                 allocation_type::kYoung,
             ),
         );
@@ -804,14 +791,14 @@ impl TestSequence<RuntimeTestRunner> {
     pub unsafe fn test_swiss_hash_table_UpdateByKey_Key_ref_string_PropertyDetails_66f10(
         this: *mut Self,
         existing_key: *const Key,
-        new_value: *mut string,
+        new_value: *mut basic_string<i8>,
         new_details: PropertyDetails,
     ) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, existing_key);
         let value_handle = DirectHandle::<Object>::internal_new_T_674_84c5b::<String_>(
             FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                 Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                string::__Cr_c_str_const_e0295(new_value),
+                <basic_string<i8>>::__Cr_c_str_const_e0295(new_value),
                 allocation_type::kYoung,
             ),
         );
@@ -859,9 +846,9 @@ impl TestSequence<RuntimeTestRunner> {
             let data = RuntimeTestRunner::GetData(&raw mut (*this).runner_, actual_index);
             let _cmp = base_CmpEQImpl_T_Tagged_Object_ref_424_b0a97::<Name>(
                 key.internal_op_deref_const_6bcd5(),
-                TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                     data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                        as *const TaggedArrayBase_FixedArray_Object,
+                        as *const TaggedArrayBase<FixedArray, Object>,
                     0,
                 ),
             );
@@ -871,9 +858,9 @@ impl TestSequence<RuntimeTestRunner> {
                     Object::StrictEquals(
                         (*__Cr_optional_15d95::<Handle<Object>>::__Cr_value_f7c19(&raw mut expected_value_opt))
                             .internal_op_deref_const_2e33d(),
-                        TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                        <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                             data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                                as *const TaggedArrayBase_FixedArray_Object,
+                                as *const TaggedArrayBase<FixedArray, Object>,
                             1
                         )
                     ),
@@ -884,9 +871,9 @@ impl TestSequence<RuntimeTestRunner> {
             if expected_details_opt.__Cr_to_bool_const_b2e93() {
                 let _cmp = CmpEQImpl_Tagged_Smi_ref_Tagged_Object_ref(
                     (*__Cr_optional_15d95::<PropertyDetails>::__Cr_value_f7c19(&raw mut expected_details_opt)).AsSmi(),
-                    TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
+                    <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
                         data.op_arrow().internal_op_arrow_const_e867b().op_arrow()
-                            as *const TaggedArrayBase_FixedArray_Object,
+                            as *const TaggedArrayBase<FixedArray, Object>,
                         2,
                     ),
                 );
@@ -900,19 +887,17 @@ impl TestSequence<RuntimeTestRunner> {
         this: *mut Self,
         expected_key: *const Key,
         expected_index: __Cr_optional_15d95<InternalIndex>,
-        expected_value: *mut __Cr_optional_695cf<string, __optional_move_base_string_0>,
+        expected_value: *mut optional_string,
         expected_details: __Cr_optional_15d95<PropertyDetails>,
     ) {
         let key_handle = CreateKeyWithHash((*this).isolate, &raw mut (*this).keys_, expected_key);
         let mut value_handle_opt = __Cr_optional_15d95::<Handle<Object>>::__Cr_new_0c043();
-        if __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_to_bool_const_a5a8d(expected_value) {
+        if optional_string::__Cr_to_bool_const_a5a8d(expected_value) {
             __Cr_optional_15d95::<Handle<Object>>::op_assign_Handle_String__0(
                 &raw mut value_handle_opt,
                 FactoryBase::<Factory>::internal_NewStringFromAsciiChecked_i8_ptr_AllocationType_b3956(
                     Isolate::factory((*this).isolate) as *mut FactoryBase<Factory>,
-                    string::__Cr_c_str_const_e0295(
-                        __Cr_optional_695cf::<string, __optional_move_base_string_0>::__Cr_value_cdb01(expected_value),
-                    ),
+                    <basic_string<i8>>::__Cr_c_str_const_e0295(optional_string::__Cr_value_cdb01(expected_value)),
                     allocation_type::kYoung,
                 ),
             );

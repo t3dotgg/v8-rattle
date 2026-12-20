@@ -19,7 +19,7 @@ use crate::lib::__optional::optional::__Cr_optional_15d95;
 use crate::lib::__type_traits::integral_constant::integral_constant;
 use crate::lib::__vector::vector::{vector_BigO, vector_JsType, vector_i32, vector_i8, vector_u16};
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::third_party::abseil_cpp::absl::random::bit_gen_ref::BitGenRef;
 use crate::lib::third_party::abseil_cpp::absl::random::distributions::{
     IntervalClosedClosed, IntervalClosedOpen, IntervalOpenClosed, Uniform_f64_1e3e, Uniform_f64_40d2, Uniform_i32_5156,
@@ -146,8 +146,8 @@ pub unsafe fn internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_edc4d(
 
 pub unsafe fn internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_a0668(
     mut prng: BitGenRef,
-    mut f: ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<string>,
-    mut f_3: ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<string>,
+    mut f: ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<basic_string<i8>>,
+    mut f_3: ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<basic_string<i8>>,
 ) {
     internal_ApplyIndex_2_Lambda_Lambda_54_d6339(internal_RunOne_Lambda_Lambda_Lambda_60_244e2 {
         prng: &raw mut prng,
@@ -194,8 +194,8 @@ pub unsafe fn internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_6c49a(
 
 pub unsafe fn internal_RunOne_Lambda_Lambda_BitGenRef_Lambda_Lambda_59_5c936(
     mut prng: BitGenRef,
-    mut f: MemoryDictionaryMutation_Lambda_235<string>,
-    mut f_3: MemoryDictionaryMutation_Lambda_240<string>,
+    mut f: MemoryDictionaryMutation_Lambda_235<basic_string<i8>>,
+    mut f_3: MemoryDictionaryMutation_Lambda_240<basic_string<i8>>,
 ) {
     internal_ApplyIndex_2_Lambda_Lambda_54_b06a5(internal_RunOne_Lambda_Lambda_Lambda_60_270e9 {
         prng: &raw mut prng,
@@ -356,13 +356,13 @@ pub type internal_RunOne_Lambda_Lambda_Lambda_Lambda_60_aaf9f = internal_RunOne_
 >;
 
 pub type internal_RunOne_Lambda_Lambda_Lambda_60_270e9 = internal_RunOne_Lambda_60_22d17<
-    MemoryDictionaryMutation_Lambda_235<string>,
-    MemoryDictionaryMutation_Lambda_240<string>,
+    MemoryDictionaryMutation_Lambda_235<basic_string<i8>>,
+    MemoryDictionaryMutation_Lambda_240<basic_string<i8>>,
 >;
 
 pub type internal_RunOne_Lambda_Lambda_Lambda_60_244e2 = internal_RunOne_Lambda_60_22d17<
-    ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<string>,
-    ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<string>,
+    ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191<basic_string<i8>>,
+    ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196<basic_string<i8>>,
 >;
 
 pub type internal_RunOne_Lambda_Lambda_Lambda_Lambda_60_61351 = internal_RunOne_Lambda_60_2f3c7<
@@ -452,12 +452,12 @@ impl internal_RunOne_Lambda_Lambda_Lambda_60_244e2 {
     pub unsafe fn call_2395(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
         let i = Uniform_i32_BitGenRef_ref((*this).prng, 0, 2);
         if i as usize == I.to_usize::<0>() {
-            ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<string>::internal_call_const_dff34(
+            ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_191::<basic_string<i8>>::internal_call_const_dff34(
                 (*this).f_1,
             );
         }
         if i as usize == I_2.to_usize::<1>() {
-            ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<string>::internal_call_const_e5e11(
+            ApplyDictionaryMutationAndSavePermanentCandidate_Lambda_196::<basic_string<i8>>::internal_call_const_e5e11(
                 (*this).f_2,
             );
         }
@@ -495,10 +495,10 @@ impl internal_RunOne_Lambda_Lambda_Lambda_60_270e9 {
     pub unsafe fn call_08aa(this: *const Self, I: integral_constant<usize>, I_2: integral_constant<usize>) {
         let i = Uniform_i32_BitGenRef_ref((*this).prng, 0, 2);
         if i as usize == I.to_usize::<0>() {
-            MemoryDictionaryMutation_Lambda_235::<string>::internal_call_const_70e79((*this).f_1);
+            MemoryDictionaryMutation_Lambda_235::<basic_string<i8>>::internal_call_const_70e79((*this).f_1);
         }
         if i as usize == I_2.to_usize::<1>() {
-            MemoryDictionaryMutation_Lambda_240::<string>::internal_call_const_1ef36((*this).f_2);
+            MemoryDictionaryMutation_Lambda_240::<basic_string<i8>>::internal_call_const_1ef36((*this).f_2);
         }
     }
 }

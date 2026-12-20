@@ -45,19 +45,17 @@ pub unsafe fn __RT_impl_Runtime_StringParseInt(args: Arguments<0>, isolate: *mut
     let mut radix = args.at::<Object>(1);
     // Convert {string} to a String first, and flatten it.
     let mut subject = Handle::<String_>::new();
-    let isolate_2 = isolate;
     if !Object::ToString_Object_Handle(isolate, string).internal_To_T_const_80_722a3(&raw mut subject) {
         return Tagged_Object::new_TaggedImpl_1_usize(
-            ReadOnlyRoots::new_Isolate_ptr(isolate_2).exception().base.base.base,
+            ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
         );
     }
     subject = String_::Flatten_String__Handle(isolate, subject, allocation_type::kYoung);
     // Convert {radix} to Int32.
     if !IsNumber(radix.internal_op_deref_const_2e33d()) {
-        let isolate_3 = isolate;
         if !Object::ToNumber_Object_Handle(isolate, radix).internal_To_T_const_80_6436d::<Object>(&raw mut radix) {
             return Tagged_Object::new_TaggedImpl_1_usize(
-                ReadOnlyRoots::new_Isolate_ptr(isolate_3).exception().base.base.base,
+                ReadOnlyRoots::new_Isolate_ptr(isolate).exception().base.base.base,
             );
         }
     }

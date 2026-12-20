@@ -30,12 +30,10 @@
 // From third_party/googletest/src/googletest/include/gtest/gtest-assertion-result.h
 
 use crate::include::cppgc::cross_thread_persistent::BasicCrossThreadPersistent;
-use crate::include::cppgc::internal::member_storage::CompressedPointer;
-use crate::include::cppgc::internal::pointer_policies::DisabledCheckingPolicy;
 use crate::include::cppgc::member::BasicMember;
 use crate::include::cppgc::persistent::BasicPersistent;
 use crate::lib::__memory::unique_ptr::{__Cr_default_delete_b7b17, __Cr_unique_ptr_3dab3, op_eq, unique_ptr_string};
-use crate::lib::string::{string, wstring};
+use crate::lib::string::{basic_string, wstring};
 use crate::test_::common::copies::lib::__memory::unique_ptr::make_unique_string_0;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
@@ -78,13 +76,8 @@ impl AssertionResult {
 
     #[cfg(feature = "unittests")]
     #[inline]
-    pub unsafe fn testing_new_T_161_c0949<T: Copy, U: Copy>(
-        success: *mut BasicMember<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>,
-    ) -> Self {
-        Self {
-            success_: BasicMember::<GCed, T, U, DisabledCheckingPolicy, CompressedPointer>::to_bool(success),
-            message_: unique_ptr_string::new_157(),
-        }
+    pub unsafe fn testing_new_T_161_c0949<T: Copy, U: Copy>(success: *mut BasicMember<GCed, T, U>) -> Self {
+        Self { success_: <BasicMember<GCed, T, U>>::to_bool(success), message_: unique_ptr_string::new_157() }
     }
 
     #[inline]
@@ -146,8 +139,11 @@ impl AssertionResult {
     /// object, returns an empty string.
     #[inline]
     pub unsafe fn message(this: *const Self) -> *const i8 {
-        if !op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
-            string::__Cr_c_str_const_e0295((*this).message_.op_arrow())
+        if !op_eq::<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>(
+            (*this).message_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
+            <basic_string<i8>>::__Cr_c_str_const_e0295((*this).message_.op_arrow())
         } else {
             rt::EMPTY.as_ptr()
         }
@@ -188,7 +184,7 @@ impl AssertionResult {
     }
 
     #[inline]
-    pub unsafe fn op_shl_string(this: *mut Self, value: *const string) -> *mut Self {
+    pub unsafe fn op_shl_string(this: *mut Self, value: *const basic_string<i8>) -> *mut Self {
         {
             rt::temp!(t_1, Message);
             Message::ctor(t_1.p());
@@ -230,17 +226,20 @@ impl AssertionResult {
     /// Appends the contents of message to message_.
     #[inline]
     pub unsafe fn AppendMessage(this: *mut Self, a_message: *const Message) {
-        if op_eq::<string, __Cr_default_delete_b7b17<string>>((*this).message_, std::ptr::null_mut::<rt::c_void>()) {
+        if op_eq::<basic_string<i8>, __Cr_default_delete_b7b17<basic_string<i8>>>(
+            (*this).message_,
+            std::ptr::null_mut::<rt::c_void>(),
+        ) {
             unique_ptr_string::op_assign_unique_ptr_string_ref(
                 &raw mut (*this).message_,
                 &mut rt::scoped(make_unique_string_0()).0,
             );
         }
         {
-            rt::temp!(t_1, string);
-            string::append(
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::append(
                 (*this).message_.op_arrow(),
-                string::__Cr_c_str_const_e0295({
+                <basic_string<i8>>::__Cr_c_str_const_e0295({
                     Message::GetString(t_1.p(), a_message);
                     t_1.live()
                 }),

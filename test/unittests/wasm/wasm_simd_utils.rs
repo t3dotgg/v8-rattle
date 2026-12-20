@@ -2382,12 +2382,12 @@ pub unsafe fn RunI8x32BinOpRevecTest_i8_fn(opcode: WasmOpcode, expected_op: Opti
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -2540,12 +2540,12 @@ pub unsafe fn RunI8x32BinOpRevecTest_u8_fn(opcode: WasmOpcode, expected_op: Opti
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -2694,12 +2694,12 @@ pub unsafe fn RunI16x16UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -2808,12 +2808,12 @@ pub unsafe fn RunI16x16BinOpRevecTest_i16_fn(opcode: WasmOpcode, expected_op: Op
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -2966,12 +2966,12 @@ pub unsafe fn RunI16x16BinOpRevecTest_u16_fn(opcode: WasmOpcode, expected_op: Op
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -3125,12 +3125,12 @@ pub unsafe fn RunI16x16ShiftOpRevecTest(opcode: WasmOpcode, expected_op: Option<
             {
                 rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+                    rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
                     TSSimd256VerifyScope::ctor(
                         ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
-                            __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                            <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                                 t_1.p(),
                                 Some(TSSimd256VerifyScope::VerifyHaveOpcode_56),
                             );
@@ -3285,12 +3285,12 @@ pub unsafe fn RunI32x8UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -3399,12 +3399,12 @@ pub unsafe fn RunI32x8BinOpRevecTest_i32_fn(opcode: WasmOpcode, expected_op: Opt
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -3557,12 +3557,12 @@ pub unsafe fn RunI32x8BinOpRevecTest_u32_fn(opcode: WasmOpcode, expected_op: Opt
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -3716,12 +3716,12 @@ pub unsafe fn RunI32x8ShiftOpRevecTest(opcode: WasmOpcode, expected_op: Option<u
             {
                 rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+                    rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
                     TSSimd256VerifyScope::ctor(
                         ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
-                            __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                            <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                                 t_1.p(),
                                 Some(TSSimd256VerifyScope::VerifyHaveOpcode_56),
                             );
@@ -3880,12 +3880,12 @@ pub unsafe fn RunI64x4BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -4039,12 +4039,12 @@ pub unsafe fn RunI64x4ShiftOpRevecTest(opcode: WasmOpcode, expected_op: Option<u
             {
                 rt::local!(ts_scope, TSSimd256VerifyScope);
                 {
-                    rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+                    rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
                     TSSimd256VerifyScope::ctor(
                         ts_scope,
                         WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                         {
-                            __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                            <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                                 t_1.p(),
                                 Some(TSSimd256VerifyScope::VerifyHaveOpcode_56),
                             );
@@ -4199,12 +4199,12 @@ pub unsafe fn RunF32x8UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -4344,12 +4344,12 @@ pub unsafe fn RunF32x8BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -4575,12 +4575,12 @@ pub unsafe fn RunF32x8CompareOpRevecTest(opcode: WasmOpcode, expected_op: Option
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -4728,12 +4728,12 @@ pub unsafe fn RunF64x4UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -4873,12 +4873,12 @@ pub unsafe fn RunF64x4BinOpRevecTest(opcode: WasmOpcode, expected_op: Option<uns
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -5104,12 +5104,12 @@ pub unsafe fn RunF64x4CompareOpRevecTest(opcode: WasmOpcode, expected_op: Option
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -5257,12 +5257,12 @@ pub unsafe fn RunI8x32UnOpRevecTest(opcode: WasmOpcode, expected_op: Option<unsa
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -5362,12 +5362,12 @@ pub unsafe fn RunI32x8ConvertF32x8RevecTest_i32(opcode: WasmOpcode, expected_op:
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -5464,12 +5464,12 @@ pub unsafe fn RunI32x8ConvertF32x8RevecTest_u32(opcode: WasmOpcode, expected_op:
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -5566,12 +5566,12 @@ pub unsafe fn RunF32x8ConvertI32x8RevecTest<const N: bool>(opcode: WasmOpcode) {
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -5670,12 +5670,12 @@ pub unsafe fn RunIntExtensionRevecTest_i32_isize(
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -5794,12 +5794,12 @@ pub unsafe fn RunIntExtensionRevecTest_i16_i32(opcode_low: WasmOpcode, opcode_hi
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -5918,12 +5918,12 @@ pub unsafe fn RunIntExtensionRevecTest_i8_i16(opcode_low: WasmOpcode, opcode_hig
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -6042,12 +6042,12 @@ pub unsafe fn RunIntExtensionRevecTest_u8_u16(opcode_low: WasmOpcode, opcode_hig
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -6170,12 +6170,12 @@ pub unsafe fn RunIntExtensionRevecTest_u32_usize(
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -6294,12 +6294,12 @@ pub unsafe fn RunIntExtensionRevecTest_u16_u32(opcode_low: WasmOpcode, opcode_hi
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_54),
                     );
@@ -6427,12 +6427,12 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i32_i16(opcode: WasmOpcode) {
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -6599,12 +6599,12 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i32_u16(opcode: WasmOpcode) {
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -6771,12 +6771,12 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i16_i8(opcode: WasmOpcode) {
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -6943,12 +6943,12 @@ pub unsafe fn RunIntToIntNarrowingRevecTest_i16_u8(opcode: WasmOpcode) {
     {
         rt::local!(ts_scope, TSSimd256VerifyScope);
         {
-            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph, bool>);
+            rt::temp!(t_1, __Cr_function_8eaa9<*const Graph>);
             TSSimd256VerifyScope::ctor(
                 ts_scope,
                 WasmRunnerBase::zone(r as *mut WasmRunnerBase),
                 {
-                    __Cr_function_8eaa9::<*const Graph, bool>::__Cr_ctor_fn_void_fn_647_99f9e(
+                    <__Cr_function_8eaa9<*const Graph>>::__Cr_ctor_fn_void_fn_647_99f9e(
                         t_1.p(),
                         Some(TSSimd256VerifyScope::VerifyHaveOpcode_55),
                     );
@@ -7542,7 +7542,7 @@ impl TSSimd256VerifyScope {
     pub unsafe fn ctor(
         this: *mut Self,
         zone: *mut Zone,
-        raw_handler: *mut __Cr_function_8eaa9<*const Graph, bool>,
+        raw_handler: *mut __Cr_function_8eaa9<*const Graph>,
         expected: ExpectedResult,
     ) {
         (*this).check_pass_ = false;
@@ -7553,7 +7553,7 @@ impl TSSimd256VerifyScope {
         __Cr_function_703b7::<*const __policy_storage, *const Graph>::__Cr_ctor_Lambda_void_Lambda_647_c2df1(
             handler,
             &mut rt::scoped(TSSimd256VerifyScope_ctor_Lambda {
-                raw_handler: __Cr_function_8eaa9::<*const Graph, bool>::__Cr_new_function_fn_ref_68fef(raw_handler),
+                raw_handler: <__Cr_function_8eaa9<*const Graph>>::__Cr_new_function_fn_ref_68fef(raw_handler),
                 this_: this,
             })
             .0,
@@ -7571,7 +7571,7 @@ impl TSSimd256VerifyScope {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TSSimd256VerifyScope_ctor_Lambda {
-    pub raw_handler: __Cr_function_8eaa9<*const Graph, bool>,
+    pub raw_handler: __Cr_function_8eaa9<*const Graph>,
     pub this_: *mut TSSimd256VerifyScope,
 }
 
@@ -7584,7 +7584,7 @@ impl TSSimd256VerifyScope_ctor_Lambda {
     #[inline]
     pub unsafe fn internal_new_Lambda_ref_d65f9(p1: *const Self) -> Self {
         Self {
-            raw_handler: __Cr_function_8eaa9::<*const Graph, bool>::__Cr_new_function_fn_ref_68fef(
+            raw_handler: <__Cr_function_8eaa9<*const Graph>>::__Cr_new_function_fn_ref_68fef(
                 &raw const (*p1).raw_handler,
             ),
             this_: (*p1).this_,
@@ -7594,7 +7594,7 @@ impl TSSimd256VerifyScope_ctor_Lambda {
     #[inline]
     pub unsafe fn internal_new_Lambda_ref_fd4cc(p1: *mut Self) -> Self {
         Self {
-            raw_handler: __Cr_function_8eaa9::<*const Graph, bool>::__Cr_new_function_fn_ref_ac44e(
+            raw_handler: <__Cr_function_8eaa9<*const Graph>>::__Cr_new_function_fn_ref_ac44e(
                 &raw mut (*p1).raw_handler,
             ),
             this_: (*p1).this_,
@@ -7604,12 +7604,12 @@ impl TSSimd256VerifyScope_ctor_Lambda {
     #[inline]
     pub unsafe fn call(this: *const Self, graph: *const Graph) {
         (*(*this).this_).check_pass_ =
-            __Cr_function_8eaa9::<*const Graph, bool>::__Cr_call_T_const_a7ced(&raw const (*this).raw_handler, graph);
+            <__Cr_function_8eaa9<*const Graph>>::__Cr_call_T_const_a7ced(&raw const (*this).raw_handler, graph);
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        __Cr_function_8eaa9::<*const Graph, bool>::__Cr_dtor_18783(&raw mut (*this).raw_handler);
+        <__Cr_function_8eaa9<*const Graph>>::__Cr_dtor_18783(&raw mut (*this).raw_handler);
     }
 }
 

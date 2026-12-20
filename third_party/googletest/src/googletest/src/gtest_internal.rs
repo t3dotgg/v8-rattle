@@ -46,9 +46,10 @@ use crate::lib::__vector::vector::{
 };
 use crate::lib::set::set_string;
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_3740, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_3740,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8, string,
+    op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8,
 };
 use crate::lib::unordered_map::unordered_map_string_TestSuite_ptr;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
@@ -146,14 +147,14 @@ pub struct GTestFlagSaver {
     pub also_run_disabled_tests_: bool,
     pub break_on_failure_: bool,
     pub catch_exceptions_: bool,
-    pub color_: string,
-    pub death_test_style_: string,
+    pub color_: basic_string<i8>,
+    pub death_test_style_: basic_string<i8>,
     pub death_test_use_fork_: bool,
     pub fail_fast_: bool,
-    pub filter_: string,
-    pub internal_run_death_test_: string,
+    pub filter_: basic_string<i8>,
+    pub internal_run_death_test_: basic_string<i8>,
     pub list_tests_: bool,
-    pub output_: string,
+    pub output_: basic_string<i8>,
     pub brief_: bool,
     pub print_time_: bool,
     pub print_utf8_: bool,
@@ -162,7 +163,7 @@ pub struct GTestFlagSaver {
     pub recreate_environments_when_repeating_: bool,
     pub shuffle_: bool,
     pub stack_trace_depth_: i32,
-    pub stream_result_to_: string,
+    pub stream_result_to_: basic_string<i8>,
     pub throw_on_failure_: bool,
 }
 
@@ -170,26 +171,29 @@ impl GTestFlagSaver {
     /// The c'tor.
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        string::ctor(&raw mut (*this).color_);
-        string::ctor(&raw mut (*this).death_test_style_);
-        string::ctor(&raw mut (*this).filter_);
-        string::ctor(&raw mut (*this).internal_run_death_test_);
-        string::ctor(&raw mut (*this).output_);
-        string::ctor(&raw mut (*this).stream_result_to_);
+        <basic_string<i8>>::ctor(&raw mut (*this).color_);
+        <basic_string<i8>>::ctor(&raw mut (*this).death_test_style_);
+        <basic_string<i8>>::ctor(&raw mut (*this).filter_);
+        <basic_string<i8>>::ctor(&raw mut (*this).internal_run_death_test_);
+        <basic_string<i8>>::ctor(&raw mut (*this).output_);
+        <basic_string<i8>>::ctor(&raw mut (*this).stream_result_to_);
         (*this).also_run_disabled_tests_ = *FLAGS_gtest_also_run_disabled_tests.p();
         (*this).break_on_failure_ = *FLAGS_gtest_break_on_failure.p();
         (*this).catch_exceptions_ = *FLAGS_gtest_catch_exceptions.p();
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).color_, FLAGS_gtest_color.p());
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).death_test_style_, FLAGS_gtest_death_test_style.p());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).color_, FLAGS_gtest_color.p());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).death_test_style_,
+            FLAGS_gtest_death_test_style.p(),
+        );
         (*this).death_test_use_fork_ = *FLAGS_gtest_death_test_use_fork.p();
         (*this).fail_fast_ = *FLAGS_gtest_fail_fast.p();
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).filter_, FLAGS_gtest_filter.p());
-        string::__Cr_op_assign_string_ref_d0e05(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).filter_, FLAGS_gtest_filter.p());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
             &raw mut (*this).internal_run_death_test_,
             FLAGS_gtest_internal_run_death_test.p(),
         );
         (*this).list_tests_ = *FLAGS_gtest_list_tests.p();
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).output_, FLAGS_gtest_output.p());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).output_, FLAGS_gtest_output.p());
         (*this).brief_ = *FLAGS_gtest_brief.p();
         (*this).print_time_ = *FLAGS_gtest_print_time.p();
         (*this).print_utf8_ = *FLAGS_gtest_print_utf8.p();
@@ -198,7 +202,10 @@ impl GTestFlagSaver {
         (*this).recreate_environments_when_repeating_ = *FLAGS_gtest_recreate_environments_when_repeating.p();
         (*this).shuffle_ = *FLAGS_gtest_shuffle.p();
         (*this).stack_trace_depth_ = *FLAGS_gtest_stack_trace_depth.p();
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).stream_result_to_, FLAGS_gtest_stream_result_to.p());
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            &raw mut (*this).stream_result_to_,
+            FLAGS_gtest_stream_result_to.p(),
+        );
         (*this).throw_on_failure_ = *FLAGS_gtest_throw_on_failure.p();
     }
 
@@ -208,17 +215,20 @@ impl GTestFlagSaver {
         *FLAGS_gtest_also_run_disabled_tests.p() = (*this).also_run_disabled_tests_;
         *FLAGS_gtest_break_on_failure.p() = (*this).break_on_failure_;
         *FLAGS_gtest_catch_exceptions.p() = (*this).catch_exceptions_;
-        string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_color.p(), &raw const (*this).color_);
-        string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_death_test_style.p(), &raw const (*this).death_test_style_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_color.p(), &raw const (*this).color_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            FLAGS_gtest_death_test_style.p(),
+            &raw const (*this).death_test_style_,
+        );
         *FLAGS_gtest_death_test_use_fork.p() = (*this).death_test_use_fork_;
-        string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), &raw const (*this).filter_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_filter.p(), &raw const (*this).filter_);
         *FLAGS_gtest_fail_fast.p() = (*this).fail_fast_;
-        string::__Cr_op_assign_string_ref_d0e05(
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
             FLAGS_gtest_internal_run_death_test.p(),
             &raw const (*this).internal_run_death_test_,
         );
         *FLAGS_gtest_list_tests.p() = (*this).list_tests_;
-        string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_output.p(), &raw const (*this).output_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_output.p(), &raw const (*this).output_);
         *FLAGS_gtest_brief.p() = (*this).brief_;
         *FLAGS_gtest_print_time.p() = (*this).print_time_;
         *FLAGS_gtest_print_utf8.p() = (*this).print_utf8_;
@@ -227,14 +237,17 @@ impl GTestFlagSaver {
         *FLAGS_gtest_recreate_environments_when_repeating.p() = (*this).recreate_environments_when_repeating_;
         *FLAGS_gtest_shuffle.p() = (*this).shuffle_;
         *FLAGS_gtest_stack_trace_depth.p() = (*this).stack_trace_depth_;
-        string::__Cr_op_assign_string_ref_d0e05(FLAGS_gtest_stream_result_to.p(), &raw const (*this).stream_result_to_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(
+            FLAGS_gtest_stream_result_to.p(),
+            &raw const (*this).stream_result_to_,
+        );
         *FLAGS_gtest_throw_on_failure.p() = (*this).throw_on_failure_;
-        string::__Cr_dtor_8796b(&raw mut (*this).stream_result_to_);
-        string::__Cr_dtor_8796b(&raw mut (*this).output_);
-        string::__Cr_dtor_8796b(&raw mut (*this).internal_run_death_test_);
-        string::__Cr_dtor_8796b(&raw mut (*this).filter_);
-        string::__Cr_dtor_8796b(&raw mut (*this).death_test_style_);
-        string::__Cr_dtor_8796b(&raw mut (*this).color_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).stream_result_to_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).output_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).internal_run_death_test_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).filter_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).death_test_style_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).color_);
     }
 }
 
@@ -422,7 +435,7 @@ pub unsafe fn Delete_TestSuite(x: *mut TestSuite) {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct TestPropertyKeyIs {
-    pub key_: string,
+    pub key_: basic_string<i8>,
 }
 
 impl rt::Destroy for TestPropertyKeyIs {
@@ -432,14 +445,14 @@ impl rt::Destroy for TestPropertyKeyIs {
 
 impl TestPropertyKeyIs {
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).key_); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).key_); }
 
     /// Constructor.
     ///
     /// TestPropertyKeyIs has NO default constructor.
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, key: *const string) {
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).key_, key);
+    pub unsafe fn ctor(this: *mut Self, key: *const basic_string<i8>) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).key_, key);
     }
 
     /// Returns true if and only if the test name of test property matches on key_.
@@ -471,7 +484,7 @@ pub struct UnitTestOptions {
 pub struct OsStackTraceGetterInterface_vtable {
     pub destroy: unsafe fn(*mut OsStackTraceGetterInterface),
     pub delete: unsafe fn(*mut OsStackTraceGetterInterface),
-    pub CurrentStackTrace: unsafe fn(*mut string, *mut OsStackTraceGetterInterface, i32, i32),
+    pub CurrentStackTrace: unsafe fn(*mut basic_string<i8>, *mut OsStackTraceGetterInterface, i32, i32),
     pub UponLeavingGTest: unsafe fn(*mut OsStackTraceGetterInterface),
 }
 
@@ -518,7 +531,7 @@ pub struct OsStackTraceGetter {
 pub struct OsStackTraceGetter_vtable {
     pub destroy: unsafe fn(*mut OsStackTraceGetter),
     pub delete: unsafe fn(*mut OsStackTraceGetter),
-    pub CurrentStackTrace: unsafe fn(*mut string, *mut OsStackTraceGetter, i32, i32),
+    pub CurrentStackTrace: unsafe fn(*mut basic_string<i8>, *mut OsStackTraceGetter, i32, i32),
     pub UponLeavingGTest: unsafe fn(*mut OsStackTraceGetter),
 }
 
@@ -555,7 +568,7 @@ impl OsStackTraceGetter {
 pub struct TraceInfo {
     pub file: *const i8,
     pub line: i32,
-    pub message: string,
+    pub message: basic_string<i8>,
 }
 
 impl rt::Destroy for TraceInfo {
@@ -565,24 +578,24 @@ impl rt::Destroy for TraceInfo {
 
 impl TraceInfo {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self) { string::ctor(&raw mut (*this).message); }
+    pub unsafe fn ctor(this: *mut Self) { <basic_string<i8>>::ctor(&raw mut (*this).message); }
 
     #[inline]
     pub unsafe fn internal_ctor_TraceInfo_ref_563be(this: *mut Self, p1: *const Self) {
         (*this).file = (*p1).file;
         (*this).line = (*p1).line;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).message, &raw const (*p1).message);
     }
 
     #[inline]
     pub unsafe fn internal_ctor_TraceInfo_ref_93d7a(this: *mut Self, p1: *mut Self) {
         (*this).file = (*p1).file;
         (*this).line = (*p1).line;
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).message, &raw mut (*p1).message);
     }
 
     #[inline]
-    pub unsafe fn dtor(this: *mut Self) { string::__Cr_dtor_8796b(&raw mut (*this).message); }
+    pub unsafe fn dtor(this: *mut Self) { <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).message); }
 }
 
 /// This is the default global test part result reporter used in UnitTestImpl.
@@ -1009,18 +1022,20 @@ pub unsafe fn GetUnitTestImpl() -> *mut UnitTestImpl { UnitTest::impl_(UnitTest:
 /// number parameter.  Returns true if that is possible.
 /// GTEST_HAS_DEATH_TEST implies that we have ::std::string, so we can use
 /// it here.
-pub unsafe fn ParseNaturalNumber_i32(str_: *const string, number: *mut i32) -> bool {
+pub unsafe fn ParseNaturalNumber_i32(str_: *const basic_string<i8>, number: *mut i32) -> bool {
     // Fail fast if the given string does not begin with a digit;
     // this bypasses strtoXXX's "optional leading whitespace and plus
     // or minus sign" semantics, which are undesirable here.
-    if string::__Cr_empty_const_672c8(str_) || !IsDigit(*string::__Cr_op_index_usize_const_95e27(str_, 0)) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(str_)
+        || !IsDigit(*<basic_string<i8>>::__Cr_op_index_usize_const_95e27(str_, 0))
+    {
         return false;
     }
     *__errno_location() = 0;
     let mut end = std::ptr::null_mut::<i8>();
     // BiggestConvertible is the largest integer type that system-provided
     // string-to-number conversion routines can return.
-    let parsed = strtoull(string::__Cr_c_str_const_e0295(str_), &raw mut end, 10); // NOLINT
+    let parsed = strtoull(<basic_string<i8>>::__Cr_c_str_const_e0295(str_), &raw mut end, 10); // NOLINT
     let parse_success = *end == 0 && *__errno_location() == 0;
     if !IsTrue(size_of::<i32>() <= size_of::<u64>()) {
         {
@@ -1135,7 +1150,7 @@ impl StreamingListener {
 pub struct StreamingListener_AbstractSocketWriter_vtable {
     pub destroy: unsafe fn(*mut StreamingListener_AbstractSocketWriter),
     pub delete: unsafe fn(*mut StreamingListener_AbstractSocketWriter),
-    pub Send_: unsafe fn(*mut StreamingListener_AbstractSocketWriter, *const string),
+    pub Send_: unsafe fn(*mut StreamingListener_AbstractSocketWriter, *const basic_string<i8>),
     pub CloseConnection: unsafe fn(*mut StreamingListener_AbstractSocketWriter),
 }
 
@@ -1176,9 +1191,9 @@ impl StreamingListener_AbstractSocketWriter {
 
     /// Sends a string and a newline to the socket.
     #[inline]
-    pub unsafe fn SendLn(this: *mut Self, message: *const string) {
+    pub unsafe fn SendLn(this: *mut Self, message: *const basic_string<i8>) {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StreamingListener_SocketWriter::Send_(this as *mut StreamingListener_SocketWriter, {
                 op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690(t_1.p(), message, c"\n".as_ptr());
                 t_1.live()
@@ -1195,8 +1210,8 @@ pub struct StreamingListener_SocketWriter {
     pub base: StreamingListener_AbstractSocketWriter,
     /// socket file descriptor
     pub sockfd_: i32,
-    pub host_name_: string,
-    pub port_num_: string,
+    pub host_name_: basic_string<i8>,
+    pub port_num_: basic_string<i8>,
 }
 
 #[repr(C)]
@@ -1204,7 +1219,7 @@ pub struct StreamingListener_SocketWriter {
 pub struct StreamingListener_SocketWriter_vtable {
     pub destroy: unsafe fn(*mut StreamingListener_SocketWriter),
     pub delete: unsafe fn(*mut StreamingListener_SocketWriter),
-    pub Send_: unsafe fn(*mut StreamingListener_SocketWriter, *const string),
+    pub Send_: unsafe fn(*mut StreamingListener_SocketWriter, *const basic_string<i8>),
     pub CloseConnection: unsafe fn(*mut StreamingListener_SocketWriter),
 }
 
@@ -1225,12 +1240,12 @@ pub static StreamingListener_SocketWriter_VTABLE: rt::Const<(rt::VTable<Streamin
 
 impl StreamingListener_SocketWriter {
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, host: *const string, port: *const string) {
+    pub unsafe fn ctor(this: *mut Self, host: *const basic_string<i8>, port: *const basic_string<i8>) {
         *(this as *mut StreamingListener_AbstractSocketWriter) = StreamingListener_AbstractSocketWriter::new();
         (*this).base.vptr = &raw const StreamingListener_SocketWriter_VTABLE.0.0.slots as *const rt::Table;
         (*this).sockfd_ = -1;
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).host_name_, host);
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).port_num_, port);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).host_name_, host);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).port_num_, port);
         Self::MakeConnection(this);
     }
 
@@ -1240,14 +1255,14 @@ impl StreamingListener_SocketWriter {
         if (*this).sockfd_ != -1 {
             Self::CloseConnection(this);
         }
-        string::__Cr_dtor_8796b(&raw mut (*this).port_num_);
-        string::__Cr_dtor_8796b(&raw mut (*this).host_name_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).port_num_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).host_name_);
         StreamingListener_AbstractSocketWriter::dtor(this as *mut StreamingListener_AbstractSocketWriter);
     }
 
     /// Sends a string to the socket.
     #[inline]
-    pub unsafe fn Send_(this: *mut Self, message: *const string) {
+    pub unsafe fn Send_(this: *mut Self, message: *const basic_string<i8>) {
         if !IsTrue((*this).sockfd_ != -1) {
             {
                 rt::temp!(t_1, GTestLog);
@@ -1266,8 +1281,10 @@ impl StreamingListener_SocketWriter {
                 );
             }
         }
-        let len = string::__Cr_length_const_f9999(message);
-        if write((*this).sockfd_, string::__Cr_c_str_const_e0295(message) as *const rt::c_void, len) != len as isize {
+        let len = <basic_string<i8>>::__Cr_length_const_f9999(message);
+        if write((*this).sockfd_, <basic_string<i8>>::__Cr_c_str_const_e0295(message) as *const rt::c_void, len)
+            != len as isize
+        {
             {
                 rt::temp!(t_2, GTestLog);
                 GTestLog::ctor(
@@ -1321,7 +1338,7 @@ impl StreamingListener_SocketWriter {
 
 impl StreamingListener {
     #[inline]
-    pub unsafe fn new(host: *const string, port: *const string) -> Self {
+    pub unsafe fn new(host: *const basic_string<i8>, port: *const basic_string<i8>) -> Self {
         let mut this = Self {
             base: EmptyTestEventListener::new(),
             socket_writer_: unique_ptr_AbstractSocketWriter::new_165({
@@ -1340,8 +1357,8 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestProgramStart(this: *mut Self, p1: *const UnitTest) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"event=TestProgramStart".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(t_1.p(), c"event=TestProgramStart".as_ptr(), rt::zeroed!(allocator<i8>));
             Self::SendLn(this, t_1.live());
         }
     }
@@ -1351,8 +1368,8 @@ impl StreamingListener {
         // Note that Google Test current only report elapsed time for each
         // test iteration, not for the entire test program.
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"event=TestProgramEnd&passed=".as_ptr(), {
                 Self::FormatBool(t_2.p(), this, UnitTest::Passed(unit_test));
                 t_2.live()
@@ -1367,8 +1384,8 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestIterationStart(this: *mut Self, p1: *const UnitTest, iteration: i32) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_3740(t_1.p(), c"event=TestIterationStart&iteration=".as_ptr(), {
                 StreamableToString_i32(t_2.p(), &raw const iteration);
                 t_2.live()
@@ -1380,13 +1397,13 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestIterationEnd(this: *mut Self, unit_test: *const UnitTest, p2: i32) {
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_7 = rt::room!(isize);
-            rt::temp!(t_6, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -1431,12 +1448,16 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestSuiteStart(this: *mut Self, test_suite: *const TestSuite) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"event=TestCaseStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(
+                        t_2.p(),
+                        c"event=TestCaseStart&name=".as_ptr(),
+                        rt::zeroed!(allocator<i8>),
+                    );
                     t_2.live()
                 },
                 TestSuite::name(test_suite),
@@ -1450,13 +1471,13 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestSuiteEnd(this: *mut Self, test_suite: *const TestSuite) {
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_7 = rt::room!(isize);
-            rt::temp!(t_6, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -1499,12 +1520,12 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestStart(this: *mut Self, test_info: *const TestInfo) {
         {
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
-                    string::ctor_0(t_2.p(), c"event=TestStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_2.p(), c"event=TestStart&name=".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_2.live()
                 },
                 TestInfo::name(test_info),
@@ -1516,13 +1537,13 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn OnTestEnd(this: *mut Self, test_info: *const TestInfo) {
         {
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             let mut t_7 = rt::room!(isize);
-            rt::temp!(t_6, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753(
                 t_1.p(),
                 {
@@ -1573,15 +1594,15 @@ impl StreamingListener {
             file_name = rt::EMPTY.as_ptr();
         }
         {
-            rt::temp!(t_6, string);
-            rt::temp!(t_5, string);
-            rt::temp!(t_4, string);
+            rt::temp!(t_6, basic_string<i8>);
+            rt::temp!(t_5, basic_string<i8>);
+            rt::temp!(t_4, basic_string<i8>);
             let mut t_9 = rt::room!(i32);
-            rt::temp!(t_7, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, string);
-            rt::temp!(t_8, string);
-            rt::temp!(t_1, string);
+            rt::temp!(t_7, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
+            rt::temp!(t_2, basic_string<i8>);
+            rt::temp!(t_8, basic_string<i8>);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
                 t_1.p(),
                 {
@@ -1633,7 +1654,7 @@ impl StreamingListener {
 
     /// Sends the given message and a newline to the socket.
     #[inline]
-    pub unsafe fn SendLn(this: *mut Self, message: *const string) {
+    pub unsafe fn SendLn(this: *mut Self, message: *const basic_string<i8>) {
         StreamingListener_AbstractSocketWriter::SendLn((*this).socket_writer_.op_arrow(), message);
     }
 
@@ -1642,15 +1663,19 @@ impl StreamingListener {
     #[inline]
     pub unsafe fn Start(this: *mut Self) {
         {
-            rt::temp!(t_1, string);
-            string::ctor_0(t_1.p(), c"gtest_streaming_protocol_version=1.0".as_ptr(), rt::zeroed!(allocator<i8>));
+            rt::temp!(t_1, basic_string<i8>);
+            <basic_string<i8>>::ctor_0(
+                t_1.p(),
+                c"gtest_streaming_protocol_version=1.0".as_ptr(),
+                rt::zeroed!(allocator<i8>),
+            );
             Self::SendLn(this, t_1.live());
         }
     }
 
     #[inline]
-    pub unsafe fn FormatBool(ret: *mut string, this: *mut Self, value: bool) {
-        string::ctor_0(
+    pub unsafe fn FormatBool(ret: *mut basic_string<i8>, this: *mut Self, value: bool) {
+        <basic_string<i8>>::ctor_0(
             ret,
             if value { c"1".as_ptr() as *const [i8; 2] } else { c"0".as_ptr() as *const [i8; 2] } as *const i8,
             rt::zeroed!(allocator<i8>),

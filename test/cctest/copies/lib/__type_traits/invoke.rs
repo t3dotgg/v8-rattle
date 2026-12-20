@@ -15,7 +15,7 @@ use crate::include::v8_message::Message;
 use crate::include::v8_value::Value;
 use crate::lib::__algorithm::comp::__equal_to;
 use crate::lib::__type_traits::invoke::{__invoke, __invoke_void_return_wrapper, __invoke_void_return_wrapper_void_1};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::codegen::code_stub_assembler::CodeStubAssembler;
 use crate::src::codegen::tnode::{IntPtrT, TNode};
 use crate::src::compiler::node::Node;
@@ -544,7 +544,11 @@ pub unsafe fn __Cr___invoke_Lambda_ref_Lambda_ref_88_38bd4(__args: *mut TestTest
 }
 
 #[inline]
-pub unsafe fn __invoke___equal_to_ref_b500(__args: __equal_to, __args_2: *mut string, __args_3: *const string) -> bool {
+pub unsafe fn __invoke___equal_to_ref_b500(
+    __args: __equal_to,
+    __args_2: *mut basic_string<i8>,
+    __args_3: *const basic_string<i8>,
+) -> bool {
     __args.call_string_string(__args_2, __args_3)
 }
 

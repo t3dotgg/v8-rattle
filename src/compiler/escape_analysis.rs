@@ -8,7 +8,6 @@ use crate::copies::lib::__ostream::basic_ostream::op_shl_char_traits_i8_i8_ptr;
 use crate::imports::cout;
 use crate::include::v8_maybe::{Maybe, Nothing_Variable, v8_Just_T_140_d378b, v8_Nothing_135_38e2d, v8_Nothing_135_729ab};
 use crate::lib::__functional::function::__Cr_function_fn_d6905;
-use crate::lib::__functional::operations::__Cr_equal_to_7c429;
 use crate::lib::__hash_table::{__hash_const_iterator, __hash_node_8ce2, __hash_node_922c};
 use crate::lib::__utility::pair::{__Cr_make_pair_T_T_525_01d95, __Cr_make_pair_T_T_525_9be21};
 use crate::lib::stack::{__Cr_stack_NodeState_ZoneDeque_NodeState_f8ce2, stack_Node_ptr_ZoneDeque_Node_ptr};
@@ -37,7 +36,7 @@ use crate::src::compiler::node_properties::NodeProperties;
 use crate::src::compiler::opcodes::{IrOpcode, IrOpcode_Value};
 use crate::src::compiler::operator::Operator;
 use crate::src::compiler::operator_properties::OperatorProperties;
-use crate::src::compiler::persistent_map::{PersistentMap_Variable_Node_ptr_iterator, compiler_PersistentMap_7e2e3};
+use crate::src::compiler::persistent_map::{PersistentMap_iterator, compiler_PersistentMap_7e2e3};
 use crate::src::compiler::simplified_operator::{
     CheckMapsParameters, CheckMapsParametersOf, CompareMapsParametersOf, ElementAccess, ElementAccessOf,
     ElementsTransitionWithMultipleSources, ElementsTransitionWithMultipleSourcesOf, FieldAccessOf,
@@ -83,14 +82,14 @@ impl Sidetable_Node_ptr {
 #[derive(Clone, Copy)]
 pub struct SparseSidetable<T> {
     pub def_value_: T,
-    pub map_: ZoneUnorderedMap<u32, T, hash<u32>, __Cr_equal_to_7c429<u32>>,
+    pub map_: ZoneUnorderedMap<u32, T, hash<u32>>,
 }
 
 impl<T: Copy> SparseSidetable<T> {
     #[inline]
     pub unsafe fn ctor(this: *mut Self, zone: *mut Zone, def_value: T) {
         (*this).def_value_ = def_value;
-        ZoneUnorderedMap::<u32, T, hash<u32>, __Cr_equal_to_7c429<u32>>::ctor_Zone_ptr(&raw mut (*this).map_, zone, 0);
+        <ZoneUnorderedMap<u32, T, hash<u32>>>::ctor_Zone_ptr(&raw mut (*this).map_, zone, 0);
     }
 }
 
@@ -238,12 +237,12 @@ impl VariableTracker_State {
     }
 
     #[inline]
-    pub unsafe fn begin(this: *const Self) -> PersistentMap_Variable_Node_ptr_iterator {
+    pub unsafe fn begin(this: *const Self) -> PersistentMap_iterator<Variable, *mut Node> {
         compiler_PersistentMap_7e2e3::<Variable, *mut Node>::compiler_begin_const_8f60f(&raw const (*this).map_)
     }
 
     #[inline]
-    pub unsafe fn end(this: *const Self) -> PersistentMap_Variable_Node_ptr_iterator {
+    pub unsafe fn end(this: *const Self) -> PersistentMap_iterator<Variable, *mut Node> {
         compiler_PersistentMap_7e2e3::<Variable, *mut Node>::end(&raw const (*this).map_)
     }
 
@@ -780,11 +779,12 @@ impl VariableTracker {
         let mut result = first_input;
         let mut begin_1 = VariableTracker_State::begin(&raw const first_input);
         let end_1 = VariableTracker_State::end(&raw const first_input);
-        while PersistentMap_Variable_Node_ptr_iterator::compiler_op_ne_iterator_ref_const_813d4(
+        while <PersistentMap_iterator<Variable, *mut Node>>::compiler_op_ne_iterator_ref_const_813d4(
             &raw const begin_1,
             &raw const end_1,
         ) {
-            let var_value = PersistentMap_Variable_Node_ptr_iterator::compiler_op_deref_const_b4d11(&raw const begin_1);
+            let var_value =
+                <PersistentMap_iterator<Variable, *mut Node>>::compiler_op_deref_const_b4d11(&raw const begin_1);
             TickCounter::TickAndMaybeEnterSafepoint((*this).tick_counter_);
             let value = var_value.second;
             if !value.is_null() {
@@ -879,7 +879,7 @@ impl VariableTracker {
                     }
                 }
             }
-            PersistentMap_Variable_Node_ptr_iterator::compiler_op_inc_68d25(&raw mut begin_1);
+            <PersistentMap_iterator<Variable, *mut Node>>::compiler_op_inc_68d25(&raw mut begin_1);
         }
         result
     }

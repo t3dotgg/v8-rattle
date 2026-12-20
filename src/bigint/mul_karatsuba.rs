@@ -17,7 +17,7 @@ use crate::src::bigint::bigint::{
     BitLength, Digits, GreaterThanOrEqual, MultiplySchoolbook, MultiplySingle, Processor, RWDigits,
     RWDigits_WritableDigitReference, digit_sub, digit_sub2, kKaratsubaThreshold,
 };
-use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits};
+use crate::src::bigint::bigint_internal::{ProcessorImpl, ScratchDigits, kMaxNumDigits};
 use crate::src::bigint::util::RoundUp;
 use crate::src::bigint::vector_arithmetic::{AddAndReturnOverflow, SubAndReturnBorrow};
 use crate::src::copies::lib::__utility::swap::swap_Digits;
@@ -83,6 +83,7 @@ pub unsafe fn KaratsubaSubtractionHelper(mut result: RWDigits, mut X: Digits, mu
 impl ProcessorImpl {
     pub unsafe fn MultiplyKaratsuba(this: *mut Self, Z: RWDigits, X: Digits, mut Y: Digits) {
         let k = KaratsubaLength(Digits::len(&raw mut Y));
+        const { assert!(kMaxNumDigits <= u32::MAX / 4) };
         let scratch_len: u32 = 4u32.wrapping_mul(k);
         let mut scratch = ScratchDigits::new(scratch_len, Processor::platform(this as *mut Processor));
         let _scratch = rt::guard(&raw mut scratch);

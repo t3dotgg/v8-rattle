@@ -6,7 +6,7 @@ use crate::imports::{
     temporal_rs_TimeZone_utc_with_provider, temporal_rs_TimeZone_zero,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::Provider::Provider;
 use crate::lib::third_party::rust::chromium_crates_io::vendor::temporal_capi_v0_2::bindings::cpp::temporal_rs::TemporalError::{capi_TemporalError,
@@ -166,16 +166,16 @@ impl temporal_rs_TimeZone {
         this: *const Self,
         p: *const Provider,
     ) {
-        rt::local!(output, string);
-        string::ctor(output);
+        rt::local!(output, basic_string<i8>);
+        <basic_string<i8>>::ctor(output);
         let _output = rt::guard(output);
         let mut write = WriteFromString(output);
         let result =
             temporal_rs_TimeZone_identifier_with_provider(Self::AsFFI(this), Provider::AsFFI(p), &raw mut write);
         {
-            rt::temp!(t_1, Ok_<string>);
+            rt::temp!(t_1, Ok_<basic_string<i8>>);
             if result.is_ok {
-                Ok_::<string>::ctor(t_1.p(), output);
+                Ok_::<basic_string<i8>>::ctor(t_1.p(), output);
                 result_string_TemporalError::ctor(ret, t_1.live());
             } else {
                 *ret = result_string_TemporalError::diplomat_new_Err__TemporalError_ref_b56be(&mut Err_::<

@@ -8,7 +8,7 @@ use crate::include::v8_source_location::SourceLocation;
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{make_unique_T_712, unique_ptr_58cb, unique_ptr_9895, unique_ptr_fe43};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::opaque::HeapObjectSizeTag;
 use crate::src::base::strong_alias::StrongAlias;
@@ -25,9 +25,7 @@ use crate::src::objects::tagged::{MakeWeak, Tagged_MaybeObject};
 use crate::src::objects::tagged_impl::TaggedImpl;
 use crate::src::objects::union::{MaybeObject, Union_Smi_Weak_FixedArray};
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::internal_GetTypeId_TestWithIsolate_417_06a64;
-use crate::test_::unittests::test_utils::{
-    WithDefaultPlatformMixin, WithInternalIsolateMixin, WithIsolateMixin_TestWithPlatform, WithIsolateScopeMixin,
-};
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithDefaultPlatformMixin, WithInternalIsolateMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -37,14 +35,14 @@ use crate::third_party::googletest::src::googletest::include::gtest::gtest_asser
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_message::Message;
 use crate::third_party::googletest::src::googletest::include::gtest::gtest_test_part::TestPartResult;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::{
-    CodeLocation, SuiteApiResolver_TestWithIsolate, TestFactoryBase, TestFactoryImpl,
+    CodeLocation, SuiteApiResolver, TestFactoryBase, TestFactoryImpl,
 };
 use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAssertionFailureMessage, MakeAndRegisterTestInfo};
 
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakArrayListTest_CastMaybeObjectToUnion_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -80,12 +78,12 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let weak = Tagged_MaybeObject::internal_new_T_674_249b7::<FixedArray>(MakeWeak::<FixedArray>(
             FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate,
             >::isolate::<
                 WithDefaultPlatformMixin<Test>,
                 0,
             >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             )) as *mut FactoryBase<Factory>)
             .internal_op_deref_const_a21ff(),
         ));
@@ -107,7 +105,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -120,7 +118,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
                             _of: std::marker::PhantomData,
                         },
                         21,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -151,7 +149,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -164,7 +162,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
                             _of: std::marker::PhantomData,
                         },
                         22,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -195,7 +193,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -208,7 +206,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
                             _of: std::marker::PhantomData,
                         },
                         23,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -227,8 +225,8 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const WeakArrayListTest_CastMaybeObjectToUnion_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -239,55 +237,29 @@ pub static WeakArrayListTest_CastMaybeObjectToUnion_Test_test_info_: rt::Late<*m
 
 pub unsafe fn start_WeakArrayListTest_CastMaybeObjectToUnion_Test_test_info_() {
     *WeakArrayListTest_CastMaybeObjectToUnion_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9895);
-        string::ctor_0(t_1.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"CastMaybeObjectToUnion".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    14,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                14,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                14,
-            ),
-            unique_ptr_9895::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakArrayListTest_CastMaybeObjectToUnion_Test>>(
-                    TestFactoryImpl::<WeakArrayListTest_CastMaybeObjectToUnion_Test>::internal_new_c6ee7(),
-                );
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"CastMaybeObjectToUnion".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 14);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 14), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 14), unique_ptr_9895::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakArrayListTest_CastMaybeObjectToUnion_Test>>(TestFactoryImpl::<WeakArrayListTest_CastMaybeObjectToUnion_Test>::internal_new_c6ee7());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -295,7 +267,7 @@ impl WeakArrayListTest_CastMaybeObjectToUnion_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakArrayListTest_Compact_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -330,11 +302,8 @@ impl WeakArrayListTest_Compact_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let list = Factory::NewWeakArrayList(
             Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             10,
@@ -400,12 +369,12 @@ impl WeakArrayListTest_Compact_Test {
         }
         let some_object =
             FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate,
             >::isolate::<
                 WithDefaultPlatformMixin<Test>,
                 0,
             >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             )) as *mut FactoryBase<Factory>)
             .internal_op_deref_const_a21ff();
         let weak_ref = Tagged_MaybeObject::internal_new_T_674_249b7::<FixedArray>(MakeWeak::<FixedArray>(some_object));
@@ -438,11 +407,8 @@ impl WeakArrayListTest_Compact_Test {
         WeakArrayList::set_length(list.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 5);
         WeakArrayList::Compact(
             list.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                WithDefaultPlatformMixin<Test>,
-                0,
-            >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+            WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             ),
         );
         {
@@ -507,8 +473,8 @@ impl WeakArrayListTest_Compact_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const WeakArrayListTest_Compact_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -519,56 +485,29 @@ pub static WeakArrayListTest_Compact_Test_test_info_: rt::Late<*mut TestInfo> = 
 
 pub unsafe fn start_WeakArrayListTest_Compact_Test_test_info_() {
     *WeakArrayListTest_Compact_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_58cb);
-        string::ctor_0(t_1.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-        MakeAndRegisterTestInfo(
-            t_1.live(),
-            c"Compact".as_ptr(),
-            std::ptr::null::<i8>(),
-            std::ptr::null::<i8>(),
-            {
-                CodeLocation::ctor_string(
-                    t_2.p(),
-                    {
-                        string::ctor_0(
-                            t_3.p(),
-                            c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                            rt::zeroed!(allocator<i8>),
-                        );
-                        t_3.live()
-                    },
-                    26,
-                );
-                t_2.live()
-            },
-            internal_GetTypeId_TestWithIsolate_417_06a64(),
-            SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                26,
-            ),
-            SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                26,
-            ),
-            unique_ptr_58cb::release({
-                *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakArrayListTest_Compact_Test>>(TestFactoryImpl::<
-                    WeakArrayListTest_Compact_Test,
-                >::internal_new_696af(
-                ));
-                t_4.live()
-            }) as *mut TestFactoryBase,
-        )
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"Compact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 26);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 26), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 26), unique_ptr_58cb::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakArrayListTest_Compact_Test>>(TestFactoryImpl::<WeakArrayListTest_Compact_Test>::internal_new_696af());
+            t_4.live()
+        }) as *mut TestFactoryBase)
     };
 }
 
 impl WeakArrayListTest_Compact_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }
@@ -576,7 +515,7 @@ impl WeakArrayListTest_Compact_Test {
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct WeakArrayListTest_OutOfPlaceCompact_Test {
-    pub base: WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+    pub base: WithInternalIsolateMixin<TestWithIsolate>,
 }
 
 #[repr(C)]
@@ -612,11 +551,8 @@ impl WeakArrayListTest_OutOfPlaceCompact_Test {
     pub unsafe fn TestBody(this: *mut Self) {
         let list = Factory::NewWeakArrayList(
             Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             20,
@@ -682,12 +618,12 @@ impl WeakArrayListTest_OutOfPlaceCompact_Test {
         }
         let some_object =
             FactoryBase::<Factory>::internal_empty_fixed_array_fccb0(Isolate::factory(WithInternalIsolateMixin::<
-                WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>,
+                TestWithIsolate,
             >::isolate::<
                 WithDefaultPlatformMixin<Test>,
                 0,
             >(
-                this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+                this as *const WithInternalIsolateMixin<TestWithIsolate>,
             )) as *mut FactoryBase<Factory>)
             .internal_op_deref_const_a21ff();
         let weak_ref = Tagged_MaybeObject::internal_new_T_674_249b7::<FixedArray>(MakeWeak::<FixedArray>(some_object));
@@ -726,11 +662,8 @@ impl WeakArrayListTest_OutOfPlaceCompact_Test {
         WeakArrayList::set_length(list.op_arrow().internal_op_arrow_const_e867b().op_arrow(), 6);
         let compacted = Factory::CompactWeakArrayList(
             Isolate::factory(
-                WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::isolate::<
-                    WithDefaultPlatformMixin<Test>,
-                    0,
-                >(
-                    this as *const WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>
+                WithInternalIsolateMixin::<TestWithIsolate>::isolate::<WithDefaultPlatformMixin<Test>, 0>(
+                    this as *const WithInternalIsolateMixin<TestWithIsolate>,
                 ),
             ),
             list,
@@ -828,8 +761,8 @@ impl WeakArrayListTest_OutOfPlaceCompact_Test {
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_ctor_2ab5f(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_ctor_2ab5f(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
         *(this as *mut *const rt::Table) =
             &raw const WeakArrayListTest_OutOfPlaceCompact_Test_VTABLE.0.0.slots as *const rt::Table;
@@ -839,57 +772,30 @@ impl WeakArrayListTest_OutOfPlaceCompact_Test {
 pub static WeakArrayListTest_OutOfPlaceCompact_Test_test_info_: rt::Late<*mut TestInfo> = rt::Late::zeroed();
 
 pub unsafe fn start_WeakArrayListTest_OutOfPlaceCompact_Test_test_info_() {
-    *WeakArrayListTest_OutOfPlaceCompact_Test_test_info_.start() =
-        {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
-            rt::temp!(t_2, CodeLocation);
-            rt::temp!(t_4, unique_ptr_fe43);
-            string::ctor_0(t_1.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
-            MakeAndRegisterTestInfo(
-                t_1.live(),
-                c"OutOfPlaceCompact".as_ptr(),
-                std::ptr::null::<i8>(),
-                std::ptr::null::<i8>(),
-                {
-                    CodeLocation::ctor_string(
-                        t_2.p(),
-                        {
-                            string::ctor_0(
-                                t_3.p(),
-                                c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                                rt::zeroed!(allocator<i8>),
-                            );
-                            t_3.live()
-                        },
-                        46,
-                    );
-                    t_2.live()
-                },
-                internal_GetTypeId_TestWithIsolate_417_06a64(),
-                SuiteApiResolver_TestWithIsolate::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(
-                    c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                    46,
-                ),
-                SuiteApiResolver_TestWithIsolate::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(
-                    c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(),
-                    46,
-                ),
-                unique_ptr_fe43::release({
-                    *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakArrayListTest_OutOfPlaceCompact_Test>>(
-                        TestFactoryImpl::<WeakArrayListTest_OutOfPlaceCompact_Test>::internal_new_d414e(),
-                    );
-                    t_4.live()
-                }) as *mut TestFactoryBase,
-            )
-        };
+    *WeakArrayListTest_OutOfPlaceCompact_Test_test_info_.start() = {
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_2, CodeLocation);
+        rt::temp!(t_4, unique_ptr_fe43);
+        <basic_string<i8>>::ctor_0(t_1.p(), c"WeakArrayListTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        MakeAndRegisterTestInfo(t_1.live(), c"OutOfPlaceCompact".as_ptr(), std::ptr::null::<i8>(), std::ptr::null::<i8>(), {
+            CodeLocation::ctor_string(t_2.p(), {
+                <basic_string<i8>>::ctor_0(t_3.p(), c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), rt::zeroed!(allocator<i8>));
+                t_3.live()
+            }, 46);
+            t_2.live()
+        }, internal_GetTypeId_TestWithIsolate_417_06a64(), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetSetUpCaseOrSuite_i8_ptr_i32_07801(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 46), SuiteApiResolver::<WithInternalIsolateMixin<TestWithIsolate>>::internal_GetTearDownCaseOrSuite_i8_ptr_i32_8719d(c"../../test/unittests/objects/weakarraylist-unittest.cc".as_ptr(), 46), unique_ptr_fe43::release({
+            *t_4.p() = make_unique_T_712::<TestFactoryImpl<WeakArrayListTest_OutOfPlaceCompact_Test>>(TestFactoryImpl::<WeakArrayListTest_OutOfPlaceCompact_Test>::internal_new_d414e());
+            t_4.live()
+        }) as *mut TestFactoryBase)
+    };
 }
 
 impl WeakArrayListTest_OutOfPlaceCompact_Test {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        WithInternalIsolateMixin::<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>::internal_dtor_c5dbb(
-            this as *mut WithInternalIsolateMixin<WithIsolateScopeMixin<WithIsolateMixin_TestWithPlatform>>,
+        WithInternalIsolateMixin::<TestWithIsolate>::internal_dtor_c5dbb(
+            this as *mut WithInternalIsolateMixin<TestWithIsolate>,
         );
     }
 }

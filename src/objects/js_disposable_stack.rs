@@ -23,7 +23,7 @@ use crate::src::heap::factory_base::FactoryBase;
 use crate::src::objects::bit_field_group::BitFieldGroup;
 use crate::src::objects::casting::{Cast_Smi_Object_Tagged, internal_Cast_T_SourceLocation_520_cef79};
 use crate::src::objects::contexts::{Context, NativeContext};
-use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase_FixedArray_Object};
+use crate::src::objects::fixed_array::{FixedArray, TaggedArrayBase};
 use crate::src::objects::heap_object::IsJSReceiver;
 use crate::src::objects::hole::UninitializedHole;
 use crate::src::objects::js_function::JSFunction;
@@ -35,8 +35,8 @@ use crate::src::objects::oddball::{True, Undefined};
 use crate::src::objects::oddball_predicates::{IsNullOrUndefined, IsTrue, IsUndefined, IsUninitializedHole};
 use crate::src::objects::shared_function_info::SharedFunctionInfo;
 use crate::src::objects::smi::Smi;
-use crate::src::objects::tagged::{Tagged_HeapObject, Tagged_Object, Tagged_Union_Object_Hole, internal_Tagged_c3d49};
-use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember_FixedArray, TaggedMember_Union_Object_Hole};
+use crate::src::objects::tagged::{Tagged_Object, Tagged_Union_Object_Hole, internal_Tagged_c3d49};
+use crate::src::objects::tagged_field::{SmiBitFieldMember, TaggedMember, TaggedMember_Union_Object_Hole};
 use crate::src::objects::union::JSAny;
 use crate::src::roots::roots::ReadOnlyRoots;
 
@@ -46,17 +46,13 @@ impl JSDisposableStackBase {
     // Has to be the last include (doesn't have include guards):
 
     #[inline]
-    pub unsafe fn stack(this: *const Self) -> internal_Tagged_c3d49<FixedArray, Tagged_HeapObject> {
+    pub unsafe fn stack(this: *const Self) -> internal_Tagged_c3d49<FixedArray> {
         (*this).stack_.internal_load_const_2c95f()
     }
 
     #[inline]
-    pub unsafe fn set_stack(
-        this: *mut Self,
-        value: internal_Tagged_c3d49<FixedArray, Tagged_HeapObject>,
-        mode: WriteBarrierMode,
-    ) {
-        TaggedMember_FixedArray::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
+    pub unsafe fn set_stack(this: *mut Self, value: internal_Tagged_c3d49<FixedArray>, mode: WriteBarrierMode) {
+        <TaggedMember<FixedArray>>::internal_store_HeapObject_ptr_T_WriteBarrierMode_a9ac1(
             &raw mut (*this).stack_,
             &raw mut (*this).base.base.base,
             value,
@@ -231,11 +227,10 @@ impl JSDisposableStackBase {
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
             if !IsJSReceiver(value.internal_op_deref_const_8c205().base) {
-                let isolate_2 = isolate;
                 Isolate::Throw(
-                    isolate_2,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_2), message_template::kExpectAnObjectWithUsing)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kExpectAnObjectWithUsing)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -262,12 +257,11 @@ impl JSDisposableStackBase {
             //   (GetMethod)3. If IsCallable(func) is false, throw a TypeError
             //   exception.
             if !IsCallable(method.internal_op_deref_const_1a7e3()) {
-                let isolate_3 = isolate;
                 Isolate::Throw(
-                    isolate_3,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Symbol>(
-                            Isolate::factory(isolate_3),
+                            Isolate::factory(isolate),
                             message_template::kNotCallable,
                             FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -299,11 +293,10 @@ impl JSDisposableStackBase {
             //   b. Else,
             //    i. If V is not an Object, throw a TypeError exception.
             if !IsJSReceiver(value.internal_op_deref_const_8c205().base) {
-                let isolate_4 = isolate;
                 Isolate::Throw(
-                    isolate_4,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
-                        Factory::NewTypeError(Isolate::factory(isolate_4), message_template::kExpectAnObjectWithUsing)
+                        Factory::NewTypeError(Isolate::factory(isolate), message_template::kExpectAnObjectWithUsing)
                             .internal_op_deref_const_a21ff()
                             .base
                             .base,
@@ -348,12 +341,11 @@ impl JSDisposableStackBase {
                 //   (GetMethod)3. If IsCallable(func) is false, throw a TypeError
                 //   exception.
                 if !IsCallable(method.internal_op_deref_const_1a7e3()) {
-                    let isolate_5 = isolate;
                     Isolate::Throw(
-                        isolate_5,
+                        isolate,
                         Tagged_Object::new_TaggedImpl_1_usize(
                             Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Symbol>(
-                                Isolate::factory(isolate_5),
+                                Isolate::factory(isolate),
                                 message_template::kNotCallable,
                                 FactoryBase::<Factory>::internal_dispose_symbol_1d9dd(
                                     Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -417,12 +409,11 @@ impl JSDisposableStackBase {
             //   (GetMethod)3. If IsCallable(func) is false, throw a TypeError
             //   exception.
             if !IsCallable(method.internal_op_deref_const_1a7e3()) {
-                let isolate_6 = isolate;
                 Isolate::Throw(
-                    isolate_6,
+                    isolate,
                     Tagged_Object::new_TaggedImpl_1_usize(
                         Factory::internal_NewTypeError_MessageTemplate_T_1094_7a845::<Symbol>(
-                            Isolate::factory(isolate_6),
+                            Isolate::factory(isolate),
                             message_template::kNotCallable,
                             FactoryBase::<Factory>::internal_async_dispose_symbol_1c5c8(
                                 Isolate::factory(isolate) as *mut FactoryBase<Factory>
@@ -516,19 +507,22 @@ impl JSDisposableStackBase {
             //  b. Let hint be resource.[[Hint]].
             //  c. Let method be resource.[[DisposeMethod]].
             length = length.wrapping_sub(1);
-            let stack_type = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                stack.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let stack_type = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 length as u32,
             );
             length = length.wrapping_sub(1);
-            let tagged_method = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                stack.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let tagged_method = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 length as u32,
             );
             let method = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(tagged_method, isolate);
             length = length.wrapping_sub(1);
-            let tagged_value = TaggedArrayBase_FixedArray_Object::internal_get_u32_const_e54c5(
-                stack.op_arrow().internal_op_arrow_const_e867b().op_arrow() as *const TaggedArrayBase_FixedArray_Object,
+            let tagged_value = <TaggedArrayBase<FixedArray, Object>>::internal_get_u32_const_e54c5(
+                stack.op_arrow().internal_op_arrow_const_e867b().op_arrow()
+                    as *const TaggedArrayBase<FixedArray, Object>,
                 length as u32,
             );
             let value = DirectHandle::<Object>::new_Tagged_Object_Isolate_ptr(tagged_value, isolate);
@@ -689,7 +683,7 @@ impl JSDisposableStackBase {
         // 6. Set disposeCapability.[[DisposableResourceStack]] to a new empty List.
         Self::set_stack(
             disposable_stack.op_arrow().internal_op_arrow_const_e867b().op_arrow(),
-            internal_Tagged_c3d49::<FixedArray, Tagged_HeapObject>::internal_new_T_768_ad19d::<FixedArray>(
+            <internal_Tagged_c3d49<FixedArray>>::internal_new_T_768_ad19d::<FixedArray>(
                 ReadOnlyRoots::new_Isolate_ptr(isolate).empty_fixed_array(),
             ),
             UPDATE_WRITE_BARRIER,
@@ -974,7 +968,7 @@ pub mod disposable_stack_resources_type {
 #[derive(Clone, Copy)]
 pub struct JSDisposableStackBase {
     pub base: JSObject,
-    pub stack_: TaggedMember_FixedArray,
+    pub stack_: TaggedMember<FixedArray>,
     pub status_: SmiBitFieldMember<JSDisposableStackBase_Status>,
     pub error_: TaggedMember_Union_Object_Hole,
     pub error_message_: TaggedMember_Union_Object_Hole,

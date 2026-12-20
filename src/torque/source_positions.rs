@@ -12,11 +12,10 @@ use crate::lib::__vector::vector::{vector_SourceId, vector_string};
 use crate::lib::fstream::ifstream;
 use crate::lib::ios::{ios, ios_base};
 use crate::lib::string::{
-    op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
+    basic_string, op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3690,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_i8_ptr_3753,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722,
     op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734, op_eq_i8_char_traits_i8_allocator_i8_string_ref,
-    string,
 };
 use crate::src::base::contextual::{ContextualVariable, ContextualVariable_Scope};
 use crate::src::base::logging::V8_Fatal;
@@ -47,7 +46,7 @@ impl ContextualVariable<SourceFileMap, SourceFileMap> {
 }
 
 impl SourceFileMap {
-    pub unsafe fn PathFromV8Root(file: SourceId) -> *const string {
+    pub unsafe fn PathFromV8Root(file: SourceId) -> *const basic_string<i8> {
         rt::check!(file.IsValid(), V8_Fatal, c"file.IsValid()");
         vector_string::op_index(
             &raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_,
@@ -55,20 +54,20 @@ impl SourceFileMap {
         )
     }
 
-    pub unsafe fn AbsolutePath(ret: *mut string, file: SourceId) {
-        let root_path: *const string = Self::PathFromV8Root(file);
+    pub unsafe fn AbsolutePath(ret: *mut basic_string<i8>, file: SourceId) {
+        let root_path: *const basic_string<i8> = Self::PathFromV8Root(file);
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             StringStartsWith(root_path, {
-                string::ctor_0(t_1.p(), c"file://".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c"file://".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         } {
-            string::__Cr_ctor_string_ref_366d5(ret, root_path);
+            <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, root_path);
             return;
         }
         {
-            rt::temp!(t_2, string);
+            rt::temp!(t_2, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 ret,
                 {
@@ -84,13 +83,13 @@ impl SourceFileMap {
         }
     }
 
-    pub unsafe fn PathFromV8RootWithoutExtension(ret: *mut string, file: SourceId) {
-        string::__Cr_ctor_string_ref_366d5(ret, Self::PathFromV8Root(file));
+    pub unsafe fn PathFromV8RootWithoutExtension(ret: *mut basic_string<i8>, file: SourceId) {
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(ret, Self::PathFromV8Root(file));
         let _path_from_root = rt::guard(ret);
         if {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             !StringEndsWith(ret, {
-                string::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
                 t_1.live()
             })
         } {
@@ -109,11 +108,14 @@ impl SourceFileMap {
                 }
             }
         }
-        string::__Cr_resize_usize_e5ae4(ret, string::__Cr_size_const_a6eef(ret).wrapping_sub(3));
+        <basic_string<i8>>::__Cr_resize_usize_e5ae4(
+            ret,
+            <basic_string<i8>>::__Cr_size_const_a6eef(ret).wrapping_sub(3),
+        );
         core::mem::forget(_path_from_root);
     }
 
-    pub unsafe fn AddSource(path: *mut string) -> SourceId {
+    pub unsafe fn AddSource(path: *mut basic_string<i8>) -> SourceId {
         vector_string::__Cr_push_back_string_ref_dcb97(
             &raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_,
             path,
@@ -124,7 +126,7 @@ impl SourceFileMap {
         )
     }
 
-    pub unsafe fn GetSourceId(path: *const string) -> SourceId {
+    pub unsafe fn GetSourceId(path: *const basic_string<i8>) -> SourceId {
         for i in 0..vector_string::size(&raw const (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_) {
             if op_eq_i8_char_traits_i8_allocator_i8_string_ref(
                 vector_string::op_index(&raw mut (*ContextualVariable::<Self, Self>::base_Get_644c8()).sources_, i),
@@ -151,9 +153,9 @@ impl SourceFileMap {
         let mut i: i32 = 0;
         while i < vector_string::size(&raw const (*self_).sources_) as i32 {
             if {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StringEndsWith(vector_string::op_index(&raw mut (*self_).sources_, i as usize), {
-                    string::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
+                    <basic_string<i8>>::ctor_0(t_1.p(), c".tq".as_ptr(), rt::zeroed!(allocator<i8>));
                     t_1.live()
                 })
             } {
@@ -164,10 +166,10 @@ impl SourceFileMap {
         core::mem::forget(_result);
     }
 
-    pub unsafe fn FileRelativeToV8RootExists(path: *const string) -> bool {
-        let mut file = rt::room!(string);
+    pub unsafe fn FileRelativeToV8RootExists(path: *const basic_string<i8>) -> bool {
+        let mut file = rt::room!(basic_string<i8>);
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3722(
                 &raw mut file,
                 {
@@ -306,7 +308,7 @@ pub struct CurrentSourcePosition {
 #[derive(Clone, Copy)]
 pub struct SourceFileMap {
     pub sources_: vector_string,
-    pub v8_root_: string,
+    pub v8_root_: basic_string<i8>,
 }
 
 impl rt::Destroy for SourceFileMap {
@@ -319,44 +321,44 @@ impl SourceFileMap {
     pub unsafe fn torque_ctor_SourceFileMap_ref_aadbc(this: *mut Self, p1: *const Self) {
         vector_string::__Cr_ctor_vector_string_ref_d842b(&raw mut (*this).sources_, &raw const (*p1).sources_);
 
-        string::__Cr_ctor_string_ref_366d5(&raw mut (*this).v8_root_, &raw const (*p1).v8_root_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_366d5(&raw mut (*this).v8_root_, &raw const (*p1).v8_root_);
     }
 
     #[inline]
     pub unsafe fn torque_ctor_SourceFileMap_ref_92e56(this: *mut Self, p1: *mut Self) {
         (*this).sources_ = vector_string::__Cr_new_T_8c437(&raw mut (*p1).sources_);
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).v8_root_, &raw mut (*p1).v8_root_);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).v8_root_, &raw mut (*p1).v8_root_);
     }
 
     #[inline]
     pub unsafe fn op_assign(this: *mut Self, p1: *const Self) -> *mut Self {
         vector_string::__Cr_op_assign_vector_string_ref_2149a(&raw mut (*this).sources_, &raw const (*p1).sources_);
-        string::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).v8_root_, &raw const (*p1).v8_root_);
+        <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(&raw mut (*this).v8_root_, &raw const (*p1).v8_root_);
         this
     }
 
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        string::__Cr_dtor_8796b(&raw mut (*this).v8_root_);
+        <basic_string<i8>>::__Cr_dtor_8796b(&raw mut (*this).v8_root_);
         vector_string::__Cr_dtor_81355(&raw mut (*this).sources_);
     }
 
     #[inline]
-    pub unsafe fn ctor(this: *mut Self, v8_root: *mut string) {
+    pub unsafe fn ctor(this: *mut Self, v8_root: *mut basic_string<i8>) {
         (*this).sources_ = vector_string::new();
 
-        string::__Cr_ctor_string_ref_c350e(&raw mut (*this).v8_root_, v8_root);
+        <basic_string<i8>>::__Cr_ctor_string_ref_c350e(&raw mut (*this).v8_root_, v8_root);
     }
 }
 
 #[inline]
-pub unsafe fn PositionAsString(ret: *mut string, pos: SourcePosition) {
+pub unsafe fn PositionAsString(ret: *mut basic_string<i8>, pos: SourcePosition) {
     {
-        rt::temp!(t_3, string);
-        rt::temp!(t_4, string);
-        rt::temp!(t_2, string);
-        rt::temp!(t_1, string);
-        rt::temp!(t_5, string);
+        rt::temp!(t_3, basic_string<i8>);
+        rt::temp!(t_4, basic_string<i8>);
+        rt::temp!(t_2, basic_string<i8>);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_5, basic_string<i8>);
         op_add_i8_char_traits_i8_allocator_i8_string_ref_string_ref_3734(
             ret,
             {

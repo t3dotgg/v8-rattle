@@ -7,7 +7,7 @@
 use crate::lib::__memory::allocator::allocator;
 use crate::lib::__memory::unique_ptr::{__Cr_unique_ptr_fe15_afe15, make_unique_T_712};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::common::globals::kMaxDoubleStringLength;
 use crate::src::compiler::common_operator::CommonOperatorBuilder;
@@ -20,7 +20,9 @@ use crate::src::objects::heap_object::HeapObject;
 use crate::src::objects::string::String_;
 use crate::test_::unittests::compiler::graph_unittest::GraphTest;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_0e6d;
-use crate::test_::unittests::test_utils::{TestWithNativeContext, WithDefaultPlatformMixin, WithZoneMixin};
+use crate::test_::unittests::test_utils::{
+    TestWithIsolate, TestWithNativeContextAndZone, WithContextMixin, WithDefaultPlatformMixin, WithInternalIsolateMixin,
+};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -76,7 +78,7 @@ impl JSNativeContextSpecializationTest {
             &raw const JSNativeContextSpecializationTest_VTABLE.0.0.slots as *const rt::Table;
         JSOperatorBuilder::ctor(
             &raw mut (*this).javascript_,
-            WithZoneMixin::<TestWithNativeContext>::zone(this as *mut WithZoneMixin<TestWithNativeContext>),
+            TestWithNativeContextAndZone::zone(this as *mut TestWithNativeContextAndZone),
         );
     }
 
@@ -140,8 +142,10 @@ impl JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test {
                 &Handle::<HeapObject>::new_T_172::<String_>(GraphTest::CanonicalHandle_83::<String_>(
                     this as *mut GraphTest,
                     Factory::InternalizeUtf8String(
-                        TestWithNativeContext::factory::<WithDefaultPlatformMixin<Test>>(
-                            this as *const TestWithNativeContext,
+                        WithInternalIsolateMixin::<WithContextMixin<TestWithIsolate>>::factory::<
+                            WithDefaultPlatformMixin<Test>,
+                        >(
+                            this as *const WithInternalIsolateMixin<WithContextMixin<TestWithIsolate>>
                         ),
                         basic_string_view::<i8, char_traits_i8> {
                             __data_: c"str".as_ptr(),
@@ -218,11 +222,11 @@ pub static JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_tes
 
 pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_test_info_() {
     *JSNativeContextSpecializationTest_GetMaxStringLengthOfString_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_fe15_afe15);
-        string::ctor_0(t_1.p(), c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"JSNativeContextSpecializationTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"GetMaxStringLengthOfString".as_ptr(),
@@ -232,7 +236,7 @@ pub unsafe fn start_JSNativeContextSpecializationTest_GetMaxStringLengthOfString
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/js-native-context-specialization-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

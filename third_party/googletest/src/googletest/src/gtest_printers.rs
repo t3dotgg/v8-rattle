@@ -36,7 +36,7 @@ use crate::lib::__string::char_traits::{char_traits_i32, char_traits_i8, char_tr
 use crate::lib::ctype::iscntrl;
 use crate::lib::iomanip::{op_shl_i8_char_traits_i8, setfill_i8, setw};
 use crate::lib::ios::{hex, ios_base, uppercase};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::third_party::googletest::src::googletest::include::gtest::internal::gtest_port::{
     IsXDigit, IsXDigit_i32, IsXDigit_u16, IsXDigit_u32, IsXDigit_u8,
@@ -443,7 +443,7 @@ pub unsafe fn PrintCharAndCodeTo_u16(c: u16, os: *mut ostream) {
         // Do nothing.
     } else {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
@@ -475,7 +475,7 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_4f39e(c: u8, os:
         // Do nothing.
     } else {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
@@ -507,7 +507,7 @@ pub unsafe fn PrintCharAndCodeTo_i8(c: i8, os: *mut ostream) {
         // Do nothing.
     } else {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
@@ -539,7 +539,7 @@ pub unsafe fn internal_PrintCharAndCodeTo_u8_u8_ostream_ptr_253_9229c(c: u8, os:
         // Do nothing.
     } else {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c as i32);
                 t_1.live()
@@ -568,7 +568,7 @@ pub unsafe fn PrintCharAndCodeTo_i32(c: i32, os: *mut ostream) {
         // Do nothing.
     } else {
         {
-            rt::temp!(t_1, string);
+            rt::temp!(t_1, basic_string<i8>);
             op_shl_i8_char_traits_i8_allocator_i8(op_shl_char_traits_i8_i8_ptr(os, c", 0x".as_ptr()), {
                 String_::FormatHexInt(t_1.p(), c);
                 t_1.live()

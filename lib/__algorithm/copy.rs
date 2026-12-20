@@ -18,7 +18,7 @@ use crate::lib::__algorithm::copy_move_common::{
     __Cr___copy_trivial_impl_T_T_T_58_c7911, __copy_move_unwrap_iters___copy_impl_7c5f,
     __copy_move_unwrap_iters___copy_impl_ec94,
 };
-use crate::lib::__algorithm::in_out_result::__in_out_result;
+use crate::lib::__algorithm::in_out_result::{__in_out_result, __in_out_result_const_string_ptr_string_ptr};
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
 use crate::lib::__iterator::ostreambuf_iterator::{__specialized_algorithm___copy_4c53, ostreambuf_iterator_i8};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
@@ -26,7 +26,7 @@ use crate::lib::__memory::allocator::allocator;
 use crate::lib::__split_buffer::__Cr___split_buffer_03b59;
 use crate::lib::__utility::pair::pair;
 use crate::lib::__vector::vector::{__Cr_vector_a38e9, vector__ConstructTransaction};
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 #[cfg(feature = "unittests")]
 use crate::lib::__algorithm::copy_move_common::{
     __Cr___copy_move_unwrap_iters_T_T_T_89_a3135, __Cr___copy_move_unwrap_iters_T_T_T_89_c7ee1,
@@ -113,16 +113,16 @@ impl __copy_impl {
     #[inline]
     pub unsafe fn call_string_ptr(
         self,
-        mut __first: *const string,
-        __last: *const string,
-        mut __result: *mut string,
-    ) -> __in_out_result<*const string, *mut string> {
+        mut __first: *const basic_string<i8>,
+        __last: *const basic_string<i8>,
+        mut __result: *mut basic_string<i8>,
+    ) -> __in_out_result_const_string_ptr_string_ptr {
         while __first != __last {
-            string::__Cr_op_assign_string_ref_d0e05(__result, __first);
+            <basic_string<i8>>::__Cr_op_assign_string_ref_d0e05(__result, __first);
             __first = __first.add(1);
             __result = __result.add(1);
         }
-        __in_out_result::<*const string, *mut string> { __in_: __first, __out_: __result }
+        __in_out_result_const_string_ptr_string_ptr { __in_: __first, __out_: __result }
     }
 
     #[cfg(feature = "v8")]

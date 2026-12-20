@@ -9,7 +9,7 @@ use crate::lib::__memory::unique_ptr::{
     __Cr_unique_ptr_3dab3, __Cr_unique_ptr_7f51_07f51, __Cr_unique_ptr_f541_cf541, make_unique_T_712,
 };
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::vector::base_Vector_d161b;
 use crate::src::wasm::wasm_module_builder::{WasmModuleBuilder, wasm_module_builder_import_encoding};
@@ -402,11 +402,11 @@ pub static WasmCapiTest_InstanceFinalization_Test_test_info_: rt::Late<*mut Test
 pub unsafe fn start_WasmCapiTest_InstanceFinalization_Test_test_info_() {
     *WasmCapiTest_InstanceFinalization_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_f541_cf541);
-            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"InstanceFinalization".as_ptr(),
@@ -416,7 +416,7 @@ pub unsafe fn start_WasmCapiTest_InstanceFinalization_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -839,11 +839,11 @@ pub static WasmCapiTest_CapiFunctionLifetimes_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_WasmCapiTest_CapiFunctionLifetimes_Test_test_info_() {
     *WasmCapiTest_CapiFunctionLifetimes_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, __Cr_unique_ptr_7f51_07f51);
-            string::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"WasmCapiTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"CapiFunctionLifetimes".as_ptr(),
@@ -853,7 +853,7 @@ pub unsafe fn start_WasmCapiTest_CapiFunctionLifetimes_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/wasm-api-tests/finalize.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),

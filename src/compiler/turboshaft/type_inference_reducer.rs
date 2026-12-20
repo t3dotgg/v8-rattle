@@ -9,10 +9,10 @@ use crate::include::v8_internal::TagRange;
 use crate::lib::__algorithm::reverse::__Cr_reverse_T_T_54_e3b37;
 use crate::lib::__functional::function::{__Cr_function_8eaa9, __Cr_function_fn_6139c, __Cr_function_fn_99a6c};
 use crate::lib::__optional::nullopt_t::nullopt;
-use crate::lib::__optional::optional::{__Cr_optional_15d95, __Cr_optional_Snapshot_bb3db};
+use crate::lib::__optional::optional::{__Cr_optional_15d95, optional_SnapshotTableKey_Type_NoKeyData};
 use crate::lib::__vector::vector::vector_pair_OpIndex_Type;
 use crate::lib::array::__Cr_array_b7f31;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::opaque::{LazyDeoptOnThrowTag, SharedFlagTag};
 use crate::src::base::contextual::ContextualVariable;
 use crate::src::base::flags::Flags;
@@ -39,7 +39,7 @@ use crate::src::compiler::turboshaft::assembler::{
 use crate::src::compiler::turboshaft::deopt_data::FrameStateData;
 use crate::src::compiler::turboshaft::graph::{Block, Graph, PredecessorIterator};
 use crate::src::compiler::turboshaft::index::{
-    Any, BlockIndex, CallTarget, Float, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, V, Word, WordWithBits,
+    Any, CallTarget, Float, LazyFrameState, OpIndex, OptionalOpIndex, OptionalV, V, Word, WordWithBits,
 };
 use crate::src::compiler::turboshaft::operations::{
     AbortCSADcheckOp, AllocateOp, AnyConvertExternOp, ArgumentsLengthOp, ArgumentsLengthOp_Kind, ArrayAtomicRMWOp,
@@ -98,9 +98,12 @@ use crate::src::compiler::turboshaft::operations::{
 use crate::src::compiler::turboshaft::representations::{
     FloatRepresentation, MemoryRepresentation, RegisterRepresentation, WordRepresentation,
 };
-use crate::src::compiler::turboshaft::sidetable::{GrowingBlockSidetable, GrowingOpIndexSidetable, GrowingSidetable};
+use crate::src::compiler::turboshaft::sidetable::{
+    GrowingBlockSidetable, GrowingBlockSidetable_optional_Snapshot, GrowingOpIndexSidetable,
+    GrowingSidetable_optional_Snapshot_BlockIndex,
+};
 use crate::src::compiler::turboshaft::snapshot_table::{
-    NoChangeCallback, NoKeyData, SnapshotTableKey_Type_NoKeyData, SnapshotTable_Snapshot, SnapshotTable_Type,
+    NoChangeCallback, NoKeyData, SnapshotTable, SnapshotTableKey, SnapshotTable_Snapshot,
 };
 use crate::src::compiler::turboshaft::tracing::Tracing;
 use crate::src::compiler::turboshaft::type_inference_analysis::TypeInferenceAnalysis;
@@ -469,7 +472,7 @@ use crate::src::wasm::struct_types::{ArrayType, StructType};
 use crate::src::wasm::value_type::{ModuleTypeIndex, ValueType};
 use crate::src::wasm::wasm_module::WasmGlobal;
 use crate::src::zone::zone_compact_set::ZoneCompactSet;
-use crate::src::zone::zone_containers::internal_ZoneVector_Snapshot_59d5b;
+use crate::src::zone::zone_containers::ZoneVector;
 
 #[inline(always)]
 pub unsafe fn CanBeTyped_AbortCSADcheckOp(operation: *const AbortCSADcheckOp) -> bool {
@@ -1437,13 +1440,13 @@ pub struct TypeInferenceReducer<Next> {
     pub args_: TypeInferenceReducerArgs,
     pub input_graph_types_: GrowingOpIndexSidetable<Type>,
     pub output_graph_types_: *mut GrowingOpIndexSidetable<Type>,
-    pub table_: SnapshotTable_Type,
+    pub table_: SnapshotTable<Type>,
     pub current_block_: *const Block,
-    pub op_to_key_mapping_: GrowingOpIndexSidetable<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>,
-    pub block_to_snapshot_mapping_: GrowingBlockSidetable<__Cr_optional_Snapshot_bb3db>,
+    pub op_to_key_mapping_: GrowingOpIndexSidetable<optional_SnapshotTableKey_Type_NoKeyData>,
+    pub block_to_snapshot_mapping_: GrowingBlockSidetable_optional_Snapshot,
     /// {predecessors_} is used during merging, but we use an instance variable for
     /// it, in order to save memory and not reallocate it for each merge.
-    pub predecessors_: internal_ZoneVector_Snapshot_59d5b,
+    pub predecessors_: ZoneVector<SnapshotTable_Snapshot<Type>>,
     pub analyzer_: TypeInferenceAnalysis,
 }
 
@@ -1453,7 +1456,7 @@ impl TypeInferenceReducer_7c92 {
     #[inline]
     pub unsafe fn turboshaft_dtor_50fcc(this: *mut Self) {
         TypeInferenceAnalysis::dtor(&raw mut (*this).analyzer_);
-        SnapshotTable_Type::dtor::<16, 16>(&raw mut (*this).table_);
+        <SnapshotTable<Type>>::dtor::<16, 16>(&raw mut (*this).table_);
         UniformReducerAdapter_281c::turboshaft_dtor_63f15(this as *mut UniformReducerAdapter_281c);
     }
 
@@ -1468,26 +1471,27 @@ impl TypeInferenceReducer_7c92 {
         (*this).output_graph_types_ = Graph::operation_types(Assembler_GraphVisitor_18f2::output_graph(Self::Asm::<
             Assembler_GraphVisitor_18f2,
         >(this)));
-        SnapshotTable_Type::ctor(
+        <SnapshotTable<Type>>::ctor(
             &raw mut (*this).table_,
             Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
         );
         (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).op_to_key_mapping_ =
-            GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::new(
-                Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
-                Assembler_GraphVisitor_18f2::output_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
-            );
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_bb3db>::new_usize(
+        (*this).op_to_key_mapping_ = GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::new(
+            Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
+            Assembler_GraphVisitor_18f2::output_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
+        );
+        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable_optional_Snapshot::new_usize(
             Graph::block_count(Assembler_GraphVisitor_18f2::input_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(this)))
                 as usize,
-            __Cr_optional_Snapshot_bb3db::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<SnapshotTable_Snapshot<Type>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
         );
         (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_59d5b::new(Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::new(Assembler_GraphVisitor_18f2::phase_zone(Self::Asm::<
                 Assembler_GraphVisitor_18f2,
-            >(this)));
+            >(
+                this
+            )));
         TypeInferenceAnalysis::ctor(
             &raw mut (*this).analyzer_,
             Assembler_GraphVisitor_18f2::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_18f2>(this)),
@@ -2352,7 +2356,7 @@ impl TypeInferenceReducer_7c92 {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let index = UniformReducerAdapter_281c_ReduceCheckMapsContinuation::new(
@@ -13726,12 +13730,12 @@ impl TypeInferenceReducer_7c92 {
     #[inline]
     pub unsafe fn turboshaft_Bind_Block_ptr_42e04(this: *mut Self, new_block: *mut Block) {
         // Seal the current block first.
-        if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
+        if !<SnapshotTable<Type>>::IsSealed(&raw mut (*this).table_) {
             // If we bind a new block while the previous one is still unsealed, we
             // finalize it.
-            let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
-            __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
-                GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
+            let a_1 = <SnapshotTable<Type>>::turboshaft_Seal_94597(&raw mut (*this).table_);
+            __Cr_optional_15d95::<SnapshotTable_Snapshot<Type>>::__Cr_op_assign_T_444_1bbeb(
+                GrowingSidetable_optional_Snapshot_BlockIndex::detail_op_index_BlockIndex_8a14b(
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index((*this).current_block_),
                 ),
@@ -13740,31 +13744,30 @@ impl TypeInferenceReducer_7c92 {
             (*this).current_block_ = std::ptr::null::<Block>();
         }
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_59d5b::internal_clear_b4641(&raw mut (*this).predecessors_);
+        ZoneVector::<SnapshotTable_Snapshot<Type>>::internal_clear_b4641(&raw mut (*this).predecessors_);
         let range_1 = Block::PredecessorsIterable(new_block);
         let mut begin_1 = range_1.begin();
         let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_59d5b::internal_push_back_T_8c5cf(
+            let mut pred_snapshot = *GrowingSidetable_optional_Snapshot_BlockIndex::detail_op_index_BlockIndex_8a14b(
+                &raw mut (*this).block_to_snapshot_mapping_.base,
+                Block::index(pred),
+            );
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::internal_push_back_T_8c5cf(
                 &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_bb3db::__Cr_value_f7c19(&raw mut pred_snapshot),
+                __Cr_optional_15d95::<SnapshotTable_Snapshot<Type>>::__Cr_value_f7c19(&raw mut pred_snapshot),
             );
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<Type, NoKeyData>>(
-            internal_ZoneVector_Snapshot_59d5b::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_59d5b::end(&raw mut (*this).predecessors_),
+        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<Type>>(
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::begin(&raw mut (*this).predecessors_),
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::end(&raw mut (*this).predecessors_),
         );
         // Start a new snapshot for this block by merging information from
         // predecessors.
         let MergeTypes = TypeInferenceReducer_7c92_Bind_Lambda { this_: this };
-        SnapshotTable_Type::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_1e646(&raw mut (*this).table_, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<Type, NoKeyData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const MergeTypes, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<Type>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_1e646(&raw mut (*this).table_, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<Type>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const MergeTypes, &NoChangeCallback { _empty: 0 });
         // Check if the predecessor is a branch that allows us to refine a few
         // types.
         if (*this).args_.output_graph_typing == type_inference_reducer_args_output_graph_typing::kRefineFromInputGraph {
@@ -14054,17 +14057,17 @@ impl TypeInferenceReducer_7c92 {
         }
         if successful {
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 V8_Fatal(
                     c"Checking type %s of operation %d:%s failed after it passed in a previous phase".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Type::ToString(t_1.p(), &raw const type_);
                             t_1.live()
                         }),
                         input.id(),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Operation::ToString(
                                 t_2.p(),
                                 Graph::Get(
@@ -14092,10 +14095,24 @@ impl TypeInferenceReducer_7c92 {
 
     #[inline]
     pub unsafe fn RemoveLast(this: *mut Self, index_of_last_operation: OpIndex) {
-        if (*GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index_of_last_operation)).__Cr_to_bool_const_b2e93() {
+        if (*GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::turboshaft_op_index_OpIndex_645f7(
+            &raw mut (*this).op_to_key_mapping_,
+            index_of_last_operation,
+        ))
+        .__Cr_to_bool_const_b2e93()
+        {
             let a_1 = nullopt;
-            __Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::op_assign_nullopt_t(GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index_of_last_operation), a_1);
-            *GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375((*this).output_graph_types_, index_of_last_operation) = Type::Invalid();
+            optional_SnapshotTableKey_Type_NoKeyData::op_assign_nullopt_t(
+                GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::turboshaft_op_index_OpIndex_645f7(
+                    &raw mut (*this).op_to_key_mapping_,
+                    index_of_last_operation,
+                ),
+                a_1,
+            );
+            *GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375(
+                (*this).output_graph_types_,
+                index_of_last_operation,
+            ) = Type::Invalid();
         }
         ReducerBase::<GraphEmitter_f757>::turboshaft_RemoveLast_OpIndex_8d06d(
             this as *mut ReducerBase<GraphEmitter_f757>,
@@ -14167,7 +14184,7 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
     #[inline]
     pub unsafe fn turboshaft_dtor_27646(this: *mut Self) {
         TypeInferenceAnalysis::dtor(&raw mut (*this).analyzer_);
-        SnapshotTable_Type::dtor::<16, 16>(&raw mut (*this).table_);
+        <SnapshotTable<Type>>::dtor::<16, 16>(&raw mut (*this).table_);
         UniformReducerAdapter::<EmitProjectionReducer_511d>::turboshaft_dtor_3d681(
             this as *mut UniformReducerAdapter<EmitProjectionReducer_511d>,
         );
@@ -14186,26 +14203,27 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
         (*this).output_graph_types_ = Graph::operation_types(Assembler_GraphVisitor_c1bf::output_graph(Self::Asm::<
             Assembler_GraphVisitor_c1bf,
         >(this)));
-        SnapshotTable_Type::ctor(
+        <SnapshotTable<Type>>::ctor(
             &raw mut (*this).table_,
             Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
         );
         (*this).current_block_ = std::ptr::null::<Block>();
-        (*this).op_to_key_mapping_ =
-            GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::new(
-                Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
-                Assembler_GraphVisitor_c1bf::output_graph(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
-            );
-        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable::<__Cr_optional_Snapshot_bb3db>::new_usize(
+        (*this).op_to_key_mapping_ = GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::new(
+            Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
+            Assembler_GraphVisitor_c1bf::output_graph(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
+        );
+        (*this).block_to_snapshot_mapping_ = GrowingBlockSidetable_optional_Snapshot::new_usize(
             Graph::block_count(Assembler_GraphVisitor_c1bf::input_graph(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)))
                 as usize,
-            __Cr_optional_Snapshot_bb3db::__Cr_new_nullopt_t_7c9c5(nullopt),
+            __Cr_optional_15d95::<SnapshotTable_Snapshot<Type>>::__Cr_new_nullopt_t_7c9c5(nullopt),
             Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
         );
         (*this).predecessors_ =
-            internal_ZoneVector_Snapshot_59d5b::new(Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::new(Assembler_GraphVisitor_c1bf::phase_zone(Self::Asm::<
                 Assembler_GraphVisitor_c1bf,
-            >(this)));
+            >(
+                this
+            )));
         TypeInferenceAnalysis::ctor(
             &raw mut (*this).analyzer_,
             Assembler_GraphVisitor_c1bf::modifiable_input_graph(Self::Asm::<Assembler_GraphVisitor_c1bf>(this)),
@@ -15015,7 +15033,7 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
         args_2: OpIndex,
         args_3: OptionalOpIndex,
         args_4: ZoneCompactSet<MapRef>,
-        args_5: Flags<u8, u8>,
+        args_5: Flags<u8>,
         args_6: FeedbackSource,
     ) -> OpIndex {
         let index =
@@ -26667,12 +26685,12 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
     #[inline]
     pub unsafe fn turboshaft_Bind_Block_ptr_846d5(this: *mut Self, new_block: *mut Block) {
         // Seal the current block first.
-        if !SnapshotTable_Type::IsSealed(&raw mut (*this).table_) {
+        if !<SnapshotTable<Type>>::IsSealed(&raw mut (*this).table_) {
             // If we bind a new block while the previous one is still unsealed, we
             // finalize it.
-            let a_1 = SnapshotTable_Type::turboshaft_Seal_94597(&raw mut (*this).table_);
-            __Cr_optional_Snapshot_bb3db::__Cr_op_assign_T_444_1bbeb(
-                GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
+            let a_1 = <SnapshotTable<Type>>::turboshaft_Seal_94597(&raw mut (*this).table_);
+            __Cr_optional_15d95::<SnapshotTable_Snapshot<Type>>::__Cr_op_assign_T_444_1bbeb(
+                GrowingSidetable_optional_Snapshot_BlockIndex::detail_op_index_BlockIndex_8a14b(
                     &raw mut (*this).block_to_snapshot_mapping_.base,
                     Block::index((*this).current_block_),
                 ),
@@ -26681,31 +26699,30 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
             (*this).current_block_ = std::ptr::null::<Block>();
         }
         // Collect the snapshots of all predecessors.
-        internal_ZoneVector_Snapshot_59d5b::internal_clear_b4641(&raw mut (*this).predecessors_);
+        ZoneVector::<SnapshotTable_Snapshot<Type>>::internal_clear_b4641(&raw mut (*this).predecessors_);
         let range_1 = Block::PredecessorsIterable(new_block);
         let mut begin_1 = range_1.begin();
         let end_1 = range_1.end();
         while begin_1.op_ne(end_1) {
             let pred = begin_1.op_deref();
-            let mut pred_snapshot =
-                *GrowingSidetable::<__Cr_optional_Snapshot_bb3db, BlockIndex>::detail_op_index_BlockIndex_8a14b(
-                    &raw mut (*this).block_to_snapshot_mapping_.base,
-                    Block::index(pred),
-                );
-            internal_ZoneVector_Snapshot_59d5b::internal_push_back_T_8c5cf(
+            let mut pred_snapshot = *GrowingSidetable_optional_Snapshot_BlockIndex::detail_op_index_BlockIndex_8a14b(
+                &raw mut (*this).block_to_snapshot_mapping_.base,
+                Block::index(pred),
+            );
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::internal_push_back_T_8c5cf(
                 &raw mut (*this).predecessors_,
-                __Cr_optional_Snapshot_bb3db::__Cr_value_f7c19(&raw mut pred_snapshot),
+                __Cr_optional_15d95::<SnapshotTable_Snapshot<Type>>::__Cr_value_f7c19(&raw mut pred_snapshot),
             );
             PredecessorIterator::op_inc(&raw mut begin_1);
         }
-        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<Type, NoKeyData>>(
-            internal_ZoneVector_Snapshot_59d5b::begin(&raw mut (*this).predecessors_),
-            internal_ZoneVector_Snapshot_59d5b::end(&raw mut (*this).predecessors_),
+        __Cr_reverse_T_T_54_e3b37::<SnapshotTable_Snapshot<Type>>(
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::begin(&raw mut (*this).predecessors_),
+            ZoneVector::<SnapshotTable_Snapshot<Type>>::end(&raw mut (*this).predecessors_),
         );
         // Start a new snapshot for this block by merging information from
         // predecessors.
         let MergeTypes = TypeInferenceReducer_Bind_Lambda::<EmitProjectionReducer_511d> { this_: this };
-        SnapshotTable_Type::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_23a69(&raw mut (*this).table_, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<Type, NoKeyData>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const MergeTypes, &NoChangeCallback { _empty: 0 });
+        <SnapshotTable<Type>>::turboshaft_StartNewSnapshot_Lambda_NoChangeCallback_Vector_const_Snapshot_Lambda_ref_NoChangeCallba_23a69(&raw mut (*this).table_, base_VectorOf_T_256_de741::<SnapshotTable_Snapshot<Type>>(&raw mut (*this).predecessors_).to_Vector_const_Snapshot(), &raw const MergeTypes, &NoChangeCallback { _empty: 0 });
         // Check if the predecessor is a branch that allows us to refine a few
         // types.
         if (*this).args_.output_graph_typing == type_inference_reducer_args_output_graph_typing::kRefineFromInputGraph {
@@ -26985,17 +27002,17 @@ impl TypeInferenceReducer<EmitProjectionReducer_511d> {
         }
         if successful {
             {
-                rt::temp!(t_1, string);
-                rt::temp!(t_2, string);
+                rt::temp!(t_1, basic_string<i8>);
+                rt::temp!(t_2, basic_string<i8>);
                 V8_Fatal(
                     c"Checking type %s of operation %d:%s failed after it passed in a previous phase".as_ptr(),
                     rt::va!(
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Type::ToString(t_1.p(), &raw const type_);
                             t_1.live()
                         }),
                         input.id(),
-                        string::__Cr_c_str_const_e0295({
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
                             Operation::ToString(
                                 t_2.p(),
                                 Graph::Get(
@@ -27101,13 +27118,17 @@ impl<Next: Copy> TypeInferenceReducer<Next> {
         type_: *const Type,
         case_for_tracing: i8,
     ) {
-        let mut key_opt = *GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, op);
+        let mut key_opt =
+            *GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::turboshaft_op_index_OpIndex_645f7(
+                &raw mut (*this).op_to_key_mapping_,
+                op,
+            );
         // We might not have a key for this value, because we are running in a mode
         // where we don't type all operations.
         if key_opt.base.base.base.base.base.__Cr_has_value_const_bef97() {
-            SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(
+            <SnapshotTable<Type>>::Set_SnapshotTableKey_Type_NoKeyData(
                 &raw mut (*this).table_,
-                *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key_opt),
+                *optional_SnapshotTableKey_Type_NoKeyData::__Cr_op_deref_67575(&raw mut key_opt),
                 *type_,
             );
             // TODO(nicohartmann@): One could push the refined type deeper into the
@@ -27117,11 +27138,15 @@ impl<Next: Copy> TypeInferenceReducer<Next> {
 
     #[inline]
     pub unsafe fn GetTypeOrInvalid(this: *mut Self, index: OpIndex) -> Type {
-        let mut key = *GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index);
+        let mut key =
+            *GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::turboshaft_op_index_OpIndex_645f7(
+                &raw mut (*this).op_to_key_mapping_,
+                index,
+            );
         if key.__Cr_to_bool_const_b2e93() {
-            return *SnapshotTable_Type::turboshaft_Get_T_const_c099d(
+            return *<SnapshotTable<Type>>::turboshaft_Get_T_const_c099d(
                 &raw const (*this).table_,
-                *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key),
+                *optional_SnapshotTableKey_Type_NoKeyData::__Cr_op_deref_67575(&raw mut key),
             );
         }
         Type::Invalid()
@@ -27134,20 +27159,30 @@ impl<Next: Copy> TypeInferenceReducer<Next> {
         result_type: *const Type,
         is_fallback_for_unsupported_operation: bool,
     ) {
-        let mut key_opt = *GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index);
+        let mut key_opt =
+            *GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::turboshaft_op_index_OpIndex_645f7(
+                &raw mut (*this).op_to_key_mapping_,
+                index,
+            );
         if key_opt.__Cr_to_bool_const_b2e93() {
-            SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(
+            <SnapshotTable<Type>>::Set_SnapshotTableKey_Type_NoKeyData(
                 &raw mut (*this).table_,
-                *__Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_deref_67575(&raw mut key_opt),
+                *optional_SnapshotTableKey_Type_NoKeyData::__Cr_op_deref_67575(&raw mut key_opt),
                 *result_type,
             );
             let to_1 =
                 GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375((*this).output_graph_types_, index);
             *to_1 = *result_type;
         } else {
-            let key = SnapshotTable_Type::turboshaft_NewKey_T_88b99::<16>(&raw mut (*this).table_, Type::None_());
-            __Cr_optional_15d95::<SnapshotTableKey_Type_NoKeyData>::__Cr_op_assign_T_444_1bbeb(GrowingOpIndexSidetable::<__Cr_optional_15d95<SnapshotTableKey_Type_NoKeyData>>::turboshaft_op_index_OpIndex_645f7(&raw mut (*this).op_to_key_mapping_, index), key);
-            SnapshotTable_Type::Set_SnapshotTableKey_Type_NoKeyData(&raw mut (*this).table_, key, *result_type);
+            let key = <SnapshotTable<Type>>::turboshaft_NewKey_T_88b99::<16>(&raw mut (*this).table_, Type::None_());
+            optional_SnapshotTableKey_Type_NoKeyData::__Cr_op_assign_T_444_1bbeb(
+                GrowingOpIndexSidetable::<optional_SnapshotTableKey_Type_NoKeyData>::turboshaft_op_index_OpIndex_645f7(
+                    &raw mut (*this).op_to_key_mapping_,
+                    index,
+                ),
+                key,
+            );
+            <SnapshotTable<Type>>::Set_SnapshotTableKey_Type_NoKeyData(&raw mut (*this).table_, key, *result_type);
             let to_2 =
                 GrowingOpIndexSidetable::<Type>::turboshaft_op_index_OpIndex_dd375((*this).output_graph_types_, index);
             *to_2 = *result_type;
@@ -27203,7 +27238,7 @@ impl TypeInferenceReducer_7c92_Bind_Lambda {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_Type_NoKeyData_Vector_const_Ty_5fc45(
         this: *const Self,
-        p1: SnapshotTableKey_Type_NoKeyData,
+        p1: SnapshotTableKey<Type, NoKeyData>,
         predecessors: base_Vector_d161b<Type>,
     ) -> Type {
         let mut result_type = *predecessors.op_index(0);
@@ -27224,7 +27259,7 @@ impl TypeInferenceReducer_Bind_Lambda<EmitProjectionReducer_511d> {
     #[inline]
     pub unsafe fn turboshaft_call_SnapshotTableKey_Type_NoKeyData_Vector_const_Ty_f641e(
         this: *const Self,
-        p1: SnapshotTableKey_Type_NoKeyData,
+        p1: SnapshotTableKey<Type, NoKeyData>,
         predecessors: base_Vector_d161b<Type>,
     ) -> Type {
         let mut result_type = *predecessors.op_index(0);

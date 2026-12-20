@@ -8,7 +8,7 @@ use crate::include::cppgc::heap::{Heap_MarkingType, Heap_SweepingType, heap_mark
 use crate::include::cppgc::platform::Platform;
 use crate::lib::__algorithm::find::__Cr_find_T_T_T_232_a6d55;
 use crate::lib::__algorithm::remove::remove_e598;
-use crate::lib::__atomic::atomic::{__Cr___atomic_base_b8bb1, __Cr_atomic_d82f7, __atomic_base_usize_0};
+use crate::lib::__atomic::atomic::{__Cr___atomic_base_65f19, __Cr___atomic_base_b8bb1, atomic_usize};
 use crate::lib::__atomic::memory_order::{memory_order_relaxed, memory_order_seq_cst};
 use crate::lib::__iterator::wrap_iter::__wrap_iter;
 use crate::lib::__math::abs::abs_i32;
@@ -33,7 +33,7 @@ impl StatsCollector {
         (*this).marked_bytes_so_far_ = 0;
         (*this).memory_allocated_bytes_ = 0;
         (*this).memory_freed_bytes_since_end_of_marking_ = 0;
-        (*this).discarded_bytes_ = __Cr_atomic_d82f7::<usize, __Cr___atomic_base_b8bb1<usize>>::__Cr_new_T_c444d(0);
+        (*this).discarded_bytes_ = atomic_usize::__Cr_new_T_c444d(0);
         (*this).allocation_observers_ = vector_AllocationObserver_ptr::new();
         (*this).allocation_observer_deleted_ = false;
         (*this).gc_state_ = stats_collector_garbage_collection_state::kNotRunning;
@@ -161,9 +161,7 @@ impl StatsCollector_Event {
     }
 }
 
-pub static StatsCollector_Event_ctor_epoch_counter: rt::Global<
-    __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
-> = rt::Global::zeroed();
+pub static StatsCollector_Event_ctor_epoch_counter: rt::Global<atomic_usize> = rt::Global::zeroed();
 
 impl StatsCollector {
     /// Indicates a new garbage collection cycle. The phase is optional and is only
@@ -486,11 +484,11 @@ impl StatsCollector {
     }
 
     pub unsafe fn ResetDiscardedMemory(this: *mut Self) {
-        __atomic_base_usize_0::store(&raw mut (*this).discarded_bytes_.base.base, 0, memory_order_relaxed);
+        <__Cr___atomic_base_65f19<usize>>::store(&raw mut (*this).discarded_bytes_.base.base, 0, memory_order_relaxed);
     }
 
     pub unsafe fn discarded_memory_size(this: *const Self) -> usize {
-        __atomic_base_usize_0::__Cr_load_memory_order_const_a0a8f(
+        <__Cr___atomic_base_65f19<usize>>::__Cr_load_memory_order_const_a0a8f(
             &raw const (*this).discarded_bytes_.base.base,
             memory_order_relaxed,
         )
@@ -544,7 +542,7 @@ pub struct StatsCollector {
     pub marked_bytes_so_far_: usize,
     pub memory_allocated_bytes_: isize,
     pub memory_freed_bytes_since_end_of_marking_: isize,
-    pub discarded_bytes_: __Cr_atomic_d82f7<usize, __Cr___atomic_base_b8bb1<usize>>,
+    pub discarded_bytes_: atomic_usize,
     /// vector to allow fast iteration of observers. Register/Unregisters only
     /// happens on startup/teardown.
     pub allocation_observers_: vector_AllocationObserver_ptr,

@@ -5,10 +5,11 @@
 // From src/objects/tagged-field-inl.h
 
 use crate::src::objects::tagged::{Tagged_ClearedWeakValue, Tagged_MaybeObject};
-use crate::src::objects::tagged_field::TaggedMember_MaybeObject;
+use crate::src::objects::tagged_field::TaggedMember;
 use crate::src::objects::tagged_impl::TaggedImpl;
+use crate::src::objects::union::MaybeObject;
 
-impl TaggedMember_MaybeObject {
+impl TaggedMember<MaybeObject> {
     #[inline]
     pub unsafe fn ctor_Tagged_ClearedWeakValue(this: *mut Self, value: Tagged_ClearedWeakValue) {
         *(this as *mut TaggedImpl<0, u32>) = TaggedImpl::<0, u32>::internal_new_bac49();

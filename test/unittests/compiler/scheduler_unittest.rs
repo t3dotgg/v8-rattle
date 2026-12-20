@@ -14,7 +14,7 @@ use crate::lib::__memory::unique_ptr::{
 };
 use crate::lib::__ostream::basic_ostream::{endl_i8_char_traits_i8, op_shl_StdoutStream_Schedule_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::src::base::flags::Flags;
 use crate::src::base::macros::Use;
@@ -43,7 +43,7 @@ use crate::src::zone::zone_containers::ZoneVector;
 use crate::test_::unittests::copies::lib::__ostream::basic_ostream::op_shl_StdoutStream_GraphAsJSON_0;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::gtest::CmpHelperGE_i32_i32;
 use crate::test_::unittests::copies::third_party::googletest::src::googletest::include::gtest::internal::gtest_internal::GetTypeId_SchedulerTest;
-use crate::test_::unittests::test_utils::TestWithIsolateAndZone;
+use crate::test_::unittests::test_utils::{TestWithIsolate, WithInternalIsolateMixin, WithZoneMixin};
 use crate::third_party::googletest::src::googletest::include::gtest::gtest::{
     AssertHelper, EqHelper, Test, TestInfo, Test_Setup_should_be_spelled_SetUp,
 };
@@ -60,7 +60,7 @@ use crate::third_party::googletest::src::googletest::src::gtest::{GetBoolAsserti
 #[repr(C)]
 #[derive(Clone, Copy)]
 pub struct SchedulerTest {
-    pub base: TestWithIsolateAndZone,
+    pub base: WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
     pub tick_counter_: TickCounter,
     pub graph_: TFGraph,
     pub common_: CommonOperatorBuilder,
@@ -98,26 +98,41 @@ pub static SchedulerTest_VTABLE: rt::Const<(rt::VTable<SchedulerTest_vtable>,)> 
 impl SchedulerTest {
     #[inline]
     pub unsafe fn dtor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_dtor_8de5d(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_dtor_8de5d(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
     }
 
     #[inline]
     pub unsafe fn ctor(this: *mut Self) {
-        TestWithIsolateAndZone::internal_ctor_19131(this as *mut TestWithIsolateAndZone);
+        WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::internal_ctor_19131(
+            this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+        );
         *(this as *mut *const rt::Table) = &raw const SchedulerTest_VTABLE.0.0.slots as *const rt::Table;
         (*this).tick_counter_ = TickCounter::new();
-        TFGraph::ctor(&raw mut (*this).graph_, TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone));
+        TFGraph::ctor(
+            &raw mut (*this).graph_,
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
+        );
         CommonOperatorBuilder::ctor(
             &raw mut (*this).common_,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         SimplifiedOperatorBuilder::ctor(
             &raw mut (*this).simplified_,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
         JSOperatorBuilder::ctor(
             &raw mut (*this).js_,
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
         );
     }
 
@@ -135,9 +150,11 @@ impl SchedulerTest {
             }
         }
         let schedule = Scheduler::ComputeSchedule(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             Self::graph(this),
-            Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kSplitNodes),
+            <Flags<u32>>::base_new_T_a7beb(Scheduler::kSplitNodes),
             Self::tick_counter(this),
             std::ptr::null::<ProfileDataFromFile>(),
         );
@@ -217,7 +234,7 @@ pub unsafe fn start_kHeapConstant() {
     Operator::ctor(
         kHeapConstant.start(),
         IrOpcode::kHeapConstant as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
         c"HeapConstant".as_ptr(),
         0,
         0,
@@ -234,7 +251,7 @@ pub unsafe fn start_kIntAdd() {
     Operator::ctor(
         kIntAdd.start(),
         IrOpcode::kInt32Add as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kPure),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kPure),
         c"Int32Add".as_ptr(),
         2,
         0,
@@ -251,7 +268,7 @@ pub unsafe fn start_kMockCall() {
     Operator::ctor(
         kMockCall.start(),
         IrOpcode::kCall as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockCall".as_ptr(),
         0,
         0,
@@ -268,7 +285,7 @@ pub unsafe fn start_kMockTailCall() {
     Operator::ctor(
         kMockTailCall.start(),
         IrOpcode::kTailCall as u16,
-        Flags::<u8, u8>::base_new_T_a7beb(Operator::kNoProperties),
+        <Flags<u8>>::base_new_T_a7beb(Operator::kNoProperties),
         c"MockTailCall".as_ptr(),
         1,
         1,
@@ -339,9 +356,11 @@ impl SchedulerTest_BuildScheduleEmpty_Test {
             ),
         );
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<*mut Schedule>(&mut Scheduler::ComputeSchedule(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             SchedulerTest::graph(this as *mut SchedulerTest),
-            Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(Scheduler::kNoFlags),
             SchedulerTest::tick_counter(this as *mut SchedulerTest),
             std::ptr::null::<ProfileDataFromFile>(),
         ))];
@@ -352,11 +371,11 @@ pub static SchedulerTest_BuildScheduleEmpty_Test_test_info_: rt::Late<*mut TestI
 
 pub unsafe fn start_SchedulerTest_BuildScheduleEmpty_Test_test_info_() {
     *SchedulerTest_BuildScheduleEmpty_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0f08);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BuildScheduleEmpty".as_ptr(),
@@ -366,7 +385,7 @@ pub unsafe fn start_SchedulerTest_BuildScheduleEmpty_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -484,9 +503,11 @@ impl SchedulerTest_BuildScheduleOneParameter_Test {
             ),
         );
         let unused_tmp_array_for_use_macro: [Use; 1] = [Use::new::<*mut Schedule>(&mut Scheduler::ComputeSchedule(
-            TestWithIsolateAndZone::zone(this as *mut TestWithIsolateAndZone),
+            WithZoneMixin::<WithInternalIsolateMixin<TestWithIsolate>>::zone(
+                this as *mut WithZoneMixin<WithInternalIsolateMixin<TestWithIsolate>>,
+            ),
             SchedulerTest::graph(this as *mut SchedulerTest),
-            Flags::<u32, u32>::base_new_T_a7beb(Scheduler::kNoFlags),
+            <Flags<u32>>::base_new_T_a7beb(Scheduler::kNoFlags),
             SchedulerTest::tick_counter(this as *mut SchedulerTest),
             std::ptr::null::<ProfileDataFromFile>(),
         ))];
@@ -497,11 +518,11 @@ pub static SchedulerTest_BuildScheduleOneParameter_Test_test_info_: rt::Late<*mu
 
 pub unsafe fn start_SchedulerTest_BuildScheduleOneParameter_Test_test_info_() {
     *SchedulerTest_BuildScheduleOneParameter_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_6737);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BuildScheduleOneParameter".as_ptr(),
@@ -511,7 +532,7 @@ pub unsafe fn start_SchedulerTest_BuildScheduleOneParameter_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -657,11 +678,11 @@ pub static SchedulerTest_FloatingDiamond1_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerTest_FloatingDiamond1_Test_test_info_() {
     *SchedulerTest_FloatingDiamond1_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_7c19_c7c19);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FloatingDiamond1".as_ptr(),
@@ -671,7 +692,7 @@ pub unsafe fn start_SchedulerTest_FloatingDiamond1_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -798,11 +819,11 @@ pub static SchedulerTest_FloatingDeadDiamond1_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SchedulerTest_FloatingDeadDiamond1_Test_test_info_() {
     *SchedulerTest_FloatingDeadDiamond1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_1a54);
-            string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FloatingDeadDiamond1".as_ptr(),
@@ -812,7 +833,7 @@ pub unsafe fn start_SchedulerTest_FloatingDeadDiamond1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1006,11 +1027,11 @@ pub static SchedulerTest_FloatingDeadDiamond2_Test_test_info_: rt::Late<*mut Tes
 pub unsafe fn start_SchedulerTest_FloatingDeadDiamond2_Test_test_info_() {
     *SchedulerTest_FloatingDeadDiamond2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_a4e4);
-            string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"FloatingDeadDiamond2".as_ptr(),
@@ -1020,7 +1041,7 @@ pub unsafe fn start_SchedulerTest_FloatingDeadDiamond2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1160,11 +1181,11 @@ pub static SchedulerTest_FloatingDiamond2_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerTest_FloatingDiamond2_Test_test_info_() {
     *SchedulerTest_FloatingDiamond2_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_cfaf);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FloatingDiamond2".as_ptr(),
@@ -1174,7 +1195,7 @@ pub unsafe fn start_SchedulerTest_FloatingDiamond2_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1321,11 +1342,11 @@ pub static SchedulerTest_FloatingDiamond3_Test_test_info_: rt::Late<*mut TestInf
 
 pub unsafe fn start_SchedulerTest_FloatingDiamond3_Test_test_info_() {
     *SchedulerTest_FloatingDiamond3_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_c8ee_cc8ee);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FloatingDiamond3".as_ptr(),
@@ -1335,7 +1356,7 @@ pub unsafe fn start_SchedulerTest_FloatingDiamond3_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -1561,11 +1582,11 @@ pub static SchedulerTest_NestedFloatingDiamonds_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SchedulerTest_NestedFloatingDiamonds_Test_test_info_() {
     *SchedulerTest_NestedFloatingDiamonds_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_4797);
-            string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"NestedFloatingDiamonds".as_ptr(),
@@ -1575,7 +1596,7 @@ pub unsafe fn start_SchedulerTest_NestedFloatingDiamonds_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -1862,11 +1883,11 @@ pub static SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_: rt::Lat
 
 pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_() {
     *SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_34b5_534b5);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedFloatingDiamondWithChain".as_ptr(),
@@ -1876,7 +1897,7 @@ pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithChain_Test_test_info_
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2078,11 +2099,11 @@ pub static SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_: rt::Late
 
 pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_() {
     *SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c95a);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"NestedFloatingDiamondWithLoop".as_ptr(),
@@ -2092,7 +2113,7 @@ pub unsafe fn start_SchedulerTest_NestedFloatingDiamondWithLoop_Test_test_info_(
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -2295,11 +2316,11 @@ pub static SchedulerTest_LoopedFloatingDiamond1_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond1_Test_test_info_() {
     *SchedulerTest_LoopedFloatingDiamond1_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_971a);
-            string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoopedFloatingDiamond1".as_ptr(),
@@ -2309,7 +2330,7 @@ pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond1_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2516,11 +2537,11 @@ pub static SchedulerTest_LoopedFloatingDiamond2_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond2_Test_test_info_() {
     *SchedulerTest_LoopedFloatingDiamond2_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_237c);
-            string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoopedFloatingDiamond2".as_ptr(),
@@ -2530,7 +2551,7 @@ pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond2_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -2778,11 +2799,11 @@ pub static SchedulerTest_LoopedFloatingDiamond3_Test_test_info_: rt::Late<*mut T
 pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond3_Test_test_info_() {
     *SchedulerTest_LoopedFloatingDiamond3_Test_test_info_.start() =
         {
-            rt::temp!(t_1, string);
-            rt::temp!(t_3, string);
+            rt::temp!(t_1, basic_string<i8>);
+            rt::temp!(t_3, basic_string<i8>);
             rt::temp!(t_2, CodeLocation);
             rt::temp!(t_4, unique_ptr_3f2d);
-            string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
             MakeAndRegisterTestInfo(
                 t_1.live(),
                 c"LoopedFloatingDiamond3".as_ptr(),
@@ -2792,7 +2813,7 @@ pub unsafe fn start_SchedulerTest_LoopedFloatingDiamond3_Test_test_info_() {
                     CodeLocation::ctor_string(
                         t_2.p(),
                         {
-                            string::ctor_0(
+                            <basic_string<i8>>::ctor_0(
                                 t_3.p(),
                                 c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                                 rt::zeroed!(allocator<i8>),
@@ -3023,11 +3044,11 @@ pub static SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_info_: rt::
 
 pub unsafe fn start_SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_info_() {
     *SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_9b86);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"PhisPushedDownToDifferentBranches".as_ptr(),
@@ -3037,7 +3058,7 @@ pub unsafe fn start_SchedulerTest_PhisPushedDownToDifferentBranches_Test_test_in
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3204,7 +3225,7 @@ impl SchedulerTest_BranchHintTrue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3217,7 +3238,7 @@ impl SchedulerTest_BranchHintTrue_Test {
                             _of: std::marker::PhantomData,
                         },
                         538,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3241,7 +3262,7 @@ impl SchedulerTest_BranchHintTrue_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3254,7 +3275,7 @@ impl SchedulerTest_BranchHintTrue_Test {
                             _of: std::marker::PhantomData,
                         },
                         539,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3276,11 +3297,11 @@ pub static SchedulerTest_BranchHintTrue_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerTest_BranchHintTrue_Test_test_info_() {
     *SchedulerTest_BranchHintTrue_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_fd0b);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchHintTrue".as_ptr(),
@@ -3290,7 +3311,7 @@ pub unsafe fn start_SchedulerTest_BranchHintTrue_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3458,7 +3479,7 @@ impl SchedulerTest_BranchHintFalse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3471,7 +3492,7 @@ impl SchedulerTest_BranchHintFalse_Test {
                             _of: std::marker::PhantomData,
                         },
                         564,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3495,7 +3516,7 @@ impl SchedulerTest_BranchHintFalse_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3508,7 +3529,7 @@ impl SchedulerTest_BranchHintFalse_Test {
                             _of: std::marker::PhantomData,
                         },
                         565,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3530,11 +3551,11 @@ pub static SchedulerTest_BranchHintFalse_Test_test_info_: rt::Late<*mut TestInfo
 
 pub unsafe fn start_SchedulerTest_BranchHintFalse_Test_test_info_() {
     *SchedulerTest_BranchHintFalse_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_10b0);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"BranchHintFalse".as_ptr(),
@@ -3544,7 +3565,7 @@ pub unsafe fn start_SchedulerTest_BranchHintFalse_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3721,7 +3742,7 @@ impl SchedulerTest_CallException_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_1, Message);
-                    rt::temp!(t_4, string);
+                    rt::temp!(t_4, basic_string<i8>);
                     rt::temp!(t_3, AssertHelper);
                     Message::ctor(t_1.p());
                     let a_2 = t_1.live() as *const Message;
@@ -3734,7 +3755,7 @@ impl SchedulerTest_CallException_Test {
                             _of: std::marker::PhantomData,
                         },
                         592,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_4.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3758,7 +3779,7 @@ impl SchedulerTest_CallException_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_5, Message);
-                    rt::temp!(t_8, string);
+                    rt::temp!(t_8, basic_string<i8>);
                     rt::temp!(t_7, AssertHelper);
                     Message::ctor(t_5.p());
                     let a_6 = t_5.live() as *const Message;
@@ -3771,7 +3792,7 @@ impl SchedulerTest_CallException_Test {
                             _of: std::marker::PhantomData,
                         },
                         593,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_8.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3795,7 +3816,7 @@ impl SchedulerTest_CallException_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_9, Message);
-                    rt::temp!(t_12, string);
+                    rt::temp!(t_12, basic_string<i8>);
                     rt::temp!(t_11, AssertHelper);
                     Message::ctor(t_9.p());
                     let a_10 = t_9.live() as *const Message;
@@ -3808,7 +3829,7 @@ impl SchedulerTest_CallException_Test {
                             _of: std::marker::PhantomData,
                         },
                         594,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_12.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3832,7 +3853,7 @@ impl SchedulerTest_CallException_Test {
             if !AssertionResultExpectation::to_bool(&raw const gtest_are_) {
                 {
                     rt::temp!(t_13, Message);
-                    rt::temp!(t_16, string);
+                    rt::temp!(t_16, basic_string<i8>);
                     rt::temp!(t_15, AssertHelper);
                     Message::ctor(t_13.p());
                     let a_14 = t_13.live() as *const Message;
@@ -3845,7 +3866,7 @@ impl SchedulerTest_CallException_Test {
                             _of: std::marker::PhantomData,
                         },
                         595,
-                        string::to_string_view({
+                        <basic_string<i8>>::to_string_view({
                             GetBoolAssertionFailureMessage(
                                 t_16.p(),
                                 &raw const gtest_are_.assertion_result,
@@ -3867,11 +3888,11 @@ pub static SchedulerTest_CallException_Test_test_info_: rt::Late<*mut TestInfo> 
 
 pub unsafe fn start_SchedulerTest_CallException_Test_test_info_() {
     *SchedulerTest_CallException_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_d153);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"CallException".as_ptr(),
@@ -3881,7 +3902,7 @@ pub unsafe fn start_SchedulerTest_CallException_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -3994,11 +4015,11 @@ pub static SchedulerTest_TailCall_Test_test_info_: rt::Late<*mut TestInfo> = rt:
 
 pub unsafe fn start_SchedulerTest_TailCall_Test_test_info_() {
     *SchedulerTest_TailCall_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_e7bd);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"TailCall".as_ptr(),
@@ -4008,7 +4029,7 @@ pub unsafe fn start_SchedulerTest_TailCall_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4178,11 +4199,11 @@ pub static SchedulerTest_Switch_Test_test_info_: rt::Late<*mut TestInfo> = rt::L
 
 pub unsafe fn start_SchedulerTest_Switch_Test_test_info_() {
     *SchedulerTest_Switch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, __Cr_unique_ptr_d5a1_1d5a1);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Switch".as_ptr(),
@@ -4192,7 +4213,7 @@ pub unsafe fn start_SchedulerTest_Switch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4364,11 +4385,11 @@ pub static SchedulerTest_FloatingSwitch_Test_test_info_: rt::Late<*mut TestInfo>
 
 pub unsafe fn start_SchedulerTest_FloatingSwitch_Test_test_info_() {
     *SchedulerTest_FloatingSwitch_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_c5aa);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"FloatingSwitch".as_ptr(),
@@ -4378,7 +4399,7 @@ pub unsafe fn start_SchedulerTest_FloatingSwitch_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),
@@ -4551,11 +4572,11 @@ pub static SchedulerTest_Terminate_Test_test_info_: rt::Late<*mut TestInfo> = rt
 
 pub unsafe fn start_SchedulerTest_Terminate_Test_test_info_() {
     *SchedulerTest_Terminate_Test_test_info_.start() = {
-        rt::temp!(t_1, string);
-        rt::temp!(t_3, string);
+        rt::temp!(t_1, basic_string<i8>);
+        rt::temp!(t_3, basic_string<i8>);
         rt::temp!(t_2, CodeLocation);
         rt::temp!(t_4, unique_ptr_0297);
-        string::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
+        <basic_string<i8>>::ctor_0(t_1.p(), c"SchedulerTest".as_ptr(), rt::zeroed!(allocator<i8>));
         MakeAndRegisterTestInfo(
             t_1.live(),
             c"Terminate".as_ptr(),
@@ -4565,7 +4586,7 @@ pub unsafe fn start_SchedulerTest_Terminate_Test_test_info_() {
                 CodeLocation::ctor_string(
                     t_2.p(),
                     {
-                        string::ctor_0(
+                        <basic_string<i8>>::ctor_0(
                             t_3.p(),
                             c"../../test/unittests/compiler/scheduler-unittest.cc".as_ptr(),
                             rt::zeroed!(allocator<i8>),

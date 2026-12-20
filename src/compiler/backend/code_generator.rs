@@ -22,7 +22,7 @@ use crate::lib::source_location::{
     __Cr_source_location___impl_value_262c4, __Cr_source_location___impl_value_a8985, source_location,
 };
 use crate::lib::sstream::ostringstream;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
 use crate::lib::variant::variant_Zone_ptr_AccountingAllocator_ptr;
 use crate::opaque::CodeObjectRequiredTag;
@@ -557,15 +557,15 @@ impl CodeGenerator {
                 }
                 op_shl_char_traits_i8_i8_ptr(buffer as *mut ostream, c" --".as_ptr());
                 {
-                    rt::temp!(t_1, string);
+                    rt::temp!(t_1, basic_string<i8>);
                     AssemblerBase::RecordComment(
                         Self::masm(this) as *mut AssemblerBase,
-                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295(
-                            {
+                        basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                            <basic_string<i8>>::__Cr_c_str_const_e0295({
                                 ostringstream::str__const(t_1.p(), buffer);
                                 t_1.live()
-                            },
-                        )),
+                            }),
+                        ),
                         SourceLocation::new(),
                     );
                 }
@@ -748,11 +748,11 @@ impl CodeGenerator {
         }
     }
 
-    pub unsafe fn GetSourcePositionTable(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+    pub unsafe fn GetSourcePositionTable(ret: *mut UniqueArray<u8>, this: *mut Self) {
         SourcePositionTableBuilder::ToSourcePositionTableVector(ret, &raw mut (*this).source_position_table_builder_);
     }
 
-    pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+    pub unsafe fn GetTrappingInstructionsData(ret: *mut UniqueArray<u8>, this: *mut Self) {
         base_UniqueCopyOf_T_189_d3509::<u8>(
             ret,
             base_Vector_02473::<u8>::cast_TrappingInstructionData(
@@ -979,7 +979,7 @@ impl CodeGenerator {
         Self::kSuccess
     }
 
-    pub unsafe fn IsValidPush(source: InstructionOperand, push_type: Flags<u32, u32>) -> bool {
+    pub unsafe fn IsValidPush(source: InstructionOperand, push_type: Flags<u32>) -> bool {
         if source.IsImmediate() && base_op_and_T_T_26ac5(push_type, Self::kImmediatePush).to_u32() != 0 {
             return true;
         }
@@ -1005,7 +1005,7 @@ impl CodeGenerator {
     /// together.
     pub unsafe fn GetPushCompatibleMoves(
         instr: *mut Instruction,
-        push_type: Flags<u32, u32>,
+        push_type: Flags<u32>,
         pushes: *mut ZoneVector<*mut MoveOperands>,
     ) {
         ZoneVector::<*mut MoveOperands>::internal_clear_b4641(pushes);
@@ -1370,13 +1370,15 @@ impl CodeGenerator {
             }
             op_shl_char_traits_i8_i8_ptr(buffer as *mut ostream, c" --".as_ptr());
             {
-                rt::temp!(t_2, string);
+                rt::temp!(t_2, basic_string<i8>);
                 AssemblerBase::RecordComment(
                     Self::masm(this) as *mut AssemblerBase,
-                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(string::__Cr_c_str_const_e0295({
-                        ostringstream::str__const(t_2.p(), buffer);
-                        t_2.live()
-                    })),
+                    basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(
+                        <basic_string<i8>>::__Cr_c_str_const_e0295({
+                            ostringstream::str__const(t_2.p(), buffer);
+                            t_2.live()
+                        }),
+                    ),
                     SourceLocation::new(),
                 );
             }
@@ -1593,22 +1595,19 @@ impl CodeGenerator {
         data
     }
 
-    pub unsafe fn GenerateWasmDeoptimizationData(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+    pub unsafe fn GenerateWasmDeoptimizationData(ret: *mut UniqueArray<u8>, this: *mut Self) {
         let _cmp = base_CmpEQImpl_T_T_424_870b5((*this).result_, Self::kSuccess);
         rt::check!(_cmp, V8_Fatal, c"result_ == kSuccess");
         let deopt_count =
             __Cr_deque_ed089::<*mut DeoptimizationExit>::size(&raw const (*this).deoptimization_exits_.base) as i32;
         if deopt_count == 0 {
-            *ret = UniqueArray::<u8, *mut u8>::base_new_491a7();
+            *ret = <UniqueArray<u8>>::base_new_491a7();
             return;
         }
         // Lazy deopts are not supported in wasm.
         // Wasm doesn't use the JS inlining handling via deopt info.
-        let mut deopt_entries = rt::room!(UniqueArray<WasmDeoptEntry, *mut WasmDeoptEntry>);
-        UniqueArray::<WasmDeoptEntry, *mut WasmDeoptEntry>::base_New_usize_e6ee6(
-            &raw mut deopt_entries,
-            deopt_count as usize,
-        );
+        let mut deopt_entries = rt::room!(UniqueArray<WasmDeoptEntry>);
+        <UniqueArray<WasmDeoptEntry>>::base_New_usize_e6ee6(&raw mut deopt_entries, deopt_count as usize);
         let _deopt_entries = rt::guard(&raw mut deopt_entries);
         // Populate deoptimization entries.
         for i in 0..deopt_count {
@@ -1619,13 +1618,11 @@ impl CodeGenerator {
             rt::check!(!deoptimization_exit.is_null(), V8_Fatal, c"(deoptimization_exit) != nullptr");
             let _cmp = base_CmpEQImpl_T_T_424_52daf(i, DeoptimizationExit::deoptimization_id(deoptimization_exit));
             rt::check!(_cmp, V8_Fatal, c"i == deoptimization_exit->deoptimization_id()");
-            *UniqueArray::<WasmDeoptEntry, *mut WasmDeoptEntry>::base_op_index_usize_const_9276d(
-                &raw const deopt_entries,
-                i as usize,
-            ) = WasmDeoptEntry {
-                bytecode_offset: DeoptimizationExit::bailout_id(deoptimization_exit),
-                translation_index: DeoptimizationExit::translation_id(deoptimization_exit),
-            };
+            *<UniqueArray<WasmDeoptEntry>>::base_op_index_usize_const_9276d(&raw const deopt_entries, i as usize) =
+                WasmDeoptEntry {
+                    bytecode_offset: DeoptimizationExit::bailout_id(deoptimization_exit),
+                    translation_index: DeoptimizationExit::translation_id(deoptimization_exit),
+                };
         }
         let frame_translations = FrameTranslationBuilder::ToFrameTranslationWasm(&raw mut (*this).translations_);
         WasmDeoptDataProcessor::Serialize(
@@ -1640,7 +1637,7 @@ impl CodeGenerator {
         core::mem::forget(_result);
     }
 
-    pub unsafe fn GenerateWasmEffectHandlers(ret: *mut UniqueArray<u8, *mut u8>, this: *mut Self) {
+    pub unsafe fn GenerateWasmEffectHandlers(ret: *mut UniqueArray<u8>, this: *mut Self) {
         let mut size: usize = 0;
         for i in 0..ZoneVector::<CodeGenerator_EffectHandlerInfo>::size(&raw const (*this).effect_handlers_) {
             size = size.wrapping_add(LEBHelper::sizeof_u32v(
@@ -1669,9 +1666,9 @@ impl CodeGenerator {
                 ));
             }
         }
-        UniqueArray::<u8, *mut u8>::base_New_usize_ecb4d(ret, size);
+        <UniqueArray<u8>>::base_New_usize_ecb4d(ret, size);
         let _bytes = rt::guard(ret);
-        let mut ptr = UniqueArray::<u8, *mut u8>::data(ret);
+        let mut ptr = <UniqueArray<u8>>::data(ret);
         let mut i: usize = 0;
         while i < ZoneVector::<CodeGenerator_EffectHandlerInfo>::size(&raw const (*this).effect_handlers_) {
             LEBHelper::write_u32v(
@@ -2765,7 +2762,7 @@ impl CodeGenerator {
     pub const kImmediatePush: CodeGenerator_PushTypeFlag = 1;
     pub const kRegisterPush: CodeGenerator_PushTypeFlag = 2;
     pub const kStackSlotPush: CodeGenerator_PushTypeFlag = 4;
-    pub const kScalarPush: CodeGenerator_PushTypeFlag = CodeGenerator::kRegisterPush | CodeGenerator::kStackSlotPush;
+    pub const kScalarPush: CodeGenerator_PushTypeFlag = Self::kRegisterPush | Self::kStackSlotPush;
 }
 
 #[repr(C)]

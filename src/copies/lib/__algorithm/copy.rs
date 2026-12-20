@@ -14,7 +14,8 @@ use crate::lib::__algorithm::in_out_result::{
     __in_out_result, __in_out_result_0927, __in_out_result_0aba, __in_out_result_4490, __in_out_result_47f6,
     __in_out_result_6390, __in_out_result_9e08, __in_out_result_MemoryRange_ptr_b1f4,
     __in_out_result_V_Object_ptr_OpIndex_ptr, __in_out_result_a6b9, __in_out_result_const_i8_ptr_88eb,
-    __in_out_result_const_u8_ptr___wrap_iter_u8_ptr, __in_out_result_d2f4, __in_out_result_f256, __in_out_result_f4e4,
+    __in_out_result_const_string_ptr_string_ptr, __in_out_result_const_u8_ptr___wrap_iter_u8_ptr, __in_out_result_d2f4,
+    __in_out_result_f256, __in_out_result_f4e4,
 };
 use crate::lib::__bit_reference::{__bit_iterator___bitset_2_128_0, __specialized_algorithm___copy_e852};
 use crate::lib::__iterator::back_insert_iterator::back_insert_iterator;
@@ -24,7 +25,7 @@ use crate::lib::__memory::unique_ptr::__Cr_unique_ptr_Task_abff1;
 use crate::lib::__utility::pair::pair_span_const_u8_span_const_u8;
 use crate::lib::__vector::vector::{vector_JsType, vector_MemoryRange};
 use crate::lib::regex::sub_match;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::src::compiler::turboshaft::index::{OpIndex, V};
 use crate::src::copies::lib::__algorithm::copy_move_common::{
     __copy_move_unwrap_iters___copy_impl_02d8, __copy_move_unwrap_iters___copy_impl_14d5,
@@ -49,11 +50,11 @@ impl __copy_impl {
         self,
         mut __first: *const i8,
         __last: *const i8,
-        mut __result: back_insert_iterator<string>,
+        mut __result: back_insert_iterator<basic_string<i8>>,
     ) -> __in_out_result_const_i8_ptr_88eb {
         while __first != __last {
-            back_insert_iterator::<string>::__Cr_op_assign_i8_ref_99c2d(
-                back_insert_iterator::<string>::op_deref(&raw mut __result),
+            back_insert_iterator::<basic_string<i8>>::__Cr_op_assign_i8_ref_99c2d(
+                back_insert_iterator::<basic_string<i8>>::op_deref(&raw mut __result),
                 *__first,
             );
             __first = __first.add(1);
@@ -251,10 +252,10 @@ pub unsafe fn __copy_43e5(
 
 #[inline]
 pub unsafe fn __copy_const_string_ptr_5f27(
-    __first: *const string,
-    __last: *const string,
-    __result: *mut string,
-) -> __in_out_result<*const string, *mut string> {
+    __first: *const basic_string<i8>,
+    __last: *const basic_string<i8>,
+    __result: *mut basic_string<i8>,
+) -> __in_out_result_const_string_ptr_string_ptr {
     __copy_move_unwrap_iters___copy_impl_7c0b(__first, __last, __result)
 }
 
@@ -307,7 +308,7 @@ pub unsafe fn __copy_9e23(
 pub unsafe fn __copy_c8e7(
     __first: __wrap_iter<*const i8>,
     __last: __wrap_iter<*const i8>,
-    __result: back_insert_iterator<string>,
+    __result: back_insert_iterator<basic_string<i8>>,
 ) -> __in_out_result_f4e4 {
     __copy_move_unwrap_iters___copy_impl_02d8(__first, __last, __result)
 }
@@ -424,8 +425,8 @@ pub unsafe fn copy_845c(
 pub unsafe fn copy_ab45(
     __first: __wrap_iter<*const i8>,
     __last: __wrap_iter<*const i8>,
-    __result: back_insert_iterator<string>,
-) -> back_insert_iterator<string> {
+    __result: back_insert_iterator<basic_string<i8>>,
+) -> back_insert_iterator<basic_string<i8>> {
     __copy_c8e7(__first, __last, __result).__out_
 }
 

@@ -74,9 +74,9 @@ use crate::lib::__memory::unique_ptr::unique_ptr_Payloads;
 use crate::lib::__optional::nullopt_t::nullopt;
 use crate::lib::__optional::optional::{__Cr_optional_695cf, __optional_move_base_Cord_0};
 use crate::lib::__string::char_traits::char_traits_i8;
-use crate::lib::string::string;
+use crate::lib::string::basic_string;
 use crate::lib::string_view::basic_string_view;
-use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor;
+use crate::lib::third_party::abseil_cpp::absl::base::no_destructor::NoDestructor_string;
 use crate::lib::third_party::abseil_cpp::absl::functional::function_ref::absl_FunctionRef_fn_99a9d;
 use crate::lib::third_party::abseil_cpp::absl::strings::cord::Cord;
 use crate::lib::third_party::abseil_cpp::absl::strings::str_cat::AlphaNum;
@@ -86,8 +86,8 @@ use crate::third_party::abseil_cpp::absl::status::internal::status_internal::{Ma
 /// StatusCodeToString()
 ///
 /// Returns the name for the status code, or "" if it is an unknown value.
-pub unsafe fn StatusCodeToString(ret: *mut string, code: StatusCode) {
-    string::ctor_string_view_0(ret, StatusCodeToStringView(code), rt::zeroed!(allocator<i8>));
+pub unsafe fn StatusCodeToString(ret: *mut basic_string<i8>, code: StatusCode) {
+    <basic_string<i8>>::ctor_string_view_0(ret, StatusCodeToStringView(code), rt::zeroed!(allocator<i8>));
 }
 
 /// StatusCodeToStringView()
@@ -192,39 +192,39 @@ pub unsafe fn StatusCodeToStringView(code: StatusCode) -> basic_string_view<i8, 
 ///
 /// Streams StatusCodeToString(code) to `os`.
 pub unsafe fn op_shl(os: *mut ostream, code: StatusCode) -> *mut ostream {
-    rt::temp!(t_1, string);
+    rt::temp!(t_1, basic_string<i8>);
     StatusCodeToString(t_1.p(), code);
     op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live())
 }
 
 impl Status {
-    pub unsafe fn EmptyString() -> *const string {
+    pub unsafe fn EmptyString() -> *const basic_string<i8> {
         if Status_EmptyString_kEmpty_guard.begin() {
-            NoDestructor::<string, 24>::absl_ctor_0_121_eb742(Status_EmptyString_kEmpty.start());
+            NoDestructor_string::absl_ctor_0_121_eb742(Status_EmptyString_kEmpty.start());
             Status_EmptyString_kEmpty_guard.end();
         }
-        NoDestructor::<string, 24>::get_const(Status_EmptyString_kEmpty.p())
+        NoDestructor_string::get_const(Status_EmptyString_kEmpty.p())
     }
 }
 
-pub static Status_EmptyString_kEmpty: rt::Late<NoDestructor<string, 24>> = rt::Late::zeroed();
+pub static Status_EmptyString_kEmpty: rt::Late<NoDestructor_string> = rt::Late::zeroed();
 
 pub static Status_EmptyString_kEmpty_guard: rt::StaticGuard = rt::StaticGuard::new();
 
 impl Status {
-    pub unsafe fn MovedFromString() -> *const string {
+    pub unsafe fn MovedFromString() -> *const basic_string<i8> {
         if Status_MovedFromString_kMovedFrom_guard.begin() {
-            NoDestructor::<string, 24>::ctor_i8_array_ref_0(
+            NoDestructor_string::ctor_i8_array_ref_0(
                 Status_MovedFromString_kMovedFrom.start(),
                 Status_kMovedFromString.p(),
             );
             Status_MovedFromString_kMovedFrom_guard.end();
         }
-        NoDestructor::<string, 24>::get_const(Status_MovedFromString_kMovedFrom.p())
+        NoDestructor_string::get_const(Status_MovedFromString_kMovedFrom.p())
     }
 }
 
-pub static Status_MovedFromString_kMovedFrom: rt::Late<NoDestructor<string, 24>> = rt::Late::zeroed();
+pub static Status_MovedFromString_kMovedFrom: rt::Late<NoDestructor_string> = rt::Late::zeroed();
 
 pub static Status_MovedFromString_kMovedFrom_guard: rt::StaticGuard = rt::StaticGuard::new();
 
@@ -245,12 +245,16 @@ impl Status {
     }
 }
 
-pub unsafe fn MakeStatusRepImpl_string_ref(inlined_rep: usize, msg: *mut string, loc: SourceLocation) -> usize {
+pub unsafe fn MakeStatusRepImpl_string_ref(
+    inlined_rep: usize,
+    msg: *mut basic_string<i8>,
+    loc: SourceLocation,
+) -> usize {
     let ok = inlined_rep == Status::CodeToInlinedRep(status_code::kOk);
     if ok {
         return inlined_rep;
     }
-    if string::__Cr_empty_const_672c8(msg) {
+    if <basic_string<i8>>::__Cr_empty_const_672c8(msg) {
         return inlined_rep;
     }
     let rep = rt::operator_new(size_of::<StatusRep>()) as *mut StatusRep;
@@ -303,7 +307,11 @@ impl Status {
     }
 
     /// Same as above but for rvalue string.
-    pub unsafe fn MakeRepFromStringRvalue(inlined_rep: usize, msg: *mut string, loc: SourceLocation) -> usize {
+    pub unsafe fn MakeRepFromStringRvalue(
+        inlined_rep: usize,
+        msg: *mut basic_string<i8>,
+        loc: SourceLocation,
+    ) -> usize {
         MakeStatusRepImpl_string_ref(inlined_rep, msg, loc)
     }
 
@@ -325,11 +333,11 @@ impl Status {
             return rep;
         }
         let rep_ptr = Self::PrepareToModify(rep);
-        if string::__Cr_empty_const_672c8(&raw const (*rep_ptr).message_) {
+        if <basic_string<i8>>::__Cr_empty_const_672c8(&raw const (*rep_ptr).message_) {
             {
-                rt::temp!(t_1, string);
-                string::ctor_string_view_0(t_1.p(), context, rt::zeroed!(allocator<i8>));
-                string::__Cr_op_assign_string_ref_7549b(&raw mut (*rep_ptr).message_, t_1.live());
+                rt::temp!(t_1, basic_string<i8>);
+                <basic_string<i8>>::ctor_string_view_0(t_1.p(), context, rt::zeroed!(allocator<i8>));
+                <basic_string<i8>>::__Cr_op_assign_string_ref_7549b(&raw mut (*rep_ptr).message_, t_1.live());
             }
         } else {
             StrAppend_string_ptr_AlphaNum_ref_AlphaNum_ref(
@@ -357,10 +365,10 @@ impl Status {
         StatusRep::CloneAndUnref(Self::RepToPointer(rep))
     }
 
-    pub unsafe fn ToStringSlow(ret: *mut string, rep: usize, mode: StatusToStringMode) {
+    pub unsafe fn ToStringSlow(ret: *mut basic_string<i8>, rep: usize, mode: StatusToStringMode) {
         if Self::IsInlined(rep) {
             {
-                rt::temp!(t_1, string);
+                rt::temp!(t_1, basic_string<i8>);
                 StatusCodeToString(t_1.p(), Self::InlinedRepToCode(rep));
                 StrCat(ret, &AlphaNum::new_allocator_i8(t_1.live()), &AlphaNum::new(c": ".as_ptr()));
             }
@@ -375,7 +383,7 @@ impl Status {
 /// Prints a human-readable representation of `x` to `os`.
 pub unsafe fn op_shl_Status_ref(os: *mut ostream, x: *const Status) -> *mut ostream {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Status::ToString(t_1.p(), x, status_to_string_mode::kWithEverything);
         op_shl_i8_char_traits_i8_allocator_i8(os, t_1.live());
     }
@@ -398,7 +406,7 @@ pub unsafe fn MakeErrorStringViewImpl<const ERROR_CODE: i32>(
 /// We use an int in the template parameter to shorten mangled names.
 pub unsafe fn MakeErrorStringRvalueImpl<const ERROR_CODE: i32>(
     ret: *mut Status,
-    message: *mut string,
+    message: *mut basic_string<i8>,
     loc: SourceLocation,
 ) {
     *ret = Status::new_string_void(ERROR_CODE, message, loc);
@@ -569,12 +577,12 @@ pub unsafe fn ErrnoToStatusCode(error_number: i32) -> StatusCode {
 }
 
 pub unsafe fn MessageForErrnoToStatus(
-    ret: *mut string,
+    ret: *mut basic_string<i8>,
     error_number: i32,
     message: basic_string_view<i8, char_traits_i8>,
 ) {
     {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         StrCat_AlphaNum_ref_AlphaNum_ref_AlphaNum_ref(
             ret,
             &AlphaNum::new_string_view(message),
@@ -598,7 +606,7 @@ pub unsafe fn ErrnoToStatus(
     loc: SourceLocation,
 ) {
     *ret = {
-        rt::temp!(t_1, string);
+        rt::temp!(t_1, basic_string<i8>);
         Status::new_string_void(
             ErrnoToStatusCode(error_number),
             {
@@ -1031,7 +1039,7 @@ impl Status {
     /// Note: using a template to disambiguate the case of matching string_view and
     /// string&& (e.g. char*) as a template lowers the priority of the overload.
     #[inline]
-    pub unsafe fn new_string_void(code: StatusCode, msg: *mut string, loc: SourceLocation) -> Self {
+    pub unsafe fn new_string_void(code: StatusCode, msg: *mut basic_string<i8>, loc: SourceLocation) -> Self {
         Self::new_usize(Self::MakeRepFromStringRvalue(Self::CodeToInlinedRep(code), msg, loc))
     }
 
@@ -1125,7 +1133,7 @@ impl Status {
     #[inline]
     pub unsafe fn message(this: *const Self) -> basic_string_view<i8, char_traits_i8> {
         if !Self::IsInlined((*this).rep_) {
-            string::to_string_view(StatusRep::message(Self::RepToPointer((*this).rep_)))
+            <basic_string<i8>>::to_string_view(StatusRep::message(Self::RepToPointer((*this).rep_)))
         } else if Self::IsMovedFrom((*this).rep_) {
             basic_string_view::<i8, char_traits_i8>::__Cr_new_i8_ptr_1bb49(Status_kMovedFromString.p() as *const i8)
         } else {
@@ -1148,9 +1156,9 @@ impl Status {
     /// result, and the payloads to be printed use the status payload printer
     /// mechanism (which is internal).
     #[inline]
-    pub unsafe fn ToString(ret: *mut string, this: *const Self, mode: StatusToStringMode) {
+    pub unsafe fn ToString(ret: *mut basic_string<i8>, this: *const Self, mode: StatusToStringMode) {
         if Self::ok(this) {
-            string::ctor_0(ret, c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
+            <basic_string<i8>>::ctor_0(ret, c"OK".as_ptr(), rt::zeroed!(allocator<i8>));
         } else {
             Self::ToStringSlow(ret, (*this).rep_, mode);
         }
@@ -1309,7 +1317,7 @@ pub unsafe fn MakeErrorFromStringView<const ERROR_CODE: i32>(
 
 pub unsafe fn MakeErrorFromStringRvalue<const ERROR_CODE: i32>(
     ret: *mut Status,
-    message: *mut string,
+    message: *mut basic_string<i8>,
     loc: SourceLocation,
 ) {
     MakeErrorStringRvalueImpl::<ERROR_CODE>(ret, message, loc);
